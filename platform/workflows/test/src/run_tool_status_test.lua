@@ -112,9 +112,13 @@ local function exercise_elsewhere(): ()
                 if not status then return nil, "Workflow not found" end
                 return status, nil
             end,
-            start = function() error("sync start must not call start") end,
+            activate = function(_self: any, dataflow_id: string)
+                return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
+            end,
+            release = function() error("a waiting caller must not release its run") end,
             output = function() return {}, nil end,
-            execute = function(_self: any, dataflow_id: string)
+            wait = function(_self: any, activation: any)
+                local dataflow_id = activation.dataflow_id
                 flows[dataflow_id] = "running"
                 return {
                     success = true,
@@ -157,8 +161,9 @@ local function exercise_elsewhere(): ()
         return {
             create_workflow = function() error("already running flow must not recreate") end,
             get_status = function() return "running", nil end,
-            start = function() error("already running flow must not call start") end,
-            execute = function() error("already running flow must not call execute") end,
+            activate = function() error("already running flow must not be activated") end,
+            release = function() error("already running flow must not be released") end,
+            wait = function() error("already running flow has no activation to wait for") end,
             output = function() return {}, nil end,
         }, nil
     end
@@ -185,13 +190,14 @@ local function exercise_elsewhere(): ()
     local waiting_cli = {
         get_status = function() return "waiting", nil end,
         create_workflow = function() error("must not recreate") end,
-        start = function() error("must not restart") end,
-        execute = function() error("must not re-execute") end,
+        activate = function() error("must not restart") end,
+        release = function() error("must not restart") end,
+        wait = function() error("must not re-execute") end,
         output = function() return {}, nil end,
     }
-    local observed, obs_err = engine_api.run(waiting_cli,
+    local observed, obs_err = engine_api.activate(waiting_cli,
         { dataflow_id = "df-waiting-direct", admission_state = "admitted" },
-        { commands = {}, options = {}, start_options = {} }, true)
+        { commands = {}, options = {}, start_options = {} })
     test.is_nil(obs_err, tostring(obs_err))
     test.eq((observed :: Map).status, "waiting")
 end

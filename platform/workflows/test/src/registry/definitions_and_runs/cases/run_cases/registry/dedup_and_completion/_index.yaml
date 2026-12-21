@@ -301,6 +301,7 @@ entries:
     method: run
     modules: [sql, json, funcs, uuid, time, security, contract]
     imports:
+      policy: kickside.workflows:policy_config
       dedup_scaffold: app:runs_dedup_scaffold
       test: wippy.test:test
       workflow: kickside.workflows:workflow
@@ -331,6 +332,7 @@ entries:
     method: actor_run
     modules: [sql, json, funcs, uuid, time, security, contract]
     imports:
+      policy: kickside.workflows:policy_config
       dedup_scaffold: app:runs_dedup_scaffold
       test: wippy.test:test
       workflow: kickside.workflows:workflow

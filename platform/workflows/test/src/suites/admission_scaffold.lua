@@ -70,7 +70,7 @@ local function new(deps: any): Map
             end
             return opts.dataflow_id, nil
         end
-        function cli:start(id: string, _options: any): (any?, any?)
+        function cli:activate(id: string, _options: any): (any?, any?)
             calls.start = calls.start + 1
             if faults.start_once then
                 faults.start_once = false
@@ -83,12 +83,11 @@ local function new(deps: any): Map
                 faults.start_after = false
                 return nil, "injected crash after start commit"
             end
-            return id, nil
+            return { dataflow_id = id, terminal = false, generation = 1 }, nil
         end
-        function cli:execute(id: string, options: any): (any?, any?)
-            local _, err = self:start(id, options)
-            if err then return nil, err end
-            return { success = true, pending = true, dataflow_id = id }, nil
+        function cli:release(_activation: any): (any?, any?) return true, nil end
+        function cli:wait(activation: any): (any?, any?)
+            return { success = true, pending = true, dataflow_id = activation.dataflow_id }, nil
         end
         function cli:output(id: string): (any?, any?)
             calls.output = calls.output + 1

@@ -317,7 +317,7 @@ local function define_tests()
 
 
 
-        test.it("uses Dataflow execute directly for synchronous callers", function()
+        test.it("runs the activation in the synchronous caller", function()
             local id = wid()
             publishable(id)
             local sink: Map = { created = 0, started = 0, executed = 0, execute_output = { answer = 42 } }
@@ -350,9 +350,13 @@ local function define_tests()
                         if not flows[dataflow_id] then return nil, "Workflow not found" end
                         return flows[dataflow_id], nil
                     end,
-                    start = function() error("Unexpected asynchronous start") end,
+                    activate = function(_, dataflow_id)
+                        return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
+                    end,
+                    release = function() error("Unexpected asynchronous start") end,
                     output = function() return {}, nil end,
-                    execute = function(_, dataflow_id)
+                    wait = function(_, activation)
+                        local dataflow_id = activation.dataflow_id
                         flows[dataflow_id] = "failed"
                         return { success = false, dataflow_id = dataflow_id,
                             error = "Model request failed", error_details = details }, nil
@@ -382,9 +386,13 @@ local function define_tests()
                         if not flows[dataflow_id] then return nil, "Workflow not found or access denied" end
                         return flows[dataflow_id].status, nil
                     end,
-                    start = function() error("unexpected asynchronous start") end,
+                    activate = function(_self: any, dataflow_id: string)
+                        return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
+                    end,
+                    release = function() error("unexpected asynchronous start") end,
                     output = function() return {}, nil end,
-                    execute = function(_self: any, dataflow_id: string)
+                    wait = function(_self: any, activation: any)
+                        local dataflow_id = activation.dataflow_id
                         flows[dataflow_id] = { status = "running" }
                         return {
                             success = true,

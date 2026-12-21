@@ -225,10 +225,11 @@ local cases = test.run_cases(function()
                 function cli:create_workflow(_commands: any, opts: any)
                     f.engine[opts.dataflow_id] = { status = "pending" }; return opts.dataflow_id, nil
                 end
-                function cli:start(id: string)
+                function cli:activate(id: string)
                     f.engine[id].status = "failed"; return nil, "immediate Flow failure"
                 end
-                function cli:execute() return nil, "unused" end
+                function cli:release() return nil, "unused" end
+                function cli:wait() return nil, "unused" end
                 function cli:output() return {}, nil end
                 return cli, nil
             end
