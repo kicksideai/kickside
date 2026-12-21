@@ -308,7 +308,7 @@ entries:
     access: kickside.ui:fixture_management
   - name: nav.system_fixture
     kind: registry.entry
-    meta: {type: ui.nav_item, path: /system, route_name: system, title: System}
+    meta: {type: ui.nav_item, path: /system, route_name: system, title: System, visible_when_any: ui.settings_tab}
     access: kickside.ui.api:list_settings_tabs.endpoint
   - name: shell_access_deny
     kind: security.policy
@@ -389,3 +389,22 @@ entries:
     kind: security.policy
     meta: {type: test_helper, intent: module_management, comment: Grants only the independently declared fixture tab.}
     policy: {actions: access, resources: 'kickside.ui:fixture_management', effect: allow}
+
+  - name: private_nav_shell_stub
+    kind: library.lua
+    source: file://private_nav_shell_stub.lua
+  - name: registry_provider_private_subject
+    kind: library.lua
+    source: file://registry_provider_subject.lua
+    imports:
+      shell: kickside.ui:private_nav_shell_stub
+      ui_types: kickside.ui:types
+  - name: nav_private_visibility_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_ui_nav}
+    source: file://nav_private_visibility_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      provider: kickside.ui:registry_provider_private_subject
+      stub: kickside.ui:private_nav_shell_stub
