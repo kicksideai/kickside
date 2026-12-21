@@ -56,7 +56,8 @@ local function fake(options)
     local calls = { plan = {}, install = {}, install_args = {}, setup = {}, writes = {} }
     local setup_ready = options.setup_ready == true
     local function snapshot(value: table): table
-        return assert(json.decode(assert(json.encode(value)))) :: table
+        local encoded = assert(json.encode(value))
+        return assert(json.decode(encoded)) :: table
     end
     local deps: installer.Dependencies = {
         env_modules = function(): (unknown, unknown?) return options.env, options.env_error end,
@@ -505,7 +506,8 @@ local function admin_status()
     local response = assert(http_client.get(assert(http_address.url("app:gateway")) .. "/api/hub/first-boot",
         { headers = { Authorization = "Bearer " .. token } }))
     test.eq(response.status_code, 200, response.body)
-    return assert(json.decode(assert(response.body)))
+    local body = assert(response.body)
+    return assert(json.decode(body))
 end
 
 local function define_recovery_tests()

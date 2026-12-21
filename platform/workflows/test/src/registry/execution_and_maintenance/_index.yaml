@@ -133,6 +133,19 @@ entries:
     method: arm_b
     modules: [ctx]
 
+  - name: engine_delegated_effect
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only effect checking manual.effect authority and carried execution identity.
+    source: file://../../suites/engine_delegated_effect.lua
+    method: run
+    modules: [security]
+    imports:
+      execution_identity: kickside.execution:execution_identity
+
   - name: engine_item
     kind: function.lua
     meta:
