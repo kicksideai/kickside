@@ -10,7 +10,7 @@ class r extends o {
     return { propsSchema: i, hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"], inlineCss: c };
   }
   static get vueConfig() {
-    return p(() => import("./ManualTaskLauncherElement-BOgXoznu.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading manual task launcher…", failed: "Could not load the manual task launcher. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return p(() => import("./ManualTaskLauncherElement-B2lKC3Kg.js").then((a) => ({ rootComponent: a.default })), { surface: "compact", loading: "Loading manual task launcher…", failed: "Could not load the manual task launcher. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function l() {
