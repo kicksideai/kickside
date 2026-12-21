@@ -91,6 +91,8 @@ describe('run state view', () => {
     expect(runFailure({ status: 'failed', steps: [collect, failed, send], reason: 'Node failed' })).toEqual({
       step: 'Summarize', sentence: 'The agent for this step no longer exists, or it is no longer shared with you.', detail: "Failed to load agent 'user_agent:1'",
     })
+    expect(failureSentence('tool_approval_required')).toBe('This step needs a tool that asks for approval first, and nobody can be asked here.')
+    expect(failureSentence('tool_approval_unchecked')).toBe('This step was stopped because it could not be checked whether its tool needs approval.')
     expect(failureSentence('SOMETHING_NEW')).toBe('This step stopped with an error.')
     expect(failureSentence(undefined)).toBe('This step stopped with an error.')
     expect(runFailure({ status: 'failed', steps: [collect], reason: 'The engine stopped' })).toEqual({ step: '', sentence: 'The run stopped with an error.', detail: 'The engine stopped' })

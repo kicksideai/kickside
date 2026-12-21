@@ -148,6 +148,8 @@ const SENTENCES: Record<string, string> = {
   MAX_ITERATIONS_EXCEEDED: 'The step repeated as often as it may and did not finish.',
   CHILD_WORKFLOW_FAILED: 'The workflow this step runs failed.',
   SIGNAL_TIMEOUT: 'Nobody answered in time.',
+  tool_approval_required: 'This step needs a tool that asks for approval first, and nobody can be asked here.',
+  tool_approval_unchecked: 'This step was stopped because it could not be checked whether its tool needs approval.',
 }
 
 export function failureSentence(code: string | undefined): string {
