@@ -6,6 +6,7 @@ import { useProps } from '@wippy-fe/webcomponent-vue'
 import { usePreview } from '../preview/usePreview'
 import { needsPaging } from '../preview/protocol'
 import TablePager from './TablePager.vue'
+import { diagramCss, diagramTheme, labelAuthorFills } from './diagramTheme'
 
 const props = useProps<{ source?: string; sourceUrl?: string }>()
 const preview = usePreview()
@@ -37,13 +38,6 @@ async function load() {
 }
 watch(() => [props.value?.source, props.value?.sourceUrl], load, { immediate: true })
 const html = computed(() => result.value?.kind === 'markdown' ? result.value.html : '')
-// The palette of the chart component (chart_svg.PALETTE in kickside/agents): 3:1 or better on a light and on a dark
-// page. Mermaid names twelve slices; the ninth starts over. Black is the label colour that reads on all eight.
-const SLICES = ['#2f7fe0', '#e0661f', '#079e80', '#c2850a', '#d6548d', '#2e9e3a', '#7e6ae6', '#e04c4d']
-const PIE = {
-  ...Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`pie${at + 1}`, SLICES[at % SLICES.length]])),
-  pieOpacity: '1', pieSectionTextColor: '#000000',
-}
 // The source of each diagram block; drawing replaces it in the block.
 const diagramSources = new WeakMap<HTMLElement, string>()
 async function drawDiagrams() {
@@ -58,20 +52,16 @@ async function drawDiagrams() {
       const { default: mermaid } = await import('mermaid')
       if (generation !== diagramGeneration) return
       const theme = getComputedStyle(block)
-      const surface = theme.getPropertyValue('--p-content-background').trim()
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base',
-        themeVariables: {
-          primaryColor: surface, secondaryColor: surface, tertiaryColor: surface,
-          primaryBorderColor: theme.color, secondaryBorderColor: theme.color, tertiaryBorderColor: theme.color,
-          noteBorderColor: theme.color, primaryTextColor: theme.color,
-          secondaryTextColor: theme.color, tertiaryTextColor: theme.color,
-          textColor: theme.color, lineColor: theme.color, pieStrokeColor: theme.color, pieOuterStrokeColor: theme.color,
-          fontFamily: theme.fontFamily, fontSize: theme.fontSize, ...PIE,
-        },
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', htmlLabels: false, theme: 'base', themeCSS: diagramCss(theme.color),
+        themeVariables: diagramTheme({
+          surface: theme.getPropertyValue('--p-content-background').trim(), ink: theme.color,
+          fontFamily: theme.fontFamily, fontSize: theme.fontSize,
+        }),
       })
       const { svg } = await mermaid.render(`md-mermaid-${crypto.randomUUID()}`, source)
       if (generation !== diagramGeneration) return
       block.innerHTML = svg
+      labelAuthorFills(block)
     } catch (cause: unknown) {
       if (generation !== diagramGeneration) return
       const note = document.createElement('div')
