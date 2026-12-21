@@ -55,8 +55,8 @@ describe('Modules initial loading', () => {
     fixture.listDependencies.mockReturnValue(dependencies.promise)
     fixture.fetchAllByKeyword.mockReturnValue(catalog.promise)
     const wrapper = render()
-    const expectLoading = () => {
-      expect(wrapper.get('[role="status"]').text()).toBe('Loading modules…')
+    const expectLoading = (text = 'Loading modules…') => {
+      expect(wrapper.get('[role="status"]').text()).toBe(text)
       expect(wrapper.text()).not.toContain('No modules tagged')
     }
 
@@ -68,10 +68,10 @@ describe('Modules initial loading', () => {
       version: '1.0.0', installed: true }], modules: [] })
     await flushPromises()
     expect(wrapper.findAll('.inst-row').map(row => row.get('.inst-name').text())).toEqual(['kickside/uploads'])
-    expectLoading()
+    expectLoading('Loading the catalog…')
     auth.resolve({ authenticated: false })
     await flushPromises()
-    expectLoading()
+    expectLoading('Loading the catalog…')
     catalog.resolve([{ full_name: 'kickside/uploads', type: 'plugin', description: 'Upload files.' }])
     await flushPromises()
     expect(wrapper.find('[role="status"]').exists()).toBe(false)

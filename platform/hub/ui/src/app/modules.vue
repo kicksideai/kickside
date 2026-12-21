@@ -141,7 +141,7 @@ function openTokenPanel() {
           <div v-if="catalogError" class="km-msg km-msg-err">{{ catalogError }}</div>
 
           <div v-if="catalogLoading || installedLoading" class="km-loading km-center" role="status">
-            <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading modules…
+            <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Loading the catalog…
           </div>
 
           <template v-else-if="availableItems.length > 0">

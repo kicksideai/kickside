@@ -9962,7 +9962,7 @@ const Zr = { class: "km-2p-head-icon" }, Yr = { class: "km-2p-head-text" }, Xr =
                 class: "km-i spin",
                 "aria-hidden": "true"
               }),
-              U[17] || (U[17] = O(" Loading modules… ", -1))
+              U[17] || (U[17] = O(" Loading the catalog… ", -1))
             ])) : o(_).length > 0 ? (a(), r(Y, { key: 5 }, [
               o(Q).length ? (a(), r("div", Em, [
                 u("div", Mm, [
@@ -10439,4 +10439,4 @@ const Zr = { class: "km-2p-head-icon" }, Yr = { class: "km-2p-head-text" }, Xr =
 export {
   Zb as mountConfig
 };
-//# sourceMappingURL=lazy-mount-B9dhUVXD.js.map
+//# sourceMappingURL=lazy-mount-BsMEvgV6.js.map
