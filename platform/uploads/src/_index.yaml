@@ -223,6 +223,8 @@ entries:
     targets:
       - entry: kickside.uploads:ui_static
         path: .meta.server
+      - entry: kickside.uploads.api:token_router
+        path: .meta.server
 
   - name: ui_fs
     kind: fs.directory

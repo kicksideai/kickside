@@ -184,7 +184,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     function M.set_execution_identity(component_id: string, args: any): (Map?, any)
         if type(component_id) ~= "string" or component_id == "" then return nil, invalid("automation id is required") end
         local a: Map = type(args) == "table" and args or {}
-        local actor = (dependencies.security :: any).actor()
+        local actor, actor_err = (dependencies.security :: any).actor()
+        if actor_err then return nil, actor_err end
         local operator_id = actor and actor:id() or nil
         if type(operator_id) ~= "string" or operator_id == "" then
             return nil, automation_error("an authenticated actor is required to select an execution identity", errors.PERMISSION_DENIED)
@@ -246,8 +247,15 @@ function part.attach(M: any, dependencies: any, P: any): ()
             else
                 reservation, err = command.reserve_tx(tx, request)
             end
-            if err or not reservation or not (reservation :: Map).existing or (reservation :: Map).state ~= "pending" then
-                return reservation, err
+            if err or not reservation then return nil, err end
+            if not (reservation :: Map).existing then
+                local initiation_err = P.record_initiation_tx(tx, component_id, request_id,
+                    (reservation :: Map).generation, digest, operator_id)
+                if initiation_err then return nil, initiation_err end
+                return reservation, nil
+            end
+            if (reservation :: Map).state ~= "pending" then
+                return reservation, nil
             end
             return command.read_op(tx, component_id, request_id)
         end)

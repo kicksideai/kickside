@@ -40,7 +40,7 @@
   /* The bottom space sits inside the content so a step's sticky bottom bar
      reaches the screen edge. */
   .sp-main { padding: 32px 24px 0; align-items: flex-start; }
-  .sp-content { padding-bottom: 32px; }
+  .sp-screen .sp-content { padding-bottom: 32px; }
 }
 
 .sp-dialog {
