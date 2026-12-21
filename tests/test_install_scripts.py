@@ -24,21 +24,40 @@ PRESET_LINE = 'ENCRYPTION_KEY=' + PRESET_HEX
 ARGS = ['--set', 'vars.local_port=9090']
 DEFAULT_ARGS = ['run', 'kickside/kickside', '-c', '--profile', 'quickstart']
 
-STUB_PY = 'import os, sys\nout = os.environ["STUB_OUT"]\nopen(os.path.join(out, "cwd"), "w").write(os.getcwd())\n' \
+STUB_PY = 'import os, sys\n' \
+          'if sys.argv[1:] == ["version"]:\n' \
+          '    ver = os.environ.get("STUB_VERSION", "0.3.77a")\n' \
+          '    if ver: print("v" + ver + " 2026-12-19")\n' \
+          '    sys.exit(int(os.environ.get("STUB_VERSION_EXIT", "0")))\n' \
+          'out = os.environ["STUB_OUT"]\nopen(os.path.join(out, "cwd"), "w").write(os.getcwd())\n' \
           'open(os.path.join(out, "args"), "w").write("\\n".join(sys.argv[1:]))\n' \
+          'open(os.path.join(out, "bin"), "w").write(os.path.abspath(__file__))\n' \
           'sys.exit(int(os.environ.get("STUB_EXIT", "0")))\n'
-STUB_SH = '#!/bin/sh\npwd -P > "$STUB_OUT/cwd"\nprintf "%s\\n" "$@" > "$STUB_OUT/args"\nexit "${STUB_EXIT:-0}"\n'
+STUB_SH = '#!/bin/sh\n' \
+          'if [ "$1" = "version" ]; then\n' \
+          '  ver="${STUB_VERSION-0.3.77a}"\n' \
+          '  [ -z "$ver" ] || printf "v%s 2026-12-19\\n" "$ver"\n' \
+          '  exit "${STUB_VERSION_EXIT:-0}"\n' \
+          'fi\n' \
+          'pwd -P > "$STUB_OUT/cwd"\n' \
+          'printf "%s\\n" "$@" > "$STUB_OUT/args"\n' \
+          'printf "%s\\n" "$0" > "$STUB_OUT/bin"\n' \
+          'exit "${STUB_EXIT:-0}"\n'
 
 
-def write_stub(directory):
-    """A `wippy` that records its working directory and arguments."""
+def write_stub(directory, version=None):
+    """A `wippy` that records its working directory, arguments and path."""
     directory.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
-        (directory / 'stub.py').write_text(STUB_PY)
+        if version is None:
+            (directory / 'stub.py').write_text(STUB_PY)
+        else:
+            (directory / 'stub.py').write_text(STUB_PY.replace('os.environ.get("STUB_VERSION", "0.3.77a")', repr(version)))
         (directory / 'wippy.cmd').write_text('@"%s" "%%~dp0stub.py" %%*\r\n' % sys.executable)
     else:
         stub = directory / 'wippy'
-        stub.write_text(STUB_SH)
+        text = STUB_SH if version is None else STUB_SH.replace('ver="${STUB_VERSION-0.3.77a}"', 'ver=%r' % version)
+        stub.write_text(text)
         stub.chmod(0o755)
 
 
@@ -319,6 +338,61 @@ class InstallCases:
         self.assertIn('could not download', result.stderr)
         self.assertEqual(list(self.work.iterdir()), [])
 
+    def test_old_wippy_is_replaced_and_new_binary_is_used(self):
+        for old_version in ('0.2.20a', '0.3.60a', '0.3.62a'):
+            with self.subTest(old_version=old_version):
+                self.base = scratch_dir(self)
+                self.work, self.out, self.binary, self.payload = (self.base / n for n in ('work', 'out', 'bin', 'payload'))
+                for path in (self.work, self.out):
+                    path.mkdir()
+                write_stub(self.binary, version=old_version)
+                write_stub(self.payload, version='0.3.77a')
+                result = self.run_script(extra={'WIPPY_INSTALL_URL': self.installer_url('ok')})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(old_version, result.stdout + result.stderr)
+                self.assertIn('0.3.63a', result.stdout + result.stderr)
+                used = (self.out / 'bin').read_text().strip()
+                home_bin = self.base / 'wippy-home' / 'bin'
+                self.assertSameFolder(str(Path(used).parent), home_bin)
+                self.assertIn(str(self.binary), result.stdout + result.stderr)
+
+    def test_unreadable_wippy_version_runs_the_installer(self):
+        write_stub(self.binary, version='')
+        write_stub(self.payload, version='0.3.77a')
+        result = self.run_script(extra={'WIPPY_INSTALL_URL': self.installer_url('ok')})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('0.3.63a', result.stdout + result.stderr)
+        used = (self.out / 'bin').read_text().strip()
+        self.assertSameFolder(str(Path(used).parent), self.base / 'wippy-home' / 'bin')
+
+    def test_supported_wippy_versions_do_not_run_the_installer(self):
+        for version in ('0.3.63a', '0.3.77a', '0.3.100a'):
+            with self.subTest(version=version):
+                write_stub(self.binary, version=version)
+                result = self.run_script(extra={'WIPPY_INSTALL_URL': self.installer_url('fail')})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.stub_args(), DEFAULT_ARGS)
+
+    def test_old_wippy_in_wippy_home_replaced_in_place_has_no_stale_warning(self):
+        home_bin = self.base / 'wippy-home' / 'bin'
+        write_stub(home_bin, version='0.3.62a')
+        write_stub(self.payload, version='0.3.77a')
+        env_extra = {'WIPPY_INSTALL_URL': self.installer_url('ok'),
+                     'PATH': str(home_bin) + os.pathsep + self.env(with_stub=False)['PATH']}
+        result = self.run_script(with_stub=False, extra=env_extra)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('0.3.62a', result.stdout + result.stderr)
+        self.assertIn('0.3.63a', result.stdout + result.stderr)
+        self.assertNotIn('still at', result.stdout + result.stderr)
+        used = (self.out / 'bin').read_text().strip()
+        self.assertSameFolder(str(Path(used).parent), home_bin)
+
+    def test_installer_leaving_old_wippy_fails(self):
+        write_stub(self.payload, version='0.3.62a')
+        result = self.run_script(with_stub=False, extra={'WIPPY_INSTALL_URL': self.installer_url('ok')})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('0.3.63a', result.stderr)
+
 
     def test_synced_folder_stops_before_anything_is_made(self):
         (self.work / '.dropbox.cache').mkdir()
@@ -507,6 +581,16 @@ def make_case(runner_name):
         return type('Install_' + runner_name, (base, unittest.TestCase), dict(attrs, setUp=lambda self: self.skipTest(
             runner_name + ' is not installed')))
     return type('Install_' + runner_name, (base, unittest.TestCase), attrs)
+
+
+class MinimumVersionTests(unittest.TestCase):
+    def test_scripts_agree_on_the_minimum_wippy_version(self):
+        sh_match = re.search(r'^MIN_WIPPY_VERSION=([^\s]+)$', (ROOT / 'install.sh').read_text(), re.M)
+        ps_match = re.search(r"^\$MinWippyVersion\s*=\s*'([^']+)'$", (ROOT / 'install.ps1').read_text(), re.M)
+        self.assertIsNotNone(sh_match, 'MIN_WIPPY_VERSION missing in install.sh')
+        self.assertIsNotNone(ps_match, '$MinWippyVersion missing in install.ps1')
+        self.assertEqual(sh_match.group(1), ps_match.group(1))
+        self.assertEqual(sh_match.group(1), '0.3.63a')
 
 
 for _name in ALL_RUNNERS:

@@ -13,11 +13,68 @@ param([Parameter(ValueFromRemainingArguments = $true)][string[]] $WippyArgs)
 
 $ErrorActionPreference = 'Stop'
 
+$MinWippyVersion = '0.3.63a'
 $download = 'irm https://github.com/kicksideai/kickside/raw/main/install.ps1'
 $command = if ($WippyArgs) { "& ([scriptblock]::Create(($download))) $WippyArgs" } else { "$download | iex" }
 
 function Stop-Install([string] $Message) {
     throw "kickside install: $Message"
+}
+
+function Get-WippyBinDir {
+    $wippyHome = if ($env:WIPPY_HOME) { $env:WIPPY_HOME } else { Join-Path $env:USERPROFILE '.wippy' }
+    return Join-Path $wippyHome 'bin'
+}
+
+function Get-HomeWippy {
+    $binDir = Get-WippyBinDir
+    if (-not (Test-Path -LiteralPath $binDir -PathType Container)) { return $null }
+    $saved = $env:PATH
+    $env:PATH = $binDir
+    try {
+        $cmd = Get-Command wippy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($cmd) { return $cmd.Source }
+        return $null
+    } finally {
+        $env:PATH = $saved
+    }
+}
+
+function Get-WippyVersion([string] $Path) {
+    try {
+        $out = & $Path version 2>$null
+        if ("$out" -match '(\d+\.\d+\.\d+[a-zA-Z]*)') { return $Matches[1] }
+    } catch {}
+    return $null
+}
+
+function ConvertTo-VersionParts([string] $Version) {
+    if ($Version -notmatch '^[vV]?(\d+)\.(\d+)\.(\d+)([a-zA-Z]*)$') { return $null }
+    return [pscustomobject]@{
+        Major = [int]$Matches[1]
+        Minor = [int]$Matches[2]
+        Patch = [int]$Matches[3]
+        Suffix = $Matches[4]
+    }
+}
+
+function Test-WippyVersion([string] $Version, [string] $Minimum) {
+    if (-not $Version) { return $false }
+    $a = ConvertTo-VersionParts $Version
+    $b = ConvertTo-VersionParts $Minimum
+    if (-not $a -or -not $b) { return $false }
+    foreach ($field in 'Major', 'Minor', 'Patch') {
+        if ($a.$field -ne $b.$field) { return $a.$field -gt $b.$field }
+    }
+    return [string]::CompareOrdinal($a.Suffix, $b.Suffix) -ge 0
+}
+
+function Test-SameFile([string] $First, [string] $Second) {
+    $dirA = Get-PhysicalPath ([IO.Path]::GetDirectoryName($First))
+    $dirB = Get-PhysicalPath ([IO.Path]::GetDirectoryName($Second))
+    $a = Join-Path $dirA ([IO.Path]::GetFileName($First))
+    $b = Join-Path $dirB ([IO.Path]::GetFileName($Second))
+    return [string]::Equals($a, $b, [StringComparison]::OrdinalIgnoreCase)
 }
 
 function Install-Wippy {
@@ -32,13 +89,41 @@ function Install-Wippy {
     } catch {
         Stop-Install "the Wippy installer failed: $_ Fix that and run this command again."
     }
-    $wippyHome = if ($env:WIPPY_HOME) { $env:WIPPY_HOME } else { Join-Path $env:USERPROFILE '.wippy' }
-    $binDir = Join-Path $wippyHome 'bin'
+    $binDir = Get-WippyBinDir
     $sep = [IO.Path]::PathSeparator
     if (($env:PATH -split [regex]::Escape($sep)) -notcontains $binDir) { $env:PATH = "$binDir$sep$env:PATH" }
-    if (-not (Get-Command wippy -ErrorAction SilentlyContinue)) {
+    $installed = Get-HomeWippy
+    if (-not $installed) {
+        $cmd = Get-Command wippy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($cmd) { $installed = $cmd.Source }
+    }
+    if (-not $installed) {
         Stop-Install 'Wippy was installed but is not found on the PATH. Open a new PowerShell window and run this command again.'
     }
+    $version = Get-WippyVersion $installed
+    if (-not (Test-WippyVersion $version $MinWippyVersion)) {
+        Stop-Install "Wippy was installed but is older than $MinWippyVersion. Open a new PowerShell window and run this command again."
+    }
+    return $installed
+}
+
+function Select-Wippy {
+    $old = Get-Command wippy -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $oldPath = if ($old) { $old.Source } else { $null }
+    if ($oldPath) {
+        $oldVersion = Get-WippyVersion $oldPath
+        if (Test-WippyVersion $oldVersion $MinWippyVersion) { return $oldPath }
+        if ($oldVersion) {
+            Write-Host "Wippy $oldVersion at $oldPath is older than $MinWippyVersion; installing a newer Wippy."
+        } else {
+            Write-Host "Wippy at $oldPath did not report a version of $MinWippyVersion or newer; installing a newer Wippy."
+        }
+    }
+    $installed = Install-Wippy
+    if ($oldPath -and -not (Test-SameFile $oldPath $installed)) {
+        Write-Host "An older Wippy is still at $oldPath; using $installed."
+    }
+    return $installed
 }
 
 # The Wippy home directory is also named .wippy; it does not make its parent an installation.
@@ -201,10 +286,10 @@ function Initialize-EncryptionKey {
 }
 
 $synced = Test-Folder
-if (-not (Get-Command wippy -ErrorAction SilentlyContinue)) { Install-Wippy }
+$wippyBin = Select-Wippy
 Enter-Folder
 Initialize-EncryptionKey
-& wippy run kickside/kickside -c --profile quickstart @WippyArgs
+& $wippyBin run kickside/kickside -c --profile quickstart @WippyArgs
 $exitCode = $LASTEXITCODE
 if ($exitCode -ne 0 -and $synced) { Show-Move $synced.Service $synced.Installed }
 if ($exitCode -ne 0) { Stop-Install "wippy exited with code $exitCode." }
