@@ -114,3 +114,26 @@ it('names each recorded delivery state and counts a dead delivery as failed', as
     wrapper.unmount()
   }
 })
+
+it('reads Running without actions while the delivery is in flight', async () => {
+  const entry = {
+    drive_key: 'main', round_token: 'round', source_port: 'source', item_key: 'item-1', identity_key: 'delivery',
+    state: 'uncertain', in_flight: true, evidence_status: 'absent', round_at: '2026-11-20T16:00:00Z',
+    error: { message: 'Run started; the result was not confirmed.' },
+  }
+  vi.mocked(api.get).mockImplementation(async (_path: string, options?: Parameters<typeof api.get>[1]) => {
+    const kind = options?.params?.kind
+    return { data: { success: true, kind, entries: kind === 'deliveries' ? [entry] : [] } } as Awaited<ReturnType<typeof api.get>>
+  })
+  const wrapper = mount(ExecutionHistory, { props: { root: 'automation' } })
+  try {
+    await flushPromises()
+    const record = wrapper.get('article')
+    expect(record.text()).toContain('Running')
+    expect(record.text()).not.toContain('Needs attention')
+    expect(record.text()).not.toContain('Run started; the result was not confirmed.')
+    expect(record.findAll('button')).toHaveLength(0)
+  } finally {
+    wrapper.unmount()
+  }
+})

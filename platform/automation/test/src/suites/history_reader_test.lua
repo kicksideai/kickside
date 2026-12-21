@@ -92,23 +92,38 @@ local function define_tests()
                 if evidence then test.eq(encoded(row.evidence),encoded(evidence)) else test.is_nil(row.evidence) end
             end)
         end
-        test.it("marks an uncertain delivery that the ledger still holds as awaiting the person",function()
+        test.it("marks an uncertain delivery awaiting the person only when its round can no longer commit",function()
             local id=uuid.v7()
             local evidence={identity=identity(id),generation=1}
-            seed(id,"held",evidence,{state="uncertain",round_token="r1",identity_key="held-key"})
-            seed(id,"settled",evidence,{state="uncertain",round_token="r2",identity_key="settled-key"})
-            seed(id,"done",evidence,{round_token="r3"})
-            for _,row in ipairs({{"held","uncertain"},{"settled","resolved"}}) do
+            local cases={
+                {item="fenced",drive="fenced",token=nil,until_at=nil},
+                {item="expired",drive="expired",token="expired",until_at="2000-01-01T00:00:00Z"},
+                {item="replaced",drive="replaced",token="newer",until_at="2099-01-01T00:00:00Z"},
+                {item="running",drive="running",token="running",until_at="2099-01-01T00:00:00Z"},
+            }
+            for _,case in ipairs(cases) do
+                execute([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,round_token,round_until)
+                    VALUES ($1,$2,'manual',$3,$4)]],{id,case.drive,case.token or sql.NULL,case.until_at or sql.NULL})
+                seed(id,case.item,evidence,{state="uncertain",round_token=case.item,identity_key=case.item .. "-key",drive_key=case.drive})
                 execute([[INSERT INTO kickside_trigger_item_ledger (owner_id,source_port,item_key,dedup_key,identity_key,envelope_json,
                     state,attempts,first_failed_at,last_failed_at,error_code,retriable,terminal,created_at,updated_at,delivery_order)
-                    VALUES ($1,'source',$2,$2,$3,'{}',$4,1,$5,$5,'uncertain',false,false,$5,$5,0)]],
-                    {id,row[1],row[1] .. "-key",row[2],AT})
+                    VALUES ($1,'source',$2,$2,$3,'{}','uncertain',1,$4,$4,'uncertain',false,false,$4,$4,0)]],
+                    {id,case.item,case.item .. "-key",AT})
             end
-            local waiting: Map={}
-            for _,entry in ipairs(read(id).entries) do waiting[entry.item_key]=entry.awaiting_action end
-            test.eq(waiting.held,true)
-            test.is_nil(waiting.settled)
-            test.is_nil(waiting.done)
+            seed(id,"settled",evidence,{state="uncertain",round_token="settled",identity_key="settled-key",drive_key="fenced"})
+            seed(id,"done",evidence,{round_token="done"})
+            local entries: Map={}
+            for _,entry in ipairs(read(id).entries) do entries[entry.item_key]=entry end
+            for _,name in ipairs({"fenced","expired","replaced"}) do
+                test.eq(entries[name].awaiting_action,true,name)
+                test.is_nil(entries[name].in_flight,name)
+            end
+            test.eq(entries.running.in_flight,true)
+            test.is_nil(entries.running.awaiting_action)
+            for _,name in ipairs({"settled","done"}) do
+                test.is_nil(entries[name].awaiting_action,name)
+                test.is_nil(entries[name].in_flight,name)
+            end
         end)
         test.it("pages every complete tie key once and excludes another root",function()
             local id,other=uuid.v7(),uuid.v7()
