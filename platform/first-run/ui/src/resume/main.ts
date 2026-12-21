@@ -50,8 +50,8 @@ export class FirstRunResumeElement extends HTMLElement {
 
   async connectedCallback() {
     try {
-      const { data } = await api.get<{ start_again: StartAgain }>(SETUP)
-      this.showStartAgain(data.start_again)
+      const { data } = await api.get<{ start_again?: StartAgain }>(SETUP)
+      if (data.start_again) this.showStartAgain(data.start_again)
     } catch (cause) {
       console.warn('[first-run] how to start KickSide again could not be read', cause)
     }
