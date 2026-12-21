@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: tokenstore_boot_env_os
+    kind: env.storage.os
+
+  - name: tokenstore_boot_env_signing
+    kind: env.variable
+    storage: app:tokenstore_boot_env_os
+    variable: ENCRYPTION_KEY
+
+  - name: tokenstore_boot_env_storage
+    kind: store.sql
+    database: app:db
+    table_name: tokenstore_boot_env_tokens
+    id_column_name: token_key
+    payload_column_name: token_value
+    expire_column_name: expires_at
+    cleanup_interval: 0s
+    lifecycle: {auto_start: true}
+
+  - name: tokenstore_boot_env_auth
+    kind: security.token_store
+    store: app:tokenstore_boot_env_storage
+    token_key: ""
+    token_key_env: ENCRYPTION_KEY
+    token_length: 32
+
+  - name: tokenstore_boot_env_access
+    kind: security.policy
+    policy: {actions: "*", resources: "*", effect: allow}
+
+  - name: tokenstore_boot_env_test
+    kind: function.lua
+    meta: {type: test, suite: app_security}
+    source: file://tokenstore_boot_env_test.lua
+    method: run
+    modules: [security, sql, registry, env]
+    imports:
+      test: wippy.test:test
+    security:
+      actor: {id: app:tokenstore_boot_env_probe}
+      policies: [app:tokenstore_boot_env_access]
