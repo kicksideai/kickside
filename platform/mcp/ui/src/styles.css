@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-card.css";
 @import "@kickside/ui-kit/kx-head.css";
@@ -71,7 +72,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-status {
   text-transform: uppercase;
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--kx-ink-warn);
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
 }
 
@@ -135,11 +136,11 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Status pill: green when active, danger tint when revoked (overrides kx-status). */
 .kx-status-on {
-  color: var(--p-success-600, var(--p-success-500));
+  color: var(--kx-ink-success);
   background: color-mix(in srgb, var(--p-success-500) 14%, transparent);
 }
 .kx-status-off {
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--kx-ink-danger);
   background: color-mix(in srgb, var(--p-danger-500) 14%, transparent);
 }
 

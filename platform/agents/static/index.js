@@ -1,5 +1,5 @@
 import { W as o, l as i } from "./wc-runtime-BREvwtdZ.js";
-import { s as n } from "./styles-MmmanuSM.js";
+import { s as n } from "./styles-qRYFkZz7.js";
 import { define as s } from "@wippy-fe/proxy";
 const r = { props: { type: "object", properties: { route: { type: "string", description: "Path after the Agents navigation base: empty for the list, or an agent id to open in the editor.", default: "" } } } }, p = {
   wippy: r
@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-C-gKzTlE.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Agents. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-BSeiBwK_.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Agents. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
