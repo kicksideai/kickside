@@ -470,7 +470,7 @@ entries:
     meta: {type: test, suite: kickside_models}
     source: file://profile_driver_test.lua
     method: run
-    modules: [base64, json, sql]
+    modules: [base64, json, sql, time]
     imports:
       models_cache: kickside.models.service:models_cache
       llm: wippy.llm:llm
@@ -481,6 +481,8 @@ entries:
       registry_models: wippy.llm.discovery:models
       resolver: app:profile_resolver_fixture
       context: app:profile_context_fixture
+      openai_generate: wippy.llm.openai_compat:generate
+      llm_transport: wippy.llm.util:transport
 
   - name: profile_execution_fixture
     kind: library.lua

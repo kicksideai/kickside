@@ -2,7 +2,7 @@ import { WippyVueElement, define, lazyVueConfig } from '@wippy-fe/webcomponent-v
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-vue'
 
 import stylesText from './run-as-picker.css?inline'
-interface Props { value?: string; root?: string; disabled?: boolean }
+interface Props { value?: string; root?: string; disabled?: boolean; defaultMe?: boolean }
 interface Events {
   'config-changed': { principal: { kind: 'user'; id: string }; label: string }
   load: undefined
@@ -11,6 +11,7 @@ interface Events {
 const propsSchema = { type: 'object', properties: {
   value: { type: 'string', default: '' }, root: { type: 'string', default: '' },
   disabled: { type: 'boolean', default: false },
+  'default-me': { type: 'boolean', default: false },
 } } as WippyPropsSchema
 
 

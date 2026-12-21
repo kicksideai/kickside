@@ -70,7 +70,7 @@ entries:
     kind: security.policy
     meta:
       comment: Members access upload views and static assets.
-    groups: []
+    groups: [kickside.uploads.security:consumer]
     policy:
       resources:
       - kickside.uploads:settings_storage_view
@@ -83,7 +83,7 @@ entries:
     kind: security.policy
     meta:
       comment: Upload requests resolve the configured database and blob storage resources.
-    groups: []
+    groups: [kickside.uploads.security:consumer]
     policy:
       resources:
         - kickside.uploads.env:database_resource
@@ -91,6 +91,12 @@ entries:
         - kickside.uploads.env:storage_s3
       actions: env.get
       effect: allow
+
+  - name: consumer
+    kind: security.scope
+    meta:
+      internal: true
+      comment: Runtime policies of Uploads for service functions of other modules that call Uploads. The module's own policies carry it; it is never assigned to a person.
 
   - name: multipart_settings_lookup
     kind: security.policy

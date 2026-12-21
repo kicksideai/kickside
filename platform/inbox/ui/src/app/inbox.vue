@@ -15,7 +15,7 @@ import { subscribeComponentMeta } from '@kickside/ui-kit/componentRealtime'
 import { relativeTime as relativeTimeBase } from '@widgets/app/datetime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { statusLabel, INBOX_META_FIELD_TYPES } from './labels'
-import { previewText } from './preview'
+import { itemPreview } from './preview'
 import { useComponentEvents, useComponentProps } from '../constants'
 import { folderOf, routeItemId, useItemLink } from './useItemLink'
 
@@ -69,12 +69,12 @@ let resolvedCountFloor = 0
 
 const hostProps = useComponentProps()
 const emit = useComponentEvents()
-const { linkedItem, linkError, linkPending, open: openLink, clear: clearLink } = useItemLink()
+const { linkedItem, linkError, linkPending, open: openLink, follow: followItem, clear: clearLink } = useItemLink()
 
 const hasSnapshot = computed(() => loadedFolder.value === filter.value)
 const selected = computed(() => items.value.find(i => i.id === selectedId.value)
   || (linkedItem.value?.id === selectedId.value ? linkedItem.value : null))
-const previews = computed(() => new Map(items.value.map(item => [item.id, previewText(item.content)])))
+const previews = computed(() => new Map(items.value.map(item => [item.id, itemPreview(item)])))
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
 const headerCount = computed(() => {
@@ -172,13 +172,25 @@ async function load() {
       await load()
       return
     }
-    reconcile(data.items, {
+    // The person may be about to press a button of the open item: when it ends
+    // elsewhere it stays open and says so. Its row stays too, until the person
+    // opens another item: on a phone the list is above the detail, and a row
+    // that leaves would move the buttons under the finger.
+    const listed: Item[] = data.items
+    const open = selected.value
+    if (open && !resolutions.has(open.id) && !listed.some(item => item.id === open.id)) {
+      const hadRow = items.value.some(item => item.id === open.id)
+      await followItem(open.id)
+      if (current !== requestId || disposed) return
+      if (hadRow && linkedItem.value) listed.push(linkedItem.value)
+    }
+    reconcile(listed, {
       item_count: Number(data.item_count ?? 0),
       pending_count: Number(data.pending_count ?? 0),
       resolved_count: Number(data.resolved_count ?? 0),
       urgent_count: Number(data.urgent_count ?? 0),
       high_count: Number(data.high_count ?? 0),
-    }, Number(data.total_count ?? data.items.length))
+    }, Number(data.total_count ?? listed.length))
     loadedFolder.value = filter.value
     listError.value = ''
   } catch (e) {
@@ -191,8 +203,11 @@ async function load() {
 watch(filter, () => { selectedId.value = linkedItem.value?.id || ''; listError.value = ''; void load() })
 
 function selectItem(id: string) {
+  const left = selected.value
   clearLink()
   selectedId.value = id
+  // An item that ended while it was open gives up its row now.
+  if (left && left.id !== id && !matchesFilter(left)) void load()
 }
 
 function selectFolder(key: string) {
@@ -297,7 +312,7 @@ onUnmounted(() => {
         </div>
       </div>
       <Tabs :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
-        <TabList aria-label="Inbox folders" :pt="{ tabList: { class: 'kx-tabs-list' } }">
+        <TabList :pt="{ tabList: { class: 'kx-tabs-list', 'aria-label': 'Inbox folders' } }">
           <Tab class="kx-tab" v-for="f in FILTERS" :key="f.key" :value="f.key" :data-testid="`inbox-tab-${f.key}`">
             <Icon :icon="f.icon" aria-hidden="true" />
             {{ f.label }}
@@ -338,7 +353,7 @@ onUnmounted(() => {
             <Tag
               v-if="item.status !== 'pending'"
               severity="secondary"
-              :value="statusLabel(item.status)"
+              :value="statusLabel(item)"
               class="kx-status kx-tag-sm"
             />
           </div>

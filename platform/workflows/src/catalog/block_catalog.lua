@@ -24,6 +24,7 @@ local function normalize(descriptor: Map): (Map?, string?)
     local presentation = map(d.presentation)
     local execution = map(d.execution)
     local ports: { any } = {}
+    if type(d.ports) ~= "table" then return nil, "Block descriptor ports must be an array" end
     for _, raw_port in ipairs(d.ports :: { any }) do
         if type(raw_port) == "table" then
             local port: Map = {}
@@ -72,33 +73,41 @@ end
 -- catalog is keyed by exact Block id. A Flow node always freezes that id in
 -- node.ref, so display labels and module-local presentation never become runtime
 -- identity.
-function M.catalog(): (Map?, error?)
-    local entries, err = M._blocks.catalog()
-    if err then return nil, err end
+function M.catalog(): (Map?, error?, Map?)
+    local entries, err, upstream_invalid = M._blocks.catalog()
+    if err then return nil, err, nil end
     local out: Map = {}
-    local failures: { string } = {}
+    local invalid: Map = {}
+    local has_invalid = false
+    for id, record in pairs(type(upstream_invalid) == "table" and (upstream_invalid :: Map) or {}) do
+        invalid[id] = record
+        has_invalid = true
+    end
     for key, raw in pairs(type(entries) == "table" and entries or {}) do
         local source = map(raw)
         local descriptor, descriptor_err = normalize(source)
         if descriptor then
             out[str((descriptor :: Map).id)] = descriptor
         elseif descriptor_err then
-            failures[#failures + 1] = (str(source.id) ~= "" and str(source.id) or tostring(key))
-                .. ": " .. tostring(descriptor_err)
+            local id = str(source.id) ~= "" and str(source.id) or tostring(key)
+            local source_kind = str(source.source_kind) ~= "" and str(source.source_kind) or "block"
+            invalid[id] = M._blocks.invalid_record(id, descriptor_err, source_kind)
+            has_invalid = true
         end
     end
-    if #failures > 0 then return nil, errors.new({ kind = errors.INTERNAL, message = "invalid Block declarations: " .. table.concat(failures, "; ") }) end
-    return out, nil
+    return out, nil, has_invalid and invalid or nil
 end
 
 function M.resolve(block_id: any): (Map?, error?)
     local id = str(block_id)
     if id == "" then return nil, errors.new({ kind = errors.INVALID, message = "Block reference is required" }) end
-    local catalog, err = M.catalog()
+    local catalog, err, invalid = M.catalog()
     if err then return nil, err end
     local descriptor = (catalog :: Map)[id]
-    if type(descriptor) ~= "table" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "Block not found: " .. id }) end
-    return descriptor :: Map, nil
+    if type(descriptor) == "table" then return descriptor :: Map, nil end
+    local bad = type(invalid) == "table" and (invalid :: Map)[id] or nil
+    if type(bad) == "table" then return nil, M._blocks.invalid_error(bad :: Map) end
+    return nil, errors.new({ kind = errors.NOT_FOUND, message = "Block not found: " .. id })
 end
 
 return M

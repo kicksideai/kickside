@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, it, expect } from 'vitest'
-import { previewText } from './preview'
+import { itemPreview, previewText } from './preview'
 
 describe('Inbox list preview text', () => {
   it('leads a reviewed decision card with its first fact', () => {
@@ -43,5 +43,20 @@ describe('Inbox list preview text', () => {
 
   it('collapses whitespace into one line', () => {
     expect(previewText('  spaced \t  words  ')).toBe('spaced words')
+  })
+})
+
+describe('Inbox list preview of an item', () => {
+  it('shows the producer\'s plain preview as it is written', () => {
+    expect(itemPreview({ content: 'Mail leaves the workspace.', metadata: { preview: 'Send mail to ana@example.com: **Invoice** 42' } }))
+      .toBe('Send mail to ana@example.com: **Invoice** 42')
+    expect(itemPreview({ metadata: { preview: '  Delete issue\n  KS-12  ' } })).toBe('Delete issue KS-12')
+  })
+
+  it('falls back to the first line of the body without a plain preview', () => {
+    expect(itemPreview({ content: '## Weekly digest', metadata: {} })).toBe('Weekly digest')
+    expect(itemPreview({ content: '## Weekly digest', metadata: { preview: '  ' } })).toBe('Weekly digest')
+    expect(itemPreview({ content: '## Weekly digest', metadata: { preview: 3 } })).toBe('Weekly digest')
+    expect(itemPreview({})).toBe('')
   })
 })

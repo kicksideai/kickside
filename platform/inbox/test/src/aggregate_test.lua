@@ -89,6 +89,27 @@ return { run = test.run_cases(function()
             test.eq(write(caller, source(service), "review", "One").dest_ref.item_id == id, false)
         end)
 
+        test.it("closes an item with the producer's note of why the work ended", function()
+            local caller, service = frame("aggregate-note-" .. uuid.v4())
+            local sid = source(service)
+            local id = write(caller, sid, "review", "One", nil, "note-first").dest_ref.item_id
+            local closed, err = caller:call("app:inbox_delivery_probe", { operation = "close", source_id = sid,
+                aggregate_key = "review", delivery = "note-close", metadata = { outcome = { state = "expired" } } })
+            test.is_nil(err)
+            test.eq(closed.id, id)
+            local current = item(caller, id)
+            test.eq(current.status, "resolved")
+            test.eq(current.metadata.outcome.state, "expired")
+            test.eq(current.metadata.link, "/review")
+            local replay, replay_err = caller:call("app:inbox_delivery_probe", { operation = "close", source_id = sid,
+                aggregate_key = "review", delivery = "note-close", metadata = { outcome = { state = "expired" } } })
+            test.is_nil(replay_err)
+            test.eq(replay.id, id)
+            local _, conflict = caller:call("app:inbox_delivery_probe", { operation = "close", source_id = sid,
+                aggregate_key = "review", delivery = "note-close", metadata = { outcome = { state = "approved" } } })
+            test.not_nil(conflict, "one delivery key names one closing note")
+        end)
+
         test.it("exposes aggregate configuration through the writable contract", function()
             local caller, service, sink = frame("aggregate-contract-" .. uuid.v4())
             local sid = source(service)

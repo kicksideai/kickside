@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 version: '1.0'
+registry:
+  dispatch_internal_kinds: [registry.entry, ns.requirement, ns.dependency, ns.definition, security.scope]
 override:
   kickside.component:encryption_key:default: app:secret_test_key
   kickside.core.jobs.service:worker.service:lifecycle.auto_start: false

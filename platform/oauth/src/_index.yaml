@@ -32,7 +32,7 @@ entries:
     component: kickside/component
 
   - name: dep.kickside.contract
-    version: '>=0.3.8'
+    version: '>=0.3.16'
     kind: ns.dependency
     component: kickside/contract
 
@@ -47,7 +47,7 @@ entries:
     component: kickside/execution
 
   - name: dep.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     component: wippy/migration
 

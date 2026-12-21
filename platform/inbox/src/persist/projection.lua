@@ -73,7 +73,18 @@ local function apply(items: any, ev: any): any?
                 it.version_event_id = (ev :: any).id
                 it.resolved_at = it.status == inbox_types.STATUS.RESOLVED and body.resolved_at or nil
                 it.action, it.form, it.resolution_id, it.resolved_by, it.resolved_event_id = nil, nil, nil, nil, nil
-                if it.status == inbox_types.STATUS.RESOLVED then return nil end
+                if it.status == inbox_types.STATUS.RESOLVED then
+                    -- The producer's closing note (why the work ended) is merged into the item.
+                    if type(body.metadata) == "table" then
+                        local merged = object_fields.object(it.metadata)
+                        for key, value in pairs(body.metadata) do merged[key] = value end
+                        it.metadata = merged
+                        local encoded, encode_err = json.encode(merged)
+                        if encode_err then return encode_err end
+                        it.metadata_json = encoded
+                    end
+                    return nil
+                end
             end
             it.item_type = body.item_type or it.item_type
             it.title = body.title or it.title
