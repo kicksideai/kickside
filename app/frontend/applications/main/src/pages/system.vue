@@ -295,7 +295,7 @@ onUnmounted(() => {
     </div>
 
     <div class="system-viewport">
-      <div v-if="loadError" class="p-6 text-sm" style="color: var(--p-danger-700)">
+      <div v-if="loadError" class="p-6 text-sm" style="color: var(--kx-ink-danger)">
         {{ loadError }}
       </div>
       <div v-else-if="unavailableTab" class="p-6 text-sm" role="status">

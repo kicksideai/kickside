@@ -3,7 +3,7 @@ import { defineComponent as N, ref as x, onBeforeUnmount as R, watch as k, compu
 import { Icon as M } from "@iconify/vue";
 import { api as G, define as K } from "@wippy-fe/proxy";
 import { u as O, n as J, _ as Q } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
-import { s as X } from "./styles-CwD73tk5.js";
+import { s as X } from "./styles-BmX0zmMy.js";
 const Y = {
   key: 0,
   class: "rv-state"

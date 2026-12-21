@@ -324,7 +324,7 @@ function userInitials(user: { email: string; full_name: string }): string {
         </template>
       </template>
 
-      <div v-if="loaded && navError && !railCollapsed" class="px-3 py-4 text-xs" style="color: var(--p-danger-700)">
+      <div v-if="loaded && navError && !railCollapsed" class="px-3 py-4 text-xs" style="color: var(--kx-ink-danger)">
         Navigation unavailable.
       </div>
       <div v-else-if="loaded && navItems.length === 0 && !railCollapsed" class="px-3 py-4 text-xs text-surface-400">

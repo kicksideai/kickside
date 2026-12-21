@@ -65,14 +65,25 @@
 
   /* ── Washes ────────────────────────────────────────────────────────────
      A 12% tint of a severity over the content background - the fill behind a
-     badge, a banner or a highlighted row. The severity itself still comes from
-     the theme: pair a wash with `--p-<severity>-700` for the text on it. */
+     badge, a banner or a highlighted row. The text on it takes the severity's
+     ink, below. */
   --kx-wash-primary: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-content-background) 88%);
   --kx-wash-success: color-mix(in srgb, var(--p-success-500) 12%, var(--p-content-background) 88%);
   --kx-wash-info: color-mix(in srgb, var(--p-info-500) 12%, var(--p-content-background) 88%);
   --kx-wash-warn: color-mix(in srgb, var(--p-warn-500) 12%, var(--p-content-background) 88%);
   --kx-wash-danger: color-mix(in srgb, var(--p-danger-500) 12%, var(--p-content-background) 88%);
   --kx-wash-help: color-mix(in srgb, var(--p-help-500) 12%, var(--p-content-background) 88%);
+
+  /* ── Severity text ─────────────────────────────────────────────────────
+     The app's own severity colour, mixed towards black here and towards white
+     on a dark theme (below). At 40% any colour an app picks reads at 4.5:1 or
+     better on the page, on the surface ladder and on its own wash: a white
+     base is the limit in light, a black one in dark. */
+  --kx-ink-danger: color-mix(in srgb, var(--p-danger-500) 40%, black);
+  --kx-ink-warn: color-mix(in srgb, var(--p-warn-500) 40%, black);
+  --kx-ink-success: color-mix(in srgb, var(--p-success-500) 40%, black);
+  --kx-ink-info: color-mix(in srgb, var(--p-info-500) 40%, black);
+  --kx-ink-help: color-mix(in srgb, var(--p-help-500) 40%, black);
 
   /* ── Type ──────────────────────────────────────────────────────────────
      Outfit for headings and labels, Inter for body. See the note above. */
@@ -128,6 +139,11 @@
     --kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
     --kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);
     --kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .60);
+    --kx-ink-danger: color-mix(in srgb, var(--p-danger-500) 40%, white);
+    --kx-ink-warn: color-mix(in srgb, var(--p-warn-500) 40%, white);
+    --kx-ink-success: color-mix(in srgb, var(--p-success-500) 40%, white);
+    --kx-ink-info: color-mix(in srgb, var(--p-info-500) 40%, white);
+    --kx-ink-help: color-mix(in srgb, var(--p-help-500) 40%, white);
   }
 }
 
@@ -136,4 +152,9 @@
   --kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
   --kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);
   --kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .60);
+  --kx-ink-danger: color-mix(in srgb, var(--p-danger-500) 40%, white);
+  --kx-ink-warn: color-mix(in srgb, var(--p-warn-500) 40%, white);
+  --kx-ink-success: color-mix(in srgb, var(--p-success-500) 40%, white);
+  --kx-ink-info: color-mix(in srgb, var(--p-info-500) 40%, white);
+  --kx-ink-help: color-mix(in srgb, var(--p-help-500) 40%, white);
 }

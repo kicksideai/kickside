@@ -20,7 +20,7 @@
 }
 .kx-wcmount-fail {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  font-size: 12px; color: var(--p-danger-700);
+  font-size: 12px; color: var(--kx-ink-danger);
   padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--p-danger-500) 32%, transparent);
   border-radius: 10px; background: color-mix(in srgb, var(--p-danger-500) 7%, transparent);
 }

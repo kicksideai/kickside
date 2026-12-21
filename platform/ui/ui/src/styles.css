@@ -38,7 +38,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Toolbar + content share one left-anchored column matching the System title
    gutter, so Appearance does not jump relative to the other System tabs. */
 .ap-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; margin: 0; padding: 12px var(--system-surface-gutter); background: var(--p-content-background); position: sticky; top: 0; z-index: 3; }
-.ap-dirty { display: inline-flex; align-items: center; height: 34px; font-size: 12px; font-weight: 600; color: var(--p-warn-700); background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); padding: 0 11px; border-radius: 8px; }
+.ap-dirty { display: inline-flex; align-items: center; height: 34px; font-size: 12px; font-weight: 600; color: var(--kx-ink-warn); background: color-mix(in srgb, var(--p-warn-500) 16%, transparent); padding: 0 11px; border-radius: 8px; }
 
 .ap-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter .15s, background .15s, opacity .15s; }
 .ap-btn:disabled { opacity: .45; cursor: default; }
@@ -49,7 +49,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-btn svg { width: 16px; height: 16px; }
 
 .ap-msg { width: calc(100% - (var(--system-surface-gutter) * 2)); margin: 12px 0 0 var(--system-surface-gutter); padding: 9px 12px; border-radius: 8px; font-size: 13px; }
-.ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
+.ap-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
 .ap-loading { display: flex; align-items: center; gap: 8px; color: var(--p-text-muted-color); font-size: 13px; padding: 24px; }
 
 /* Two-pane: a sticky left rail (layout + legend) beside a wide structure pane, so
@@ -80,9 +80,9 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-hint { font-size: 11.5px; color: var(--p-text-muted-color); margin: 8px 0 0; }
 /* Legibility-guard warning. Danger-toned (independent of --p-primary) so it stays
    readable even while an unreadable primary tone is previewed. */
-.ap-tone-warn { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--p-danger-700); }
+.ap-tone-warn { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 0; font-size: 11.5px; font-weight: 600; line-height: 1.35; color: var(--kx-ink-danger); }
 .ap-tone-warn svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
-.ap-dirty-warn { color: var(--p-danger-700); background: color-mix(in srgb, var(--p-danger-500) 16%, transparent); }
+.ap-dirty-warn { color: var(--kx-ink-danger); background: color-mix(in srgb, var(--p-danger-500) 16%, transparent); }
 .ap-tone { display: flex; align-items: center; gap: 8px; }
 /* PrimeVue <ColorPicker>: the swatch is its `preview` element, so the box geometry lives
    there rather than on the root (which is just an inline wrapper). Sized to match the hex
@@ -176,7 +176,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-icon-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--p-text-muted-color); cursor: pointer; flex-shrink: 0; transition: background .15s, color .15s; }
 .ap-icon-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .ap-icon-btn svg { width: 16px; height: 16px; }
-.ap-danger:hover { color: var(--p-danger-700); }
+.ap-danger:hover { color: var(--kx-ink-danger); }
 .ap-home-on { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
 .ap-home-on:hover { color: var(--p-primary-color); }
 

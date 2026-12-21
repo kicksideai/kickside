@@ -74,7 +74,17 @@ jobs:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
     - name: Check text colours
-      run: python3 -m unittest discover -s tests -p test_text_inks.py
+      uses: kicksideai/.github/actions/text-inks@908541fc08ef48796d5140a56bd617b295702138
+      with:
+        sources: |
+          :(glob)platform/*/ui/src/**
+          platform/ui-kit/package
+          app/frontend/applications/main/src
+        page-sources: |
+          app/facade-src
+          app/templates/plugin/ui/src
+          app/src/app/login
+        aliases: '@widgets/=platform/widgets/ui/src/'
     - name: Select module gates
       id: select
       run: python3 scripts/ci_matrix.py

@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/focus.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tone.css";
@@ -112,7 +113,7 @@
 }
 .kx-trait-fold:hover { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); color: var(--p-text-color); }
 .kx-trait-fold svg { width: 16px; height: 16px; }
-.kx-trait-remove:hover { background: color-mix(in srgb, var(--p-danger-500) 14%, transparent); color: var(--p-danger-700); }
+.kx-trait-remove:hover { background: color-mix(in srgb, var(--p-danger-500) 14%, transparent); color: var(--kx-ink-danger); }
 .kx-trait-remove svg { width: 15px; height: 15px; }
 .kx-trait-config { padding: 2px 12px 12px 45px; }
 .kx-trait-empty,

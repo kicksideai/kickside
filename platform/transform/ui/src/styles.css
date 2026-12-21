@@ -44,8 +44,8 @@
 /* Sizing is .kx-tag-sm; this one is set in caps but at label scale. */
 .kx-status { margin-left: auto; text-transform: uppercase; letter-spacing: .02em; }
 .kx-status svg { width: 13px; height: 13px; }
-.kx-ok { color: var(--p-success-700); background: color-mix(in srgb, var(--p-success-500) 14%, transparent); }
-.kx-bad { color: var(--p-warn-700); background: color-mix(in srgb, var(--p-warn-500) 14%, transparent); }
+.kx-ok { color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 14%, transparent); }
+.kx-bad { color: var(--kx-ink-warn); background: color-mix(in srgb, var(--p-warn-500) 14%, transparent); }
 
 .kx-input {
   height: 36px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--p-text-color); width: 100%;
@@ -72,7 +72,7 @@
 }
 .kx-errors {
   margin: 0; padding: 8px 12px 8px 26px; border-radius: var(--kx-radius-tag, 8px); font-size: 12.5px; line-height: 1.5;
-  color: var(--p-danger-700); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent);
+  color: var(--kx-ink-danger); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent);
 }
 .kx-err {
   /* No surface gutter to clear here. */

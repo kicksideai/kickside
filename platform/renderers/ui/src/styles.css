@@ -1,3 +1,4 @@
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -22,15 +23,15 @@
      --p-surface-* ramp is a fixed scale that does NOT adapt to dark mode. */
   --rv-header: color-mix(in srgb, var(--p-content-background) 90%, var(--p-text-color) 10%);
   --rv-zebra: color-mix(in srgb, var(--p-content-background) 96%, var(--p-text-color) 4%);
-  --rv-danger: var(--p-danger-700);
+  --rv-danger: var(--kx-ink-danger);
   /* Code-syntax palette (highlight.js token types). Named as syntax roles, not
      severities; the values reuse the theme's accent ramps so the palette adapts
      with the theme and stays legible on both light and dark surfaces. */
-  --rv-hljs-string: var(--p-success-700);
-  --rv-hljs-number: var(--p-warn-700);
-  --rv-hljs-title:  var(--p-info-700);
-  --rv-hljs-type:   var(--p-info-700);
-  --rv-hljs-attr:   var(--p-help-700);
+  --rv-hljs-string: var(--kx-ink-success);
+  --rv-hljs-number: var(--kx-ink-warn);
+  --rv-hljs-title:  var(--kx-ink-info);
+  --rv-hljs-type:   var(--kx-ink-info);
+  --rv-hljs-attr:   var(--kx-ink-help);
   /* Exported documents and media retain their own canvas colors; these are
      source-content surfaces rather than host chrome. Keep the pair explicit. */
   --rv-document-canvas: #fff;

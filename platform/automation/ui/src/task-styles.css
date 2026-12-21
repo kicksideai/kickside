@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import '@kickside/ui-kit/kx-tokens.css';
 @import './trigger-config/styles.css';
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
@@ -15,7 +16,7 @@
 .task-check { display: flex; align-items: center; gap: 8px; }
 .task-check input { accent-color: var(--p-primary-color); }
 .task-hint { margin: 0 0 7px; color: var(--p-text-muted-color); font-size: 12px; }
-.task-error, .task-target [role='alert'] { color: var(--p-danger-700); }
+.task-error, .task-target [role='alert'] { color: var(--kx-ink-danger); }
 .task-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .task-actions button {
   padding: 8px 14px; border: 1px solid var(--p-content-border-color); border-radius: 8px;

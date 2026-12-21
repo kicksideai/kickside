@@ -39,7 +39,7 @@ function severity(tokens: Tokens, name: string): { base: Rgb; ink: Rgb } {
   return { base, ink: ink ? solid(ink, base) : mix(base, [0, 0, 0], 0.7) }
 }
 
-// Text takes a severity's 700 step (ui-kit kx-tokens.css). It stands on the page, on the surface ladder and on the
+// Pages that do not load the ui-kit take the 700 step for text. It stands on the page, on the surface ladder and on the
 // severity's own wash over the page or a card; the washes in use are 8% to 18% of the 500 step.
 const SCHEMES: [string, Tokens, Rgb, Rgb][] = [
   ['light', light, [255, 255, 255], [64, 64, 64]],

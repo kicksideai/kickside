@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@widgets/app/wc-mount.css";
@@ -111,7 +112,7 @@
 .kx-number-sm { flex: 0 0 96px; width: 96px; min-height: 30px; padding: 4px 8px; }
 .kx-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
 .kx-error {
-  color: var(--p-danger-700);
+  color: var(--kx-ink-danger);
   font-size: 12.5px;
   line-height: 1.4;
 }

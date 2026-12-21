@@ -56,7 +56,7 @@
   padding: 3px 7px; border-radius: 6px;
   background: color-mix(in srgb, var(--wf-muted) 15%, transparent); color: var(--wf-muted);
 }
-.wf-run-ver.is-published { background: color-mix(in srgb, var(--p-success-500) 15%, transparent); color: var(--p-success-700); }
+.wf-run-ver.is-published { background: color-mix(in srgb, var(--p-success-500) 15%, transparent); color: var(--kx-ink-success); }
 .wf-run-ver.is-draft { background: color-mix(in srgb, var(--wf-amber) 16%, transparent); color: color-mix(in srgb, var(--wf-amber) 35%, var(--p-text-color)); }
 .wf-panel-how .wf-run-ver { margin-right: 6px; vertical-align: middle; }
 .wf-run-tabs { margin-top: 14px; }
@@ -91,7 +91,7 @@
 .wf-vers-badge {
   flex: none; font-size: var(--wf-fs-label); font-weight: 800; letter-spacing: .04em;
   padding: 3px 8px; border-radius: 6px;
-  background: color-mix(in srgb, var(--p-success-500) 15%, transparent); color: var(--p-success-700);
+  background: color-mix(in srgb, var(--p-success-500) 15%, transparent); color: var(--kx-ink-success);
 }
 .wf-vers-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
 .wf-vers-when { display: flex; align-items: center; gap: 6px; font-size: var(--wf-fs-meta); color: var(--p-text-color); }

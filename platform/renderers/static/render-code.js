@@ -1,5 +1,5 @@
 import { W as o, l as i } from "./wc-runtime-soyJW63L.js";
-import { s as n } from "./styles-CwD73tk5.js";
+import { s as n } from "./styles-BmX0zmMy.js";
 import { define as s } from "@wippy-fe/proxy";
 const r = ":host > div:empty, :host > div:has(> [data-lazy-state]) { min-height: 96px; }", a = {
   type: "object",

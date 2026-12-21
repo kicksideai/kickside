@@ -158,7 +158,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-notice-text { flex: 1; min-width: 0; }
 .km-notice.is-info { color: var(--p-text-color); background: var(--kx-overlay-subtle); }
 .km-notice.is-danger {
-  color: var(--p-danger-700);
+  color: var(--kx-ink-danger);
   border-color: color-mix(in srgb, var(--p-danger-500) 32%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-danger-500) 9%, transparent);
 }
@@ -785,8 +785,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-test-result svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .km-test-result span { min-width: 0; overflow-wrap: anywhere; }
 .km-test-result.testing { color: var(--p-text-muted-color); background: var(--kx-overlay-subtle); }
-.km-test-result.ok { color: var(--p-success-700); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
-.km-test-result.fail { color: var(--p-danger-700); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
+.km-test-result.ok { color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
+.km-test-result.fail { color: var(--kx-ink-danger); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
 
 /* ── Model probe result ────────────────────────────────────────────────── */
 .km-probe {
@@ -1005,7 +1005,7 @@ wippy-loading, wippy-error { height: 100%; }
   border: 1px solid color-mix(in srgb, var(--p-warn-500) 30%, transparent);
   border-radius: var(--kx-radius-8);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
-  color: var(--p-warn-700);
+  color: var(--kx-ink-warn);
   font-size: 12px;
   line-height: 1.45;
   margin-bottom: 20px;
@@ -1030,7 +1030,7 @@ wippy-loading, wippy-error { height: 100%; }
   display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: var(--kx-radius-8); font-size: 12.5px;
 }
-.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
+.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
 .ob-result svg { width: 16px; height: 16px; flex: none; }
 .ob-billing-link { margin-left: auto; font-weight: 600; color: inherit; text-decoration: underline; white-space: nowrap; }
 
