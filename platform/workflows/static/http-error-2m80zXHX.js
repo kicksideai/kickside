@@ -15,17 +15,17 @@ function v(e) {
     return n.output ?? null;
   const r = f(e, "agent.action");
   if (r) {
-    const o = r.content;
-    if (o && typeof o == "object" && "result" in o) {
-      const s = o.result;
-      if (s != null) return s;
+    const s = r.content;
+    if (s && typeof s == "object" && "result" in s) {
+      const o = s.result;
+      if (o != null) return o;
     }
-    return o;
+    return s;
   }
   const i = f(e, "node.result");
   if (i) {
-    const o = i.content;
-    return o && typeof o == "object" && "data_ids" in o && "success" in o ? o.output ?? null : o;
+    const s = i.content;
+    return s && typeof s == "object" && "data_ids" in s && "success" in s ? s.output ?? null : s;
   }
   return null;
 }
@@ -91,10 +91,10 @@ function F(e) {
 }
 function k(e) {
   let t = Number.POSITIVE_INFINITY, n = Number.NEGATIVE_INFINITY, r, i;
-  for (const o of e) {
-    if (!o.created_at) continue;
-    const s = Date.parse(o.created_at);
-    Number.isFinite(s) && (s < t && (t = s, r = o.created_at), s > n && (n = s, i = o.created_at));
+  for (const s of e) {
+    if (!s.created_at) continue;
+    const o = Date.parse(s.created_at);
+    Number.isFinite(o) && (o < t && (t = o, r = s.created_at), o > n && (n = o, i = s.created_at));
   }
   return !Number.isFinite(t) || !Number.isFinite(n) ? {} : { startedAt: r, finishedAt: i, durationMs: Math.max(0, n - t) };
 }
@@ -168,10 +168,10 @@ function w(e, t = Date.now()) {
   if (r < 60) return `${r}s ago`;
   const i = Math.round(r / 60);
   if (i < 60) return `${i}m ago`;
-  const o = Math.round(i / 60);
-  if (o < 24) return `${o}h ago`;
-  const s = Math.round(o / 24);
-  return s < 30 ? `${s}d ago` : new Date(n).toLocaleDateString();
+  const s = Math.round(i / 60);
+  if (s < 24) return `${s}h ago`;
+  const o = Math.round(s / 24);
+  return o < 30 ? `${o}d ago` : new Date(n).toLocaleDateString();
 }
 function H(e) {
   return e.length > 8 ? e.slice(0, 8) : e;
@@ -186,8 +186,8 @@ function h(e) {
 }
 function V(e, t) {
   if (!t) return !1;
-  const n = h(e), r = h(n.data), i = Object.keys(r).length ? r : n, o = String(i.thread_id || n.thread_id || ""), s = String(n.topic || i.topic || "");
-  return String(i.event_type || n.event_type || "") === "events.appended" && (o === t || !o && s === `kickside.thread.${t}`);
+  const n = h(e), r = h(n.data), i = Object.keys(r).length ? r : n, s = String(i.thread_id || n.thread_id || ""), o = String(n.topic || i.topic || "");
+  return String(i.event_type || n.event_type || "") === "events.appended" && (s === t || !s && o === `kickside.thread.${t}`);
 }
 function j(e) {
   return !T.has(e.toLowerCase());
@@ -197,27 +197,31 @@ function $(e) {
   return t === "completed" || t === "complete" || t === "done" || t === "success" || t === "succeeded" ? "completed" : t === "failed" || t === "error" || t === "cancelled" || t === "canceled" || t === "terminated" ? "failed" : t === "running" || t === "active" || t === "executing" || t === "started" ? "running" : t === "pending" || t === "queued" || t === "waiting" || t === "blocked" || t === "ready" ? "pending" : "idle";
 }
 function B(e, t, n, r = !1) {
-  const i = n.toLowerCase(), o = j(i), s = {};
-  for (const a of Object.keys(e.nodes)) s[a] = "idle";
+  const i = n.toLowerCase(), s = j(i), o = {};
+  for (const a of Object.keys(e.nodes)) o[a] = "idle";
   for (const a of t) {
     if (!a.def_node_id || !(a.def_node_id in e.nodes)) continue;
     let u = $(a.status);
-    o && N(e.nodes[a.def_node_id].kind, e.nodes[a.def_node_id].ref) && (u === "running" || u === "pending") && (u = "awaiting"), s[a.def_node_id] = u;
+    s && N(e.nodes[a.def_node_id].kind, e.nodes[a.def_node_id].ref) && (u === "running" || u === "pending") && (u = "awaiting"), o[a.def_node_id] = u;
   }
   for (const a of Object.values(e.nodes))
-    a.kind === "start" && n ? s[a.id] = "completed" : a.kind === "finish" ? i === "completed" ? s[a.id] = "completed" : o && (s[a.id] = "pending") : a.kind === "error" && i === "failed" && r && (s[a.id] = "failed");
+    a.kind === "start" && n ? o[a.id] = "completed" : a.kind === "finish" ? i === "completed" ? o[a.id] = "completed" : s && (o[a.id] = "pending") : a.kind === "error" && i === "failed" && r && (o[a.id] = "failed");
   const d = {};
   for (const a of Object.values(e.edges)) {
-    const u = s[a.source_id] || "idle", c = s[a.target_id] || "idle";
+    const u = o[a.source_id] || "idle", c = o[a.target_id] || "idle";
     u === "completed" && (c === "completed" || c === "failed") || u === "failed" && c === "failed" ? d[a.id] = "done" : u === "completed" && (c === "running" || c === "pending" || c === "awaiting") ? d[a.id] = "active" : d[a.id] = "idle";
   }
-  return { active: o, node: s, edge: d };
+  return { active: s, node: o, edge: d };
 }
 function G() {
   return { active: !1, node: {}, edge: {} };
 }
 function Y(e) {
   return Object.values(e.nodes).find((t) => t.kind === "start")?.id || "";
+}
+function z(e) {
+  const t = e;
+  return Number(t?.response?.status ?? t?.status ?? 0);
 }
 export {
   b as a,
@@ -234,11 +238,12 @@ export {
   x as l,
   q as m,
   $ as n,
-  v as o,
+  z as o,
   D as p,
-  C as q,
+  v as q,
   w as r,
   Y as s,
   O as t,
-  y as u
+  C as u,
+  y as v
 };

@@ -164,6 +164,14 @@ describe('kickside-run-state', () => {
     expect(wrapper.get('.rs-now .rs-name').text()).toBe('Needs an answer at Approve the note')
   })
 
+  it('says so when the run is no longer kept', async () => {
+    proxy.get.mockRejectedValue({ response: { status: 404, data: { error: 'run not found' } } })
+    const wrapper = await mountCard()
+    expect(wrapper.get('.rs-title').text()).toBe('Weekly report')
+    expect(wrapper.get('.rs-main').text()).toBe('This run is no longer kept.')
+    expect(wrapper.find('.rs-foot').exists()).toBe(false)
+  })
+
   it('opens the run view for a workflow run', async () => {
     const wrapper = await mountCard()
     await wrapper.get('.rs-open').trigger('click')

@@ -7,10 +7,10 @@ import { u as me, a as be } from "./wc-runtime-BGqR6wyP.js";
 import { on as G } from "@wippy-fe/proxy";
 import { Icon as j } from "@iconify/vue";
 import { p as he, w as ye, l as we, k as ke } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-D8m5UovT.js";
-import { _ as K, g as _e, c as ge, h as Re } from "./http-error-gW18TN2S.js";
-import { _ as Ee } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-CH6mWFbN.js";
-import { h as Ce } from "./node-policy-DcdNhzA3.js";
-import { a as Ie, b as Se, u as We, i as Oe } from "./run-overlay-OCHXO_S7.js";
+import { _ as K, g as _e, c as ge } from "./RunPayload.vue_vue_type_script_setup_true_lang-C1nWmEfr.js";
+import { _ as Re } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-CH6mWFbN.js";
+import { h as Ee } from "./node-policy-DcdNhzA3.js";
+import { a as Ce, b as Ie, v as Se, o as We, i as Oe } from "./http-error-2m80zXHX.js";
 const Pe = "Run Workflow";
 function Y(t, r) {
   const l = t[r];
@@ -59,9 +59,9 @@ function Ve(t, r) {
   return l.length ? { ok: !1, message: `Provide ${l.length === 1 ? `the ${l[0]} field` : `these fields: ${l.join(", ")}`} before running.`, missing: l } : { ok: !0, message: "", missing: l };
 }
 function $e(t) {
-  const r = Ie(t.status), l = Se(t.status);
+  const r = Ce(t.status), l = Ie(t.status);
   if (r === "error") {
-    const f = We(t.error);
+    const f = Se(t.error);
     return { phase: "failed", tone: r, statusLabel: l, output: void 0, hasOutput: !1, outputPending: !1, reason: f, hasReason: !!f };
   }
   if (r === "ok") {
@@ -112,7 +112,7 @@ const Fe = { class: "wf-embed" }, xe = {
 }, st = { class: "wf-embed-actions" }, bt = /* @__PURE__ */ ue({
   __name: "EmbedWorkflow",
   setup(t) {
-    const r = ie(() => import("./SchemaEditor-BpJaE4Mf.js")), l = me(), f = be(), i = g(() => Ne(l.value)), o = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), N = h(!1), E = h(""), _ = h(""), y = h(null);
+    const r = ie(() => import("./SchemaEditor-D6rsxAFv.js")), l = me(), f = be(), i = g(() => Ne(l.value)), o = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), N = h(!1), E = h(""), _ = h(""), y = h(null);
     let $ = null, M = null, F = !1;
     const Q = g(() => o.value ? `/workflows/${o.value.id}` : "");
     function X() {
@@ -120,7 +120,7 @@ const Fe = { class: "wf-embed" }, xe = {
     }
     const x = g(() => o.value?.input_schema), Z = g(() => ye(x.value)), ee = g(() => i.value.input !== null), T = g(() => Ve(O.value, x.value)), U = g(() => p.value === "ready" && !N.value && !i.value.inputError && V.value && T.value.ok), L = g(() => E.value.length > 8 ? E.value.slice(0, 8) : E.value), te = g(() => !i.value.workflowId);
     function B(s, e) {
-      return Re(s) === 403 ? "You don’t have access to this Workflow." : Ce(s, e);
+      return We(s) === 403 ? "You don’t have access to this Workflow." : Ee(s, e);
     }
     function P() {
       $?.(), $ = null;
@@ -476,7 +476,7 @@ const Fe = { class: "wf-embed" }, xe = {
             })
           ])
         ])) : W("", !0)
-      ])) : (n(), v(Ee, {
+      ])) : (n(), v(Re, {
         key: 2,
         onSelect: H
       }))

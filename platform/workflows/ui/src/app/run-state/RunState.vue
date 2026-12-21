@@ -5,6 +5,7 @@ import { host, on } from '@wippy-fe/proxy'
 import { useProps } from '@wippy-fe/webcomponent-vue'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { humanError } from '../api/http'
+import { httpStatus } from '../api/http-error'
 import { getRunState, getRunStep, type RunState, type RunStep } from '../api/run-state'
 import RunFailure from './RunFailure.vue'
 import RunGlyph from './RunGlyph.vue'
@@ -52,7 +53,8 @@ async function read(): Promise<void> {
     const next = await getRunState(dataflowId.value)
     if (current()) { state.value = next; loadError.value = '' }
   } catch (cause) {
-    if (current()) loadError.value = humanError(cause, 'Couldn’t read this run.')
+    // Finished runs are removed after a while; their card stays in the chat.
+    if (current()) loadError.value = httpStatus(cause) === 404 ? 'This run is no longer kept.' : humanError(cause, 'Couldn’t read this run.')
   } finally {
     reading = false
     if (readAgain) { readAgain = false; void read() }
@@ -178,7 +180,7 @@ onBeforeUnmount(() => {
         </div>
         <button v-if="resultCut || memory.result" type="button" class="rs-inline" :aria-expanded="memory.result" @click="memory.result = !memory.result">{{ memory.result ? 'Show less' : 'Show all' }}</button>
       </template>
-      <p v-else-if="tone === 'completed'" class="rs-quiet">The run returned nothing.</p>
+      <p v-else-if="state && tone === 'completed'" class="rs-quiet">The run returned nothing.</p>
       <p v-else-if="tone === 'stopped' && at.length && !single" class="rs-at" :title="stepName(at[0])">{{ word }} at <b>{{ stepName(at[0]) }}</b></p>
       <ul v-else-if="live && at.length && !(memory.open && !single)" class="rs-now">
         <li v-for="step in at.slice(0, 3)" :key="step.id" class="rs-now-row">
@@ -188,7 +190,7 @@ onBeforeUnmount(() => {
         </li>
         <li v-if="at.length > 3" class="rs-quiet">and {{ at.length - 3 }} more</li>
       </ul>
-      <p v-else-if="live && !at.length" class="rs-quiet">Starting</p>
+      <p v-else-if="state && live && !at.length" class="rs-quiet">Starting</p>
     </div>
 
     <div v-if="foldable" :id="bodyId" class="rs-fold" :inert="!memory.open">
