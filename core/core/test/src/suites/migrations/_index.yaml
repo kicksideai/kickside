@@ -84,6 +84,19 @@ entries:
       test: wippy.test:test
       migration_scratch: kickside.core.migration_tests:migration_scratch
 
+  - name: missing_teardown_pages_migration_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_core}
+    source: file://missing_teardown_pages_migration_test.lua
+    method: run
+    security:
+      actor: {id: "system:automation"}
+      policies: [app:test_scope_policy]
+    modules: [sql, funcs, uuid, json]
+    imports:
+      test: wippy.test:test
+      teardown: kickside.core.threads.persist:teardown
+
   - name: legacy_thread_schema
     kind: function.lua
     source: file://legacy_thread_schema.lua
