@@ -538,6 +538,7 @@ entries:
     imports:
       banner: kickside.users:banner
       local_request: kickside.users:local_request
+      web_server: kickside.users:web_server
     security:
       actor: {id: kickside.users:banner_reader}
       policies:
@@ -551,7 +552,7 @@ entries:
     meta:
       comment: Prints the startup banner once the instance is ready for the step it names.
     source: file://banner_loop.lua
-    modules: [channel, funcs, logger, process, system, time]
+    modules: [channel, funcs, logger, process, time]
     imports:
       await: wippy.migration:await
 
@@ -577,9 +578,11 @@ entries:
     default: app:processes
     meta:
       value_kind: process.host
-      description: Process host the startup banner runs on.
+      description: Process host the startup banner and the web server check run on.
     targets:
       - entry: kickside.users:banner.service
+        path: .host
+      - entry: kickside.users:web_server_check.service
         path: .host
 
   - name: banner.service
@@ -598,7 +601,51 @@ entries:
         policies:
           - kickside.users:banner_call
           - wippy.migration:await_caller
-          - kickside.users.security:banner_exit
+
+  # ─── Web server check ────────────────────────────────────────────────
+  # A boot gate: a web server that cannot listen ends the start with its reason.
+
+  - name: web_server
+    kind: library.lua
+    meta:
+      comment: Reads whether the web server of the setup configuration listens and names the reason when it cannot.
+    source: file://web_server.lua
+    modules: [registry, system]
+
+  - name: web_server_check
+    kind: library.lua
+    meta:
+      comment: Ends once the web server listens and fails with the reason when it cannot.
+    source: file://web_server_check.lua
+    modules: [channel, process, time]
+    imports:
+      web_server: kickside.users:web_server
+
+  - name: web_server_process
+    kind: process.lua
+    meta:
+      comment: Ends once the web server listens and fails with the reason when it cannot.
+    source: file://web_server_process.lua
+    method: main
+    imports:
+      web_server_check: kickside.users:web_server_check
+
+  - name: web_server_check.service
+    kind: process.service
+    meta:
+      comment: Stops the start when the web server cannot listen.
+    process: kickside.users:web_server_process
+    host: ""
+    lifecycle:
+      auto_start: true
+      startup: complete
+      security:
+        actor:
+          id: kickside.users:web_server_check
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
 
   - name: ui_fs
     kind: fs.directory

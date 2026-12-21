@@ -74,12 +74,4 @@ function M.render(info: Info): (string, boolean)
     return table.concat(lines, "\n"), ready
 end
 
--- failure names a web server that cannot listen.
-function M.failure(address: string?, detail: string?): string
-    local where = address and (" on " .. address) or ""
-    local why = detail and detail ~= "" and (": " .. detail) or ""
-    return "KickSide cannot start its web server" .. where .. why
-        .. "\n  next: free this port or stop the program that uses it, then start KickSide again"
-end
-
 return M

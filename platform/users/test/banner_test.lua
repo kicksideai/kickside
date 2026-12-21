@@ -87,12 +87,6 @@ return {run = test.run_cases(function()
             end
         end)
 
-        test.it("names the address of a web server that cannot listen", function()
-            local text = banner.failure("127.0.0.1:8085", "address already in use")
-            test.eq(lines(text)[1], "KickSide cannot start its web server on 127.0.0.1:8085: address already in use")
-            test.not_nil((lines(text)[2]:find("next:", 1, true)))
-        end)
-
         test.it("tells an established instance where to sign in", function()
             local text, ready = banner.render(({state = "sealed", public_url = PUBLIC_URL} :: banner.Info))
             test.is_true(ready)

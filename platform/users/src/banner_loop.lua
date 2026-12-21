@@ -3,7 +3,6 @@ local channel = require("channel")
 local funcs = require("funcs")
 local logger = require("logger")
 local process = require("process")
-local system = require("system")
 local time = require("time")
 local await = require("await")
 
@@ -24,7 +23,6 @@ local function run(dependencies: any): number
     local select = dependencies.channel or channel
     local proc = dependencies.process or process
     local clock = dependencies.time or time
-    local halt = dependencies.system or system
     local migrations_ready = dependencies.migrations_ready or migrations_applied
     local lifecycle = proc.events()
 
@@ -40,11 +38,6 @@ local function run(dependencies: any): number
         if err then
             log:warn("startup banner is unavailable", {error = tostring(err)})
             return 0
-        end
-        if banner.failed then
-            print(banner.text)
-            halt.exit(1)
-            return 1
         end
         if banner.ready or waited >= WAIT_LIMIT_SECONDS then
             print(banner.text)
