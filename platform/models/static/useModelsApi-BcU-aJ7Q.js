@@ -1,9 +1,9 @@
 import { openBlock as h, createElementBlock as y, mergeProps as b, createElementVNode as I, renderSlot as T, resolveComponent as q, Fragment as Q, renderList as de, createCommentVNode as E, createVNode as g, resolveDirective as ot, createTextVNode as Y, toDisplayString as D, normalizeClass as te, createBlock as J, resolveDynamicComponent as Fe, withCtx as $, Transition as rt, normalizeProps as lt, createSlots as at, withDirectives as ye, withModifiers as $e, defineComponent as ie, unref as O, ref as M, computed as ve, vModelText as je, reactive as dt, watch as ge, onMounted as ut, onBeforeUnmount as ct, vShow as pt } from "vue";
 import { a as he, B as se, s as Ie, f as ae, z as Ue, p as be, c as oe, T as re, j as ft, R as ht, g as me, F as mt, M as Ae, k as vt, q as gt, b as Z, Y as bt, t as yt, w as It, v as Ot, D as wt, x as we, S as St, O as kt, L as Ct, d as Lt, $ as xt, J as Vt, y as ne } from "./wc-runtime-DYOSFvWw.js";
 import { Icon as ue } from "@iconify/vue";
-import { g as zt, h as _e, j as B, k as G, f as Me, a as Pe, l as $t } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-fPIC5aAP.js";
+import { g as zt, h as Ne, j as B, k as G, f as Me, a as Pe, l as $t } from "./ProviderProfileEditor.vue_vue_type_script_setup_true_lang-fPIC5aAP.js";
 import { loadByTagName as Tt, api as H } from "@wippy-fe/proxy";
-var Ne = {
+var _e = {
   name: "BlankIcon",
   extends: he
 };
@@ -46,7 +46,7 @@ function Bt(e, t, n, s, o, i) {
     "fill-opacity": "0"
   }, null, -1)])), 16);
 }
-Ne.render = Bt;
+_e.render = Bt;
 var Ge = {
   name: "CheckIcon",
   extends: he
@@ -93,10 +93,10 @@ var We = {
   name: "ChevronDownIcon",
   extends: he
 };
-function _t(e) {
-  return qt(e) || Wt(e) || Gt(e) || Nt();
+function Nt(e) {
+  return qt(e) || Wt(e) || Gt(e) || _t();
 }
-function Nt() {
+function _t() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
@@ -125,7 +125,7 @@ function Zt(e, t, n, s, o, i) {
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, e.pti()), _t(t[0] || (t[0] = [I("path", {
+  }, e.pti()), Nt(t[0] || (t[0] = [I("path", {
     d: "M7.01744 10.398C6.91269 10.3985 6.8089 10.378 6.71215 10.3379C6.61541 10.2977 6.52766 10.2386 6.45405 10.1641L1.13907 4.84913C1.03306 4.69404 0.985221 4.5065 1.00399 4.31958C1.02276 4.13266 1.10693 3.95838 1.24166 3.82747C1.37639 3.69655 1.55301 3.61742 1.74039 3.60402C1.92777 3.59062 2.11386 3.64382 2.26584 3.75424L7.01744 8.47394L11.769 3.75424C11.9189 3.65709 12.097 3.61306 12.2748 3.62921C12.4527 3.64535 12.6199 3.72073 12.7498 3.84328C12.8797 3.96582 12.9647 4.12842 12.9912 4.30502C13.0177 4.48162 12.9841 4.662 12.8958 4.81724L7.58083 10.1322C7.50996 10.2125 7.42344 10.2775 7.32656 10.3232C7.22968 10.3689 7.12449 10.3944 7.01744 10.398Z",
     fill: "currentColor"
   }, null, -1)])), 16);
@@ -869,15 +869,15 @@ var tt = {
       }) : t > -1;
       if (r) {
         var p = this.first, c = this.element, f = c.scrollTop, d = f === void 0 ? 0 : f, a = c.scrollLeft, l = a === void 0 ? 0 : a, u = this.calculateNumItems(), k = u.numToleratedItems, V = this.getContentPosition(), S = this.itemSize, w = function() {
-          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, N = arguments.length > 1 ? arguments[1] : void 0;
-          return z <= N ? 0 : z;
-        }, P = function(z, N, _) {
-          return z * N + _;
+          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 ? arguments[1] : void 0;
+          return z <= _ ? 0 : z;
+        }, P = function(z, _, N) {
+          return z * _ + N;
         }, K = function() {
-          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, N = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var z = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, _ = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
             left: z,
-            top: N,
+            top: _,
             behavior: s
           });
         }, C = o ? {
@@ -1109,8 +1109,8 @@ var tt = {
       } else {
         var R = i ? u : l, x = this.lastScrollPos <= R;
         if (!this.appendOnly || this.appendOnly && x) {
-          var z = c(R, this.itemSize), N = f(z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x);
-          k = d(z, N, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x), V = a(z, k, this.last, this.numItemsInViewport, this.d_numToleratedItems), S = k !== this.first || V !== this.last || this.isRangeChanged, w = R;
+          var z = c(R, this.itemSize), _ = f(z, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x);
+          k = d(z, _, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, x), V = a(z, k, this.last, this.numItemsInViewport, this.d_numToleratedItems), S = k !== this.first || V !== this.last || this.isRangeChanged, w = R;
         }
       }
       return {
@@ -1244,7 +1244,7 @@ var tt = {
     }
   },
   components: {
-    SpinnerIcon: _e
+    SpinnerIcon: Ne
   }
 }, Fn = ["tabindex"];
 function An(e, t, n, s, o, i) {
@@ -1840,10 +1840,10 @@ function ee(e, t, n) {
   return (t = Un(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
 function Un(e) {
-  var t = _n(e, "string");
+  var t = Nn(e, "string");
   return fe(t) == "symbol" ? t : t + "";
 }
-function _n(e, t) {
+function Nn(e, t) {
   if (fe(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -2487,12 +2487,12 @@ var nt = {
     IconField: Je,
     TimesIcon: Ze,
     ChevronDownIcon: We,
-    SpinnerIcon: _e,
+    SpinnerIcon: Ne,
     SearchIcon: qe,
     CheckIcon: Ge,
-    BlankIcon: Ne
+    BlankIcon: _e
   }
-}, Nn = ["id", "data-p"], Gn = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Wn = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], qn = ["data-p"], Zn = ["id"], Jn = ["id"], Yn = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
+}, _n = ["id", "data-p"], Gn = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Wn = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], qn = ["data-p"], Zn = ["id"], Jn = ["id"], Yn = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function Qn(e, t, n, s, o, i) {
   var r = q("SpinnerIcon"), p = q("InputText"), c = q("SearchIcon"), f = q("InputIcon"), d = q("IconField"), a = q("CheckIcon"), l = q("BlankIcon"), u = q("VirtualScroller"), k = q("Portal"), V = ot("ripple");
   return h(), y("div", b({
@@ -2763,11 +2763,11 @@ function Qn(e, t, n, s, o, i) {
                   "aria-disabled": i.isOptionDisabled(x),
                   "aria-setsize": i.ariaSetSize,
                   "aria-posinset": i.getAriaPosInset(i.getOptionIndex(z, C)),
-                  onMousedown: function(_) {
-                    return i.onOptionSelect(_, x);
+                  onMousedown: function(N) {
+                    return i.onOptionSelect(N, x);
                   },
-                  onMousemove: function(_) {
-                    return i.onOptionMouseMove(_, i.getOptionIndex(z, C));
+                  onMousemove: function(N) {
+                    return i.onOptionMouseMove(N, i.getOptionIndex(z, C));
                   },
                   onClick: t[8] || (t[8] = $e(function() {
                   }, ["stop"])),
@@ -2861,7 +2861,7 @@ function Qn(e, t, n, s, o, i) {
       }, 16, ["onEnter", "onAfterEnter", "onLeave", "onAfterLeave"])];
     }),
     _: 3
-  }, 8, ["appendTo"])], 16, Nn);
+  }, 8, ["appendTo"])], 16, _n);
 }
 nt.render = Qn;
 const Xn = /* @__PURE__ */ ie({
@@ -3141,7 +3141,7 @@ function fi(e, t, n, s, o, i) {
   }, e.ptm("circle")), null, 16, pi)], 16))], 16);
 }
 it.render = fi;
-const hi = { class: "km-loading" }, mi = { key: 0 }, Hi = /* @__PURE__ */ ie({
+const hi = { class: "km-loading" }, mi = { key: 0 }, Ri = /* @__PURE__ */ ie({
   __name: "Spinner",
   props: {
     label: {}
@@ -3156,7 +3156,7 @@ const hi = { class: "km-loading" }, mi = { key: 0 }, Hi = /* @__PURE__ */ ie({
     ]));
   }
 }), vi = "wippy.llm.openai_compat:provider";
-function ji(e) {
+function Hi(e) {
   return e === "healthy" ? "success" : e === "unhealthy" ? "danger" : e === "degraded" ? "warn" : "secondary";
 }
 const gi = {
@@ -3164,55 +3164,36 @@ const gi = {
   unhealthy: "Unhealthy",
   degraded: "Degraded"
 };
-function Ui(e) {
+function ji(e) {
   return e && gi[e] || "Unknown";
 }
-function _i(e) {
+function Ui(e) {
   return e === "registry" ? "info" : e === "discovered" ? "success" : e === "overlay" ? "warn" : "secondary";
 }
 function Ni(e) {
   return e === "registry" ? "built-in" : e || "model";
 }
-function Gi(e) {
+function _i(e) {
   return !e || e <= 0 ? "Unknown" : e >= 1e3 ? `${Math.round(e / 1e3)}k` : String(e);
 }
-function Wi(e) {
+function Gi(e) {
   return e.icon || "tabler:plug";
 }
-const bi = {
-  tools: "tabler:tool",
-  tool_use: "tabler:tool",
-  function_calling: "tabler:tool",
-  vision: "tabler:eye",
-  image: "tabler:photo",
-  images: "tabler:photo",
-  multimodal: "tabler:photo",
-  embed: "tabler:vector",
-  embedding: "tabler:vector",
-  embeddings: "tabler:vector",
-  audio: "tabler:microphone",
-  speech: "tabler:microphone",
-  reasoning: "tabler:bulb",
-  thinking: "tabler:bulb"
-};
-function qi(e) {
-  return bi[e.toLowerCase()] || "";
-}
-function Zi(e) {
+function Wi(e) {
   return e.provider_id === vi;
 }
-function Ji(e) {
+function qi(e) {
   const t = e.config || {};
   return t.base_url || t.region || t.location || "default endpoint";
 }
-function Yi(e) {
+function Zi(e) {
   return !!(e.has_api_key || e.has_api_key_env || e.secret_fields?.length);
 }
-function Qi(e, t) {
+function Ji(e, t) {
   const n = e.options?.[t];
   return n == null || n === "" ? "" : String(n);
 }
-function Xi(e, t) {
+function Yi(e, t) {
   const n = (o) => e().find((i) => i.id === o), s = (o) => t().find((i) => i.id === o);
   return {
     adapterFor: n,
@@ -3226,10 +3207,10 @@ function Xi(e, t) {
     }
   };
 }
-const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class: "km-form-sec" }, wi = { class: "km-form-grid" }, Si = { class: "km-form-sec" }, ki = { class: "km-form-sec" }, Ci = { class: "km-form-grid" }, Li = { class: "km-form-grid" }, xi = { class: "km-form-sec" }, Vi = {
+const bi = { class: "km-form-sec" }, yi = { class: "km-form-id" }, Ii = { class: "km-form-sec" }, Oi = { class: "km-form-grid" }, wi = { class: "km-form-sec" }, Si = { class: "km-form-sec" }, ki = { class: "km-form-grid" }, Ci = { class: "km-form-grid" }, Li = { class: "km-form-sec" }, xi = {
   key: 0,
   class: "km-adv-body"
-}, zi = { class: "km-form-grid" }, $i = ["disabled"], Ti = { class: "km-form-foot" }, es = /* @__PURE__ */ ie({
+}, Vi = { class: "km-form-grid" }, zi = ["disabled"], $i = { class: "km-form-foot" }, Qi = /* @__PURE__ */ ie({
   __name: "ModelEditor",
   props: {
     model: {},
@@ -3321,7 +3302,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         ]),
         _: 1
       })) : E("", !0),
-      I("section", yi, [
+      I("section", bi, [
         l[20] || (l[20] = I("div", { class: "km-form-sec-title" }, "Identity", -1)),
         g(O(B), { label: "Title" }, {
           default: $(() => [
@@ -3343,11 +3324,11 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           ]),
           _: 1
         }),
-        I("div", Ii, D(r.name), 1)
+        I("div", yi, D(r.name), 1)
       ]),
-      I("section", Oi, [
+      I("section", Ii, [
         l[21] || (l[21] = I("div", { class: "km-form-sec-title" }, "Routing", -1)),
-        I("div", wi, [
+        I("div", Oi, [
           g(O(B), { label: "Provider profile" }, {
             default: $(() => [
               g(O(Xn), {
@@ -3371,7 +3352,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           })
         ])
       ]),
-      I("section", Si, [
+      I("section", wi, [
         l[22] || (l[22] = I("div", { class: "km-form-sec-title" }, "Capabilities & classes", -1)),
         g(O(B), { label: "Capabilities" }, {
           default: $(() => [
@@ -3398,7 +3379,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           _: 1
         })
       ]),
-      I("section", ki, [
+      I("section", Si, [
         l[23] || (l[23] = I("div", { class: "km-form-sec-title" }, "Request options", -1)),
         g(O(Me), {
           modelValue: r.reasoning_model_request,
@@ -3406,7 +3387,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           label: "Reasoning model",
           disabled: e.saving
         }, null, 8, ["modelValue", "disabled"]),
-        I("div", Ci, [
+        I("div", ki, [
           g(O(B), { label: "Thinking effort" }, {
             default: $(() => [
               g(O(G), {
@@ -3435,7 +3416,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
             _: 1
           })
         ]),
-        I("div", Li, [
+        I("div", Ci, [
           g(O(B), { label: "Context" }, {
             default: $(() => [
               g(O(G), {
@@ -3464,7 +3445,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           })
         ])
       ]),
-      I("section", xi, [
+      I("section", Li, [
         I("button", {
           type: "button",
           class: te(["km-adv-toggle", { open: i.value }]),
@@ -3477,8 +3458,8 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
           }),
           l[24] || (l[24] = Y(" Advanced ", -1))
         ], 2),
-        i.value ? (h(), y("div", Vi, [
-          I("div", zi, [
+        i.value ? (h(), y("div", xi, [
+          I("div", Vi, [
             g(O(B), { label: "Provider id" }, {
               default: $(() => [
                 g(O(G), {
@@ -3533,7 +3514,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
                 "onUpdate:modelValue": l[17] || (l[17] = (u) => r.options_json = u),
                 class: "km-input mono km-textarea",
                 disabled: e.saving
-              }, null, 8, $i), [
+              }, null, 8, zi), [
                 [je, r.options_json]
               ])
             ]),
@@ -3547,7 +3528,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
         label: "Enabled",
         disabled: e.saving
       }, null, 8, ["modelValue", "disabled"]),
-      I("div", Ti, [
+      I("div", $i, [
         g(O(Pe), {
           variant: "ghost",
           disabled: e.saving,
@@ -3571,13 +3552,13 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       ])
     ], 32));
   }
-}), Fi = { class: "km-external-editor" }, Ai = {
+}), Ti = { class: "km-external-editor" }, Fi = {
   key: 0,
   class: "km-empty"
-}, Mi = {
+}, Ai = {
   key: 1,
   class: "km-test-result fail"
-}, ts = /* @__PURE__ */ ie({
+}, Xi = /* @__PURE__ */ ie({
   __name: "ExternalProviderEditor",
   props: {
     tag: {},
@@ -3633,9 +3614,9 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       p.value = n.mode === "edit" ? n.profile?.icon || "" : n.preset?.icon || "";
     }, { immediate: !0 }), ut(V), ge(() => n.tag, V), ge(() => [n.mode, n.adapter, n.preset, n.profile, n.saving, n.testState], k), ct(() => {
       f++, u();
-    }), (S, w) => (h(), y("div", Fi, [
-      i.value ? (h(), y("div", Ai, "Loading provider editor…")) : E("", !0),
-      r.value ? (h(), y("div", Mi, [
+    }), (S, w) => (h(), y("div", Ti, [
+      i.value ? (h(), y("div", Fi, "Loading provider editor…")) : E("", !0),
+      r.value ? (h(), y("div", Ai, [
         I("span", null, "Provider editor failed to load: " + D(r.value), 1),
         I("button", {
           type: "button",
@@ -3658,7 +3639,7 @@ const yi = { class: "km-form-sec" }, Ii = { class: "km-form-id" }, Oi = { class:
       ])
     ]));
   }
-}), Pi = {
+}), Mi = {
   "wippy.llm.claude:provider": "https://platform.claude.com/settings/billing",
   "wippy.llm.openai:provider": "https://platform.openai.com/settings/organization/billing",
   "wippy.llm.google.generative_ai:provider": "https://aistudio.google.com/billing"
@@ -3667,11 +3648,11 @@ function ze(e) {
   const t = e?.diagnostics?.error_type;
   return t === "insufficient_credits" || t === "invalid_key" || t === "rate_limited" ? t : void 0;
 }
-function ns(e, t, n) {
+function es(e, t, n) {
   return t === "insufficient_credits" ? {
     message: "The key works, but the provider account has no credits. Add credits, then connect again.",
     errorType: t,
-    billingUrl: Pi[n]
+    billingUrl: Mi[n]
   } : t === "invalid_key" ? { message: "The provider does not accept this API key. Check the key and try again.", errorType: t } : t === "rate_limited" ? { message: "The provider is rate limiting requests. Wait a moment and try again.", errorType: t } : { message: e };
 }
 function X(e, t) {
@@ -3681,7 +3662,7 @@ function X(e, t) {
 function He(e) {
   return ze(e?.response?.data ?? e?.data);
 }
-function is() {
+function ts() {
   const e = M([]), t = M([]), n = M([]), s = M([]), o = M([]), i = M(null), r = M(!0), p = M(!1), c = M(""), f = M(""), d = M("");
   let a = 0, l = 0, u = 0;
   async function k() {
@@ -3771,14 +3752,14 @@ function is() {
       return d.value = X(v, "failed to export models"), null;
     }
   }
-  async function N(v) {
+  async function _(v) {
     let m = null;
     return await w(async () => {
       const { data: A } = await H.post("/api/v1/models/import", v);
       m = A;
     }, "failed to import models") ? m : null;
   }
-  async function _(v) {
+  async function N(v) {
     c.value = v, d.value = "";
     try {
       const { data: m } = await H.post(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}/discover`, {});
@@ -3838,33 +3819,32 @@ function is() {
     saveCard: W,
     saveCards: R,
     deleteCard: x,
-    discover: _,
+    discover: N,
     testProfile: F,
     testModel: j,
     exportSetup: z,
-    importSetup: N
+    importSetup: _
   };
 }
 export {
   Xn as _,
-  Ui as a,
-  ji as b,
-  _i as c,
+  ji as a,
+  Hi as b,
+  Ui as c,
   Ni as d,
-  qi as e,
-  Gi as f,
-  Wi as g,
-  Yi as h,
-  Zi as i,
-  li as j,
-  Hi as k,
-  ts as l,
-  Xi as m,
+  Gi as e,
+  _i as f,
+  li as g,
+  Zi as h,
+  Wi as i,
+  Ri as j,
+  Xi as k,
+  Qi as l,
+  Yi as m,
   es as n,
-  Qi as o,
-  Ji as p,
-  ns as q,
+  Ji as o,
+  qi as p,
   Ze as s,
-  is as u
+  ts as u
 };
-//# sourceMappingURL=useModelsApi-DB0329Kj.js.map
+//# sourceMappingURL=useModelsApi-BcU-aJ7Q.js.map
