@@ -1,4 +1,4 @@
-import { hasInjectionContext as Vo, inject as hr, effectScope as jo, ref as B, markRaw as Do, createApp as Fo, readonly as Mo, getCurrentInstance as gn, onMounted as mr, nextTick as No, watch as Re, reactive as Bo, renderSlot as I, openBlock as S, createBlock as X, Teleport as br, createCommentVNode as F, useId as Ro, mergeProps as w, h as Ho, createElementBlock as C, createElementVNode as T, createTextVNode as le, toDisplayString as M, resolveComponent as Z, resolveDirective as rn, withDirectives as on, resolveDynamicComponent as We, withCtx as ae, normalizeClass as Le, computed as gr, createVNode as te, Transition as vr, Fragment as ye, renderList as wt, normalizeProps as Ko, createSlots as Uo, withModifiers as Wo, defineComponent as Go, unref as Ve } from "vue";
+import { hasInjectionContext as Vo, inject as hr, effectScope as jo, ref as B, markRaw as Do, createApp as Fo, readonly as Mo, getCurrentInstance as gn, onMounted as mr, nextTick as No, watch as Re, reactive as Bo, renderSlot as I, openBlock as S, createBlock as X, Teleport as br, createCommentVNode as F, useId as Ro, mergeProps as w, h as Ho, createElementBlock as x, createElementVNode as T, createTextVNode as le, toDisplayString as M, resolveComponent as Z, resolveDirective as rn, withDirectives as on, resolveDynamicComponent as We, withCtx as ae, normalizeClass as Le, computed as gr, createVNode as te, Transition as vr, Fragment as ye, renderList as wt, normalizeProps as Ko, createSlots as Uo, withModifiers as Wo, defineComponent as Go, unref as Ve } from "vue";
 import { addCollection as Yo } from "@iconify/vue";
 import { config as vn, addIcons as qo, on as Zo, applyThemeMode as ct, host as Xo, hostCss as Jo, loadCss as Qo, api as pt, define as ei } from "@wippy-fe/proxy";
 var jt = "data-wippy-visible";
@@ -461,8 +461,8 @@ function yi(t) {
  * (c) 2026 Eduardo San Martin Morote
  * @license MIT
  */
-let xr;
-const Cr = (t) => xr = t, wi = () => Vo() && hr($r) || xr, $r = (
+let Cr;
+const xr = (t) => Cr = t, wi = () => Vo() && hr($r) || Cr, $r = (
   /* istanbul ignore next */
   Symbol()
 );
@@ -471,7 +471,7 @@ function Si() {
   let n = [], r = [];
   const o = Do({
     install(i) {
-      Cr(o), o._a = i, i.provide($r, o), i.config.globalProperties.$pinia = o, r.forEach((s) => n.push(s)), r = [];
+      xr(o), o._a = i, i.provide($r, o), i.config.globalProperties.$pinia = o, r.forEach((s) => n.push(s)), r = [];
     },
     use(i) {
       return this._a ? n.push(i) : r.push(i), this;
@@ -484,7 +484,7 @@ function Si() {
   });
   return o;
 }
-var ki = Object.defineProperty, xi = (t, e, n) => e in t ? ki(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, be = (t, e, n) => xi(t, typeof e != "symbol" ? e + "" : e, n);
+var ki = Object.defineProperty, Ci = (t, e, n) => e in t ? ki(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, be = (t, e, n) => Ci(t, typeof e != "symbol" ? e + "" : e, n);
 function Sn(t, e, n) {
   const r = t.createElement("div"), o = n ? e.failed : e.loading;
   r.dataset.lazyState = n ? "failed" : "loading", r.setAttribute("role", n ? "alert" : "status"), r.setAttribute("aria-label", o), r.style.cssText = "display:grid;place-items:center;text-align:center;";
@@ -499,7 +499,7 @@ function Sn(t, e, n) {
   }
   return r;
 }
-var Or = /* @__PURE__ */ Symbol("wippy:emit"), Ci = /* @__PURE__ */ Symbol("wippy:props"), $i = /* @__PURE__ */ Symbol("wippy:props_error"), Oi = /* @__PURE__ */ Symbol("wippy:content"), _i = /* @__PURE__ */ Symbol("wippy:panel-id"), Ii = /* @__PURE__ */ Symbol("wippy:layout-bus"), Li = /* @__PURE__ */ Symbol("wippy:host"), Ti = /* @__PURE__ */ Symbol("wippy:host-visibility");
+var Or = /* @__PURE__ */ Symbol("wippy:emit"), xi = /* @__PURE__ */ Symbol("wippy:props"), $i = /* @__PURE__ */ Symbol("wippy:props_error"), Oi = /* @__PURE__ */ Symbol("wippy:content"), _i = /* @__PURE__ */ Symbol("wippy:panel-id"), Ii = /* @__PURE__ */ Symbol("wippy:layout-bus"), Li = /* @__PURE__ */ Symbol("wippy:host"), Ti = /* @__PURE__ */ Symbol("wippy:host-visibility");
 function Pi() {
   const t = hr(Or);
   if (!t)
@@ -566,7 +566,7 @@ var Ei = class extends gi {
         f.use(k);
         for (const $ of c.plugins ?? [])
           f.use($);
-        if (f.provide(Ci, this._propsRef), f.provide($i, this._errorsRef), f.provide(Or, this.emitEvent.bind(this)), f.provide(Oi, this._contentRef), f.provide(Ti, this._hostVisibilityRef), f.provide(_i, yi(this)), f.provide(Ii, vi(this)), f.provide(Li, kr(this)), c.providers?.(f, this), !u())
+        if (f.provide(xi, this._propsRef), f.provide($i, this._errorsRef), f.provide(Or, this.emitEvent.bind(this)), f.provide(Oi, this._contentRef), f.provide(Ti, this._hostVisibilityRef), f.provide(_i, yi(this)), f.provide(Ii, vi(this)), f.provide(Li, kr(this)), c.providers?.(f, this), !u())
           return;
         if (y = f.config.errorHandler, l.mountLifecycle && (f.config.errorHandler = ($, h, g) => {
           v || (b = $), v = !0, y?.($, h, g);
@@ -578,7 +578,7 @@ var Ei = class extends gi {
         try {
           m && (v || !u()) && f.unmount();
         } finally {
-          Cr(p), this._mountingApp = !1;
+          xr(p), this._mountingApp = !1;
         }
       }
       l.mountLifecycle && queueMicrotask(() => {
@@ -619,8 +619,8 @@ var Ei = class extends gi {
         if (!u())
           return;
         f = !0, b(), this._mountState = "failed";
-        const x = p?.failed ?? (g instanceof Error ? g.message : String(g)), O = p ? Sn(c, p, !0) : c.createElement("wippy-error");
-        p || (O.setAttribute("title", "Failed to load"), O.setAttribute("message", x)), this._feedback = O, e.appendChild(O), this.emitEvent("error", p ? { message: x, error: g } : { message: x });
+        const C = p?.failed ?? (g instanceof Error ? g.message : String(g)), O = p ? Sn(c, p, !0) : c.createElement("wippy-error");
+        p || (O.setAttribute("title", "Failed to load"), O.setAttribute("message", C)), this._feedback = O, e.appendChild(O), this.emitEvent("error", p ? { message: C, error: g } : { message: C });
       }, $ = p?.delay ?? (p?.surface === "compact" ? 200 : 0);
       $ > 0 ? m = setTimeout(y, $) : y(), p && (v = setTimeout(() => k(new Error("The component did not load in time.")), p.timeout ?? 3e4)), (l.mountLifecycle ? kn(s, l.lazyConfig) : l.lazyConfig()).then((g) => {
         !u() || f || (f = !0, b(), d(g));
@@ -635,9 +635,9 @@ var Ei = class extends gi {
     const t = this._vueApp;
     this._vueApp = null, t?.unmount();
   }
-}, Ai = Object.defineProperty, xn = Object.getOwnPropertySymbols, zi = Object.prototype.hasOwnProperty, Vi = Object.prototype.propertyIsEnumerable, Cn = (t, e, n) => e in t ? Ai(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, ji = (t, e) => {
-  for (var n in e || (e = {})) zi.call(e, n) && Cn(t, n, e[n]);
-  if (xn) for (var n of xn(e)) Vi.call(e, n) && Cn(t, n, e[n]);
+}, Ai = Object.defineProperty, Cn = Object.getOwnPropertySymbols, zi = Object.prototype.hasOwnProperty, Vi = Object.prototype.propertyIsEnumerable, xn = (t, e, n) => e in t ? Ai(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, ji = (t, e) => {
+  for (var n in e || (e = {})) zi.call(e, n) && xn(t, n, e[n]);
+  if (Cn) for (var n of Cn(e)) Vi.call(e, n) && xn(t, n, e[n]);
   return t;
 };
 function Ee(t) {
@@ -1039,7 +1039,7 @@ function On(t, e = "") {
             [tabIndex]:not([tabIndex = "-1"]):not([disabled]):not([style*="display:none"]):not([hidden])${e},
             [contenteditable]:not([tabIndex = "-1"]):not([disabled]):not([style*="display:none"]):not([hidden])${e}`) : !1;
 }
-function xt(t) {
+function Ct(t) {
   return !!(t && t.offsetParent != null);
 }
 function oa() {
@@ -1065,14 +1065,14 @@ function aa() {
     s && (n(i(s)), s.style.zIndex = "");
   }, getCurrent: (s) => r(s) };
 }
-var Me = aa(), sa = Object.defineProperty, la = Object.defineProperties, ua = Object.getOwnPropertyDescriptors, Ct = Object.getOwnPropertySymbols, Nr = Object.prototype.hasOwnProperty, Br = Object.prototype.propertyIsEnumerable, _n = (t, e, n) => e in t ? sa(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, ue = (t, e) => {
+var Me = aa(), sa = Object.defineProperty, la = Object.defineProperties, ua = Object.getOwnPropertyDescriptors, xt = Object.getOwnPropertySymbols, Nr = Object.prototype.hasOwnProperty, Br = Object.prototype.propertyIsEnumerable, _n = (t, e, n) => e in t ? sa(t, e, { enumerable: !0, configurable: !0, writable: !0, value: n }) : t[e] = n, ue = (t, e) => {
   for (var n in e || (e = {})) Nr.call(e, n) && _n(t, n, e[n]);
-  if (Ct) for (var n of Ct(e)) Br.call(e, n) && _n(t, n, e[n]);
+  if (xt) for (var n of xt(e)) Br.call(e, n) && _n(t, n, e[n]);
   return t;
 }, At = (t, e) => la(t, ua(e)), ge = (t, e) => {
   var n = {};
   for (var r in t) Nr.call(t, r) && e.indexOf(r) < 0 && (n[r] = t[r]);
-  if (t != null && Ct) for (var r of Ct(t)) e.indexOf(r) < 0 && Br.call(t, r) && (n[r] = t[r]);
+  if (t != null && xt) for (var r of xt(t)) e.indexOf(r) < 0 && Br.call(t, r) && (n[r] = t[r]);
   return n;
 }, da = sn(), U = da, Ge = /{([^}]*)}/g, Rr = /(\d+\s+[\+\-\*\/]\s+\d+)/g, Hr = /var\([^)]+\)/g;
 function In(t) {
@@ -1209,10 +1209,10 @@ var se = { regex: { rules: { class: { pattern: /^\.([a-zA-Z][\w-]*)$/, resolve(t
   var i, s, l, a, u, d, c;
   let { preset: p, options: f } = e, m, v, b, y, k, $, h;
   if (P(p) && f.transform !== "strict") {
-    let { primitive: g, semantic: x, extend: O } = p, A = x || {}, { colorScheme: R } = A, H = ge(A, ["colorScheme"]), j = O || {}, { colorScheme: N } = j, Q = ge(j, ["colorScheme"]), ee = R || {}, { dark: K } = ee, Y = ge(ee, ["dark"]), re = N || {}, { dark: we } = re, ce = ge(re, ["dark"]), oe = P(g) ? this._toVariables({ primitive: g }, f) : {}, pe = P(H) ? this._toVariables({ semantic: H }, f) : {}, $e = P(Y) ? this._toVariables({ light: Y }, f) : {}, dt = P(K) ? this._toVariables({ dark: K }, f) : {}, ze = P(Q) ? this._toVariables({ semantic: Q }, f) : {}, mn = P(ce) ? this._toVariables({ light: ce }, f) : {}, bn = P(we) ? this._toVariables({ dark: we }, f) : {}, [go, vo] = [(i = oe.declarations) != null ? i : "", oe.tokens], [yo, wo] = [(s = pe.declarations) != null ? s : "", pe.tokens || []], [So, ko] = [(l = $e.declarations) != null ? l : "", $e.tokens || []], [xo, Co] = [(a = dt.declarations) != null ? a : "", dt.tokens || []], [$o, Oo] = [(u = ze.declarations) != null ? u : "", ze.tokens || []], [_o, Io] = [(d = mn.declarations) != null ? d : "", mn.tokens || []], [Lo, To] = [(c = bn.declarations) != null ? c : "", bn.tokens || []];
+    let { primitive: g, semantic: C, extend: O } = p, A = C || {}, { colorScheme: R } = A, H = ge(A, ["colorScheme"]), j = O || {}, { colorScheme: N } = j, Q = ge(j, ["colorScheme"]), ee = R || {}, { dark: K } = ee, Y = ge(ee, ["dark"]), re = N || {}, { dark: we } = re, ce = ge(re, ["dark"]), oe = P(g) ? this._toVariables({ primitive: g }, f) : {}, pe = P(H) ? this._toVariables({ semantic: H }, f) : {}, $e = P(Y) ? this._toVariables({ light: Y }, f) : {}, dt = P(K) ? this._toVariables({ dark: K }, f) : {}, ze = P(Q) ? this._toVariables({ semantic: Q }, f) : {}, mn = P(ce) ? this._toVariables({ light: ce }, f) : {}, bn = P(we) ? this._toVariables({ dark: we }, f) : {}, [go, vo] = [(i = oe.declarations) != null ? i : "", oe.tokens], [yo, wo] = [(s = pe.declarations) != null ? s : "", pe.tokens || []], [So, ko] = [(l = $e.declarations) != null ? l : "", $e.tokens || []], [Co, xo] = [(a = dt.declarations) != null ? a : "", dt.tokens || []], [$o, Oo] = [(u = ze.declarations) != null ? u : "", ze.tokens || []], [_o, Io] = [(d = mn.declarations) != null ? d : "", mn.tokens || []], [Lo, To] = [(c = bn.declarations) != null ? c : "", bn.tokens || []];
     m = this.transformCSS(t, go, "light", "variable", f, r, o), v = vo;
-    let Po = this.transformCSS(t, `${yo}${So}`, "light", "variable", f, r, o), Eo = this.transformCSS(t, `${xo}`, "dark", "variable", f, r, o);
-    b = `${Po}${Eo}`, y = [.../* @__PURE__ */ new Set([...wo, ...ko, ...Co])];
+    let Po = this.transformCSS(t, `${yo}${So}`, "light", "variable", f, r, o), Eo = this.transformCSS(t, `${Co}`, "dark", "variable", f, r, o);
+    b = `${Po}${Eo}`, y = [.../* @__PURE__ */ new Set([...wo, ...ko, ...xo])];
     let Ao = this.transformCSS(t, `${$o}${_o}color-scheme:light`, "light", "variable", f, r, o), zo = this.transformCSS(t, `${Lo}color-scheme:dark`, "dark", "variable", f, r, o);
     k = `${Ao}${zo}`, $ = [.../* @__PURE__ */ new Set([...Oo, ...Io, ...To])], h = ne(p.css, { dt: Pe });
   }
@@ -1221,7 +1221,7 @@ var se = { regex: { rules: { class: { pattern: /^\.([a-zA-Z][\w-]*)$/, resolve(t
   var l, a, u;
   let d, c, p;
   if (P(e) && n.transform !== "strict") {
-    let f = t.replace("-directive", ""), m = e, { colorScheme: v, extend: b, css: y } = m, k = ge(m, ["colorScheme", "extend", "css"]), $ = b || {}, { colorScheme: h } = $, g = ge($, ["colorScheme"]), x = v || {}, { dark: O } = x, A = ge(x, ["dark"]), R = h || {}, { dark: H } = R, j = ge(R, ["dark"]), N = P(k) ? this._toVariables({ [f]: ue(ue({}, k), g) }, n) : {}, Q = P(A) ? this._toVariables({ [f]: ue(ue({}, A), j) }, n) : {}, ee = P(O) ? this._toVariables({ [f]: ue(ue({}, O), H) }, n) : {}, [K, Y] = [(l = N.declarations) != null ? l : "", N.tokens || []], [re, we] = [(a = Q.declarations) != null ? a : "", Q.tokens || []], [ce, oe] = [(u = ee.declarations) != null ? u : "", ee.tokens || []], pe = this.transformCSS(f, `${K}${re}`, "light", "variable", n, o, i, s), $e = this.transformCSS(f, ce, "dark", "variable", n, o, i, s);
+    let f = t.replace("-directive", ""), m = e, { colorScheme: v, extend: b, css: y } = m, k = ge(m, ["colorScheme", "extend", "css"]), $ = b || {}, { colorScheme: h } = $, g = ge($, ["colorScheme"]), C = v || {}, { dark: O } = C, A = ge(C, ["dark"]), R = h || {}, { dark: H } = R, j = ge(R, ["dark"]), N = P(k) ? this._toVariables({ [f]: ue(ue({}, k), g) }, n) : {}, Q = P(A) ? this._toVariables({ [f]: ue(ue({}, A), j) }, n) : {}, ee = P(O) ? this._toVariables({ [f]: ue(ue({}, O), H) }, n) : {}, [K, Y] = [(l = N.declarations) != null ? l : "", N.tokens || []], [re, we] = [(a = Q.declarations) != null ? a : "", Q.tokens || []], [ce, oe] = [(u = ee.declarations) != null ? u : "", ee.tokens || []], pe = this.transformCSS(f, `${K}${re}`, "light", "variable", n, o, i, s), $e = this.transformCSS(f, ce, "dark", "variable", n, o, i, s);
     d = `${pe}${$e}`, c = [.../* @__PURE__ */ new Set([...Y, ...we, ...oe])], p = ne(y, { dt: Pe });
   }
   return { css: d, tokens: c, style: p };
@@ -1712,9 +1712,9 @@ function ka(t) {
   var e = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !0;
   gn() && gn().components ? mr(t) : e ? t() : No(t);
 }
-var xa = 0;
-function Ca(t) {
-  var e = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, n = B(!1), r = B(t), o = B(null), i = Fr() ? window.document : void 0, s = e.document, l = s === void 0 ? i : s, a = e.immediate, u = a === void 0 ? !0 : a, d = e.manual, c = d === void 0 ? !1 : d, p = e.name, f = p === void 0 ? "style_".concat(++xa) : p, m = e.id, v = m === void 0 ? void 0 : m, b = e.media, y = b === void 0 ? void 0 : b, k = e.nonce, $ = k === void 0 ? void 0 : k, h = e.first, g = h === void 0 ? !1 : h, x = e.onMounted, O = x === void 0 ? void 0 : x, A = e.onUpdated, R = A === void 0 ? void 0 : A, H = e.onLoad, j = H === void 0 ? void 0 : H, N = e.props, Q = N === void 0 ? {} : N, ee = function() {
+var Ca = 0;
+function xa(t) {
+  var e = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, n = B(!1), r = B(t), o = B(null), i = Fr() ? window.document : void 0, s = e.document, l = s === void 0 ? i : s, a = e.immediate, u = a === void 0 ? !0 : a, d = e.manual, c = d === void 0 ? !1 : d, p = e.name, f = p === void 0 ? "style_".concat(++Ca) : p, m = e.id, v = m === void 0 ? void 0 : m, b = e.media, y = b === void 0 ? void 0 : b, k = e.nonce, $ = k === void 0 ? void 0 : k, h = e.first, g = h === void 0 ? !1 : h, C = e.onMounted, O = C === void 0 ? void 0 : C, A = e.onUpdated, R = A === void 0 ? void 0 : A, H = e.onLoad, j = H === void 0 ? void 0 : H, N = e.props, Q = N === void 0 ? {} : N, ee = function() {
   }, K = function(we) {
     var ce = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     if (l) {
@@ -1869,7 +1869,7 @@ var Ea = function(e) {
     var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, r = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : function(i) {
       return i;
     }, o = r(mt(An || (An = bt(["", ""])), e));
-    return P(o) ? Ca(Ke(o), zt({
+    return P(o) ? xa(Ke(o), zt({
       name: this.name
     }, n)) : {};
   },
@@ -2363,7 +2363,7 @@ function Za(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var xe = {
+var Ce = {
   name: "BaseComponent",
   props: {
     pt: {
@@ -2785,9 +2785,9 @@ function ts(t, e) {
   }
   return (e === "string" ? String : Number)(t);
 }
-var Ce = {
+var xe = {
   name: "BaseIcon",
-  extends: xe,
+  extends: Ce,
   props: {
     label: {
       type: String,
@@ -2994,8 +2994,8 @@ var _ = {
         }, i), $), V.setLoadedStyleName(o.$style.name);
       }
       if (!V.isStyleNameLoaded("layer-order")) {
-        var h, g, x = (h = o.$style) === null || h === void 0 || (g = h.getLayerOrderThemeCSS) === null || g === void 0 ? void 0 : g.call(h);
-        z.load(x, E({
+        var h, g, C = (h = o.$style) === null || h === void 0 || (g = h.getLayerOrderThemeCSS) === null || g === void 0 ? void 0 : g.call(h);
+        z.load(C, E({
           name: "layer-order",
           first: !0
         }, i)), V.setLoadedStyleName("layer-order");
@@ -3081,20 +3081,20 @@ var _ = {
         },
         /* instance's methods */
         ptm: function() {
-          var h, g = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", x = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          return _._getPTValue(a._$instances[e], (h = a._$instances[e]) === null || h === void 0 || (h = h.$binding) === null || h === void 0 || (h = h.value) === null || h === void 0 ? void 0 : h.pt, g, E({}, x));
+          var h, g = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", C = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+          return _._getPTValue(a._$instances[e], (h = a._$instances[e]) === null || h === void 0 || (h = h.$binding) === null || h === void 0 || (h = h.value) === null || h === void 0 ? void 0 : h.pt, g, E({}, C));
         },
         ptmo: function() {
-          var h = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {}, g = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : "", x = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
-          return _._getPTValue(a._$instances[e], h, g, x, !1);
+          var h = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {}, g = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : "", C = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
+          return _._getPTValue(a._$instances[e], h, g, C, !1);
         },
         cx: function() {
-          var h, g, x = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", O = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
-          return (h = a._$instances[e]) !== null && h !== void 0 && h.isUnstyled() ? void 0 : _._getOptionValue((g = a._$instances[e]) === null || g === void 0 || (g = g.$style) === null || g === void 0 ? void 0 : g.classes, x, E({}, O));
+          var h, g, C = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", O = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+          return (h = a._$instances[e]) !== null && h !== void 0 && h.isUnstyled() ? void 0 : _._getOptionValue((g = a._$instances[e]) === null || g === void 0 || (g = g.$style) === null || g === void 0 ? void 0 : g.classes, C, E({}, O));
         },
         sx: function() {
-          var h, g = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", x = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !0, O = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
-          return x ? _._getOptionValue((h = a._$instances[e]) === null || h === void 0 || (h = h.$style) === null || h === void 0 ? void 0 : h.inlineStyles, g, E({}, O)) : void 0;
+          var h, g = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : "", C = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : !0, O = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
+          return C ? _._getOptionValue((h = a._$instances[e]) === null || h === void 0 || (h = h.$style) === null || h === void 0 ? void 0 : h.inlineStyles, g, E({}, O)) : void 0;
         }
       }, k), a.$instance = a._$instances[e], (f = (m = a.$instance)[l]) === null || f === void 0 || f.call(m, a, u, d, c), a["$".concat(e)] = a.$instance, _._hook(e, l, a, u, d, c), a.$pd || (a.$pd = {}), a.$pd[e] = E(E({}, (v = a.$pd) === null || v === void 0 ? void 0 : v[e]), {}, {
         name: e,
@@ -3312,10 +3312,10 @@ function Ss(t, e, n) {
   return e && ws(t.prototype, e), Object.defineProperty(t, "prototype", { writable: !1 }), t;
 }
 function ks(t) {
-  var e = xs(t, "string");
+  var e = Cs(t, "string");
   return tt(e) == "symbol" ? e : e + "";
 }
-function xs(t, e) {
+function Cs(t, e) {
   if (tt(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -3325,7 +3325,7 @@ function xs(t, e) {
   }
   return String(t);
 }
-var Cs = /* @__PURE__ */ (function() {
+var xs = /* @__PURE__ */ (function() {
   function t(e) {
     var n = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : function() {
     };
@@ -3521,7 +3521,7 @@ const Ds = {
 };
 var Pt = {
   name: "SpinnerIcon",
-  extends: Ce
+  extends: xe
 };
 function Fs(t) {
   return Rs(t) || Bs(t) || Ns(t) || Ms();
@@ -3549,7 +3549,7 @@ function Yt(t, e) {
   return r;
 }
 function Hs(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -3659,7 +3659,7 @@ var Ks = `
   classes: Us
 }), Gs = {
   name: "BaseBadge",
-  extends: xe,
+  extends: Ce,
   props: {
     value: {
       type: [String, Number],
@@ -3721,7 +3721,7 @@ var eo = {
   }
 }, Zs = ["data-p"];
 function Xs(t, e, n, r, o, i) {
-  return S(), C("span", w({
+  return S(), x("span", w({
     class: t.cx("root"),
     "data-p": i.dataP
   }, t.ptmi("root")), [I(t.$slots, "default", {}, function() {
@@ -4427,7 +4427,7 @@ var tl = {
   classes: tl
 }), rl = {
   name: "BaseButton",
-  extends: xe,
+  extends: Ce,
   props: {
     label: {
       type: String,
@@ -4631,7 +4631,7 @@ function ll(t, e, n, r, o, i) {
           key: 0,
           class: [t.cx("loadingIcon"), t.cx("icon")]
         }, t.ptm("loadingIcon")), function() {
-          return [t.loadingIcon ? (S(), C("span", w({
+          return [t.loadingIcon ? (S(), x("span", w({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
           }, t.ptm("loadingIcon")), null, 16)) : (S(), X(s, w({
@@ -4643,12 +4643,12 @@ function ll(t, e, n, r, o, i) {
           key: 1,
           class: [t.cx("icon")]
         }, t.ptm("icon")), function() {
-          return [t.icon ? (S(), C("span", w({
+          return [t.icon ? (S(), x("span", w({
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": i.dataIconP
           }, t.ptm("icon")), null, 16, al)) : F("", !0)];
-        }), t.label ? (S(), C("span", w({
+        }), t.label ? (S(), x("span", w({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
@@ -4669,7 +4669,7 @@ function ll(t, e, n, r, o, i) {
 _t.render = ll;
 var hn = {
   name: "TimesIcon",
-  extends: Ce
+  extends: xe
 };
 function ul(t) {
   return fl(t) || pl(t) || cl(t) || dl();
@@ -4697,7 +4697,7 @@ function qt(t, e) {
   return r;
 }
 function hl(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -4711,7 +4711,7 @@ function hl(t, e, n, r, o, i) {
 hn.render = hl;
 var to = {
   name: "WindowMaximizeIcon",
-  extends: Ce
+  extends: xe
 };
 function ml(t) {
   return yl(t) || vl(t) || gl(t) || bl();
@@ -4739,7 +4739,7 @@ function Zt(t, e) {
   return r;
 }
 function wl(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -4755,23 +4755,23 @@ function wl(t, e, n, r, o, i) {
 to.render = wl;
 var no = {
   name: "WindowMinimizeIcon",
-  extends: Ce
+  extends: xe
 };
 function Sl(t) {
-  return $l(t) || Cl(t) || xl(t) || kl();
+  return $l(t) || xl(t) || Cl(t) || kl();
 }
 function kl() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function xl(t, e) {
+function Cl(t, e) {
   if (t) {
     if (typeof t == "string") return Xt(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Xt(t, e) : void 0;
   }
 }
-function Cl(t) {
+function xl(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
 function $l(t) {
@@ -4783,7 +4783,7 @@ function Xt(t, e) {
   return r;
 }
 function Ol(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -5079,7 +5079,7 @@ var Al = `
   inlineStyles: zl
 }), Dl = {
   name: "BaseDialog",
-  extends: xe,
+  extends: Ce,
   props: {
     header: {
       type: null,
@@ -5462,7 +5462,7 @@ function Ul(t, e, n, r, o, i) {
     appendTo: t.appendTo
   }, {
     default: ae(function() {
-      return [o.containerVisible ? (S(), C("div", w({
+      return [o.containerVisible ? (S(), x("div", w({
         key: 0,
         ref: i.maskRef,
         class: t.cx("mask"),
@@ -5487,7 +5487,7 @@ function Ul(t, e, n, r, o, i) {
         appear: ""
       }, t.ptm("transition")), {
         default: ae(function() {
-          return [t.visible ? on((S(), C("div", w({
+          return [t.visible ? on((S(), x("div", w({
             key: 0,
             ref: i.containerRef,
             class: t.cx("root"),
@@ -5503,9 +5503,9 @@ function Ul(t, e, n, r, o, i) {
               return i.maximize(d);
             },
             initDragCallback: i.initDrag
-          }) : (S(), C(ye, {
+          }) : (S(), x(ye, {
             key: 1
-          }, [t.showHeader ? (S(), C("div", w({
+          }, [t.showHeader ? (S(), x("div", w({
             key: 0,
             ref: i.headerContainerRef,
             class: t.cx("header"),
@@ -5515,7 +5515,7 @@ function Ul(t, e, n, r, o, i) {
           }, t.ptm("header")), [I(t.$slots, "header", {
             class: Le(t.cx("title"))
           }, function() {
-            return [t.header ? (S(), C("span", w({
+            return [t.header ? (S(), x("span", w({
               key: 0,
               id: i.ariaLabelledById,
               class: t.cx("title")
@@ -5580,7 +5580,7 @@ function Ul(t, e, n, r, o, i) {
             class: [t.cx("content"), t.contentClass],
             style: t.contentStyle,
             "data-p": i.dataP
-          }, lr(lr({}, t.contentProps), t.ptm("content"))), [I(t.$slots, "default")], 16, Kl), t.footer || t.$slots.footer ? (S(), C("div", w({
+          }, lr(lr({}, t.contentProps), t.ptm("content"))), [I(t.$slots, "default")], 16, Kl), t.footer || t.$slots.footer ? (S(), x("div", w({
             key: 1,
             ref: i.footerContainerRef,
             class: t.cx("footer")
@@ -5599,7 +5599,7 @@ function Ul(t, e, n, r, o, i) {
 ro.render = Ul;
 var oo = {
   name: "BlankIcon",
-  extends: Ce
+  extends: xe
 };
 function Wl(t) {
   return Zl(t) || ql(t) || Yl(t) || Gl();
@@ -5627,7 +5627,7 @@ function Jt(t, e) {
   return r;
 }
 function Xl(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -5643,7 +5643,7 @@ function Xl(t, e, n, r, o, i) {
 oo.render = Xl;
 var io = {
   name: "CheckIcon",
-  extends: Ce
+  extends: xe
 };
 function Jl(t) {
   return nu(t) || tu(t) || eu(t) || Ql();
@@ -5671,7 +5671,7 @@ function Qt(t, e) {
   return r;
 }
 function ru(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -5685,7 +5685,7 @@ function ru(t, e, n, r, o, i) {
 io.render = ru;
 var ao = {
   name: "ChevronDownIcon",
-  extends: Ce
+  extends: xe
 };
 function ou(t) {
   return lu(t) || su(t) || au(t) || iu();
@@ -5713,7 +5713,7 @@ function en(t, e) {
   return r;
 }
 function uu(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -5727,7 +5727,7 @@ function uu(t, e, n, r, o, i) {
 ao.render = uu;
 var so = {
   name: "SearchIcon",
-  extends: Ce
+  extends: xe
 };
 function du(t) {
   return hu(t) || fu(t) || pu(t) || cu();
@@ -5755,7 +5755,7 @@ function tn(t, e) {
   return r;
 }
 function mu(t, e, n, r, o, i) {
-  return S(), C("svg", w({
+  return S(), x("svg", w({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
@@ -5822,7 +5822,7 @@ var bu = `
   classes: gu
 }), yu = {
   name: "BaseIconField",
-  extends: xe,
+  extends: Ce,
   style: vu,
   provide: function() {
     return {
@@ -5836,7 +5836,7 @@ var bu = `
   inheritAttrs: !1
 };
 function wu(t, e, n, r, o, i) {
-  return S(), C("div", w({
+  return S(), x("div", w({
     class: t.cx("root")
   }, t.ptmi("root")), [I(t.$slots, "default")], 16);
 }
@@ -5846,9 +5846,9 @@ var Su = {
 }, ku = z.extend({
   name: "inputicon",
   classes: Su
-}), xu = {
+}), Cu = {
   name: "BaseInputIcon",
-  extends: xe,
+  extends: Ce,
   style: ku,
   props: {
     class: null
@@ -5861,7 +5861,7 @@ var Su = {
   }
 }, uo = {
   name: "InputIcon",
-  extends: xu,
+  extends: Cu,
   inheritAttrs: !1,
   computed: {
     containerClass: function() {
@@ -5869,17 +5869,17 @@ var Su = {
     }
   }
 };
-function Cu(t, e, n, r, o, i) {
-  return S(), C("span", w({
+function xu(t, e, n, r, o, i) {
+  return S(), x("span", w({
     class: i.containerClass
   }, t.ptmi("root"), {
     "aria-hidden": "true"
   }), [I(t.$slots, "default")], 16);
 }
-uo.render = Cu;
+uo.render = xu;
 var $u = {
   name: "BaseEditableHolder",
-  extends: xe,
+  extends: Ce,
   emits: ["update:modelValue", "value-change"],
   props: {
     modelValue: {
@@ -6210,7 +6210,7 @@ var po = {
   }
 }, Au = ["value", "name", "disabled", "aria-invalid", "data-p"];
 function zu(t, e, n, r, o, i) {
-  return S(), C("input", w({
+  return S(), x("input", w({
     type: "text",
     class: t.cx("root"),
     value: t.d_value,
@@ -6299,7 +6299,7 @@ var Vu = `
   style: Vu
 }), Du = {
   name: "BaseVirtualScroller",
-  extends: xe,
+  extends: Ce,
   props: {
     id: {
       type: String,
@@ -6534,7 +6534,7 @@ var ho = {
   },
   methods: {
     viewInit: function() {
-      xt(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Ie(this.element), this.defaultHeight = _e(this.element), this.defaultContentWidth = Ie(this.content), this.defaultContentHeight = _e(this.content), this.initialized = !0), this.element && this.bindResizeListener();
+      Ct(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Ie(this.element), this.defaultHeight = _e(this.element), this.defaultContentWidth = Ie(this.content), this.defaultContentHeight = _e(this.content), this.initialized = !0), this.element && this.bindResizeListener();
     },
     init: function() {
       this.disabled || (this.setSize(), this.calculateOptions(), this.setSpacerSize());
@@ -6571,11 +6571,11 @@ var ho = {
         }, h = o ? {
           rows: 0,
           cols: 0
-        } : 0, g = !1, x = !1;
+        } : 0, g = !1, C = !1;
         o ? (h = {
           rows: y(e[0], m[0]),
           cols: y(e[1], m[1])
-        }, $(k(h.cols, b[1], v.left), k(h.rows, b[0], v.top)), x = this.lastScrollPos.top !== d || this.lastScrollPos.left !== p, g = h.rows !== l.rows || h.cols !== l.cols) : (h = y(e, m), i ? $(k(h, b, v.left), d) : $(p, k(h, b, v.top)), x = this.lastScrollPos !== (i ? p : d), g = h !== l), this.isRangeChanged = g, x && (this.first = h);
+        }, $(k(h.cols, b[1], v.left), k(h.rows, b[0], v.top)), C = this.lastScrollPos.top !== d || this.lastScrollPos.left !== p, g = h.rows !== l.rows || h.cols !== l.cols) : (h = y(e, m), i ? $(k(h, b, v.left), d) : $(p, k(h, b, v.top)), C = this.lastScrollPos !== (i ? p : d), g = h !== l), this.isRangeChanged = g, C && (this.first = h);
       }
     },
     scrollInView: function(e, n) {
@@ -6795,10 +6795,10 @@ var ho = {
           };
         }
       } else {
-        var x = i ? f : p, O = this.lastScrollPos <= x;
+        var C = i ? f : p, O = this.lastScrollPos <= C;
         if (!this.appendOnly || this.appendOnly && O) {
-          var A = a(x, this.itemSize), R = u(A, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, O);
-          m = d(A, R, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, O), v = c(A, m, this.last, this.numItemsInViewport, this.d_numToleratedItems), b = m !== this.first || v !== this.last || this.isRangeChanged, y = x;
+          var A = a(C, this.itemSize), R = u(A, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, O);
+          m = d(A, R, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, O), v = c(A, m, this.last, this.numItemsInViewport, this.d_numToleratedItems), b = m !== this.first || v !== this.last || this.isRangeChanged, y = C;
         }
       }
       return {
@@ -6842,7 +6842,7 @@ var ho = {
     onResize: function() {
       var e = this;
       this.resizeTimeout && clearTimeout(this.resizeTimeout), this.resizeTimeout = setTimeout(function() {
-        if (xt(e.element)) {
+        if (Ct(e.element)) {
           var n = e.isBoth(), r = e.isVertical(), o = e.isHorizontal(), i = [Ie(e.element), _e(e.element)], s = i[0], l = i[1], a = s !== e.defaultWidth, u = l !== e.defaultHeight, d = n ? a || u : o ? a : r ? u : !1;
           d && (e.d_numToleratedItems = e.numToleratedItems, e.defaultWidth = s, e.defaultHeight = l, e.defaultContentWidth = Ie(e.content), e.defaultContentHeight = _e(e.content), e.init());
         }
@@ -6937,13 +6937,13 @@ var ho = {
 }, Nu = ["tabindex"];
 function Bu(t, e, n, r, o, i) {
   var s = Z("SpinnerIcon");
-  return t.disabled ? (S(), C(ye, {
+  return t.disabled ? (S(), x(ye, {
     key: 1
   }, [I(t.$slots, "default"), I(t.$slots, "content", {
     items: t.items,
     rows: t.items,
     columns: i.loadedColumns
-  })], 64)) : (S(), C("div", w({
+  })], 64)) : (S(), x("div", w({
     key: 0,
     ref: i.elementRef,
     class: i.containerClass,
@@ -6972,21 +6972,21 @@ function Bu(t, e, n, r, o, i) {
       ref: i.contentRef,
       class: i.contentClass,
       style: o.contentStyle
-    }, t.ptm("content")), [(S(!0), C(ye, null, wt(i.loadedItems, function(l, a) {
+    }, t.ptm("content")), [(S(!0), x(ye, null, wt(i.loadedItems, function(l, a) {
       return I(t.$slots, "item", {
         key: a,
         item: l,
         options: i.getOptions(a)
       });
     }), 128))], 16)];
-  }), t.showSpacer ? (S(), C("div", w({
+  }), t.showSpacer ? (S(), x("div", w({
     key: 0,
     class: "p-virtualscroller-spacer",
     style: o.spacerStyle
-  }, t.ptm("spacer")), null, 16)) : F("", !0), !t.loaderDisabled && t.showLoader && o.d_loading ? (S(), C("div", w({
+  }, t.ptm("spacer")), null, 16)) : F("", !0), !t.loaderDisabled && t.showLoader && o.d_loading ? (S(), x("div", w({
     key: 1,
     class: i.loaderClass
-  }, t.ptm("loader")), [t.$slots && t.$slots.loader ? (S(!0), C(ye, {
+  }, t.ptm("loader")), [t.$slots && t.$slots.loader ? (S(!0), x(ye, {
     key: 0
   }, wt(o.loaderArr, function(l, a) {
     return I(t.$slots, "loader", {
@@ -7909,7 +7909,7 @@ var mo = {
     },
     bindScrollListener: function() {
       var e = this;
-      this.scrollHandler || (this.scrollHandler = new Cs(this.$refs.container, function() {
+      this.scrollHandler || (this.scrollHandler = new xs(this.$refs.container, function() {
         e.overlayVisible && e.hide();
       })), this.scrollHandler.bindScrollListener();
     },
@@ -7929,7 +7929,7 @@ var mo = {
       var e = this;
       if (!this.editable && !this.labelClickListener) {
         var n = document.querySelector('label[for="'.concat(this.labelId, '"]'));
-        n && xt(n) && (this.labelClickListener = function() {
+        n && Ct(n) && (this.labelClickListener = function() {
           G(e.$refs.focusInput);
         }, n.addEventListener("click", this.labelClickListener));
       }
@@ -7937,7 +7937,7 @@ var mo = {
     unbindLabelClickListener: function() {
       if (this.labelClickListener) {
         var e = document.querySelector('label[for="'.concat(this.labelId, '"]'));
-        e && xt(e) && e.removeEventListener("click", this.labelClickListener);
+        e && Ct(e) && e.removeEventListener("click", this.labelClickListener);
       }
     },
     bindMatchMediaOrientationListener: function() {
@@ -8183,7 +8183,7 @@ var mo = {
 }, Qu = ["id", "data-p"], ed = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], td = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], nd = ["data-p"], rd = ["id"], od = ["id"], id = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
 function ad(t, e, n, r, o, i) {
   var s = Z("SpinnerIcon"), l = Z("InputText"), a = Z("SearchIcon"), u = Z("InputIcon"), d = Z("IconField"), c = Z("CheckIcon"), p = Z("BlankIcon"), f = Z("VirtualScroller"), m = Z("Portal"), v = rn("ripple");
-  return S(), C("div", w({
+  return S(), x("div", w({
     ref: "container",
     id: t.$id,
     class: t.cx("root"),
@@ -8191,7 +8191,7 @@ function ad(t, e, n, r, o, i) {
       return i.onContainerClick && i.onContainerClick.apply(i, arguments);
     }),
     "data-p": i.containerDataP
-  }, t.ptmi("root")), [t.editable ? (S(), C("input", w({
+  }, t.ptmi("root")), [t.editable ? (S(), x("input", w({
     key: 0,
     ref: "focusInput",
     name: t.name,
@@ -8225,7 +8225,7 @@ function ad(t, e, n, r, o, i) {
       return i.onEditableInput && i.onEditableInput.apply(i, arguments);
     }),
     "data-p": i.labelDataP
-  }, t.ptm("label")), null, 16, ed)) : (S(), C("span", w({
+  }, t.ptm("label")), null, 16, ed)) : (S(), x("span", w({
     key: 1,
     ref: "focusInput",
     name: t.name,
@@ -8276,7 +8276,7 @@ function ad(t, e, n, r, o, i) {
     key: 0,
     class: Le(t.cx("loadingIcon"))
   }, function() {
-    return [t.loadingIcon ? (S(), C("span", w({
+    return [t.loadingIcon ? (S(), x("span", w({
       key: 0,
       class: [t.cx("loadingIcon"), "pi-spin", t.loadingIcon],
       "aria-hidden": "true"
@@ -8307,7 +8307,7 @@ function ad(t, e, n, r, o, i) {
         onAfterLeave: i.onOverlayAfterLeave
       }, t.ptm("transition")), {
         default: ae(function() {
-          return [o.overlayVisible ? (S(), C("div", w({
+          return [o.overlayVisible ? (S(), x("div", w({
             key: 0,
             ref: i.overlayRef,
             class: [t.cx("overlay"), t.panelClass, t.overlayClass],
@@ -8334,7 +8334,7 @@ function ad(t, e, n, r, o, i) {
           }), null, 16), I(t.$slots, "header", {
             value: t.d_value,
             options: i.visibleOptions
-          }), t.filter ? (S(), C("div", w({
+          }), t.filter ? (S(), x("div", w({
             key: 0,
             class: t.cx("header")
           }, t.ptm("header")), [te(d, {
@@ -8369,7 +8369,7 @@ function ad(t, e, n, r, o, i) {
               }, {
                 default: ae(function() {
                   return [I(t.$slots, "filtericon", {}, function() {
-                    return [t.filterIcon ? (S(), C("span", w({
+                    return [t.filterIcon ? (S(), x("span", w({
                       key: 0,
                       class: t.filterIcon
                     }, t.ptm("filterIcon")), null, 16)) : (S(), X(a, Ko(w({
@@ -8404,7 +8404,7 @@ function ad(t, e, n, r, o, i) {
             pt: t.ptm("virtualScroller")
           }), Uo({
             content: ae(function(b) {
-              var y = b.styleClass, k = b.contentRef, $ = b.items, h = b.getItemOptions, g = b.contentStyle, x = b.itemSize;
+              var y = b.styleClass, k = b.contentRef, $ = b.items, h = b.getItemOptions, g = b.contentStyle, C = b.itemSize;
               return [T("ul", w({
                 ref: function(A) {
                   return i.listRef(A, k);
@@ -8413,14 +8413,14 @@ function ad(t, e, n, r, o, i) {
                 class: [t.cx("list"), y],
                 style: g,
                 role: "listbox"
-              }, t.ptm("list")), [(S(!0), C(ye, null, wt($, function(O, A) {
-                return S(), C(ye, {
+              }, t.ptm("list")), [(S(!0), x(ye, null, wt($, function(O, A) {
+                return S(), x(ye, {
                   key: i.getOptionRenderKey(O, i.getOptionIndex(A, h))
-                }, [i.isOptionGroup(O) ? (S(), C("li", w({
+                }, [i.isOptionGroup(O) ? (S(), x("li", w({
                   key: 0,
                   id: t.$id + "_" + i.getOptionIndex(A, h),
                   style: {
-                    height: x ? x + "px" : void 0
+                    height: C ? C + "px" : void 0
                   },
                   class: t.cx("optionGroup"),
                   role: "option"
@@ -8435,7 +8435,7 @@ function ad(t, e, n, r, o, i) {
                   }, {
                     ref_for: !0
                   }, t.ptm("optionGroupLabel")), M(i.getOptionGroupLabel(O.optionGroup)), 17)];
-                })], 16, od)) : on((S(), C("li", w({
+                })], 16, od)) : on((S(), x("li", w({
                   key: 1,
                   id: t.$id + "_" + i.getOptionIndex(A, h),
                   class: t.cx("option", {
@@ -8443,7 +8443,7 @@ function ad(t, e, n, r, o, i) {
                     focusedOption: i.getOptionIndex(A, h)
                   }),
                   style: {
-                    height: x ? x + "px" : void 0
+                    height: C ? C + "px" : void 0
                   },
                   role: "option",
                   "aria-label": i.getOptionLabel(O),
@@ -8464,7 +8464,7 @@ function ad(t, e, n, r, o, i) {
                   "data-p-disabled": i.isOptionDisabled(O)
                 }, {
                   ref_for: !0
-                }, i.getPTItemOptions(O, h, A, "option")), [t.checkmark ? (S(), C(ye, {
+                }, i.getPTItemOptions(O, h, A, "option")), [t.checkmark ? (S(), x(ye, {
                   key: 0
                 }, [i.isSelected(O) ? (S(), X(c, w({
                   key: 0,
@@ -8487,7 +8487,7 @@ function ad(t, e, n, r, o, i) {
                     ref_for: !0
                   }, t.ptm("optionLabel")), M(i.getOptionLabel(O)), 17)];
                 })], 16, id)), [[v]])], 64);
-              }), 128)), o.filterValue && (!$ || $ && $.length === 0) ? (S(), C("li", w({
+              }), 128)), o.filterValue && (!$ || $ && $.length === 0) ? (S(), x("li", w({
                 key: 0,
                 class: t.cx("emptyMessage"),
                 role: "option"
@@ -8495,7 +8495,7 @@ function ad(t, e, n, r, o, i) {
                 "data-p-hidden-accessible": !0
               }), [I(t.$slots, "emptyfilter", {}, function() {
                 return [le(M(i.emptyFilterMessageText), 1)];
-              })], 16)) : !t.options || t.options && t.options.length === 0 ? (S(), C("li", w({
+              })], 16)) : !t.options || t.options && t.options.length === 0 ? (S(), x("li", w({
                 key: 1,
                 class: t.cx("emptyMessage"),
                 role: "option"
@@ -8518,7 +8518,7 @@ function ad(t, e, n, r, o, i) {
           } : void 0]), 1040, ["items", "style", "disabled", "pt"])], 16), I(t.$slots, "footer", {
             value: t.d_value,
             options: i.visibleOptions
-          }), !t.options || t.options && t.options.length === 0 ? (S(), C("span", w({
+          }), !t.options || t.options && t.options.length === 0 ? (S(), x("span", w({
             key: 1,
             role: "status",
             "aria-live": "polite",
@@ -8591,7 +8591,7 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
 }, yd = {
   key: 2,
   class: "ks-list"
-}, wd = { class: "ks-provider" }, Sd = { class: "ks-item-main" }, kd = { class: "ks-item-name" }, xd = { class: "ks-item-sub" }, Cd = {
+}, wd = { class: "ks-provider" }, Sd = { class: "ks-item-main" }, kd = { class: "ks-item-name" }, Cd = { class: "ks-item-sub" }, xd = {
   key: 0,
   class: "ks-error"
 }, Vt = "kickside.dm.agents:greeter", $d = /* @__PURE__ */ Go({
@@ -8648,11 +8648,11 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
       const g = f(h);
       a.value = g, o.value = "";
       try {
-        const { data: x } = await pt.post("/api/v1/identity/unlink", { provider: h.provider, external_id: h.external_id });
-        if (!x?.success) throw new Error(x?.error || "failed to unlink");
+        const { data: C } = await pt.post("/api/v1/identity/unlink", { provider: h.provider, external_id: h.external_id });
+        if (!C?.success) throw new Error(C?.error || "failed to unlink");
         await b();
-      } catch (x) {
-        o.value = x instanceof Error ? x.message : String(x);
+      } catch (C) {
+        o.value = C instanceof Error ? C.message : String(C);
       } finally {
         a.value = "";
       }
@@ -8662,7 +8662,7 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
     }), (h, g) => (S(), X(Ve(ro), {
       visible: c.value,
       "onUpdate:visible": [
-        g[1] || (g[1] = (x) => c.value = x),
+        g[1] || (g[1] = (C) => c.value = C),
         v
       ],
       modal: "",
@@ -8679,7 +8679,7 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
               g[2] || (g[2] = T("span", { class: "ks-field-label" }, "Starting agent", -1)),
               te(Ve(mo), {
                 modelValue: d.value,
-                "onUpdate:modelValue": g[0] || (g[0] = (x) => d.value = x),
+                "onUpdate:modelValue": g[0] || (g[0] = (C) => d.value = C),
                 class: "ks-select",
                 options: p.value,
                 "option-label": "label",
@@ -8696,13 +8696,13 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
                 disabled: i.value,
                 onClick: k
               }, null, 8, ["label", "loading", "disabled"]),
-              s.value ? (S(), C("span", fd, M(s.value), 1)) : F("", !0)
+              s.value ? (S(), x("span", fd, M(s.value), 1)) : F("", !0)
             ]),
-            s.value ? (S(), C("p", hd, [
+            s.value ? (S(), x("p", hd, [
               g[3] || (g[3] = le("DM the bot ", -1)),
               T("code", null, "link " + M(s.value), 1),
               le(" within " + M(Math.round(l.value / 60)) + " min.", 1)
-            ])) : (S(), C("p", md, [...g[4] || (g[4] = [
+            ])) : (S(), x("p", md, [...g[4] || (g[4] = [
               le("Generate a code, then send ", -1),
               T("code", null, "link <code>", -1),
               le(" to the bot in a direct message.", -1)
@@ -8712,18 +8712,18 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
             g[6] || (g[6] = T("div", { class: "ks-row" }, [
               T("strong", null, "Your linked accounts")
             ], -1)),
-            r.value ? (S(), C("p", gd, "Loading…")) : n.value.length === 0 ? (S(), C("p", vd, "No accounts linked yet.")) : (S(), C("div", yd, [
-              (S(!0), C(ye, null, wt(n.value, (x) => (S(), C("div", {
-                key: f(x),
+            r.value ? (S(), x("p", gd, "Loading…")) : n.value.length === 0 ? (S(), x("p", vd, "No accounts linked yet.")) : (S(), x("div", yd, [
+              (S(!0), x(ye, null, wt(n.value, (C) => (S(), x("div", {
+                key: f(C),
                 class: "ks-item"
               }, [
-                T("span", wd, M(x.provider), 1),
+                T("span", wd, M(C.provider), 1),
                 T("div", Sd, [
-                  T("span", kd, M(x.display_name || x.external_id), 1),
-                  T("span", xd, [
-                    le(M(x.external_id), 1),
-                    Ve(fr)(x.created_at) ? (S(), C(ye, { key: 0 }, [
-                      le(" · linked " + M(Ve(fr)(x.created_at)), 1)
+                  T("span", kd, M(C.display_name || C.external_id), 1),
+                  T("span", Cd, [
+                    le(M(C.external_id), 1),
+                    Ve(fr)(C.created_at) ? (S(), x(ye, { key: 0 }, [
+                      le(" · linked " + M(Ve(fr)(C.created_at)), 1)
                     ], 64)) : F("", !0)
                   ])
                 ]),
@@ -8732,24 +8732,24 @@ const ud = { class: "ks-body" }, dd = { class: "ks-panel" }, cd = { class: "ks-f
                   type: "button",
                   class: "ks-item-action",
                   "data-testid": "identity-unlink",
-                  "data-link-key": f(x),
-                  label: a.value === f(x) ? "Removing…" : "Unlink",
+                  "data-link-key": f(C),
+                  label: a.value === f(C) ? "Removing…" : "Unlink",
                   severity: "danger",
                   outlined: "",
-                  loading: a.value === f(x),
-                  disabled: a.value === f(x),
-                  onClick: (O) => $(x)
+                  loading: a.value === f(C),
+                  disabled: a.value === f(C),
+                  onClick: (O) => $(C)
                 }, null, 8, ["data-link-key", "label", "loading", "disabled", "onClick"])
               ]))), 128))
             ]))
           ]),
-          o.value ? (S(), C("p", Cd, M(o.value), 1)) : F("", !0)
+          o.value ? (S(), x("p", xd, M(o.value), 1)) : F("", !0)
         ])
       ]),
       _: 1
     }, 8, ["visible"]));
   }
-}), Od = ':root{--p-form-field-padding-x: .75rem;--p-form-field-padding-y: .5rem;--p-form-field-sm-padding-x: .625rem;--p-form-field-sm-padding-y: .375rem;--p-form-field-lg-padding-x: .875rem;--p-form-field-lg-padding-y: .625rem;--p-form-field-border-radius: .375rem;--p-form-field-transition-duration: .2s;--p-form-field-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 1px 2px 0 rgba(18, 18, 23, .05);--p-focus-ring-width: 1px;--p-focus-ring-style: solid;--p-focus-ring-color: color-mix(in srgb, var(--p-primary-color) 100%, transparent);--p-focus-ring-offset: 2px;--p-toggleswitch-width: 2.5rem;--p-toggleswitch-height: 1.5rem;--p-toggleswitch-border-radius: 30px;--p-toggleswitch-gap: .25rem;--p-toggleswitch-border-width: 1px;--p-toggleswitch-transition-duration: .2s;--p-toggleswitch-slide-duration: .2s;--p-toggleswitch-handle-size: 1rem;--p-toggleswitch-handle-border-radius: 9999px}:root{color-scheme:light dark;--p-primary: rgb(0, 95, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-secondary: #6f7385;--p-secondary-50: color-mix(in srgb, var(--p-secondary) 5%, white);--p-secondary-100: color-mix(in srgb, var(--p-secondary) 10%, white);--p-secondary-200: color-mix(in srgb, var(--p-secondary) 20%, white);--p-secondary-300: color-mix(in srgb, var(--p-secondary) 35%, white);--p-secondary-400: color-mix(in srgb, var(--p-secondary) 65%, white);--p-secondary-500: var(--p-secondary);--p-secondary-600: color-mix(in srgb, var(--p-secondary) 80%, black);--p-secondary-700: color-mix(in srgb, var(--p-secondary) 65%, black);--p-secondary-800: color-mix(in srgb, var(--p-secondary) 55%, black);--p-secondary-900: color-mix(in srgb, var(--p-secondary) 50%, black);--p-secondary-950: color-mix(in srgb, var(--p-secondary) 30%, black);--p-danger: rgb(239, 68, 68);--p-danger-50: color-mix(in srgb, var(--p-danger) 5%, white);--p-danger-100: color-mix(in srgb, var(--p-danger) 10%, white);--p-danger-200: color-mix(in srgb, var(--p-danger) 20%, white);--p-danger-300: color-mix(in srgb, var(--p-danger) 30%, white);--p-danger-400: color-mix(in srgb, var(--p-danger) 40%, white);--p-danger-500: var(--p-danger);--p-danger-600: color-mix(in srgb, var(--p-danger) 80%, black);--p-danger-700: color-mix(in srgb, var(--p-danger) 70%, black);--p-danger-800: color-mix(in srgb, var(--p-danger) 60%, black);--p-danger-900: color-mix(in srgb, var(--p-danger) 50%, black);--p-danger-950: color-mix(in srgb, var(--p-danger) 40%, black);--p-success: rgb(34, 197, 94);--p-success-50: color-mix(in srgb, var(--p-success) 5%, white);--p-success-100: color-mix(in srgb, var(--p-success) 10%, white);--p-success-200: color-mix(in srgb, var(--p-success) 20%, white);--p-success-300: color-mix(in srgb, var(--p-success) 30%, white);--p-success-400: color-mix(in srgb, var(--p-success) 40%, white);--p-success-500: var(--p-success);--p-success-600: color-mix(in srgb, var(--p-success) 80%, black);--p-success-700: color-mix(in srgb, var(--p-success) 70%, black);--p-success-800: color-mix(in srgb, var(--p-success) 60%, black);--p-success-900: color-mix(in srgb, var(--p-success) 50%, black);--p-success-950: color-mix(in srgb, var(--p-success) 40%, black);--p-warn: rgb(249, 115, 22);--p-warn-50: color-mix(in srgb, var(--p-warn) 5%, white);--p-warn-100: color-mix(in srgb, var(--p-warn) 10%, white);--p-warn-200: color-mix(in srgb, var(--p-warn) 20%, white);--p-warn-300: color-mix(in srgb, var(--p-warn) 30%, white);--p-warn-400: color-mix(in srgb, var(--p-warn) 40%, white);--p-warn-500: var(--p-warn);--p-warn-600: color-mix(in srgb, var(--p-warn) 80%, black);--p-warn-700: color-mix(in srgb, var(--p-warn) 70%, black);--p-warn-800: color-mix(in srgb, var(--p-warn) 60%, black);--p-warn-900: color-mix(in srgb, var(--p-warn) 50%, black);--p-warn-950: color-mix(in srgb, var(--p-warn) 40%, black);--p-info: rgb(14, 165, 233);--p-info-50: color-mix(in srgb, var(--p-info) 5%, white);--p-info-100: color-mix(in srgb, var(--p-info) 10%, white);--p-info-200: color-mix(in srgb, var(--p-info) 20%, white);--p-info-300: color-mix(in srgb, var(--p-info) 30%, white);--p-info-400: color-mix(in srgb, var(--p-info) 40%, white);--p-info-500: var(--p-info);--p-info-600: color-mix(in srgb, var(--p-info) 80%, black);--p-info-700: color-mix(in srgb, var(--p-info) 70%, black);--p-info-800: color-mix(in srgb, var(--p-info) 60%, black);--p-info-900: color-mix(in srgb, var(--p-info) 50%, black);--p-info-950: color-mix(in srgb, var(--p-info) 40%, black);--p-help: rgb(168, 85, 247);--p-help-50: color-mix(in srgb, var(--p-help) 5%, white);--p-help-100: color-mix(in srgb, var(--p-help) 10%, white);--p-help-200: color-mix(in srgb, var(--p-help) 20%, white);--p-help-300: color-mix(in srgb, var(--p-help) 30%, white);--p-help-400: color-mix(in srgb, var(--p-help) 40%, white);--p-help-500: var(--p-help);--p-help-600: color-mix(in srgb, var(--p-help) 80%, black);--p-help-700: color-mix(in srgb, var(--p-help) 70%, black);--p-help-800: color-mix(in srgb, var(--p-help) 60%, black);--p-help-900: color-mix(in srgb, var(--p-help) 50%, black);--p-help-950: color-mix(in srgb, var(--p-help) 40%, black);--p-accent: rgb(20, 184, 166);--p-accent-50: color-mix(in srgb, var(--p-accent) 5%, white);--p-accent-100: color-mix(in srgb, var(--p-accent) 10%, white);--p-accent-200: color-mix(in srgb, var(--p-accent) 20%, white);--p-accent-300: color-mix(in srgb, var(--p-accent) 30%, white);--p-accent-400: color-mix(in srgb, var(--p-accent) 40%, white);--p-accent-500: var(--p-accent);--p-accent-600: color-mix(in srgb, var(--p-accent) 80%, black);--p-accent-700: color-mix(in srgb, var(--p-accent) 70%, black);--p-accent-800: color-mix(in srgb, var(--p-accent) 60%, black);--p-accent-900: color-mix(in srgb, var(--p-accent) 50%, black);--p-accent-950: color-mix(in srgb, var(--p-accent) 40%, black);--p-surface-0: #ffffff;--p-surface-50: #fafafa;--p-surface-100: #f5f5f5;--p-surface-200: #e5e5e5;--p-surface-300: #d4d4d4;--p-surface-400: #a3a3a3;--p-surface-500: #737373;--p-surface-600: #525252;--p-surface-700: #404040;--p-surface-800: #262626;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #171717;--p-surface-950: #0a0a0a;--p-content-border-radius: 6px;--p-font-heading-family: var(--v-font-family-head, Arial);--p-font-heading-scale: 1;--p-font-heading-line-height: 1.5;--p-font-heading-letter-spacing: normal;--p-font-heading-stretch: normal;--p-font-heading-variation-settings: normal;--p-font-body-scale: 1;--p-font-body-line-height: 1.5;--p-font-body-letter-spacing: normal;--p-font-body-stretch: normal;--p-font-body-variation-settings: normal;--p-font-mono-family: ui-monospace}:root{--p-primary-color: var(--p-primary-500);--p-primary-contrast-color: var(--p-surface-0);--p-primary-hover-color: var(--p-primary-600);--p-primary-active-color: var(--p-primary-700);--p-secondary-color: var(--p-secondary-500);--p-secondary-contrast-color: var(--p-surface-0);--p-secondary-hover-color: var(--p-secondary-600);--p-secondary-active-color: var(--p-secondary-700);--p-danger-color: var(--p-danger-500);--p-danger-contrast-color: var(--p-surface-0);--p-danger-hover-color: var(--p-danger-600);--p-danger-active-color: var(--p-danger-700);--p-success-color: var(--p-success-500);--p-success-contrast-color: var(--p-surface-0);--p-success-hover-color: var(--p-success-600);--p-success-active-color: var(--p-success-700);--p-warn-color: var(--p-warn-500);--p-warn-contrast-color: var(--p-surface-0);--p-warn-hover-color: var(--p-warn-600);--p-warn-active-color: var(--p-warn-700);--p-info-color: var(--p-info-500);--p-info-contrast-color: var(--p-surface-0);--p-info-hover-color: var(--p-info-600);--p-info-active-color: var(--p-info-700);--p-help-color: var(--p-help-500);--p-help-contrast-color: var(--p-surface-0);--p-help-hover-color: var(--p-help-600);--p-help-active-color: var(--p-help-700);--p-accent-color: var(--p-accent-500);--p-accent-contrast-color: var(--p-surface-0);--p-accent-hover-color: var(--p-accent-600);--p-accent-active-color: var(--p-accent-700);--p-content-border-color: var(--p-surface-200);--p-content-hover-background: var(--p-surface-100);--p-content-hover-color: var(--p-surface-800);--p-highlight-background: var(--p-primary-50);--p-highlight-color: var(--p-primary-700);--p-highlight-focus-background: var(--p-primary-100);--p-highlight-focus-color: var(--p-primary-800);--p-content-background: var(--p-surface-0);--p-text-color: var(--p-surface-700);--p-text-hover-color: var(--p-surface-800);--p-text-muted-color: var(--p-surface-500);--p-text-hover-muted-color: var(--p-surface-600)}@media(prefers-color-scheme:dark){:root:not(.w-theme-light){--p-surface-D: #fff;--p-surface-0: #fff;--p-surface-50: #fafafa;--p-surface-100: #f4f4f5;--p-surface-200: #e4e4e7;--p-surface-300: #d4d4d8;--p-surface-400: #a1a1aa;--p-surface-500: #71717a;--p-surface-600: #545250;--p-surface-700: #403e3c;--p-surface-800: #2b2927;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #1c1a19;--p-surface-950: #0f0e0d;--p-primary: rgb(0, 125, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-400);--p-primary-contrast-color: var(--p-surface-900);--p-primary-hover-color: var(--p-primary-300);--p-primary-active-color: var(--p-primary-200);--p-secondary-color: var(--p-secondary-400);--p-secondary-contrast-color: var(--p-surface-900);--p-secondary-hover-color: var(--p-secondary-300);--p-secondary-active-color: var(--p-secondary-200);--p-danger-color: var(--p-danger-400);--p-danger-contrast-color: var(--p-surface-900);--p-danger-hover-color: var(--p-danger-300);--p-danger-active-color: var(--p-danger-200);--p-success-color: var(--p-success-400);--p-success-contrast-color: var(--p-surface-900);--p-success-hover-color: var(--p-success-300);--p-success-active-color: var(--p-success-200);--p-warn-color: var(--p-warn-400);--p-warn-contrast-color: var(--p-surface-900);--p-warn-hover-color: var(--p-warn-300);--p-warn-active-color: var(--p-warn-200);--p-info-color: var(--p-info-400);--p-info-contrast-color: var(--p-surface-900);--p-info-hover-color: var(--p-info-300);--p-info-active-color: var(--p-info-200);--p-help-color: var(--p-help-400);--p-help-contrast-color: var(--p-surface-900);--p-help-hover-color: var(--p-help-300);--p-help-active-color: var(--p-help-200);--p-accent-color: var(--p-accent-400);--p-accent-contrast-color: var(--p-surface-900);--p-accent-hover-color: var(--p-accent-300);--p-accent-active-color: var(--p-accent-200);--p-content-border-color: var(--p-surface-700);--p-content-hover-background: var(--p-surface-800);--p-content-hover-color: var(--p-surface-0);--p-highlight-background: color-mix(in srgb, var(--p-primary-400), transparent 84%);--p-highlight-color: rgba(255, 255, 255, 87%);--p-highlight-focus-background: color-mix(in srgb, var(--p-primary-400), transparent 76%);--p-highlight-focus-color: rgba(255, 255, 255, 87%);--p-content-background: var(--p-surface-900);--p-text-color: var(--p-surface-0);--p-text-hover-color: var(--p-surface-0);--p-text-muted-color: var(--p-surface-400);--p-text-hover-muted-color: var(--p-surface-300)}}:root.w-theme-dark,.w-theme-dark{color-scheme:dark;--p-surface-D: #fff;--p-surface-0: #fff;--p-surface-50: #fafafa;--p-surface-100: #f4f4f5;--p-surface-200: #e4e4e7;--p-surface-300: #d4d4d8;--p-surface-400: #a1a1aa;--p-surface-500: #71717a;--p-surface-600: #545250;--p-surface-700: #403e3c;--p-surface-800: #2b2927;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #1c1a19;--p-surface-950: #0f0e0d;--p-primary: rgb(0, 125, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-400);--p-primary-contrast-color: var(--p-surface-900);--p-primary-hover-color: var(--p-primary-300);--p-primary-active-color: var(--p-primary-200);--p-secondary-color: var(--p-secondary-400);--p-secondary-contrast-color: var(--p-surface-900);--p-secondary-hover-color: var(--p-secondary-300);--p-secondary-active-color: var(--p-secondary-200);--p-danger-color: var(--p-danger-400);--p-danger-contrast-color: var(--p-surface-900);--p-danger-hover-color: var(--p-danger-300);--p-danger-active-color: var(--p-danger-200);--p-success-color: var(--p-success-400);--p-success-contrast-color: var(--p-surface-900);--p-success-hover-color: var(--p-success-300);--p-success-active-color: var(--p-success-200);--p-warn-color: var(--p-warn-400);--p-warn-contrast-color: var(--p-surface-900);--p-warn-hover-color: var(--p-warn-300);--p-warn-active-color: var(--p-warn-200);--p-info-color: var(--p-info-400);--p-info-contrast-color: var(--p-surface-900);--p-info-hover-color: var(--p-info-300);--p-info-active-color: var(--p-info-200);--p-help-color: var(--p-help-400);--p-help-contrast-color: var(--p-surface-900);--p-help-hover-color: var(--p-help-300);--p-help-active-color: var(--p-help-200);--p-accent-color: var(--p-accent-400);--p-accent-contrast-color: var(--p-surface-900);--p-accent-hover-color: var(--p-accent-300);--p-accent-active-color: var(--p-accent-200);--p-content-border-color: var(--p-surface-700);--p-content-hover-background: var(--p-surface-800);--p-content-hover-color: var(--p-surface-0);--p-highlight-background: color-mix(in srgb, var(--p-primary-400), transparent 84%);--p-highlight-color: rgba(255, 255, 255, 87%);--p-highlight-focus-background: color-mix(in srgb, var(--p-primary-400), transparent 76%);--p-highlight-focus-color: rgba(255, 255, 255, 87%);--p-content-background: var(--p-surface-900);--p-text-color: var(--p-surface-0);--p-text-hover-color: var(--p-surface-0);--p-text-muted-color: var(--p-surface-400);--p-text-hover-muted-color: var(--p-surface-300)}:root.w-theme-light,.w-theme-light{color-scheme:light;--p-surface-0: #ffffff;--p-surface-50: #fafafa;--p-surface-100: #f5f5f5;--p-surface-200: #e5e5e5;--p-surface-300: #d4d4d4;--p-surface-400: #a3a3a3;--p-surface-500: #737373;--p-surface-600: #525252;--p-surface-700: #404040;--p-surface-800: #262626;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #171717;--p-surface-950: #0a0a0a;--p-primary: rgb(0, 95, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-500);--p-primary-contrast-color: var(--p-surface-0);--p-primary-hover-color: var(--p-primary-600);--p-primary-active-color: var(--p-primary-700);--p-secondary-color: var(--p-secondary-500);--p-secondary-contrast-color: var(--p-surface-0);--p-secondary-hover-color: var(--p-secondary-600);--p-secondary-active-color: var(--p-secondary-700);--p-danger-color: var(--p-danger-500);--p-danger-contrast-color: var(--p-surface-0);--p-danger-hover-color: var(--p-danger-600);--p-danger-active-color: var(--p-danger-700);--p-success-color: var(--p-success-500);--p-success-contrast-color: var(--p-surface-0);--p-success-hover-color: var(--p-success-600);--p-success-active-color: var(--p-success-700);--p-warn-color: var(--p-warn-500);--p-warn-contrast-color: var(--p-surface-0);--p-warn-hover-color: var(--p-warn-600);--p-warn-active-color: var(--p-warn-700);--p-info-color: var(--p-info-500);--p-info-contrast-color: var(--p-surface-0);--p-info-hover-color: var(--p-info-600);--p-info-active-color: var(--p-info-700);--p-help-color: var(--p-help-500);--p-help-contrast-color: var(--p-surface-0);--p-help-hover-color: var(--p-help-600);--p-help-active-color: var(--p-help-700);--p-accent-color: var(--p-accent-500);--p-accent-contrast-color: var(--p-surface-0);--p-accent-hover-color: var(--p-accent-600);--p-accent-active-color: var(--p-accent-700);--p-content-border-color: var(--p-surface-200);--p-content-hover-background: var(--p-surface-100);--p-content-hover-color: var(--p-surface-800);--p-highlight-background: var(--p-primary-50);--p-highlight-color: var(--p-primary-700);--p-highlight-focus-background: var(--p-primary-100);--p-highlight-focus-color: var(--p-primary-800);--p-content-background: var(--p-surface-0);--p-text-color: var(--p-surface-700);--p-text-hover-color: var(--p-surface-800);--p-text-muted-color: var(--p-surface-500);--p-text-hover-muted-color: var(--p-surface-600)}:host,:root{--kx-surface-1: color-mix(in srgb, var(--p-content-background) 96%, var(--p-text-color) 4%);--kx-surface-2: color-mix(in srgb, var(--p-content-background) 92%, var(--p-text-color) 8%);--kx-surface-3: color-mix(in srgb, var(--p-content-background) 86%, var(--p-text-color) 14%);--kx-surface-4: color-mix(in srgb, var(--p-content-background) 78%, var(--p-text-color) 22%);--kx-border-strong: color-mix(in srgb, var(--p-content-border-color) 60%, var(--p-text-color) 40%);--kx-border-stronger: color-mix(in srgb, var(--p-content-border-color) 30%, var(--p-text-color) 70%);--kx-text-faint: color-mix(in srgb, var(--p-text-muted-color) 70%, var(--p-content-background) 30%);--kx-text-fainter: color-mix(in srgb, var(--p-text-muted-color) 45%, var(--p-content-background) 55%);--kx-wash-primary: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-content-background) 88%);--kx-wash-success: color-mix(in srgb, var(--p-success-500) 12%, var(--p-content-background) 88%);--kx-wash-info: color-mix(in srgb, var(--p-info-500) 12%, var(--p-content-background) 88%);--kx-wash-warn: color-mix(in srgb, var(--p-warn-500) 12%, var(--p-content-background) 88%);--kx-wash-danger: color-mix(in srgb, var(--p-danger-500) 12%, var(--p-content-background) 88%);--kx-wash-help: color-mix(in srgb, var(--p-help-500) 12%, var(--p-content-background) 88%);--kx-ink-end: black;--kx-ink-darkest: 0;--kx-ink-lightest: .43;--kx-ink-danger: color-mix(in srgb, var(--p-danger-500) 40%, var(--kx-ink-end));--kx-ink-warn: color-mix(in srgb, var(--p-warn-500) 40%, var(--kx-ink-end));--kx-ink-success: color-mix(in srgb, var(--p-success-500) 40%, var(--kx-ink-end));--kx-ink-info: color-mix(in srgb, var(--p-info-500) 40%, var(--kx-ink-end));--kx-ink-help: color-mix(in srgb, var(--p-help-500) 40%, var(--kx-ink-end));--kx-font-heading: "Outfit", system-ui, sans-serif;--kx-font-body: "Inter", system-ui, sans-serif;--kx-radius-4: 4px;--kx-radius-6: 6px;--kx-radius-8: 8px;--kx-radius-10: 10px;--kx-radius-14: 14px;--kx-radius-16: 16px;--kx-radius-tag: var(--p-content-border-radius, 6px);--kx-control-height: 34px;--kx-control-height-sm: 30px;--kx-rail-width: 264px;--kx-reading-measure: 880px;--kx-row-height: 32px;--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .08);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .12);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .18);--kx-overlay-hover: color-mix(in srgb, var(--p-text-color) 7%, transparent);--kx-overlay-subtle: color-mix(in srgb, var(--p-text-color) 4%, transparent)}@supports (color: oklch(from red clamp(0,l,1) c h)){:host,:root{--kx-ink-danger: oklch(from var(--p-danger-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-warn: oklch(from var(--p-warn-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-success: oklch(from var(--p-success-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-info: oklch(from var(--p-info-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-help: oklch(from var(--p-help-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h)}}@media(prefers-color-scheme:dark){:host(:not(.w-theme-light)),:root:not(.w-theme-light){--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .6);--kx-ink-end: white;--kx-ink-darkest: .76;--kx-ink-lightest: 1}}:host(.w-theme-dark),:root.w-theme-dark{--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .6);--kx-ink-end: white;--kx-ink-darkest: .76;--kx-ink-lightest: 1}*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}ol,ul,menu{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}button,[role=button]{cursor:pointer}:disabled{cursor:default}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}@supports (-moz-appearance:none){*{scrollbar-color:initial;scrollbar-width:initial}}:host{display:block}*,*:before,*:after{box-sizing:border-box}.ks-body{overflow-y:auto;display:flex;flex-direction:column;gap:16px}.ks-lead{margin:0;color:var(--p-text-muted-color);font-size:.85rem}.ks-panel{border:1px solid var(--p-content-border-color);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.ks-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ks-spacer{flex:1}.ks-field{display:flex;flex-direction:column;gap:5px}.ks-field-label{color:var(--p-text-muted-color);font-size:.78rem}.ks-select{width:100%}.ks-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35rem;letter-spacing:3px;font-weight:700;background:var(--p-highlight-background);border-radius:8px;padding:6px 12px;user-select:all}.ks-hint{margin:0;color:var(--p-text-muted-color);font-size:.82rem}.ks-hint code{font-family:ui-monospace,monospace;background:var(--p-highlight-background);padding:1px 5px;border-radius:4px}.ks-list{display:flex;flex-direction:column}.ks-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--p-content-border-color)}.ks-item:first-child{border-top:none}.ks-item-main{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;overflow:hidden}.ks-item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:.9rem}.ks-item-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p-text-muted-color);font-size:.8rem}.ks-item-action{flex:none}.ks-provider{text-transform:capitalize;font-size:.72rem;border:1px solid var(--p-content-border-color);border-radius:999px;padding:2px 9px;color:var(--p-text-muted-color)}.ks-empty{color:var(--p-text-muted-color);font-size:.85rem;margin:0}.ks-error{color:var(--kx-ink-danger);font-size:.85rem;margin:0}', _d = { props: { type: "object", properties: {} } }, Id = {
+}), Od = ':root{--p-form-field-padding-x: .75rem;--p-form-field-padding-y: .5rem;--p-form-field-sm-padding-x: .625rem;--p-form-field-sm-padding-y: .375rem;--p-form-field-lg-padding-x: .875rem;--p-form-field-lg-padding-y: .625rem;--p-form-field-border-radius: .375rem;--p-form-field-transition-duration: .2s;--p-form-field-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 1px 2px 0 rgba(18, 18, 23, .05);--p-focus-ring-width: 1px;--p-focus-ring-style: solid;--p-focus-ring-color: color-mix(in srgb, var(--p-primary-color) 100%, transparent);--p-focus-ring-offset: 2px;--p-toggleswitch-width: 2.5rem;--p-toggleswitch-height: 1.5rem;--p-toggleswitch-border-radius: 30px;--p-toggleswitch-gap: .25rem;--p-toggleswitch-border-width: 1px;--p-toggleswitch-transition-duration: .2s;--p-toggleswitch-slide-duration: .2s;--p-toggleswitch-handle-size: 1rem;--p-toggleswitch-handle-border-radius: 9999px}:root{color-scheme:light dark;--p-primary: rgb(0, 95, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-secondary: #6f7385;--p-secondary-50: color-mix(in srgb, var(--p-secondary) 5%, white);--p-secondary-100: color-mix(in srgb, var(--p-secondary) 10%, white);--p-secondary-200: color-mix(in srgb, var(--p-secondary) 20%, white);--p-secondary-300: color-mix(in srgb, var(--p-secondary) 35%, white);--p-secondary-400: color-mix(in srgb, var(--p-secondary) 65%, white);--p-secondary-500: var(--p-secondary);--p-secondary-600: color-mix(in srgb, var(--p-secondary) 80%, black);--p-secondary-700: color-mix(in srgb, var(--p-secondary) 65%, black);--p-secondary-800: color-mix(in srgb, var(--p-secondary) 55%, black);--p-secondary-900: color-mix(in srgb, var(--p-secondary) 50%, black);--p-secondary-950: color-mix(in srgb, var(--p-secondary) 30%, black);--p-danger: rgb(239, 68, 68);--p-danger-50: color-mix(in srgb, var(--p-danger) 5%, white);--p-danger-100: color-mix(in srgb, var(--p-danger) 10%, white);--p-danger-200: color-mix(in srgb, var(--p-danger) 20%, white);--p-danger-300: color-mix(in srgb, var(--p-danger) 30%, white);--p-danger-400: color-mix(in srgb, var(--p-danger) 40%, white);--p-danger-500: var(--p-danger);--p-danger-600: color-mix(in srgb, var(--p-danger) 80%, black);--p-danger-700: color-mix(in srgb, var(--p-danger) 70%, black);--p-danger-800: color-mix(in srgb, var(--p-danger) 60%, black);--p-danger-900: color-mix(in srgb, var(--p-danger) 50%, black);--p-danger-950: color-mix(in srgb, var(--p-danger) 40%, black);--p-success: rgb(34, 197, 94);--p-success-50: color-mix(in srgb, var(--p-success) 5%, white);--p-success-100: color-mix(in srgb, var(--p-success) 10%, white);--p-success-200: color-mix(in srgb, var(--p-success) 20%, white);--p-success-300: color-mix(in srgb, var(--p-success) 30%, white);--p-success-400: color-mix(in srgb, var(--p-success) 40%, white);--p-success-500: var(--p-success);--p-success-600: color-mix(in srgb, var(--p-success) 80%, black);--p-success-700: color-mix(in srgb, var(--p-success) 70%, black);--p-success-800: color-mix(in srgb, var(--p-success) 60%, black);--p-success-900: color-mix(in srgb, var(--p-success) 50%, black);--p-success-950: color-mix(in srgb, var(--p-success) 40%, black);--p-warn: rgb(249, 115, 22);--p-warn-50: color-mix(in srgb, var(--p-warn) 5%, white);--p-warn-100: color-mix(in srgb, var(--p-warn) 10%, white);--p-warn-200: color-mix(in srgb, var(--p-warn) 20%, white);--p-warn-300: color-mix(in srgb, var(--p-warn) 30%, white);--p-warn-400: color-mix(in srgb, var(--p-warn) 40%, white);--p-warn-500: var(--p-warn);--p-warn-600: color-mix(in srgb, var(--p-warn) 80%, black);--p-warn-700: color-mix(in srgb, var(--p-warn) 70%, black);--p-warn-800: color-mix(in srgb, var(--p-warn) 60%, black);--p-warn-900: color-mix(in srgb, var(--p-warn) 50%, black);--p-warn-950: color-mix(in srgb, var(--p-warn) 40%, black);--p-info: rgb(14, 165, 233);--p-info-50: color-mix(in srgb, var(--p-info) 5%, white);--p-info-100: color-mix(in srgb, var(--p-info) 10%, white);--p-info-200: color-mix(in srgb, var(--p-info) 20%, white);--p-info-300: color-mix(in srgb, var(--p-info) 30%, white);--p-info-400: color-mix(in srgb, var(--p-info) 40%, white);--p-info-500: var(--p-info);--p-info-600: color-mix(in srgb, var(--p-info) 80%, black);--p-info-700: color-mix(in srgb, var(--p-info) 70%, black);--p-info-800: color-mix(in srgb, var(--p-info) 60%, black);--p-info-900: color-mix(in srgb, var(--p-info) 50%, black);--p-info-950: color-mix(in srgb, var(--p-info) 40%, black);--p-help: rgb(168, 85, 247);--p-help-50: color-mix(in srgb, var(--p-help) 5%, white);--p-help-100: color-mix(in srgb, var(--p-help) 10%, white);--p-help-200: color-mix(in srgb, var(--p-help) 20%, white);--p-help-300: color-mix(in srgb, var(--p-help) 30%, white);--p-help-400: color-mix(in srgb, var(--p-help) 40%, white);--p-help-500: var(--p-help);--p-help-600: color-mix(in srgb, var(--p-help) 80%, black);--p-help-700: color-mix(in srgb, var(--p-help) 70%, black);--p-help-800: color-mix(in srgb, var(--p-help) 60%, black);--p-help-900: color-mix(in srgb, var(--p-help) 50%, black);--p-help-950: color-mix(in srgb, var(--p-help) 40%, black);--p-accent: rgb(20, 184, 166);--p-accent-50: color-mix(in srgb, var(--p-accent) 5%, white);--p-accent-100: color-mix(in srgb, var(--p-accent) 10%, white);--p-accent-200: color-mix(in srgb, var(--p-accent) 20%, white);--p-accent-300: color-mix(in srgb, var(--p-accent) 30%, white);--p-accent-400: color-mix(in srgb, var(--p-accent) 40%, white);--p-accent-500: var(--p-accent);--p-accent-600: color-mix(in srgb, var(--p-accent) 80%, black);--p-accent-700: color-mix(in srgb, var(--p-accent) 70%, black);--p-accent-800: color-mix(in srgb, var(--p-accent) 60%, black);--p-accent-900: color-mix(in srgb, var(--p-accent) 50%, black);--p-accent-950: color-mix(in srgb, var(--p-accent) 40%, black);--p-surface-0: #ffffff;--p-surface-50: #fafafa;--p-surface-100: #f5f5f5;--p-surface-200: #e5e5e5;--p-surface-300: #d4d4d4;--p-surface-400: #a3a3a3;--p-surface-500: #737373;--p-surface-600: #525252;--p-surface-700: #404040;--p-surface-800: #262626;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #171717;--p-surface-950: #0a0a0a;--p-content-border-radius: 6px;--p-font-heading-family: var(--v-font-family-head, Arial);--p-font-heading-scale: 1;--p-font-heading-line-height: 1.5;--p-font-heading-letter-spacing: normal;--p-font-heading-stretch: normal;--p-font-heading-variation-settings: normal;--p-font-body-scale: 1;--p-font-body-line-height: 1.5;--p-font-body-letter-spacing: normal;--p-font-body-stretch: normal;--p-font-body-variation-settings: normal;--p-font-mono-family: ui-monospace}:root{--p-primary-color: var(--p-primary-500);--p-primary-contrast-color: var(--p-surface-0);--p-primary-hover-color: var(--p-primary-600);--p-primary-active-color: var(--p-primary-700);--p-secondary-color: var(--p-secondary-500);--p-secondary-contrast-color: var(--p-surface-0);--p-secondary-hover-color: var(--p-secondary-600);--p-secondary-active-color: var(--p-secondary-700);--p-danger-color: var(--p-danger-500);--p-danger-contrast-color: var(--p-surface-0);--p-danger-hover-color: var(--p-danger-600);--p-danger-active-color: var(--p-danger-700);--p-success-color: var(--p-success-500);--p-success-contrast-color: var(--p-surface-0);--p-success-hover-color: var(--p-success-600);--p-success-active-color: var(--p-success-700);--p-warn-color: var(--p-warn-500);--p-warn-contrast-color: var(--p-surface-0);--p-warn-hover-color: var(--p-warn-600);--p-warn-active-color: var(--p-warn-700);--p-info-color: var(--p-info-500);--p-info-contrast-color: var(--p-surface-0);--p-info-hover-color: var(--p-info-600);--p-info-active-color: var(--p-info-700);--p-help-color: var(--p-help-500);--p-help-contrast-color: var(--p-surface-0);--p-help-hover-color: var(--p-help-600);--p-help-active-color: var(--p-help-700);--p-accent-color: var(--p-accent-500);--p-accent-contrast-color: var(--p-surface-0);--p-accent-hover-color: var(--p-accent-600);--p-accent-active-color: var(--p-accent-700);--p-content-border-color: var(--p-surface-200);--p-content-hover-background: var(--p-surface-100);--p-content-hover-color: var(--p-surface-800);--p-highlight-background: var(--p-primary-50);--p-highlight-color: var(--p-primary-700);--p-highlight-focus-background: var(--p-primary-100);--p-highlight-focus-color: var(--p-primary-800);--p-content-background: var(--p-surface-0);--p-text-color: var(--p-surface-700);--p-text-hover-color: var(--p-surface-800);--p-text-muted-color: var(--p-surface-500);--p-text-hover-muted-color: var(--p-surface-600)}@media(prefers-color-scheme:dark){:root:not(.w-theme-light){--p-surface-D: #fff;--p-surface-0: #fff;--p-surface-50: #fafafa;--p-surface-100: #f4f4f5;--p-surface-200: #e4e4e7;--p-surface-300: #d4d4d8;--p-surface-400: #a1a1aa;--p-surface-500: #71717a;--p-surface-600: #545250;--p-surface-700: #403e3c;--p-surface-800: #2b2927;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #1c1a19;--p-surface-950: #0f0e0d;--p-primary: rgb(0, 125, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-400);--p-primary-contrast-color: var(--p-surface-900);--p-primary-hover-color: var(--p-primary-300);--p-primary-active-color: var(--p-primary-200);--p-secondary-color: var(--p-secondary-400);--p-secondary-contrast-color: var(--p-surface-900);--p-secondary-hover-color: var(--p-secondary-300);--p-secondary-active-color: var(--p-secondary-200);--p-danger-color: var(--p-danger-400);--p-danger-contrast-color: var(--p-surface-900);--p-danger-hover-color: var(--p-danger-300);--p-danger-active-color: var(--p-danger-200);--p-success-color: var(--p-success-400);--p-success-contrast-color: var(--p-surface-900);--p-success-hover-color: var(--p-success-300);--p-success-active-color: var(--p-success-200);--p-warn-color: var(--p-warn-400);--p-warn-contrast-color: var(--p-surface-900);--p-warn-hover-color: var(--p-warn-300);--p-warn-active-color: var(--p-warn-200);--p-info-color: var(--p-info-400);--p-info-contrast-color: var(--p-surface-900);--p-info-hover-color: var(--p-info-300);--p-info-active-color: var(--p-info-200);--p-help-color: var(--p-help-400);--p-help-contrast-color: var(--p-surface-900);--p-help-hover-color: var(--p-help-300);--p-help-active-color: var(--p-help-200);--p-accent-color: var(--p-accent-400);--p-accent-contrast-color: var(--p-surface-900);--p-accent-hover-color: var(--p-accent-300);--p-accent-active-color: var(--p-accent-200);--p-content-border-color: var(--p-surface-700);--p-content-hover-background: var(--p-surface-800);--p-content-hover-color: var(--p-surface-0);--p-highlight-background: color-mix(in srgb, var(--p-primary-400), transparent 84%);--p-highlight-color: rgba(255, 255, 255, 87%);--p-highlight-focus-background: color-mix(in srgb, var(--p-primary-400), transparent 76%);--p-highlight-focus-color: rgba(255, 255, 255, 87%);--p-content-background: var(--p-surface-900);--p-text-color: var(--p-surface-0);--p-text-hover-color: var(--p-surface-0);--p-text-muted-color: var(--p-surface-400);--p-text-hover-muted-color: var(--p-surface-300)}}:root.w-theme-dark,.w-theme-dark{color-scheme:dark;--p-surface-D: #fff;--p-surface-0: #fff;--p-surface-50: #fafafa;--p-surface-100: #f4f4f5;--p-surface-200: #e4e4e7;--p-surface-300: #d4d4d8;--p-surface-400: #a1a1aa;--p-surface-500: #71717a;--p-surface-600: #545250;--p-surface-700: #403e3c;--p-surface-800: #2b2927;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #1c1a19;--p-surface-950: #0f0e0d;--p-primary: rgb(0, 125, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-400);--p-primary-contrast-color: var(--p-surface-900);--p-primary-hover-color: var(--p-primary-300);--p-primary-active-color: var(--p-primary-200);--p-secondary-color: var(--p-secondary-400);--p-secondary-contrast-color: var(--p-surface-900);--p-secondary-hover-color: var(--p-secondary-300);--p-secondary-active-color: var(--p-secondary-200);--p-danger-color: var(--p-danger-400);--p-danger-contrast-color: var(--p-surface-900);--p-danger-hover-color: var(--p-danger-300);--p-danger-active-color: var(--p-danger-200);--p-success-color: var(--p-success-400);--p-success-contrast-color: var(--p-surface-900);--p-success-hover-color: var(--p-success-300);--p-success-active-color: var(--p-success-200);--p-warn-color: var(--p-warn-400);--p-warn-contrast-color: var(--p-surface-900);--p-warn-hover-color: var(--p-warn-300);--p-warn-active-color: var(--p-warn-200);--p-info-color: var(--p-info-400);--p-info-contrast-color: var(--p-surface-900);--p-info-hover-color: var(--p-info-300);--p-info-active-color: var(--p-info-200);--p-help-color: var(--p-help-400);--p-help-contrast-color: var(--p-surface-900);--p-help-hover-color: var(--p-help-300);--p-help-active-color: var(--p-help-200);--p-accent-color: var(--p-accent-400);--p-accent-contrast-color: var(--p-surface-900);--p-accent-hover-color: var(--p-accent-300);--p-accent-active-color: var(--p-accent-200);--p-content-border-color: var(--p-surface-700);--p-content-hover-background: var(--p-surface-800);--p-content-hover-color: var(--p-surface-0);--p-highlight-background: color-mix(in srgb, var(--p-primary-400), transparent 84%);--p-highlight-color: rgba(255, 255, 255, 87%);--p-highlight-focus-background: color-mix(in srgb, var(--p-primary-400), transparent 76%);--p-highlight-focus-color: rgba(255, 255, 255, 87%);--p-content-background: var(--p-surface-900);--p-text-color: var(--p-surface-0);--p-text-hover-color: var(--p-surface-0);--p-text-muted-color: var(--p-surface-400);--p-text-hover-muted-color: var(--p-surface-300)}:root.w-theme-light,.w-theme-light{color-scheme:light;--p-surface-0: #ffffff;--p-surface-50: #fafafa;--p-surface-100: #f5f5f5;--p-surface-200: #e5e5e5;--p-surface-300: #d4d4d4;--p-surface-400: #a3a3a3;--p-surface-500: #737373;--p-surface-600: #525252;--p-surface-700: #404040;--p-surface-800: #262626;--p-surface-850: color-mix(in srgb, var(--p-surface-800) 50%, var(--p-surface-900));--p-surface-900: #171717;--p-surface-950: #0a0a0a;--p-primary: rgb(0, 95, 178);--p-primary-50: color-mix(in srgb, var(--p-primary) 5%, white);--p-primary-100: color-mix(in srgb, var(--p-primary) 10%, white);--p-primary-200: color-mix(in srgb, var(--p-primary) 20%, white);--p-primary-300: color-mix(in srgb, var(--p-primary) 30%, white);--p-primary-400: color-mix(in srgb, var(--p-primary) 40%, white);--p-primary-500: var(--p-primary);--p-primary-600: color-mix(in srgb, var(--p-primary) 80%, black);--p-primary-700: color-mix(in srgb, var(--p-primary) 70%, black);--p-primary-800: color-mix(in srgb, var(--p-primary) 60%, black);--p-primary-900: color-mix(in srgb, var(--p-primary) 50%, black);--p-primary-950: color-mix(in srgb, var(--p-primary) 40%, black);--p-primary-color: var(--p-primary-500);--p-primary-contrast-color: var(--p-surface-0);--p-primary-hover-color: var(--p-primary-600);--p-primary-active-color: var(--p-primary-700);--p-secondary-color: var(--p-secondary-500);--p-secondary-contrast-color: var(--p-surface-0);--p-secondary-hover-color: var(--p-secondary-600);--p-secondary-active-color: var(--p-secondary-700);--p-danger-color: var(--p-danger-500);--p-danger-contrast-color: var(--p-surface-0);--p-danger-hover-color: var(--p-danger-600);--p-danger-active-color: var(--p-danger-700);--p-success-color: var(--p-success-500);--p-success-contrast-color: var(--p-surface-0);--p-success-hover-color: var(--p-success-600);--p-success-active-color: var(--p-success-700);--p-warn-color: var(--p-warn-500);--p-warn-contrast-color: var(--p-surface-0);--p-warn-hover-color: var(--p-warn-600);--p-warn-active-color: var(--p-warn-700);--p-info-color: var(--p-info-500);--p-info-contrast-color: var(--p-surface-0);--p-info-hover-color: var(--p-info-600);--p-info-active-color: var(--p-info-700);--p-help-color: var(--p-help-500);--p-help-contrast-color: var(--p-surface-0);--p-help-hover-color: var(--p-help-600);--p-help-active-color: var(--p-help-700);--p-accent-color: var(--p-accent-500);--p-accent-contrast-color: var(--p-surface-0);--p-accent-hover-color: var(--p-accent-600);--p-accent-active-color: var(--p-accent-700);--p-content-border-color: var(--p-surface-200);--p-content-hover-background: var(--p-surface-100);--p-content-hover-color: var(--p-surface-800);--p-highlight-background: var(--p-primary-50);--p-highlight-color: var(--p-primary-700);--p-highlight-focus-background: var(--p-primary-100);--p-highlight-focus-color: var(--p-primary-800);--p-content-background: var(--p-surface-0);--p-text-color: var(--p-surface-700);--p-text-hover-color: var(--p-surface-800);--p-text-muted-color: var(--p-surface-500);--p-text-hover-muted-color: var(--p-surface-600)}*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}ol,ul,menu{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}button,[role=button]{cursor:pointer}:disabled{cursor:default}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}@supports (-moz-appearance:none){*{scrollbar-color:initial;scrollbar-width:initial}}:host{display:block}*,*:before,*:after{box-sizing:border-box}.ks-body{overflow-y:auto;display:flex;flex-direction:column;gap:16px}.ks-lead{margin:0;color:var(--p-text-muted-color);font-size:.85rem}.ks-panel{border:1px solid var(--p-content-border-color);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}.ks-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ks-spacer{flex:1}.ks-field{display:flex;flex-direction:column;gap:5px}.ks-field-label{color:var(--p-text-muted-color);font-size:.78rem}.ks-select{width:100%}.ks-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.35rem;letter-spacing:3px;font-weight:700;background:var(--p-highlight-background);border-radius:8px;padding:6px 12px;user-select:all}.ks-hint{margin:0;color:var(--p-text-muted-color);font-size:.82rem}.ks-hint code{font-family:ui-monospace,monospace;background:var(--p-highlight-background);padding:1px 5px;border-radius:4px}.ks-list{display:flex;flex-direction:column}.ks-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--p-content-border-color)}.ks-item:first-child{border-top:none}.ks-item-main{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;overflow:hidden}.ks-item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:.9rem}.ks-item-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--p-text-muted-color);font-size:.8rem}.ks-item-action{flex:none}.ks-provider{text-transform:capitalize;font-size:.72rem;border:1px solid var(--p-content-border-color);border-radius:999px;padding:2px 9px;color:var(--p-text-muted-color)}.ks-empty{color:var(--p-text-muted-color);font-size:.85rem;margin:0}.ks-error{color:var(--p-danger-color);font-size:.85rem;margin:0}', _d = { props: { type: "object", properties: {} } }, Id = {
   wippy: _d
 };
 class bo extends Ei {

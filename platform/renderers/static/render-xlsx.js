@@ -3,7 +3,7 @@ import { defineComponent as R, ref as S, onBeforeUnmount as V, watch as z, openB
 import { Icon as k } from "@iconify/vue";
 import { api as q, define as L } from "@wippy-fe/proxy";
 import { u as P, _ as T } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
-import { s as W } from "./styles-C9hfIOVo.js";
+import { s as W } from "./styles-HTuIrRec.js";
 const X = { class: "xlsxv" }, $ = {
   key: 0,
   class: "rv-state"

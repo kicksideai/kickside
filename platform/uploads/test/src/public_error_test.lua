@@ -56,6 +56,17 @@ return { run = test.run_cases(function()
                 test.is_nil(format({ uuid = "file", status = "error", error = "x", metadata = {} }).page_failure)
             end
         end)
+        test.it("names the stage's coded failure of the upload in list and detail", function()
+            local upload = { uuid = "file", status = "error", error = "x", metadata = {
+                processing_failure = { code = "document_too_large", size = 6000, limit = 5000 } } }
+            for _, format in ipairs({ response.format_list_upload, response.format_get_upload }) do
+                local failure = format(upload).failure
+                test.eq(failure.code, "document_too_large")
+                test.eq(failure.size, 6000)
+                test.eq(failure.limit, 5000)
+                test.is_nil(format({ uuid = "file", status = "error", error = "x", metadata = {} }).failure)
+            end
+        end)
         test.it("does not invent errors for successful uploads", function()
             test.is_nil(response.format_list_upload({ status = "completed", metadata = {} }).error)
         end)
