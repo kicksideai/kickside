@@ -84,12 +84,14 @@ entries:
   - name: setup
     kind: function.lua
     meta:
-      comment: Answers whether setup continues on this instance and whether the modules were reviewed.
+      comment: Answers whether setup continues on this instance, whether the modules were reviewed and how KickSide is started again.
     source: file://setup.lua
     method: handler
     modules: [http, funcs, contract]
     imports:
       setup_http: kickside.first-run.api:http
+    security:
+      policies: [kickside.users:banner_call]
 
   - name: setup.endpoint
     kind: http.endpoint
