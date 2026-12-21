@@ -20,12 +20,14 @@
   /* One pixel of the design at the chat's 13px text. The app page has a 13px root, the Host's chat drawer a 16px
      root and zooms, so sizes follow the root in both. */
   --px: calc(var(--wippy-host-chat-font-size, 1rem) / 13);
-  /* Header and one line, reserved while the implementation loads. */
+  /* Header and one line, reserved while the implementation loads; the card fills it. */
   min-height: calc(76 * var(--px));
 }
 
 .rs {
   container-type: inline-size;
+  box-sizing: border-box;
+  min-height: calc(76 * var(--px));
   --rs-pad: calc(14 * var(--px));
   --rs-mark: calc(16 * var(--px));
   --rs-gap: calc(8 * var(--px));
