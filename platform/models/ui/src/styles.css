@@ -435,7 +435,8 @@ wippy-loading, wippy-error { height: 100%; }
 
 
 
-.km-pool-table { flex: 1; min-height: 0; overflow: auto; }
+/* The rows follow the width of the pool, which the navigation and the provider list share with it. */
+.km-pool-table { flex: 1; min-height: 0; overflow: auto; container: km-pool / inline-size; }
 
 .km-pool-more {
   display: flex;
@@ -510,13 +511,14 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mrow-tags {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   padding: 2px 0;
 }
 
-.km-tag-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+/* Classes and capabilities flow as one line of chips. */
+.km-tag-group { display: contents; }
 .km-tag-classes .km-pill {
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 32%, transparent);
   font-weight: 700;
@@ -944,7 +946,7 @@ wippy-loading, wippy-error { height: 100%; }
   .km-pool-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (max-width: 860px) {
+@container km-pool (max-width: 760px) {
   .km-pool-cols { display: none; }
   .km-mrow { grid-template-columns: 34px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
   .km-mrow .km-avatar { grid-column: 1; grid-row: 1; }
@@ -977,10 +979,12 @@ wippy-loading, wippy-error { height: 100%; }
   }
   .km-mrow-limit-chips b { color: var(--p-text-color); font-weight: 700; }
   /* Keep classes/caps visible on the row, wrapped under the name. */
-  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .km-mrow-tags .km-tag-group { flex-wrap: wrap; }
+  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; }
   .km-mrow-probe { grid-column: 1 / -1; padding-left: 10px; }
   .km-mrow-probe-head .p-button { margin-left: 0; }
+}
+
+@media (max-width: 860px) {
   .km-form-grid, .km-form-grid.four { grid-template-columns: 1fr; }
 }
 
