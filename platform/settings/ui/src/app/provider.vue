@@ -4,7 +4,7 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
-import { useProps } from '@wippy-fe/webcomponent-vue'
+import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
 import { api } from '@wippy-fe/proxy'
 import { confirmSettingChange, type DestructiveSetting } from './setting-change'
 import WcMount from '@widgets/app/WcMount.vue'
@@ -53,6 +53,7 @@ interface Setting extends DestructiveSetting {
 }
 
 const props = useProps<{ config?: ProviderConfig | null }>()
+const emit = useEvents<{ saved: { provider: string } }>()
 const cfg = computed<ProviderConfig | null>(() => props.value?.config || null)
 const namespace = computed(() => cfg.value?.namespace || '')
 const title = computed(() => cfg.value?.title || 'Provider')
@@ -164,6 +165,7 @@ async function save() {
       const { data } = await api.put('/api/v1/settings', { namespace: s.namespace, key: s.key, value })
       if (!data?.success) throw new Error(data?.error || `could not save ${titleOf(s)}`)
     }
+    if (changes.length) emit('saved', { provider: namespace.value })
     await load()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
@@ -181,6 +183,7 @@ async function resetField(s: Setting) {
     if (!await confirmSettingChange(s, s.default, titleOf(s), 'Reset to default')) return
     const { data } = await api.put('/api/v1/settings', { namespace: s.namespace, key: s.key, value: null })
     if (!data?.success) throw new Error(data?.error || 'reset failed')
+    emit('saved', { provider: namespace.value })
     await load()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
