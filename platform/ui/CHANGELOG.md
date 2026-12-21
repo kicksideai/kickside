@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.29](https://github.com/kicksideai/kickside/compare/ui-v0.2.28...ui-v0.2.29) (2026-12-21)
+
+
+### Bug Fixes
+
+* **first-run, hub, ui:** setup leaves no navigation entry, can be skipped and removes itself ([#1381](https://github.com/kicksideai/kickside/issues/1381)) ([4878d45](https://github.com/kicksideai/kickside/commit/4878d45a0ef6ad2fa52ba4536e41b81ec118638e))
+
 ## [0.2.28](https://github.com/kicksideai/kickside/compare/ui-v0.2.27...ui-v0.2.28) (2026-12-21)
 
 

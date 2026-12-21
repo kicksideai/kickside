@@ -65,6 +65,7 @@ type Seen = { status: string, code: string? }
 type StatusItem = {
     component: string,
     status: string,
+    code: string?,
     message: string?,
     descriptors: { string }?,
 }
@@ -751,7 +752,8 @@ function M.status(raw: unknown, read_state: () -> (table?, unknown?), env_err: u
     if current then
         for index, item in ipairs(value.modules or {}) do
             items[index] = {
-                component = item.component, status = item.status, message = item.message, descriptors = item.descriptors,
+                component = item.component, status = item.status, code = item.code, message = item.message,
+                descriptors = item.descriptors,
             }
         end
     else

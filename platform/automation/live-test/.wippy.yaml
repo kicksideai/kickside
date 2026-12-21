@@ -9,6 +9,7 @@ override:
   "app:db:file": "${sqlite_path}"
   "kickside.core.jobs.service:worker.service:lifecycle.auto_start": false
 registry:
+  dispatch_internal_kinds: [registry.entry, ns.requirement, ns.dependency, ns.definition, security.scope]
   enable_history: true
   history_type: memory
 workspace:

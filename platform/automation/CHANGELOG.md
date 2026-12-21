@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.62](https://github.com/kicksideai/kickside/compare/automation-v0.2.61...automation-v0.2.62) (2026-12-21)
+
+
+### Bug Fixes
+
+* **automation:** a delivery is uncertain for people and counters when its round loses the ability to commit ([#1387](https://github.com/kicksideai/kickside/issues/1387)) ([3bea5ea](https://github.com/kicksideai/kickside/commit/3bea5eacc3ccc8c9f88241c636f10dcdd9316127))
+
 ## [0.2.61](https://github.com/kicksideai/kickside/compare/automation-v0.2.60...automation-v0.2.61) (2026-12-21)
 
 

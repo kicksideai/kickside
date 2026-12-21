@@ -9,12 +9,14 @@ import {
 } from '../keeper-hub.ts'
 import {
   dependencyRoleLabel,
+  dependencyUsedByCountLabel,
   dependencyUsedByLabel,
   errorMessage,
   executionStepLabel,
   filterCatalog,
   isRootDependency,
   isInstallableCatalogModule,
+  isLibraryModule,
   moduleAccent,
   moduleComponent,
   moduleIsPrivate,
@@ -54,7 +56,7 @@ export function useModulesPage() {
   const {
     isAdmin, authLoaded, hubConnected, hubUsable, hubStatus, hubToken, showTokenPanel,
     hubConnecting, hubError, hubOrgs, hubIdentity, hubTokenStored, hubTokenExpired,
-    hubTokenIcon, hubTokenButtonLabel, hubExpiry, loadAuth, loadHubAuth, saveHubToken,
+    hubTokenActionLabel, hubExpiry, loadAuth, loadHubAuth, saveHubToken,
     clearHubToken,
   } = hubAuth
 
@@ -113,7 +115,8 @@ export function useModulesPage() {
     return set
   })
   const browseItems = computed(() => filterCatalog(catalog.value, browseFilter.value))
-  const availableItems = computed(() => browseItems.value.filter(m => !isInstalled(m)))
+  // Libraries come with the modules that need them, so the catalog leaves them out.
+  const availableItems = computed(() => browseItems.value.filter(m => !isInstalled(m) && !isLibraryModule(m)))
   const featured = computed(() => {
     if (browseFilter.value.trim() || availableItems.value.length < 7) return []
     return [...availableItems.value]
@@ -149,10 +152,6 @@ export function useModulesPage() {
     })
     return sortInstalled(rows, catalogItemFor) as InstalledRow[]
   })
-  const catalogInstalledTotal = computed(() =>
-    installed.value.filter(dep => dep.installed !== false && Boolean(catalogItemFor(dep.component))).length)
-  const visibleCatalogInstalled = computed(() =>
-    visibleInstalled.value.filter(dep => Boolean(catalogItemFor(dep.component))).length)
   const accessDenied = computed(() => authLoaded.value && !isAdmin.value)
 
   // Trigger state only — the two-pane InstallDialog owns plan/requirements/scan.
@@ -186,6 +185,11 @@ export function useModulesPage() {
 
   function installedUsedBy(dep: InstalledRow): string {
     return dependencyUsedByLabel(dep)
+  }
+
+  // What the module is for; without a catalog entry, how many modules need it.
+  function installedSummary(dep: InstalledRow): string {
+    return catalogItemFor(dep.component)?.description || dependencyUsedByCountLabel(dep)
   }
 
   function installedUninstallDisabledReason(dep: InstalledRow): string {
@@ -280,6 +284,13 @@ export function useModulesPage() {
     }
   }
 
+  // The Hub is remote and may be slow; what is installed here shows without waiting for it.
+  async function loadHub() {
+    catalogLoading.value = true
+    await loadHubAuth()
+    await loadCatalog()
+  }
+
   async function refreshAll() {
     await Promise.all([loadInstalled(), loadCatalog()])
   }
@@ -327,14 +338,16 @@ export function useModulesPage() {
     void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {})
   })
   useHostVisibilityRefresh(async () => {
+    let catalogRead: Promise<void> | undefined
     try {
       await loadAuth()
       if (!isAdmin.value) return
-      await loadHubAuth()
-      await Promise.all([refreshAll(), installRun.refresh()])
+      catalogRead = loadHub()
+      await Promise.all([loadInstalled(), installRun.refresh()])
     } finally {
       initialLoading.value = false
     }
+    await catalogRead
   })
 
   return {
@@ -354,8 +367,7 @@ export function useModulesPage() {
     hubIdentity,
     hubTokenStored,
     hubTokenExpired,
-    hubTokenIcon,
-    hubTokenButtonLabel,
+    hubTokenActionLabel,
     hubExpiry,
     selected,
     selectedModule,
@@ -368,6 +380,7 @@ export function useModulesPage() {
     requirements,
     detailGroups,
     versionMeta,
+    selectedInstalledDep,
     selectedCanUpdate,
     selectedUpdateDisabledReason,
     selectedCanUninstall,
@@ -390,8 +403,6 @@ export function useModulesPage() {
     catalog,
     catalogLoading,
     catalogError,
-    catalogInstalledTotal,
-    visibleCatalogInstalled,
     browseFilter,
     sortBy,
     availableItems,
@@ -404,6 +415,7 @@ export function useModulesPage() {
     installedIsPrivate,
     installedIsRoot,
     installedRole,
+    installedSummary,
     installedUsedBy,
     installedCanUpdate,
     installedUpdateDisabledReason,
