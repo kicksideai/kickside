@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Draws a data chart from a chart spec into SVG plus a Markdown data table.
 --
 -- The result is text that renders wherever Markdown renders: inline in the chat
