@@ -1,7 +1,7 @@
 organization: kickside
 module: widgets
 type: plugin
-description: KickSide Widgets — shared UI web components reused across modules. Ships icon/model/multiselect/schedule pickers used by agents, knowledge, skills, and navigation appearance.
+description: "The pickers for icons, models and schedules that module pages share."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

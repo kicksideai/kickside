@@ -65,26 +65,24 @@ It creates no per-login union-group entries. Native compatibility bindings
 remain projected for existing application calls to `security.named_scope`. The
 scope catalog continues to merge DB selections, role descriptors, and built-in groups.
 
-The projector writes Security-owned custom-scope descriptors and derived routing
-entries in `kickside.security.projection`. It never updates another owner's
-`security.scope` fields, including `groups`, `policies`, or metadata. Live
-resolution reads group compositions and native source policies from one registry
-snapshot, including before the first projection and during module updates.
-Composed groups contribute source policy IDs rather than native compatibility
-bindings. Live resolution drops removed composition grants while retaining native
-source grants, even before catalog reconciliation. Nested references retain
-bounded cycle detection. An empty catalog descriptor does not define executable
-authority without a current composition, native grant, or enabled stored scope.
-Legacy group sets use their persisted source references. Resolution leaves the
-registry unchanged. The catalog's derived policy list is display data and is not
-an authorization source.
+Access is plain role-based access. A person holds groups (roles); a group is a
+list of allow permissions (policy IDs), composed from other groups where a
+`kickside.security.group_composition` declares it. Custom roles and the
+permissions an administrator adds to a built-in role are stored rows of policy
+IDs. The resolver turns a person's groups into policy IDs at request time from
+registry declarations (compositions, authored `security.scope` entries, the
+policies naming each group) and the stored rows that target the visited groups,
+read in one query. It returns no groups: native group policies are always
+inlined, so generated entries never contribute authority. A change to a role
+applies on the next request. A group that no declaration or enabled row feeds is
+not found. The role catalog reads role permissions through the same resolver;
+`base_policies` comes from the resolver without the rows that add permissions to that role itself.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned
 function carries its own configured database and registry authority. Users
 neither imports Security persistence nor takes its private DB policy, so the
-modules can use different databases. The resolver reads all held custom-scope
-selections in one primary-key query, checking target and enabled state before
-using each row. Internal reads use only Security's database and registry policies;
+modules can use different databases. The resolver reads the rows of all visited groups in
+one query, checking target and enabled state before using each row. Internal reads use only Security's database and registry policies;
 the caller's inspection denials remain on its own execution scope. Calling the
 internal reader directly grants no additional authority.
 Memberships without DB selections require no SQL query. Native token

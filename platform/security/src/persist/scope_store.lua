@@ -200,7 +200,7 @@ function M.delete(slug: any): (boolean, error?)
     return true
 end
 
--- One bounded query for the source selections requested by the runtime resolver.
+-- Rows by slug, for the deleted-membership cleanup.
 function M.selections(slugs: {string}): (any?, error?)
     if #slugs == 0 then return {}, nil end
     local marks = {}
@@ -209,6 +209,37 @@ function M.selections(slugs: {string}): (any?, error?)
     if not db then return nil, db_err end
     local rows, read_err = db:query("SELECT slug, target, policies, enabled FROM kickside_security_scopes WHERE slug IN ("
         .. table.concat(marks, ",") .. ")", slugs)
+    db:release()
+    if read_err then return nil, read_err end
+    local out = {}
+    for _, row in ipairs(rows or {}) do
+        local decoded, decode_err = decode_row(row)
+        if decode_err then return nil, decode_err end
+        out[#out + 1] = decoded
+    end
+    return out, nil
+end
+
+-- for_groups(groups, custom_slugs) reads, in one query, the rows that add
+-- policies to the given groups: overlays targeting one of them and the custom
+-- roles named by custom_slugs.
+function M.for_groups(groups: {string}, custom_slugs: {string}): (any?, error?)
+    if #groups == 0 then return {}, nil end
+    local params, targets, slugs = {}, {}, {}
+    for _, group in ipairs(groups) do
+        params[#params + 1] = group
+        targets[#targets + 1] = "$" .. tostring(#params)
+    end
+    for _, slug in ipairs(custom_slugs) do
+        params[#params + 1] = slug
+        slugs[#slugs + 1] = "$" .. tostring(#params)
+    end
+    local query = "SELECT slug, target, policies, internal, enabled FROM kickside_security_scopes WHERE target IN ("
+        .. table.concat(targets, ",") .. ")"
+    if #slugs > 0 then query = query .. " OR (target = '' AND slug IN (" .. table.concat(slugs, ",") .. "))" end
+    local db, db_err = open()
+    if not db then return nil, db_err end
+    local rows, read_err = db:query(query, params)
     db:release()
     if read_err then return nil, read_err end
     local out = {}

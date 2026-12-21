@@ -146,26 +146,18 @@ function M.native_group_policies(snap)
     return effective, nil
 end
 
--- native_runtime_policies(group) -> the source policy IDs of both native kinds
--- naming the group in the Runtime's own group index, or nil for a group no
--- policy names. Expression bodies never enter the rule-only projection paths.
+-- native_runtime_policies(group) -> the policy IDs of both native kinds naming
+-- the group in the Runtime's own group index, or an empty set for a group no
+-- policy names.
 function M.native_runtime_policies(group: string): (any?, error?)
     local scope, scope_err = security.named_scope(group)
     if scope_err then
-        if errors.is(scope_err, errors.NOT_FOUND) then return nil, nil end
+        if errors.is(scope_err, errors.NOT_FOUND) then return {}, nil end
         return nil, scope_err
     end
-    local effective
-    for _, policy in ipairs(scope:policies()) do
-        local id = policy:id()
-        local entry, entry_err = registry.get(id)
-        if entry_err and not errors.is(entry_err, errors.NOT_FOUND) then return nil, entry_err end
-        if entry and not M.is_derived(entry) then
-            effective = effective or {}
-            effective[id] = true
-        end
-    end
-    return effective, nil
+    local ids = {}
+    for _, policy in ipairs(scope:policies()) do ids[policy:id()] = true end
+    return ids, nil
 end
 
 -- composition_index(find) -> group -> the declarations composing it, unexpanded.
