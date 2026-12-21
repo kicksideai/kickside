@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ChipLine from '@kickside/ui-kit/ChipLine.vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { Icon } from '@iconify/vue'
 import type { ModelCard, ModelProbeState } from '../types.ts'
 import { Avatar, Button, IconButton, Pill } from './shared'
-import { capIcon, fmtTokens, optionString, sourceLabel, sourceSeverity } from './presenters.ts'
+import { fmtTokens, optionString, sourceLabel, sourceSeverity } from './presenters.ts'
 
 // One model in the pool table: a provider brand avatar, identity (title + provider
-// and id as subtext), capability / class chips (icon-tagged, capped with an
-// overflow count), context / output limits, and row actions. Registry models
-// cannot be deleted, only overlaid.
+// and id as subtext), class and capability chips on one line, context / output
+// limits, and row actions. Registry models cannot be deleted, only overlaid.
 const props = defineProps<{
   model: ModelCard
   providerIcon: string
@@ -28,15 +28,17 @@ const emit = defineEmits<{
   (e: 'toggle-enabled'): void
 }>()
 
-const CAP_LIMIT = 5
 const caps = computed(() => props.model.capabilities ?? [])
-const shownCaps = computed(() => caps.value.slice(0, CAP_LIMIT))
-const extraCaps = computed(() => Math.max(0, caps.value.length - CAP_LIMIT))
 const isReasoning = computed(() => (
   caps.value.includes('reasoning') ||
   caps.value.includes('extended_thinking') ||
   optionString(props.model, 'reasoning_model_request') === 'true'
 ))
+const labels = computed(() => [...new Set([
+  ...(props.model.class ?? []),
+  ...(isReasoning.value ? ['reasoning'] : []),
+  ...caps.value,
+])])
 const canProbe = computed(() => (
   props.model.enabled !== false &&
   (caps.value.includes('generate') || caps.value.includes('tool_use'))
@@ -102,16 +104,7 @@ function onProbeAction() {
       </div>
     </div>
 
-    <div class="km-mrow-tags">
-      <span v-if="(model.class || []).length" class="km-tag-group km-tag-classes">
-        <Pill v-for="cls in model.class || []" :key="`k-${cls}`" severity="" icon="tabler:category-2">{{ cls }}</Pill>
-      </span>
-      <span class="km-tag-group km-tag-caps">
-        <Pill v-if="isReasoning" severity="info" icon="tabler:bulb">reasoning</Pill>
-        <Pill v-for="cap in shownCaps" :key="`c-${cap}`" severity="secondary" :icon="capIcon(cap) || undefined">{{ cap }}</Pill>
-        <Pill v-if="extraCaps" severity="secondary">+{{ extraCaps }}</Pill>
-      </span>
-    </div>
+    <ChipLine class="km-mrow-tags" :items="labels" chip-class="kx-tag-sm km-mrow-tag" />
 
     <div class="km-mrow-limits">
       <span><b>{{ fmtTokens(model.max_tokens) }}</b> ctx</span>
