@@ -1,0 +1,213 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local test = require("test")
+local uuid = require("uuid")
+local security = require("security")
+local funcs = require("funcs")
+local json = require("json")
+local time = require("time")
+local sql = require("sql")
+local jobs_claim = require("jobs_claim")
+local lifecycle = require("lifecycle")
+local repo = require("repo")
+local workflow = require("workflow")
+local publish = require("publish")
+local component = require("component")
+local store = require("store")
+local users = require("users")
+local groups = require("groups")
+local writable = require("writable")
+local inbox_reader = require("inbox_reader")
+local inbox_resolve = require("inbox_resolve")
+local maintenance = require("maintenance")
+local client = require("client")
+
+type Map = { [string]: any }
+
+local function project_inbox(thread_id)
+    local db = assert(sql.get("app:db"))
+    local rows = assert(db:query("SELECT c.id AS cursor_id,j.* FROM kickside_projection_cursor c"
+        .. " JOIN kickside_projection p ON p.id=c.projection_id JOIN kickside_job j ON j.id=c.job_id"
+        .. " WHERE p.thread_id=$1 AND p.kind='kickside.inbox:items' AND j.status='pending'", {thread_id}))
+    if not rows[1] then db:release(); return end
+    local job = rows[1]
+    local dialect = assert(db:type())
+    local tx = assert(db:begin())
+    local token = uuid.v7()
+    local leased, lease_err = jobs_claim.lease_row(tx, dialect, job.id, token,
+        lifecycle.future_string(dialect, 60), lifecycle.now_string(dialect))
+    if lease_err or not leased then tx:rollback(); db:release(); error(lease_err or "Inbox projection job not pending") end
+    assert(tx:commit()); db:release()
+    local result, err = funcs.call("kickside.core.projections:advance", {
+        job={id=job.id,lease_token=token,execution_seq=leased.execution_seq,attempts=leased.attempts},
+        payload={cursor_id=job.cursor_id}})
+    test.is_nil(err, tostring(err)); test.not_nil(result)
+end
+
+local function query(statement, args)
+    local db = assert(store.open_db())
+    local rows, err = db:query(statement, args)
+    db:release()
+    test.is_nil(err, tostring(err))
+    return rows
+end
+
+-- review_item(run_id, accept) -> the run's Inbox item once accept takes it.
+local function review_item(run_id: string, accept: (Map) -> boolean): Map
+    local inbox_id = component.singleton_component_id(security.actor():id(), "kickside.inbox")
+    local last: Map? = nil
+    for _ = 1, 100 do
+        project_inbox(inbox_id)
+        local items, read_err = inbox_reader.query():all()
+        test.is_nil(read_err, tostring(read_err))
+        for _, item in ipairs(items) do
+            if item.metadata.run_id == run_id then
+                last = item
+                if accept(item) then return item end
+            end
+        end
+        time.sleep("50ms")
+    end
+    error("the review does not reach its state: " .. tostring(json.encode(last or {})))
+end
+
+local function is_pending(item: Map): boolean return item.status == "pending" end
+local function has_ended(item: Map): boolean return item.status ~= "pending" end
+
+local function start_run(config: Map): Map
+    local created, create_err = repo.create("Review closing")
+    test.is_nil(create_err, tostring(create_err))
+    local commands: { any } = {
+        { type = "node.add", body = { id = "review", kind = "block", ref = "kickside.inbox:block.review", config = config } },
+    }
+    local _, edit_err = workflow.apply(created.id, commands, "review-closing")
+    test.is_nil(edit_err, tostring(edit_err))
+    local published, publish_err = publish.publish(created.id, "review-closing")
+    test.is_nil(publish_err, tostring(publish_err))
+    test.is_true(published.ok, json.encode(published))
+    local trigger = uuid.v4()
+    local result = writable.new({ load_identity = function()
+        local principal = { kind = "user", id = security.actor():id() }
+        return { version = 2, principal = principal, authorized_by = principal,
+            captured_at = time.now():utc():format(time.RFC3339) }, nil
+    end }).write({ config = { flow_ref = { kind = "flow", id = created.id, version = 1 } },
+        automation_ref = { kind = "automation", id = trigger, revision = 1 }, origin = trigger,
+        input = {}, identity_key = "review", idempotency_key = uuid.v4(),
+        sink_op = "create" })
+    test.is_true(result.success, json.encode(result))
+    return query("SELECT run_id,dataflow_id FROM workflow_runs WHERE run_id=$1", { result.dest_ref.run_id })[1]
+end
+
+-- One maintenance pass that finds the run's status check and publication due.
+local function maintain(run_id: string): ()
+    query("UPDATE workflow_runs SET completion_check_at='2000-01-01T00:00:00Z' WHERE run_id=$1"
+        .. " AND status IN ('pending','running') RETURNING run_id", { run_id })
+    local stats, tick_err = maintenance.tick(10, run_id)
+    test.is_nil(tick_err, tostring(tick_err))
+    test.eq(stats.failures, 0, tostring(stats.last_error))
+end
+
+local function cancel(run: Map): ()
+    local cli, client_err = client.new()
+    test.is_nil(client_err, tostring(client_err))
+    local cancelled, cancel_err = cli:cancel(run.dataflow_id, "5s")
+    test.is_nil(cancel_err, tostring(cancel_err))
+    test.is_true(cancelled)
+end
+
+local function refuse_answer(item: Map, words: string): ()
+    local answered, err = inbox_resolve.apply(item.id, "approve")
+    test.is_nil(answered)
+    test.eq(err.callback_refusal, true, tostring(err))
+    test.eq(err.code, "inbox.closed")
+    test.contains(err.message, words)
+end
+
+local CASES: { [string]: () -> () } = {}
+
+function CASES.timeout(): ()
+    local run = start_run({ prompt = "Approve soon?", timeout = "2s" })
+    local item = review_item(run.run_id, has_ended)
+    test.eq(item.status, "resolved")
+    test.eq(item.metadata.status_label, "Timed out")
+    refuse_answer(item, "timed out")
+end
+
+function CASES.cancel(): ()
+    local run = start_run({ prompt = "Approve?" })
+    review_item(run.run_id, is_pending)
+    cancel(run)
+    maintain(run.run_id)
+    local item = review_item(run.run_id, has_ended)
+    test.eq(item.status, "resolved")
+    test.eq(item.metadata.status_label, "Cancelled")
+    test.eq(item.metadata.dataflow_id, run.dataflow_id)
+    refuse_answer(item, "cancelled")
+    test.eq(tonumber(query("SELECT COUNT(*) AS n FROM workflow_runs WHERE run_id=$1 AND terminal_event_pending",
+        { run.run_id })[1].n), 0)
+end
+
+function CASES.failure(): ()
+    local run = start_run({ prompt = "Approve?" })
+    review_item(run.run_id, is_pending)
+    query("UPDATE dataflows SET status='failed' WHERE dataflow_id=$1 RETURNING dataflow_id", { run.dataflow_id })
+    maintain(run.run_id)
+    local item = review_item(run.run_id, has_ended)
+    test.eq(item.metadata.status_label, "Run failed")
+    refuse_answer(item, "failed")
+end
+
+-- The run ended and was published while nothing closed its review.
+local function left_open(): (Map, Map)
+    local run = start_run({ prompt = "Approve?" })
+    local item = review_item(run.run_id, is_pending)
+    cancel(run)
+    query("UPDATE workflow_runs SET status='cancelled',finished_at=started_at,terminal_event_pending=FALSE,"
+        .. "terminal_event_check_at=NULL WHERE run_id=$1 RETURNING run_id", { run.run_id })
+    return run, item
+end
+
+function CASES.left_open(): ()
+    local run, item = left_open()
+    refuse_answer(item, "no longer waits")
+    test.eq(review_item(run.run_id, has_ended).metadata.status_label, "Closed")
+end
+
+function CASES.pruned(): ()
+    local run, item = left_open()
+    query("DELETE FROM workflow_runs WHERE run_id=$1 RETURNING run_id", { run.run_id })
+    query("DELETE FROM dataflows WHERE dataflow_id=$1 RETURNING dataflow_id", { run.dataflow_id })
+    refuse_answer(item, "no longer waits")
+    test.eq(review_item(run.run_id, has_ended).metadata.status_label, "Closed")
+end
+
+local function exercise(args: { case: string }): ()
+    local case = assert(CASES[args.case], "unknown case " .. args.case)
+    case()
+end
+
+local TITLES = {
+    { case = "timeout", title = "closes a review that times out and says so" },
+    { case = "cancel", title = "closes the review of a cancelled run and says so" },
+    { case = "failure", title = "closes the review of a failed run and says so" },
+    { case = "left_open", title = "closes a review left open by an ended run at the first answer and refuses it" },
+    { case = "pruned", title = "closes a review whose run no longer exists at the first answer and refuses it" },
+}
+
+return { exercise = exercise, run = test.run_cases(function()
+    test.describe("Inbox review of an ended run", function()
+        for _, row in ipairs(TITLES) do
+            test.it(row.title, function()
+                local owner = "review-closing-" .. uuid.v4()
+                local _, user_err = users.create_passwordless({ user_id = owner, email = owner .. "@test.local",
+                    full_name = owner, status = "active" })
+                test.is_nil(user_err, tostring(user_err))
+                test.not_nil(groups.assign_user_to_group(owner, "app:automation_test"))
+                local actor = assert(security.new_actor(owner, {}))
+                local scope = assert(security.new_scope({ assert(security.policy("app:workflows_suite_policy")) }))
+                local _, err = funcs.new():with_actor(actor):with_scope(scope)
+                    :call("app:review_closing_exercise", { case = row.case })
+                test.is_nil(err, tostring(err))
+            end)
+        end
+    end)
+end) }

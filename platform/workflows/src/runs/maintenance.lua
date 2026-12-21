@@ -403,6 +403,48 @@ function M.row_action(args: any): (any?, any?)
     return observe(cli, row)
 end
 
+local function run_identity(row: any): (any?, any?)
+    local encoded, decode_err = json.decode(tostring(row.execution_identity_json or ""))
+    if decode_err or type(encoded) ~= "table" or type(encoded.principal) ~= "table" then
+        return nil, errors.new({ kind = errors.INVALID, message = "workflow run execution identity is invalid" })
+    end
+    return selected_identity.from_row(selected_identity.actor_key(encoded.principal), row.execution_identity_json)
+end
+
+local CLOSE_REASON: { [string]: string } = { cancelled = "cancelled", failed = "failed", terminated = "terminated" }
+
+-- close_waits closes what the ended run left open for a person, under the run
+-- identity. A run without a principal that can act reaches none of it.
+local function close_waits(row: any): any?
+    local waits, read_err = selected_admission.transaction(function(tx: any): (any?, any?)
+        return tx:query("SELECT node_id FROM dataflow_nodes WHERE dataflow_id=$1 AND type='kickside.blocks:await'"
+            .. " AND status NOT IN ('template','pending','completed','skipped') LIMIT 1", { row.dataflow_id })
+    end)
+    if read_err then return read_err end
+    if #(waits :: { any }) == 0 then return nil end
+    local identity, identity_err = run_identity(row)
+    if identity_err or not identity then
+        log:warn("waits of an ended run stay open", { run_id = row.run_id, error = tostring(identity_err) })
+        return nil
+    end
+    local _, close_err = selected_identity.run_as(identity, "kickside.workflows.runs:maintenance_close_waits",
+        { dataflow_id = row.dataflow_id, reason = CLOSE_REASON[tostring(row.status)] or "ended" }, {
+            deferred_owner = "kickside.workflows.runs:maintenance_tick_worker",
+            execution_root = identity.component_id,
+        })
+    if close_err and errors.is(close_err, errors.PERMISSION_DENIED) then
+        log:warn("waits of an ended run stay open", { run_id = row.run_id, error = tostring(close_err) })
+        return nil
+    end
+    return close_err
+end
+
+local function finish_publication(row: any): (any?, any?)
+    local close_err = close_waits(row)
+    if close_err then return nil, close_err end
+    return acknowledge_event(row)
+end
+
 local function run_row_action(row: any, phase: string, local_client: any?): (any?, any?)
     if local_client and phase == "observe" then return observe(local_client, row) end
     local args = { phase = phase, run_id = tostring(row.run_id),
@@ -422,19 +464,14 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
         end
         local completion, payload_err = completion_of(row)
         if payload_err then return nil, payload_err end
-        if not completion then return acknowledge_event(row) end
+        if not completion then return finish_publication(row) end
         -- Component's boolean point read proves deletion without exposing data;
         -- an ACL-filtered miss cannot distinguish deletion from revoked access.
         local target_exists, target_err = component_exists(completion.component_id)
         if target_err then return nil, target_err end
-        if target_exists == false then return acknowledge_event(row) end
+        if target_exists == false then return finish_publication(row) end
     end
-    local encoded, decode_err = json.decode(tostring(row.execution_identity_json or ""))
-    if decode_err or type(encoded) ~= "table" or type(encoded.principal) ~= "table" then
-        return nil, errors.new({ kind = errors.INVALID, message = "workflow run execution identity is invalid" })
-    end
-    local identity, identity_err = selected_identity.from_row(
-        selected_identity.actor_key(encoded.principal), row.execution_identity_json)
+    local identity, identity_err = run_identity(row)
     if identity_err or not identity then return nil, identity_err end
     local actor = security.actor()
     if phase == "observe" and actor and actor:id() == selected_identity.actor_key(identity.principal) then
@@ -449,7 +486,7 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
     if run_err then return nil, run_err end
     if phase == "publish" then
         if result ~= true then return nil, "completion returned no success result" end
-        return acknowledge_event(row)
+        return finish_publication(row)
     end
     return result, nil
 end
