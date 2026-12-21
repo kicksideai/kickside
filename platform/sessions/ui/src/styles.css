@@ -4,6 +4,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "../../../widgets/ui/src/chatIntro.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -144,7 +145,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-row-main-edit { display: flex; cursor: default; }
 .kx-name { font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-row-meta { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--p-text-muted-color); font-size: 12px; white-space: nowrap; }
-.kx-row-agent { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.kx-row-agent { max-width: 160px; }
 .kx-tok svg { width: 12px; height: 12px; opacity: .8; }
 .kx-tok { display: inline-flex; align-items: center; gap: 3px; }
 .kx-sub-bad { color: var(--p-danger-600, var(--p-danger-500)); font-weight: 600; }
@@ -376,15 +377,13 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-chat-start-controls {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: .5rem;
   min-inline-size: 0;
 }
 .kx-chat-start-agent, .kx-chat-start-default { min-inline-size: 0; max-inline-size: 100%; }
 .kx-chat-start-picker { max-inline-size: 100%; background: var(--p-content-background); }
-.kx-chat-start-picker span, .kx-chat-start-default span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kx-chat-start-picker svg, .kx-chat-start-default svg { flex: none; }
-.kx-chat-start-submit { margin-inline-start: auto; }
+.kx-chat-start-submit { flex: none; margin-inline-start: auto; }
 .kx-chat-start-controls .kx-btn { min-block-size: 2.5rem; }
 .kx-chat-start-controls .kx-btn:focus-visible {
   outline: none;
@@ -404,7 +403,7 @@ wippy-loading, wippy-error { height: 100%; }
   z-index: 5;
   inset-inline-start: var(--chat-compose-padding);
   inset-block-start: calc(100% + .25rem);
-  inline-size: min(19rem, calc(100% - 2 * var(--chat-compose-padding)));
+  inline-size: min(26rem, calc(100% - 2 * var(--chat-compose-padding)));
   overflow: hidden;
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--kx-radius-10);
@@ -428,9 +427,9 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-chat-start-item:hover, .kx-chat-start-item[aria-current='true'] { background: var(--kx-surface-2); }
 .kx-chat-start-list .kx-chat-start-item:focus-visible { outline-offset: calc(-1 * var(--p-focus-ring-width)); }
-.kx-chat-start-item-title { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.kx-chat-start-item-title { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; }
 .kx-chat-start-item-title svg { flex: none; }
-.kx-chat-start-item-comment { display: block; padding-inline-start: 1.5rem; color: var(--p-text-muted-color); font-size: .875rem; overflow-wrap: anywhere; }
+.kx-chat-start-item-comment { display: block; padding-inline-start: 1.5rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-empty { margin: 0; padding: .625rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note.is-error { color: var(--p-danger-500); }
