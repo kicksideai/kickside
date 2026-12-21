@@ -58,11 +58,11 @@ local function define_tests()
                     VALUES ($1,'conversation',''), ($2,'conversation','')]], { marked, replay }))
                 assert(handle:execute([[INSERT INTO kickside_job
                     (id, thread_id, job_type, job_identity, owner_kind, owner_id, status, finished_at)
-                    VALUES ($1,$2,'test.legacy',$1,'thread',$2,'done',CURRENT_TIMESTAMP)]], { owned, marked }))
+                    VALUES ($1,$2,'test.legacy',$3,'thread',$4,'done',CURRENT_TIMESTAMP)]], { owned, marked, owned, marked }))
                 assert(handle:execute([[INSERT INTO kickside_job
                     (id, thread_id, job_type, job_identity, owner_kind, owner_id, status, slot, scheduled_at)
-                    VALUES ($1,$2,'test.legacy',$1,'automation',$3,'pending',TRUE,'2100-01-01T00:00:00Z')]],
-                    { foreign, marked, owner }))
+                    VALUES ($1,$2,'test.legacy',$3,'automation',$4,'pending',TRUE,'2100-01-01T00:00:00Z')]],
+                    { foreign, marked, foreign, owner }))
                 assert(handle:execute([[INSERT INTO kickside_job_run
                     (id, job_id, thread_id, job_type, attempt_no, execution_seq, status, owner_kind, owner_id, finished_at, result_json)
                     VALUES ($1,$2,$3,'test.legacy',1,1,'completed','automation',$4,CURRENT_TIMESTAMP,'{"retained":true}')]],

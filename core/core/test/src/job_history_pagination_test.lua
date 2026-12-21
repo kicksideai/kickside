@@ -232,7 +232,7 @@ return { run = test.run_cases(function()
                     (component_id,impl_id,private_context,position,path)
                     VALUES ($1,'kickside.core:thread','{}','n',$2)]], { id, path }))
                 assert(tx:execute([[INSERT INTO kickside_component_ancestor
-                    (component_id,ancestor_id,depth) VALUES ($1,$1,0)]], { id }))
+                    (component_id,ancestor_id,depth) VALUES ($1,$2,0)]], { id, id }))
                 assert(tx:execute([[INSERT INTO kickside_component_meta
                     (meta_id,component_id,key,value) VALUES ($1,$2,'owner',$3)]], { uuid.v7(), id, entry.principal }))
                 assert(tx:execute([[INSERT INTO kickside_component_meta
@@ -241,9 +241,9 @@ return { run = test.run_cases(function()
                     (meta_id,component_id,key,value) VALUES ($1,$2,'thread_class','history-pagination')]], { uuid.v7(), id }))
                 assert(tx:execute([[INSERT INTO kickside_component_access
                     (access_id,subject_type,subject_id,component_id,source_component_id,access_mask,inherited)
-                    VALUES ($1,'user',$2,$3,$3,15,0)]], { uuid.v7(), entry.principal, id }))
+                    VALUES ($1,'user',$2,$3,$4,15,0)]], { uuid.v7(), entry.principal, id, id }))
                 assert(tx:execute([[INSERT INTO kickside_thread
-                    (id,thread_class,component_id) VALUES ($1,'history-pagination',$1)]], { id }))
+                    (id,thread_class,component_id) VALUES ($1,'history-pagination',$2)]], { id, id }))
             end
             assert(tx:commit())
             db:release()
