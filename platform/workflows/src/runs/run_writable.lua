@@ -15,6 +15,7 @@ local uuid = require("uuid")
 local json = require("json")
 local canonical_json = require("canonical_json")
 local run_identity = require("run_identity")
+local run_guard = require("run_guard")
 local execution_identity = require("execution_identity")
 local exact_automation_ref = require("automation_ref")
 local errors = require("errors")
@@ -205,9 +206,9 @@ function M.write(request: any): any
         return json.encode({ version = ref.version, input = input, commands = commands, correlation = correlation,
             completion = completion,
             options = { dataflow_id = dataflow_id, type = "workflow",
-                metadata = { run_id = run_id, origin = "automation", flow_ref = ref,
+                metadata = run_guard.carry({ run_id = run_id, origin = "automation", flow_ref = ref,
                     resume_handler = "kickside.workflows.runs:resume",
-                    automation_ref = automation_ref },
+                    automation_ref = automation_ref }),
                 on_complete = "kickside.workflows.runs:run_completed" },
             start_options = {} })
     end

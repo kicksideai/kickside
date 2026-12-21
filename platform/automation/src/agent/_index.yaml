@@ -111,6 +111,16 @@ entries:
     meta:
       type: tool
       title: Automations Manage
+      approval:
+        required: true
+        when: { action: [install, reconfigure, import, uninstall, set_execution_identity] }
+        summary:
+          install: "Install an automation of the type {type}"
+          reconfigure: "Change the settings of an automation"
+          import: "Import an automation"
+          uninstall: "Remove an automation"
+          set_execution_identity: "Change who an automation runs as"
+        note: "An automation runs later without asking."
       mcp:
         required_scopes: [state.write]
       input_schema: |
@@ -353,6 +363,14 @@ entries:
     meta:
       type: tool
       title: Recurring Tasks
+      approval:
+        required: true
+        when: { action: [create, update, delete] }
+        summary:
+          create: "Create the scheduled task {title}"
+          update: "Change a scheduled task"
+          delete: "Delete a scheduled task"
+        note: "A scheduled task runs later without asking."
       mcp:
         required_scopes: [state.read]
         action_scopes:

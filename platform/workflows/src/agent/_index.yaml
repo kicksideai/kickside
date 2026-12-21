@@ -238,6 +238,16 @@ entries:
     meta:
       type: tool
       title: Workflows Manage
+      approval:
+        required: true
+        when: { action: [create, import, apply, publish, restore, delete] }
+        summary:
+          create: "Create the workflow {title}"
+          import: "Import a workflow"
+          apply: "Change a workflow"
+          publish: "Publish a workflow"
+          restore: "Restore version {version} of a workflow"
+          delete: "Delete a workflow"
       input_schema: |
         {
           "type": "object",

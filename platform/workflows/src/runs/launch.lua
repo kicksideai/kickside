@@ -5,6 +5,7 @@ local errors = require("errors")
 local time = require("time")
 local policy = require("policy")
 local launch_budget = require("launch_budget")
+local run_guard = require("run_guard")
 
 local function attach(M: any, I: any): ()
 type Map = { [string]: any }
@@ -87,8 +88,8 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     end
     local create_options: Map = {
         dataflow_id = candidate_dataflow_id, type = "workflow",
-        metadata = { run_id = candidate_id, origin = origin, simulated = origin == "simulation",
-            resume_handler = "kickside.workflows.runs:resume" },
+        metadata = run_guard.carry({ run_id = candidate_id, origin = origin, simulated = origin == "simulation",
+            resume_handler = "kickside.workflows.runs:resume" }),
         on_complete = types.RUN_COMPLETED_FUNC,
     }
     if v > 0 then create_options.metadata.flow_ref = { kind = "flow", id = workflow_id, version = v }

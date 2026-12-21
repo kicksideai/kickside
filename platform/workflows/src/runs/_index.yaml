@@ -82,6 +82,12 @@ entries:
       automation: kickside.automation:automation
       execution_identity: kickside.execution:execution_identity
 
+  - name: run_guard
+    kind: library.lua
+    meta: { comment: "Carries the approval guard of the starting context into a run's creation payload." }
+    source: file://run_guard.lua
+    modules: [ctx]
+
   - name: run_writable
     kind: library.lua
     source: file://run_writable.lua
@@ -101,6 +107,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       automation_ref: kickside.automation:automation_ref
       run_identity: kickside.workflows.runs:run_identity
+      run_guard: kickside.workflows.runs:run_guard
       component: kickside.component:component
 
   - name: resume
@@ -138,6 +145,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       automation_ref: kickside.automation:automation_ref
       run_identity: kickside.workflows.runs:run_identity
+      run_guard: kickside.workflows.runs:run_guard
       component: kickside.component:component
 
   - name: maintenance
@@ -315,6 +323,7 @@ entries:
     source: file://launch.lua
     modules: [time]
     imports:
+      run_guard: kickside.workflows.runs:run_guard
       runs_read: kickside.workflows.runs:runs_read
       admission: kickside.workflows.runs:admission
       engine_api: kickside.workflows.runs:engine_api
