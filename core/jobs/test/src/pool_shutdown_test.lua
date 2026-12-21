@@ -8,9 +8,22 @@ local time = require("time")
 local uuid = require("uuid")
 local cfg = require("config")
 
-local function wait_step(notices: any, step: string): ()
-    local selected = channel.select({ notices:case_receive(), time.after("5s"):case_receive() })
-    test.eq(selected.value, step, "the pool reached the gated step")
+local function wait_step(notices: any, step: string, events: any?, pid: string?): ()
+    local deadline = time.after("5s")
+    while true do
+        local cases = { notices:case_receive(), deadline:case_receive() }
+        if events and pid then cases[#cases + 1] = events:case_receive() end
+        local selected = channel.select(cases)
+        if events and pid and selected.channel == events then
+            local event = selected.value
+            if type(event) == "table" and event.kind == process.event.EXIT and tostring(event.from) == pid then
+                error("pool probe exited before " .. step .. ": " .. tostring(event.result and event.result.error))
+            end
+        else
+            test.eq(selected.value, step, "the pool reached the gated step")
+            return
+        end
+    end
 end
 
 local function wait_exit(events: any, pid: string, deadline: any): any
@@ -61,14 +74,14 @@ return { run = test.run_cases(function()
                 test.not_nil(child)
                 local pid = tostring(child)
                 pool_pid = pid
-                wait_step(notices, "retention")
+                wait_step(notices, "retention", events, pid)
                 local requested = time.now()
                 local deadline = time.after("5500ms")
                 if step == "retention" then
                     assert(process.cancel(pid))
                 else
                     assert(process.send(pid, topic .. ".drain", true))
-                    wait_step(notices, "release")
+                    wait_step(notices, "release", events, pid)
                 end
                 process.unlisten(notices)
                 local exit = wait_exit(events, pid, deadline)
@@ -78,6 +91,30 @@ return { run = test.run_cases(function()
                 test.is_true(time.now():sub(requested):milliseconds() >= 4900)
             end)
         end
+
+        test.it("releases the pool singleton name before returning on drain timeout", function()
+            local stale = 0
+            for _ = 1, 2000 do
+                local topic = "jobs.shutdown." .. uuid.v7()
+                local notices = process.listen(topic)
+                local child, spawn_err = process.spawn_monitored("app:pool_shutdown_probe", "app:processes",
+                    tostring(process.pid()), topic, "instant_timeout")
+                test.is_nil(spawn_err)
+                test.not_nil(child)
+                local pid = tostring(child)
+                pool_pid = pid
+                wait_step(notices, "retention", events, pid)
+                assert(process.cancel(pid))
+                local exit = wait_exit(events, pid, time.after("2s"))
+                local owner = process.registry.lookup(cfg.POOL_NAME, process.registry.CONSISTENT)
+                process.unlisten(notices)
+                test.not_nil(exit, "instant-timeout pool exited")
+                pool_pid = nil
+                test.is_true(tostring(exit.result.error):find("job worker pool drain timed out", 1, true) ~= nil)
+                if owner ~= nil then stale = stale + 1 end
+            end
+            test.eq(stale, 0, "pool singleton name must be unregistered before drain timeout EXIT")
+        end)
 
         test.it("refunds a confirmed unstarted claim after the pool exits with its release blocked", function()
             local topic = "jobs.shutdown." .. uuid.v7()
@@ -100,7 +137,7 @@ return { run = test.run_cases(function()
             local job = selected.value
             local deadline = time.after("5500ms")
             assert(process.send(pid, topic .. ".drain", true))
-            wait_step(notices, "release")
+            wait_step(notices, "release", events, pid)
             local db = assert(sql.get("app:db"))
             database = db
             local dialect = assert(db:type())
@@ -155,7 +192,7 @@ return { run = test.run_cases(function()
             local slots = ready.value
             assert(process.monitor(slots.assigned))
             assert(process.cancel(pid))
-            wait_step(notices, "idle slot cancelled")
+            wait_step(notices, "idle slot cancelled", events, pid)
             assert(process.send(pid, cfg.IDLE_TOPIC, { worker_id = slots.assigned, kind = "idle", epoch = 1 }))
             local slot_exit = wait_exit(events, slots.assigned, time.after("2s"))
             test.not_nil(slot_exit, "the newly idle slot is cancelled while the pool is draining")
