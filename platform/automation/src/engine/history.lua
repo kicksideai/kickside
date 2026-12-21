@@ -142,30 +142,6 @@ function M.list(db: any, id: string, opts: any, validate: any): (Map?,error?)
         end
         entries[#entries+1]=entry
     end
-    if kind == "deliveries" then
-        local marks: {string}={}
-        local qparams: {any}={id}
-        local seen: Map={}
-        for _,entry in ipairs(entries) do
-            if entry.state == "uncertain" and not seen[entry.item_key] then
-                seen[entry.item_key]=true
-                qparams[#qparams+1]=entry.item_key
-                marks[#marks+1]="$" .. tostring(#qparams)
-            end
-        end
-        if #marks > 0 then
-            local held,held_err=db:query("SELECT source_port,item_key,identity_key FROM kickside_trigger_item_ledger"
-                .. " WHERE owner_id=$1 AND state='uncertain' AND item_key IN (" .. table.concat(marks,",") .. ")",qparams)
-            if held_err or type(held) ~= "table" then return nil,internal("history ledger read fails",held_err or "missing rows") end
-            local open: Map={}
-            for _,row in ipairs(held) do open[row.source_port .. "\n" .. row.item_key .. "\n" .. row.identity_key]=true end
-            for _,entry in ipairs(entries) do
-                if entry.state == "uncertain" and open[entry.source_port .. "\n" .. entry.item_key .. "\n" .. entry.identity_key] then
-                    entry.awaiting_action=true
-                end
-            end
-        end
-    end
     local next_token: string?=nil
     if #rows > size then
         local last=entries[#entries]
