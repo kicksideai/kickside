@@ -6,8 +6,9 @@
 export type ItemId = 'workspace' | 'branding' | 'models' | 'instruments' | 'agent'
 
 // done: the owner's API shows a result. optional: the default applies.
+// installing: the server is installing the modules the person chose.
 // attention: something the person started needs finishing.
-export type ItemState = 'done' | 'optional' | 'attention'
+export type ItemState = 'done' | 'optional' | 'installing' | 'attention'
 
 export interface ItemInfo {
   id: ItemId
@@ -68,10 +69,9 @@ export function installRunCounts(facts: Pick<Facts, 'installed' | 'installRun'>)
   return { total: modules.length, installed, failed }
 }
 
-// installRunNeedsAttention: the run is going, stopped before its end, or left failed modules.
+// installRunNeedsAttention: the run stopped before its end or left failed modules.
 export function installRunNeedsAttention(facts: Pick<Facts, 'installed' | 'installRun'>): boolean {
-  const state = facts.installRun.state
-  return state === 'running' || state === 'interrupted' || installRunCounts(facts).failed > 0
+  return facts.installRun.state === 'interrupted' || installRunCounts(facts).failed > 0
 }
 
 export function itemState(item: ItemId, facts: Facts): ItemState {
@@ -80,6 +80,7 @@ export function itemState(item: ItemId, facts: Facts): ItemState {
     case 'branding': return facts.appearance.logo || facts.appearance.layout ? 'done' : 'optional'
     case 'models': return facts.modelReady ? 'done' : 'optional'
     case 'instruments':
+      if (facts.installRun.state === 'running') return 'installing'
       if (facts.pendingSetups.length > 0 || installRunNeedsAttention(facts)) return 'attention'
       return facts.modulesReviewed && includedInstalled(facts).length === facts.included.length ? 'done' : 'optional'
     case 'agent': return facts.agentTokens > 0 ? 'done' : 'optional'

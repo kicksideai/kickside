@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   sendWithResponse: vi.fn(),
   subscribe: vi.fn(),
+  on: vi.fn((_topic: string, _handler: () => void) => () => undefined),
 }))
 
 vi.mock('./useSessionsApi', () => ({ useSessionsApi: () => ({ chatAgents: mocks.load }) }))
@@ -19,7 +20,7 @@ vi.mock('@widgets/chatIntroMarkdown', () => ({ renderChatIntro: () => '', follow
 vi.mock('@wippy-fe/proxy', () => ({
   api: { get: mocks.get },
   host: { navigate: vi.fn() },
-  on: () => () => undefined,
+  on: mocks.on,
   ws: { sendWithResponse: mocks.sendWithResponse },
 }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<svg />' } }))
@@ -125,6 +126,17 @@ describe('empty chat start', () => {
     expect(mocks.send).not.toHaveBeenCalledWith('@COORDINATOR/chat', 'kickside:chat-start-request', expect.anything())
     await announceCoordinator()
     expect(start.attributes('disabled')).toBeUndefined()
+  })
+
+  it.each(['welcome', 'nav.changed'])('takes the click on Start chat while the agent list refreshes after %s', async (topic) => {
+    const wrapper = await renderScreen({})
+    mocks.load.mockReturnValue(new Promise(() => undefined))
+    mocks.on.mock.calls.find(call => call[0] === topic)![1]()
+    await flushPromises()
+    const start = wrapper.get('button.kx-chat-start-submit')
+    expect(start.attributes('disabled')).toBeUndefined()
+    await start.trigger('click')
+    expect(startRequests()).toHaveLength(1)
   })
 
   it('asks a coordinator that subscribed earlier to announce itself', async () => {
