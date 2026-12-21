@@ -145,7 +145,8 @@ wippy-loading, wippy-error { height: 100%; }
 
 @media (max-width: 760px) {
   .kx-shell { flex-direction: column; }
-  .kx-list-pane { width: 100%; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--p-content-border-color); }
+  .kx-list-pane { flex: 1; width: 100%; border-right: 0; }
+  .kx-back-bar { flex: none; padding: 12px 16px 0; }
   .kx-detail-pane { padding: 16px; }
   .kx-head { padding: 16px 16px 0; }
 }

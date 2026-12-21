@@ -12,6 +12,7 @@ import KnowledgeStats from './KnowledgeStats.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import KxButton from '@kickside/ui-kit/KxButton.vue'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
@@ -338,7 +339,7 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
     <template v-else>
       <div class="kx-bar">
         <div class="kx-bar-l">
-          <button class="kx-back" @click="backDetail()"><Icon icon="tabler:arrow-left" aria-hidden="true" /> Back</button>
+          <KxButton class="kx-back" variant="ghost" small icon="tabler:arrow-left" @click="backDetail()">Back</KxButton>
           <h1 class="kx-title" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
           <span v-if="readOnly(detail)" class="kx-sub">Read only</span>
           <Tag v-if="detail.badge" :severity="badgeSeverity(detail.badge.tone)" class="kx-pill kx-tag-caps">

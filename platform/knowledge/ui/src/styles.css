@@ -59,15 +59,7 @@ wippy-loading, wippy-error { height: 100%; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kx-back {
-  flex: none;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--p-content-border-color);
-  background: transparent; color: var(--p-text-color); font: inherit; font-size: 12.5px; cursor: pointer;
-  transition: background .15s;
-}
-.kx-back:hover { background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
-.kx-back svg { width: 15px; height: 15px; }
+.kx-back { flex: none; }
 
 .kx-search { position: relative; display: flex; align-items: center; }
 .kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
