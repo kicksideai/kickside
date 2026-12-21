@@ -22,5 +22,19 @@ return { run = test.run_cases(function()
             test.eq(listed[1].group, "Application")
             test.not_nil(listed[1].icon)
         end)
+
+        test.it("keeps About as the first entry, the one Settings opens on", function()
+            local visible = {[NAMESPACE] = true}
+            local declared = settings_blocks.declared(visible)
+            local blocks = settings_blocks.build(assert(declared), visible)
+
+            local application: {string} = {}
+            for _, block in ipairs(blocks) do
+                if block.group == "Application" then application[#application + 1] = block.key end
+            end
+
+            test.eq(application[1], "about")
+            test.eq(blocks[1].key, "about")
+        end)
     end)
 end) }
