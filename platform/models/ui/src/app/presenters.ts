@@ -51,27 +51,6 @@ export function presetIcon(preset: Preset): string {
   return preset.icon || 'tabler:plug'
 }
 
-const CAP_ICONS: Record<string, string> = {
-  tools: 'tabler:tool',
-  tool_use: 'tabler:tool',
-  function_calling: 'tabler:tool',
-  vision: 'tabler:eye',
-  image: 'tabler:photo',
-  images: 'tabler:photo',
-  multimodal: 'tabler:photo',
-  embed: 'tabler:vector',
-  embedding: 'tabler:vector',
-  embeddings: 'tabler:vector',
-  audio: 'tabler:microphone',
-  speech: 'tabler:microphone',
-  reasoning: 'tabler:bulb',
-  thinking: 'tabler:bulb',
-}
-
-export function capIcon(cap: string): string {
-  return CAP_ICONS[cap.toLowerCase()] || ''
-}
-
 export function isCompatiblePreset(preset: Preset): boolean {
   return preset.provider_id === COMPAT_PROVIDER
 }

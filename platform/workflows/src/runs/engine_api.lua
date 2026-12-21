@@ -108,9 +108,7 @@ function M.run(cli: any, row: any, payload: any, sync: boolean?): (any?, any?, a
         end
         if type(execution) == "table" then current.error = execution.error end
     end
-    -- A passivated Dataflow persists waiting; its own signal/timer wake resumes it.
-    if current.status == "waiting" then current.status = "running" end
-    if current.status ~= "running" and not TERMINAL[current.status] then
+    if current.status ~= "running" and current.status ~= "waiting" and not TERMINAL[current.status] then
         return nil, "unexpected dataflow status: " .. tostring(current.status), execution
     end
     current, read_err = read_output(cli, id, current)

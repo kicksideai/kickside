@@ -45,6 +45,7 @@ local launch = sc.launch
 local output_for = sc.output_for
 local nodes_by_def = sc.nodes_by_def
 local wait_terminal = sc.wait_terminal
+local call_as = sc.call_as
 local function define_tests()
     test.describe("Workflow compiler live dataflow execution: branches, Awaits and items", function()
 
@@ -327,6 +328,143 @@ local function define_tests()
             local reason = ((nodes_by_def(dataflow_id).fail :: Map).metadata :: Map).error :: Map
             test.eq(tostring(reason.code), "FUNCTION_EXECUTION_FAILED")
             test.contains(tostring(reason.message), "intentional item failure: bluebird")
+        end)
+
+        test.it("fails the run with the block error reason when an unrouted role error port fires", function()
+            local owner = "run-code-unrouted-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Run Code unrouted failure",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "code" },
+                    { id = "ok", source_id = "code", source_port = "result", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { fail = true, kind = "timeout", message = "Code execution exceeds the 5-second limit." },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+            local tool_res = invoked.result :: Map
+            test.not_nil(tool_res)
+            test.is_false(tool_res.success)
+            test.contains(tostring(tool_res.error), "timeout")
+            test.contains(tostring(tool_res.error), "Code execution exceeds the 5-second limit.")
+            test.not_nil(tool_res.run_id)
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.run_id), tostring(tool_res.run_id))
+            test.eq(tostring(row.status), "failed")
+            test.contains(tostring(row.error), "timeout")
+            test.contains(tostring(row.error), "Code execution exceeds the 5-second limit.")
+        end)
+
+        test.it("follows a connected role error branch and completes the run", function()
+            local owner = "run-code-routed-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Run Code routed failure",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+                    { id = "recover", kind = "block", ref = "app:block.engine_compose_brief", title = "Recover", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "code" },
+                    { id = "ok", source_id = "code", source_port = "result", target_id = "finish" },
+                    { id = "err", source_id = "code", source_port = "error", target_id = "recover" },
+                    { id = "done", source_id = "recover", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { fail = true, kind = "invalid", message = "bad script" },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.status), "completed")
+        end)
+
+        test.it("fails a single-block workflow with no Finish boundary when its role error port fires", function()
+            local id = wid()
+            apply_and_publish(id, {
+                { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+            }, {})
+
+            local launched, c = launch(id, { fail = true, kind = "timeout", message = "Code execution exceeds the 5-second limit." })
+            local dataflow_id = tostring((launched :: Map).dataflow_id or "")
+            local run_id = tostring((launched :: Map).run_id or "")
+            test.eq(wait_terminal(c, dataflow_id), consts.STATUS.COMPLETED_FAILURE)
+
+            local run = sc.wait_run_terminal(id, run_id)
+            test.eq(tostring(run.status), types.RUN_STATUS.FAILED)
+            test.contains(tostring(run.error), "timeout")
+            test.contains(tostring(run.error), "Code execution exceeds the 5-second limit.")
+        end)
+
+        test.it("completes the run when an ordinary conditional port like Reject is unconnected", function()
+            local owner = "review-reject-unrouted-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Review reject unrouted",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "review", kind = "block", ref = "app:block.engine_review_outcome", title = "Review", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "review" },
+                    { id = "approved", source_id = "review", source_port = "then", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { approve = false },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.status), "completed")
         end)
     end)
 end

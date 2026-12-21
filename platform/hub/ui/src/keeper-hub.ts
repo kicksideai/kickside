@@ -105,7 +105,7 @@ export interface FirstBootInstallStatus {
   status?: 'pending' | 'running' | 'completed' | 'failed'
   message?: string
   updated_at?: string
-  modules: { component: string; status: FirstBootModuleStatus; message?: string }[]
+  modules: { component: string; status: FirstBootModuleStatus; code?: string; message?: string }[]
 }
 
 // The latest module install run an administrator started, from GET /hub/install-run. The server runs it;
