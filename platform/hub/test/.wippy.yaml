@@ -8,6 +8,8 @@ registry:
     - security.scope
 override:
   "kickside.hub.first_boot:install_modules:storage": app:first_boot_env
+  # The install run worker installs the harness's fixture components.
+  "kickside.hub.install_run:worker:imports.steps": app:install_run_steps
   # The outage fixture controls when Settings can warm its cache.
   "kickside.settings.service:keeper.service:lifecycle.auto_start": false
   "app:db:file": "${sqlite_path}"

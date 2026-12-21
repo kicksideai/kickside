@@ -2,7 +2,7 @@
 local state = require("state")
 
 return { run = function()
-    local value, err = state.read()
+    local value, _, err = state.read()
     if err then error(tostring(err)) end
     return value
 end }

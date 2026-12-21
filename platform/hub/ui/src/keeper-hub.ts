@@ -108,6 +108,32 @@ export interface FirstBootInstallStatus {
   modules: { component: string; status: FirstBootModuleStatus; message?: string }[]
 }
 
+// The latest module install run an administrator started, from GET /hub/install-run. The server runs it;
+// `active` says whether its worker still runs, so a running run without one was interrupted.
+export interface InstallRunModule {
+  component: string
+  status: FirstBootModuleStatus
+  code?: string
+  detail?: string
+  missing?: string[]
+}
+
+export interface InstallRunStatus {
+  success: boolean
+  status: 'none' | 'running' | 'completed' | 'failed'
+  id?: string
+  active?: boolean
+  requested_by?: string
+  updated_at?: string
+  modules?: InstallRunModule[]
+}
+
+export interface InstallRunRequest {
+  component: string
+  version?: string
+  parameters?: HubParameter[]
+}
+
 export interface HubRequiredSetupStatus {
   success: boolean
   descriptor: string
@@ -505,6 +531,14 @@ export function keeperHub(api: Api) {
 
     firstBootStatus() {
       return unwrap<FirstBootInstallStatus>(api.get('/api/v1/hub/first-boot'))
+    },
+
+    startInstallRun(modules: InstallRunRequest[]) {
+      return unwrap<{ success: boolean; id: string }>(api.post('/api/v1/hub/install-run', { modules }))
+    },
+
+    installRunStatus() {
+      return unwrap<InstallRunStatus>(api.get('/api/v1/hub/install-run'))
     },
 
     applyRequiredSetup(descriptor: string) {

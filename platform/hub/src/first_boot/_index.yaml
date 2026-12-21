@@ -2,9 +2,9 @@
 version: "1.0"
 namespace: kickside.hub.first_boot
 
-# Installs workspace setup when needed, removes it once setup has ended, and
-# installs the modules named by KICKSIDE_INSTALL_MODULES once, through the
-# same Keeper plan + install path as the onboarding queue. The run state lives
+# Installs workspace setup when needed, removes it once setup has ended, and installs the modules named by
+# KICKSIDE_INSTALL_MODULES once, through the same per-module steps as requested install runs
+# (kickside.hub.install_run). The run state lives
 # in the kickside.hub/first_boot_install setting, so a restart does not repeat a
 # finished run. Administrators read per-module state from GET /hub/first-boot.
 
@@ -52,6 +52,17 @@ entries:
     kind: library.lua
     source: file://failure.lua
 
+  - name: steps
+    kind: library.lua
+    meta:
+      comment: Keeper calls behind the installer's per-module steps.
+    source: file://steps.lua
+    imports:
+      hub_service: keeper.hub:service
+      planner: keeper.hub:planner
+      required_setup: kickside.hub.api:required_setup_runtime
+      installer: kickside.hub.first_boot:installer
+
   - name: state
     kind: library.lua
     source: file://state.lua
@@ -71,6 +82,7 @@ entries:
     targets:
       - {entry: kickside.hub.first_boot:workspace_setup_config, path: .meta.status}
       - {entry: kickside.hub.first_boot:workspace_setup_read, path: ".policy.resources +="}
+      - {entry: kickside.hub.install_run:run_reads, path: ".policy.resources +="}
 
   - name: workspace_setup_config
     kind: registry.entry
@@ -109,9 +121,8 @@ entries:
       migrations: kickside.hub.first_boot:migrations
       installer: kickside.hub.first_boot:installer
       state: kickside.hub.first_boot:state
-      hub_service: keeper.hub:service
-      planner: keeper.hub:planner
-      required_setup: kickside.hub.api:required_setup_runtime
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
       failure: kickside.hub.first_boot:failure
       workspace_setup: kickside.hub.first_boot:workspace_setup
 

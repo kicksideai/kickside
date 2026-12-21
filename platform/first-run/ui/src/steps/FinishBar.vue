@@ -5,8 +5,9 @@ import { errMsg } from '@kickside/ui-kit/errMsg'
 import Alert from '../components/Alert.vue'
 
 // Finish setup and Skip setup both end setup for good and remove it from the
-// workspace; Back to workspace leaves it open for later.
-const props = defineProps<{ finish: () => Promise<void> }>()
+// workspace; Back to workspace leaves it open for later. Both wait while
+// modules install.
+const props = defineProps<{ finish: () => Promise<void>; installing: boolean }>()
 const emit = defineEmits<{ finished: []; openWorkspace: [] }>()
 
 const busy = ref(false)
@@ -34,12 +35,12 @@ async function enter() {
         <button type="button" class="kx-btn kx-btn-primary" :disabled="busy" @click="enter">Retry</button>
       </template>
     </Alert>
-    <p class="fr-hint">Finishing or skipping removes this checklist. What you set up stays, and everything can be changed in System.</p>
+    <p class="fr-hint">{{ installing ? 'Modules are still installing. You can go back to the workspace; they keep installing.' : 'Finishing or skipping removes this checklist. What you set up stays, and everything can be changed in System.' }}</p>
     <div class="fr-actions">
       <button type="button" class="kx-btn kx-btn-text" :disabled="busy" @click="emit('openWorkspace')">Back to workspace</button>
       <div class="fr-actions-end">
-        <button type="button" class="kx-btn kx-btn-ghost lg" :disabled="busy" @click="enter">Skip setup</button>
-        <button type="button" class="kx-btn kx-btn-primary lg" :disabled="busy" :aria-busy="busy || undefined" @click="enter">
+        <button type="button" class="kx-btn kx-btn-ghost lg" :disabled="busy || installing" @click="enter">Skip setup</button>
+        <button type="button" class="kx-btn kx-btn-primary lg" :disabled="busy || installing" :aria-busy="busy || undefined" @click="enter">
           <span v-if="busy" class="kx-spin" aria-hidden="true" />
           Finish setup
         </button>

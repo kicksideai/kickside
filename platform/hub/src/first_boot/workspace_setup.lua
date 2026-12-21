@@ -89,7 +89,7 @@ end
 function M.remove(ended, removable, uninstall): unknown?
     local over, state_err = ended()
     if not over then return state_err end
-    local root, inventory_err = removable()
+    local root, inventory_err = removable(M.COMPONENT)
     if not root then return inventory_err end
     local _, uninstall_err = uninstall({component = M.COMPONENT})
     return uninstall_err
