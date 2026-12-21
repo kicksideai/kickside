@@ -162,7 +162,7 @@ entries:
   - name: job_class
     kind: library.lua
     meta:
-      comment: Job classes declared on worker entries (meta.job_class); awaited types own reserved worker slots.
+      comment: Job classes declared on worker entries (meta.job_class); awaited types own reserved worker slots, dedicated types run in slots of their own.
     source: file://job_class.lua
     modules: [registry]
     imports:

@@ -281,7 +281,9 @@ claim.due_backlog = eligibility.due_backlog
 local TIER_ORDER = cfg.FAIRNESS_TIERS
 
 type Reservation = {
-    policy: any?, awaited_types: { string }, general_capacity: integer, tier_step: integer }
+    policy: any?, awaited_types: { string }, general_capacity: integer, tier_step: integer,
+    dedicated_types: { string }?, dedicated_capacity: integer?,
+    awaited_capacity: integer? }
 
 local function candidate_rows(db: sql.DB, n: integer,
         job_type_set: { string }?, reservation: Reservation?, pending: table): (table[]?, error?)
@@ -332,13 +334,21 @@ local function candidate_rows(db: sql.DB, n: integer,
     end
     local awaited, awaited_err = read()
     if awaited_err then return nil, awaited_err end
-    if reservation.general_capacity == 0 then return awaited, nil end
+    local dedicated = reservation.dedicated_types or {}
+    local dedicated_capacity = #dedicated > 0 and reservation.dedicated_capacity or 0
+    if reservation.general_capacity == 0 and dedicated_capacity == 0 then return awaited, nil end
     queries = {}
     for index = #params, initial_params + 1, -1 do params[index] = nil end
-    scope(reservation.awaited_types, true, "general_")
-    local general, general_err = read()
-    if general_err then return nil, general_err end
-    for _, row in ipairs(general :: table[]) do awaited[#awaited + 1] = row end
+    if reservation.general_capacity > 0 then
+        local other_classes: { string } = {}
+        for _, job_type in ipairs(reservation.awaited_types) do other_classes[#other_classes + 1] = job_type end
+        for _, job_type in ipairs(dedicated) do other_classes[#other_classes + 1] = job_type end
+        scope(other_classes, true, "general_")
+    end
+    if dedicated_capacity > 0 then scope(dedicated, false, "dedicated_") end
+    local unawaited, unawaited_err = read()
+    if unawaited_err then return nil, unawaited_err end
+    for _, row in ipairs(unawaited :: table[]) do awaited[#awaited + 1] = row end
     return awaited :: table[], nil
 end
 
@@ -450,12 +460,18 @@ end
 -- job_type_set, when given, restricts the claim to those job types (the pool's
 -- awaited slots); an empty set claims nothing.
 -- The fifth result is the timestamp bound in the candidate and lock queries.
+-- A reservation names the free slots per job class: dedicated jobs claim
+-- dedicated capacity only, ordinary jobs general capacity only, and awaited
+-- jobs awaited capacity and the general capacity ordinary work leaves. Without
+-- an awaited capacity, the batch beyond the other two is theirs.
 function claim.claim_batch(db: sql.DB, dbtype: string, requested: integer?, preferred_tier: string?, requested_shares: table?,
         worker_id: any?, job_type_set: { string }?, reservation: Reservation?): (table[]?, error?, integer?, { table }?, string?)
     if job_type_set and #job_type_set == 0 then return {}, nil end
     if reservation and (job_type_set ~= nil or reservation.general_capacity < 0
         or reservation.general_capacity % 1 ~= 0 or reservation.tier_step < 0
-        or reservation.tier_step % 1 ~= 0) then
+        or reservation.tier_step % 1 ~= 0 or (reservation.dedicated_capacity or 0) < 0
+        or (reservation.dedicated_capacity or 0) % 1 ~= 0 or (reservation.awaited_capacity or 0) < 0
+        or (reservation.awaited_capacity or 0) % 1 ~= 0) then
         return nil, (errors.new({ message = "invalid claim capacity reservation", kind = errors.INVALID }) :: error)
     end
     local policy, policy_err = reservation and reservation.policy, nil
@@ -489,7 +505,14 @@ function claim.claim_batch(db: sql.DB, dbtype: string, requested: integer?, pref
     local now = lifecycle.now_string(dbtype)
     local capacity_snapshot = capacity.snapshot()
     local pending_types = job_type_set
-    if reservation and reservation.general_capacity == 0 then pending_types = reservation.awaited_types end
+    if reservation and reservation.general_capacity == 0 then
+        local claimable: { string } = {}
+        for _, job_type in ipairs(reservation.awaited_types) do claimable[#claimable + 1] = job_type end
+        if (reservation.dedicated_capacity or 0) > 0 then
+            for _, job_type in ipairs(reservation.dedicated_types or {}) do claimable[#claimable + 1] = job_type end
+        end
+        pending_types = claimable
+    end
     local pending, pending_err = eligibility.pending(db, dbtype, now, capacity_snapshot, pending_types)
     if pending_err or not pending then return nil, pending_err end
     local rows, read_err = candidate_rows(db, n, job_type_set, reservation, pending)
@@ -650,8 +673,11 @@ function claim.claim_batch(db: sql.DB, dbtype: string, requested: integer?, pref
     local awaited_set: { [string]: boolean } = {}
     if reservation then
         for _, job_type in ipairs(reservation.awaited_types) do awaited_set[job_type] = true end
-        -- Idle slots beyond the remaining general budget form the available reservation.
-        local reserved = math.max(0, n - reservation.general_capacity)
+        local dedicated_set: { [string]: boolean } = {}
+        for _, job_type in ipairs(reservation.dedicated_types or {}) do dedicated_set[job_type] = true end
+        local dedicated_capacity = reservation.dedicated_capacity or 0
+        local reserved = math.min(n, reservation.awaited_capacity
+            or math.max(0, n - reservation.general_capacity - dedicated_capacity)) :: integer
         local requested_left = math.min(n, (policy :: any).worker_awaited_slots)
         local function choose_awaited(capacity: integer): ()
             local before = #selected
@@ -675,8 +701,17 @@ function claim.claim_batch(db: sql.DB, dbtype: string, requested: integer?, pref
         local general_limit = math.min(reservation.general_capacity, n - #selected) :: integer
         local _, general_step = cfg.distribute_shares(#selected, (policy :: any).fairness_shares, reservation.tier_step)
         local general_shares = cfg.distribute_shares(general_limit, (policy :: any).fairness_shares, general_step)
-        choose(function(row) return awaited_set[tostring(row.job_type)] ~= true end, general_limit, general_shares)
-        choose_awaited(n - #selected)
+        local general_start = #selected
+        choose(function(row)
+            local job_type = tostring(row.job_type)
+            return awaited_set[job_type] ~= true and dedicated_set[job_type] ~= true
+        end, general_limit, general_shares)
+        local general_left = reservation.general_capacity - (#selected - general_start)
+        local dedicated_limit = math.min(dedicated_capacity, n - #selected) :: integer
+        local _, dedicated_step = cfg.distribute_shares(#selected, (policy :: any).fairness_shares, reservation.tier_step)
+        local dedicated_shares = cfg.distribute_shares(dedicated_limit, (policy :: any).fairness_shares, dedicated_step)
+        choose(function(row) return dedicated_set[tostring(row.job_type)] == true end, dedicated_limit, dedicated_shares)
+        choose_awaited(math.min(general_left, n - #selected) :: integer)
     else
         local shares = requested_shares and cfg.copy(requested_shares) or cfg.distribute_shares(n, (policy :: any).fairness_shares, 0)
         if n == 1 and (preferred_tier == "live" or preferred_tier == "backfill" or preferred_tier == "maintenance") then

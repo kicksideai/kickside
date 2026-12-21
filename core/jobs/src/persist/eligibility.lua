@@ -150,12 +150,23 @@ function M.pending(db: sql.DB, dbtype: string, at: string?, snapshot: table, job
     return {prefix = prefix, joins = joins, allowed = allowed, params = params, now = now, workers = catalog}, nil
 end
 
-function M.due_backlog(db: sql.DB, dbtype: string, grace_seconds: integer, at: string?): (table?, error?)
+-- excluded_types leaves out job types whose slots are all busy.
+function M.due_backlog(db: sql.DB, dbtype: string, grace_seconds: integer, at: string?,
+        excluded_types: { string }?): (table?, error?)
     local pending, pending_err = M.pending(db, dbtype, at, capacity.snapshot())
     if pending_err or not pending then return nil, pending_err end
     local params, now = pending.params, pending.now
     params[#params + 1] = grace_seconds
     local grace = "$" .. tostring(#params)
+    local excluded = ""
+    if excluded_types and #excluded_types > 0 then
+        local marks: { string } = {}
+        for _, job_type in ipairs(excluded_types) do
+            params[#params + 1] = job_type
+            marks[#marks + 1] = "$" .. tostring(#params)
+        end
+        excluded = " AND j.job_type NOT IN (" .. table.concat(marks, ",") .. ")"
+    end
     local age = dbtype == sql.type.POSTGRES
         and "EXTRACT(EPOCH FROM (" .. now .. " - MIN(j.scheduled_at))) * 1000"
         or "(julianday(" .. now .. ") - julianday(MIN(j.scheduled_at))) * 86400000"
@@ -165,7 +176,7 @@ function M.due_backlog(db: sql.DB, dbtype: string, grace_seconds: integer, at: s
         or "j.scheduled_at <= datetime(" .. now .. ", '-' || " .. grace .. " || ' seconds') || substr(" .. now .. ", 20)"
     local rows, err = db:query(pending.prefix .. "SELECT COUNT(*) AS n, " .. age .. " AS age_ms,"
         .. " COALESCE(SUM(CASE WHEN " .. overdue .. " THEN 1 ELSE 0 END),0) AS overdue"
-        .. " FROM kickside_job j" .. pending.joins .. " WHERE " .. M.due(now, "j") .. " AND " .. pending.allowed, params)
+        .. " FROM kickside_job j" .. pending.joins .. " WHERE " .. M.due(now, "j") .. " AND " .. pending.allowed .. excluded, params)
     rows, err = boundary.bounded_rows(rows, err, "due backlog query failed", "backlog", 1, 1, response_error)
     if err then return nil, err end
     local row = rows[1]
