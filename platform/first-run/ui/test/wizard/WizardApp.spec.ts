@@ -319,7 +319,7 @@ describe('setup checklist', () => {
     expect(state('Modules')).toBe('attention')
     expect(expanded('Modules')).toBe(true)
     expect(details().Modules).toBe('Installing 1 of 2 modules')
-    expect(button('Finish setup').attributes('disabled')).toBeDefined()
+    for (const label of ['Skip setup', 'Finish setup']) expect(button(label).attributes('disabled')).toBeDefined()
     expect(wrapper!.text()).toContain('Modules are still installing.')
     backend.state.installRun = { success: true, id: 'run-1', status: 'failed', active: false, modules: [
       { component: CRM, status: 'installed' }, { component: 'example/docs', status: 'failed', code: 'MIGRATIONS_FAILED' }] }
@@ -327,7 +327,7 @@ describe('setup checklist', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
     expect(details().Modules).toBe('1 module failed to install. Open Modules to retry.')
-    expect(button('Finish setup').attributes('disabled')).toBeUndefined()
+    for (const label of ['Skip setup', 'Finish setup']) expect(button(label).attributes('disabled')).toBeUndefined()
   })
 
   it('reads the install run again when the module picker announces a change', async () => {
