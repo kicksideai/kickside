@@ -56,7 +56,8 @@ describe('BOT-MANUAL-TASK-LAUNCHER', () => {
     const root = api.post.mock.calls[0][1].component_id
     await w.setProps({ target: JSON.stringify({ ...target, input: { text: 'new' } }) })
     resolve({ data: { success: true, id: root } }); await flushPromises()
-    expect(api.post).toHaveBeenCalledTimes(1); expect(w.emitted('queued')).toBeUndefined(); expect(w.get('button').attributes('disabled')).toBeDefined(); w.unmount()
+    expect(api.post).toHaveBeenCalledTimes(1); expect(w.emitted('queued')).toBeUndefined()
+    expect(w.getComponent(picker).props('attrs')).toMatchObject({ value: 'executor', disabled: false }); w.unmount()
   })
   it('refuses missing parent and malformed target without network mutation', async () => {
     for (const props of [{ parent: '' }, { target: 'null' }, { target: '{bad' }]) {
