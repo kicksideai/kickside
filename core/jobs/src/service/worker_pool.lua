@@ -46,6 +46,7 @@ end
 local function construct(dependencies: any): any
 local pool = {}
 local pool_time = dependencies.time or time
+local pool_logger = dependencies.logger or logger
 
 -- There is no idle re-scan. Pending jobs at or before the dispatch instant
 -- already had a chance to be claimed. A running lease remains a deadline
@@ -742,7 +743,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                 started_ns[slot] = nil
             end
         end
-        if size ~= desired then logger:info("job_worker pool: configured loops " .. tostring(desired)) end
+        if size ~= desired then pool_logger:debug("job_worker pool: configured loops " .. tostring(desired)) end
         size = desired
     end
     -- An upgraded root adopts the live slots, their assignments and the
