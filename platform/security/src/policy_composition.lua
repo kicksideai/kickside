@@ -127,16 +127,6 @@ function M.is_derived(policy: any): boolean
         and (meta.scope_metadata == true or meta.scope_projection_policy ~= nil)
 end
 
--- derived_ids(find) -> the IDs of the entries older versions generated for
--- roles, read in one registry query.
-function M.derived_ids(find: (any) -> (any?, any?)): (any?, error?)
-    local entries, err = find({[".kind"] = consts.POLICY_KIND, ["meta.managed_by"] = consts.MANAGED_BY})
-    if err then return nil, err end
-    local out = {}
-    for _, entry in ipairs(entries or {}) do
-        if M.is_derived(entry) then out[tostring(entry.id)] = true end
-    end
-    return out, nil
 end
 
 -- native_runtime_policies(group) -> the policy IDs of both native kinds naming
