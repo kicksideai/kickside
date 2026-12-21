@@ -51,6 +51,56 @@ entries:
       KICKSIDE_SSO_ALLOWED_EMAIL_DOMAINS: ""
       KICKSIDE_SSO_PUBLIC_BASE_PATH: ""
 
+  - name: local_public_url_store
+    kind: env.storage.memory
+    lifecycle:
+      auto_start: true
+
+  - name: local_public_url_var
+    kind: env.variable
+    storage: app.env:local_public_url_store
+    variable: PUBLIC_API_URL
+
+  - name: local_public_url
+    kind: library.lua
+    source: file://local_public_url.lua
+    modules:
+      - env
+      - registry
+
+  - name: local_public_url_process
+    kind: process.lua
+    source: file://local_public_url.lua
+    method: main
+    modules:
+      - env
+      - registry
+
+  - name: local_public_url_policy
+    kind: security.policy
+    policy:
+      actions:
+        - registry.get
+        - env.set
+      resources:
+        - app:gateway
+        - app.env:defaults
+        - app.env:local_public_url_var
+      effect: allow
+
+  - name: local_public_url.service
+    kind: process.service
+    process: app.env:local_public_url_process
+    host: app:processes
+    lifecycle:
+      auto_start: true
+      startup: complete
+      security:
+        actor:
+          id: app.env:local_public_url
+        policies:
+          - app.env:local_public_url_policy
+
   - name: store
     kind: env.storage.router
     lifecycle:
@@ -58,6 +108,7 @@ entries:
     storages:
       - app.env:file
       - app.env:os
+      - app.env:local_public_url_store
       - app.env:defaults
 
   - name: kickside_env

@@ -64,6 +64,17 @@ return {run = test.run_cases(function()
             local text = web_server.failure("127.0.0.1:8085", "address already in use")
             test.eq(text:match("^[^\n]+"), REASON)
             test.not_nil((text:find("\n  next: free this port", 1, true)))
+            test.not_nil((text:find("--set vars.local_port=", 1, true)))
+        end)
+
+        test.it("suggests another port for a Windows port conflict too", function()
+            local text = web_server.failure("127.0.0.1:8085", "Only one usage of each socket address is normally permitted.")
+            test.not_nil((text:find("--set vars.local_port=", 1, true)))
+        end)
+
+        test.it("omits the port option when the failure is not a port conflict", function()
+            local text = web_server.failure("127.0.0.1:8085", "permission denied")
+            test.is_nil((text:find("--set vars.local_port=", 1, true)))
         end)
 
         test.it("is a boot gate", function()

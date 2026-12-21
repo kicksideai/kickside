@@ -28,7 +28,6 @@ cd ../kickside-host
 wippy run kickside/kickside -c \
   --profile bootstrap_admin --profile local --profile sqlite \
   --set vars.local_port=8090 \
-  --set vars.local_public_api_url=http://localhost:8090 \
   --set vars.bootstrap_admin_email=developer@example.com \
   --set vars.bootstrap_admin_password="<initial-admin-password>"
 ```
@@ -45,7 +44,6 @@ starts are lock-backed and local:
 wippy run -c \
   --profile bootstrap_admin --profile local --profile sqlite \
   --set vars.local_port=8090 \
-  --set vars.local_public_api_url=http://localhost:8090 \
   --set vars.bootstrap_admin_email=developer@example.com \
   --set vars.bootstrap_admin_password="<initial-admin-password>"
 ```
@@ -94,7 +92,6 @@ Start the established deployment with the overlay:
 wippy run --config .wippy.workspace.yaml -c \
   --profile bootstrap_admin --profile local --profile sqlite \
   --set vars.local_port=8090 \
-  --set vars.local_public_api_url=http://localhost:8090 \
   --set vars.bootstrap_admin_email=developer@example.com \
   --set vars.bootstrap_admin_password="<initial-admin-password>"
 ```

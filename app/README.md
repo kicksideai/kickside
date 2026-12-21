@@ -50,9 +50,7 @@ wippy run kickside/kickside -c --profile quickstart \
 To use another port:
 
 ```sh
-wippy run kickside/kickside -c --profile quickstart \
-  --set vars.local_port=9090 \
-  --set vars.local_public_api_url=http://localhost:9090
+wippy run kickside/kickside -c --profile quickstart --set vars.local_port=9090
 ```
 
 ## Restart an Existing Instance

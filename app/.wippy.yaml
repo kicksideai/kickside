@@ -18,7 +18,7 @@ registry:
 vars:
   instance_data_dir: ./.wippy
   local_port: 8085
-  local_public_api_url: http://localhost:8085
+  local_public_api_url: ''
   local_sqlite_file: ./.wippy/app.db
   bootstrap_admin_email: ''
   bootstrap_admin_password: ''

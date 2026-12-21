@@ -5,7 +5,7 @@ entries:
     kind: http.service
     addr: :8085
     lifecycle:
-      depends_on: [wippy.bootloader:bootloader.service]
+      depends_on: [app.env:local_public_url.service, wippy.bootloader:bootloader.service]
       auto_start: true
 
   - name: api.public
