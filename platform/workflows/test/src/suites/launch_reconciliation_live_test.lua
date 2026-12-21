@@ -134,8 +134,12 @@ end
 local function start_run(request: { id: string, how: string }): string
     local id = request.id
     if request.how ~= "automation" then
-        local start = request.how == "simulation" and runs.simulate or runs.launch
-        local started, start_err = start(id, { version = 1, input = { count = 21 } })
+        local started, start_err
+        if request.how == "simulation" then
+            started, start_err = runs.simulate(id, { input = { count = 21 } })
+        else
+            started, start_err = runs.launch(id, { version = 1, input = { count = 21 } })
+        end
         if start_err then error(tostring(start_err)) end
         return started.run_id
     end
