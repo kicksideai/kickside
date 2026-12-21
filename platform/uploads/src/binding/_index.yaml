@@ -40,6 +40,8 @@ entries:
       upload_query_repo: kickside.uploads.persist:upload_query_repo
       uploads_resources: kickside.uploads.binding:uploads_resources
     method: handle
+    security:
+      policies: []
 
   - name: get_info_func
     kind: function.lua
