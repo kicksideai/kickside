@@ -49,7 +49,7 @@ entries:
       comment: Reads the banner's configuration, the supervisor state, the working directory and the registered setup page and data directory entries.
     policy:
       actions: [registry.get, system.read]
-      resources: [kickside.users:banner_config, supervisor, cwd]
+      resources: [kickside.users:banner_config, kickside.first-run.api:page.endpoint, supervisor, cwd]
       effect: allow
 
   - name: banner_exit

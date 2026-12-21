@@ -107,7 +107,22 @@ it.each([['by its link', 'older'], ['from the list', '']])('keeps an item opened
     await changesElsewhere(() => { rows[open] = item(open, 'resolved') })
     expect(shown()).toBe(open)
     expect(view!.find('[data-testid="open-item"]').attributes('data-status')).toBe('resolved')
-    expect(view!.findAll('.kx-item').some(row => row.text().includes(`Title ${open}`))).toBe(false)
+  } finally { rows[open] = item(open) }
+})
+
+const listedTitles = () => view!.findAll('.kx-item').map(row => row.text())
+
+it('keeps the row of the open item in its place until the person moves on, so nothing slides under the pointer', async () => {
+  state.owner = 'inbox-owner'
+  await openAt('')
+  const open = shown()
+  const before = listedTitles().map(text => text.includes(`Title ${open}`))
+  try {
+    await changesElsewhere(() => { rows[open] = item(open, 'resolved') })
+    expect(listedTitles().map(text => text.includes(`Title ${open}`))).toEqual(before)
+    await view!.findAll('.kx-item').find(row => !row.text().includes(`Title ${open}`))!.trigger('click')
+    await flushPromises()
+    expect(listedTitles().some(text => text.includes(`Title ${open}`))).toBe(false)
   } finally { rows[open] = item(open) }
 })
 

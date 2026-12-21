@@ -178,7 +178,7 @@ watch(() => [props.item.content, props.item.metadata, props.item.status, props.i
           <Tag :severity="prioritySeverity(item.priority)" :value="item.priority" class="kx-pill kx-tag-sm" />
           <span>{{ typeText }}</span>
           <span :title="when(item.created_at)">{{ relativeWhen(item.created_at) }}</span>
-          <Tag v-if="!pending" severity="secondary" :value="statusLabel(item.status)" class="kx-pill kx-tag-sm" />
+          <Tag v-if="!pending" severity="secondary" :value="statusLabel(item)" class="kx-pill kx-tag-sm" />
         </div>
       </div>
     </header>
@@ -283,7 +283,7 @@ watch(() => [props.item.content, props.item.metadata, props.item.status, props.i
         />
       </template>
       <template v-else-if="!pending">
-        <span class="kx-resolved">{{ statusLabel(item.status) }}<span v-if="item.resolved_at"> · {{ when(item.resolved_at) }}</span></span>
+        <span class="kx-resolved">{{ statusLabel(item) }}<span v-if="item.resolved_at"> · {{ when(item.resolved_at) }}</span></span>
         <Button class="kx-detail-action" type="button" data-testid="inbox-delete" label="Delete" severity="secondary" outlined @click="emit('delete', item.id)">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" /></template>
         </Button>

@@ -173,19 +173,24 @@ async function load() {
       return
     }
     // The person may be about to press a button of the open item: when it ends
-    // elsewhere it stays open and says so, and no other item takes its place.
+    // elsewhere it stays open and says so. Its row stays too, until the person
+    // opens another item: on a phone the list is above the detail, and a row
+    // that leaves would move the buttons under the finger.
+    const listed: Item[] = data.items
     const open = selected.value
-    if (open && !resolutions.has(open.id) && !data.items.some(item => item.id === open.id)) {
+    if (open && !resolutions.has(open.id) && !listed.some(item => item.id === open.id)) {
+      const hadRow = items.value.some(item => item.id === open.id)
       await followItem(open.id)
       if (current !== requestId || disposed) return
+      if (hadRow && linkedItem.value) listed.push(linkedItem.value)
     }
-    reconcile(data.items, {
+    reconcile(listed, {
       item_count: Number(data.item_count ?? 0),
       pending_count: Number(data.pending_count ?? 0),
       resolved_count: Number(data.resolved_count ?? 0),
       urgent_count: Number(data.urgent_count ?? 0),
       high_count: Number(data.high_count ?? 0),
-    }, Number(data.total_count ?? data.items.length))
+    }, Number(data.total_count ?? listed.length))
     loadedFolder.value = filter.value
     listError.value = ''
   } catch (e) {
@@ -198,8 +203,11 @@ async function load() {
 watch(filter, () => { selectedId.value = linkedItem.value?.id || ''; listError.value = ''; void load() })
 
 function selectItem(id: string) {
+  const left = selected.value
   clearLink()
   selectedId.value = id
+  // An item that ended while it was open gives up its row now.
+  if (left && left.id !== id && !matchesFilter(left)) void load()
 }
 
 function selectFolder(key: string) {
@@ -345,7 +353,7 @@ onUnmounted(() => {
             <Tag
               v-if="item.status !== 'pending'"
               severity="secondary"
-              :value="statusLabel(item.status)"
+              :value="statusLabel(item)"
               class="kx-status kx-tag-sm"
             />
           </div>

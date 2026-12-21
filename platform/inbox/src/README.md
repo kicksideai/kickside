@@ -48,6 +48,10 @@ for human review.
   Workflow builders discover it from the same ports catalog as every other sink;
   there is no separate inbox dropdown/catalog path.
 
+When a producer closes an item with a note that carries `metadata.status_label`
+(plain text, one or two words), the list, the item's header and its footer show
+that word instead of the status, for example `Expired` instead of `Resolved`.
+
 The list shows an item's `metadata.preview` (plain text, one line) under its
 title when the producer sets one, else the first text line of its Markdown
 `content`.
