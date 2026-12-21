@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { ref, computed, nextTick, onBeforeUnmount, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -174,7 +175,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenuOnOutsideCl
     >
       <span class="kx-name" :title="title">{{ title }}</span>
       <span class="kx-row-meta">
-        <span v-if="agent" class="kx-row-agent">{{ agent }}</span>
+        <span v-if="agent" v-cut-title class="kx-row-agent kx-cut">{{ agent }}</span>
         <span v-if="when">{{ when }}</span>
         <span v-if="tokens" class="kx-tok" :title="tokens.title"><Icon icon="tabler:coins" aria-hidden="true" />{{ tokens.label }}</span>
         <span v-if="bad" class="kx-sub-bad">failed</span>
