@@ -3,6 +3,7 @@ export interface Trait {
   id: string
   title?: string
   description?: string
+  default?: boolean
   prompt?: string
   icon?: string
   tags?: string[]
@@ -37,6 +38,4 @@ export interface Form {
 }
 
 export const REDIRECT_TRAIT = 'kickside.agents.traits:redirect'
-export const ARTIFACTS_TRAIT = 'kickside.agents.traits:artifacts'
-export const FILE_MANAGER_TRAIT = 'kickside.uploads.traits:file_manager'
 export const REDIRECT_PREFIX = 'user_agent:'
