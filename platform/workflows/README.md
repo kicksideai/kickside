@@ -172,6 +172,18 @@ resource access determine which tools are available.
 | [`WorkflowsRead`](src/agent/_index.yaml) | `limit`, `offset` |
 | [`WorkflowsManage`](src/agent/_index.yaml) | See the operation schema |
 
+### Approval
+
+In a chat that asks before some tools run, `WorkflowsManage` asks before `publish`, `restore`
+and `delete`, because from then on a workflow can run by itself. Drafts can be created and
+edited without a question.
+
+A run that an agent starts from such a chat can't ask a person. It carries the approval guard
+of `wippy/agent` in its creation payload, also when maintenance creates its flow later, and a
+tool that asks for approval is refused in it. The refusal needs a `wippy/dataflow` that knows
+the guard; an older one stores it and runs the tool. Runs started by a person, a schedule or
+an event carry no guard.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration
