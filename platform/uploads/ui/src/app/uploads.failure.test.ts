@@ -111,13 +111,13 @@ describe('the reason a failed upload gives', () => {
   })
 })
 
-describe('audio with no transcriber installed', () => {
-  it('says what is missing and who installs it', () => {
-    const upload = failed({ status: 'completed', error: undefined, mime_type: 'audio/wav', filename: 'call.wav', meta: { asr_error: 'transcriber_missing' } })
-    expect(uploadNotice(upload)).toEqual({
-      tone: 'info',
-      text: 'This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.',
-    })
+describe('audio that no transcriber could read', () => {
+  it.each([
+    ['transcriber_missing', 'This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.'],
+    ['transcriber_unavailable', 'This audio has no text because the transcriber could not be started. An administrator can check it in System > Modules. Then upload the file again.'],
+  ])('says why and what to do for %s', (code, text) => {
+    const upload = failed({ status: 'completed', error: undefined, mime_type: 'audio/wav', filename: 'call.wav', meta: { asr_error: code } })
+    expect(uploadNotice(upload)).toEqual({ tone: 'info', text })
   })
 })
 
