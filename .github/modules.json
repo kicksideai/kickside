@@ -57,7 +57,10 @@
         "postgres"
       ],
       "pg_database": "kickside_test_core",
-      "extra_tests": []
+      "extra_tests": [],
+      "load_tests": [
+        "event.read.test:freshness_load_test"
+      ]
     },
     "core/execution": {
       "path": "core/execution",

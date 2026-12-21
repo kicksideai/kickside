@@ -158,7 +158,8 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-field-row dd { text-align: left; }
   .kx-detail-foot { flex-wrap: wrap; }
   .kx-detail-action { flex: 1; min-width: 0; }
-  .kx-resolved { flex-basis: 100%; }
+  /* As tall as the decision buttons it replaces: Delete starts below them. */
+  .kx-resolved { flex-basis: 100%; min-height: var(--kx-control-height); align-content: center; }
 }
 
 .kx-files { margin-top: 16px; }

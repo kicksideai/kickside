@@ -106,7 +106,7 @@ entries:
     component: kickside/contract
 
   - name: dep.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     component: wippy/migration
 
