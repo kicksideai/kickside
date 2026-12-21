@@ -209,6 +209,14 @@ local function main(args: any)
     local idle_timer = timer_at(idle_due)
     local turn_due = state and state.turn_due or nil
     local turn_timer = turn_due and timer_at(turn_due) or nil
+    -- The approval deadline of a session activity in Unix milliseconds, or nil.
+    local function approval_deadline_ms(activity: any): number?
+        if type(activity) ~= "table" or activity.kind ~= "awaiting_tool_approval" then return nil end
+        if type(activity.expires_at) ~= "string" then return nil end
+        local deadline, parse_err = time.parse(time.RFC3339, activity.expires_at)
+        if parse_err or not deadline then return nil end
+        return deadline:unix_nano() // 1000000
+    end
     local function reset_idle(): ()
         idle_due = now_ms() + ttl_ms
         idle_timer = timer_at(idle_due)
@@ -648,6 +656,14 @@ local function main(args: any)
                         local content = type(payload.content) == "string" and payload.content or ""
                         if content ~= "" then response_buffer = response_buffer .. content end
                     elseif t == session_consts.UPSTREAM_TYPES.UPDATE then
+                        -- An activity change (it always carries its revision): a tool
+                        -- call waiting for approval in the owner's Inbox keeps the
+                        -- session until its deadline; a cleared activity (JSON null)
+                        -- restarts the normal idle window.
+                        if payload.activity_revision ~= nil then
+                            idle_due = reply_policy.idle_due(approval_deadline_ms(payload.activity), now_ms(), ttl_ms)
+                            idle_timer = timer_at(idle_due)
+                        end
                         -- IDLE = the agent's turn (its whole op queue) drained: send
                         -- the reply, then release anything that arrived mid-run as one
                         -- combined follow-up turn.

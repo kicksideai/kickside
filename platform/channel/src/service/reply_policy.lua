@@ -68,6 +68,19 @@ function M.instructions(start: any): string
     return table.concat(blocks, "\n\n")
 end
 
+-- idle_due returns when the bridge may end an idle session. While a tool call
+-- waits for approval in the owner's Inbox (activity awaiting_tool_approval with
+-- expires_at), the session is busy until that deadline, then the normal idle
+-- window applies. approval_expires_ms is the deadline in Unix milliseconds, or
+-- nil when nothing waits.
+function M.idle_due(approval_expires_ms: number?, now_ms: number, ttl_ms: number): number
+    local due = now_ms + ttl_ms
+    if type(approval_expires_ms) == "number" and approval_expires_ms + ttl_ms > due then
+        return approval_expires_ms + ttl_ms
+    end
+    return due
+end
+
 local FAILURE_TEXT: { [string]: string } = {
     agent_start_failed = "I could not start your agent. Check its model in KickSide, then try again.",
     agent_timed_out = "Your agent did not finish in time. Please try again.",
@@ -75,6 +88,9 @@ local FAILURE_TEXT: { [string]: string } = {
     context_window = "This chat is too long for your agent's model. Send /clear to start a new one.",
     conversation_restarted = "This chat restarted before I could answer. Please send your message again.",
     invalid_file_references = "I could not read an attached file. Please attach it again.",
+    tool_approval_unavailable = "This needs an approval that no one can give for this chat, so it did not run.",
+    tool_approval_expired = "No one approved this in time, so it did not run.",
+    tool_approval_denied = "This was not approved, so it did not run.",
 }
 
 -- failure_text returns the fixed reply for a failure code. Error details stay in

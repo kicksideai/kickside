@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
+local time = require("time")
 local bridge = require("bridge")
 
 type Options = {
@@ -38,7 +39,7 @@ local function drive(options: Options)
             end,
             cancel = function(pid) seen.cancelled[#seen.cancelled + 1] = pid; return true, nil end,
             inbox = function() return inbox end, events = function() return events end,
-            upgrade = function() end,
+            upgrade = function(_, handover) seen.handover = handover end,
         },
         channel = { select = function(cases)
             local following = options.script[step + 1]
@@ -115,6 +116,21 @@ local IDLE = { session = { type = "update", status = "idle" } }
 local PREPARED = { opening = true, session = { type = "update", status = "idle" } }
 local OPENED = { opening = true, session = { type = "update", status = "idle", agent = "agent-1" } }
 local MODEL_DOWN = { session = { type = "error", code = "agent_error", message = "http://model.internal refused key sk-1" } }
+
+-- A session activity while a tool call waits for approval in the owner's
+-- Inbox, as wippy/session publishes it, with its deadline `seconds` from now.
+local function awaiting(seconds: number, revision: number)
+    local expires_at = time.now():add(tostring(seconds) .. "s"):utc():format(time.RFC3339)
+    return { session = { type = "update", activity_revision = revision,
+        activity = { kind = "awaiting_tool_approval", approval_ids = { "approval-1" }, expires_at = expires_at } } }
+end
+
+local function unix_ms(rfc3339: string): number
+    local parsed = assert(time.parse(time.RFC3339, rfc3339))
+    return parsed:unix_nano() // 1000000
+end
+
+local function now_ms(): number return time.now():unix_nano() // 1000000 end
 
 local function hub_kinds(seen): { [string]: boolean }
     local kinds = {}
@@ -318,6 +334,34 @@ local function define_tests()
                 reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
             test.is_nil(seen.error)
             test.eq(seen.cancelled[1], "session-pid")
+        end)
+
+        test.it("keeps a conversation whose tool call waits for an Inbox approval past its idle window", function()
+            local waiting = awaiting(3600, 1)
+            local before = now_ms()
+            local seen = drive({ script = { OPENED, waiting, { event = "outdated" } } })
+            test.is_nil(seen.error)
+            local handover = assert(seen.handover and seen.handover.state, "the bridge hands its state over")
+            local deadline = unix_ms(waiting.session.activity.expires_at)
+            test.is_true(handover.idle_due >= deadline + 60000, "held until the approval deadline, then the idle window")
+            test.is_true(handover.idle_due > before + 3600000, "longer than the plain idle window")
+            test.eq(#seen.cancelled, 0)
+            test.eq(#seen.replies, 0)
+        end)
+
+        test.it("returns to the plain idle window once the approval no longer waits", function()
+            local before = now_ms()
+            local cleared = { session = { type = "update", activity_revision = 2 } }
+            local seen = drive({ script = { OPENED, awaiting(3600, 1), cleared, { event = "outdated" } } })
+            local handover = assert(seen.handover and seen.handover.state, "the bridge hands its state over")
+            test.is_true(handover.idle_due >= before + 60000, "the idle window restarts")
+            test.is_true(handover.idle_due < before + 3600000, "the passed approval deadline no longer holds the session")
+        end)
+
+        test.it("keeps its idle window for updates that carry no activity", function()
+            local seen = drive({ script = { OPENED, { session = { type = "update", status = "running" } }, { event = "outdated" } } })
+            local handover = assert(seen.handover and seen.handover.state, "the bridge hands its state over")
+            test.is_true(handover.idle_due <= now_ms() + 60000)
         end)
 
         test.it("reports a failure carried over from the previous release", function()
