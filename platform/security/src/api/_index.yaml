@@ -46,7 +46,7 @@ entries:
     security:
       policies: [kickside.security.service:reconcile_request_access, kickside.security:delegation_directory_get,
         kickside.security:delegation_directory_open, kickside.security:delegation_directory_groups,
-        kickside.security:delegation_component_read]
+        kickside.security:delegation_component_read, kickside.security.runtime:resolve_groups_call]
     imports:
       delegation: kickside.security:delegation
       api_errors: kickside.security.api:errors
@@ -125,9 +125,8 @@ entries:
     meta:
       comment: Read model merging policies, built-in groups, registry scopes, and DB customs; classifies internal/private.
     source: file://scope_catalog.lua
-    modules: [registry]
+    modules: [registry, funcs]
     imports:
-      scope_key: kickside.security.projection:scope_key
       security_consts: kickside.security:security_consts
       scope_store: kickside.security.persist:scope_store
       security_types: kickside.security:security_types
@@ -141,6 +140,8 @@ entries:
     source: file://list_scopes.lua
     method: handler
     modules: [http, security]
+    security:
+      policies: [kickside.security.runtime:resolve_groups_call]
     imports:
       api_errors: kickside.security.api:errors
       scope_catalog: kickside.security.api:scope_catalog
