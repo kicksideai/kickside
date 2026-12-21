@@ -290,3 +290,10 @@ test('application postgres profiles configure postgres registry history', () => 
     assert.match(block[1], /^    registry:\n      history_type: postgres\n      history_dsn: \$\{postgres_history_dsn\}\n      history_schema: \$\{postgres_history_schema\}$/m)
   }
 })
+
+test('every module in the application lock names its published artifact', () => {
+  const rows = read('app/wippy.lock').split(/^\s*- name:\s*/m).slice(1)
+  assert.ok(rows.length > 0, 'app/wippy.lock names no modules')
+  const unpinned = rows.filter(row => !/^\s+hash:\s*['"]?[0-9a-f]{64}['"]?\s*$/m.test(row)).map(row => row.split('\n')[0].trim())
+  assert.deepEqual(unpinned, [])
+})
