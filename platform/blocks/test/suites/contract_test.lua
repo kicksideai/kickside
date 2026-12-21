@@ -46,6 +46,39 @@ local function define_tests()
             test.is_nil(blocks.validate(declaration()))
         end)
 
+        test.it("accepts role error and optional error_transform on a port", function()
+            local entry = declaration()
+            entry.data.block.ports = {
+                { id = "result", direction = "out", condition = "output.ok == true" },
+                { id = "error", direction = "out", condition = "output.ok == false",
+                    role = "error", error_transform = "{ code: output.error.kind, message: output.error.message }" },
+            }
+            test.is_nil(blocks.validate(entry))
+
+            local without_transform = declaration()
+            without_transform.data.block.ports = {
+                { id = "result", direction = "out", condition = "output.ok == true" },
+                { id = "problem", direction = "out", condition = "output.ok == false", role = "error" },
+            }
+            test.is_nil(blocks.validate(without_transform))
+
+            local bad_role = declaration()
+            bad_role.data.block.ports = { { id = "result", direction = "out", role = "warning" } }
+            test.contains(tostring(blocks.validate(bad_role)), ".role must be error")
+
+            local transform_without_role = declaration()
+            transform_without_role.data.block.ports = {
+                { id = "result", direction = "out", error_transform = "output" },
+            }
+            test.contains(tostring(blocks.validate(transform_without_role)), ".error_transform requires role error")
+
+            local empty_transform = declaration()
+            empty_transform.data.block.ports = {
+                { id = "error", direction = "out", role = "error", error_transform = "" },
+            }
+            test.contains(tostring(blocks.validate(empty_transform)), ".error_transform must be a string")
+        end)
+
         test.it("does not treat registry provenance as Block semantics", function()
             local entry = declaration()
             entry.meta.module_digest = "sha256:installed-by-hub"
