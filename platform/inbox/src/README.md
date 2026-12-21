@@ -13,7 +13,10 @@ for human review.
   `category`, `component_tag`, `component_base_path`, and optional
   `action_owner: component`). The UI maps an item's
   `item_type` to the item type's web component — adding an item type needs no
-  inbox change. The host owns pending action controls unless the declaration
+  inbox change. The Inbox sets the component's `item-id`, `content`, `data-meta`
+  (metadata JSON), `data-status`, `data-action`, `data-created-at` and
+  `data-resolved-at` (Unix seconds) attributes and keeps them current while the
+  item is open. The host owns pending action controls unless the declaration
   explicitly assigns them to its component. Item metadata cannot change that
   ownership. The bundled `notice` item type is the base reference to copy.
 - **Public meta**: after Core commits the projection, its declared post-commit
@@ -44,6 +47,10 @@ for human review.
   `kickside.inbox.sink:inbox_sink` and posts to the ambient actor's inbox.
   Workflow builders discover it from the same ports catalog as every other sink;
   there is no separate inbox dropdown/catalog path.
+
+The list shows an item's `metadata.preview` (plain text, one line) under its
+title when the producer sets one, else the first text line of its Markdown
+`content`.
 
 Empty item `metadata` and submitted `form` values serialize as JSON objects
 (`{}`), using map-capacity Lua tables at storage and response boundaries.
@@ -93,7 +100,10 @@ When no work remains, send the same source and key with `status = "resolved"`
 and a new delivery key. Inbox does not infer lifecycle from extension metadata.
 In-process owners can use `inbox_writer.create({ aggregate_key = ..., source_id = ...,
 item_type = ..., title = ..., ... })` and `inbox_writer.resolve_aggregate({
-aggregate_key = ..., source_id = ..., idempotency_key = ... })`.
+aggregate_key = ..., source_id = ..., idempotency_key = ..., metadata = ... })`.
+The optional `metadata` of a resolution is the closing note of why the work
+ended (for example `{ outcome = { state = "expired" } }`); its keys merge into
+the item's metadata, so the item's renderer can show the outcome.
 Source lifecycle resolution does not invoke human action callbacks. Human
 actions still go through `inbox_resolve`; each refreshed aggregate version has
 its own resolution identity so reopened work can receive a new decision.

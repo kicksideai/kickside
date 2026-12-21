@@ -15,7 +15,7 @@ import { subscribeComponentMeta } from '@kickside/ui-kit/componentRealtime'
 import { relativeTime as relativeTimeBase } from '@widgets/app/datetime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { statusLabel, INBOX_META_FIELD_TYPES } from './labels'
-import { previewText } from './preview'
+import { itemPreview } from './preview'
 import { useComponentEvents, useComponentProps } from '../constants'
 import { folderOf, routeItemId, useItemLink } from './useItemLink'
 
@@ -69,12 +69,12 @@ let resolvedCountFloor = 0
 
 const hostProps = useComponentProps()
 const emit = useComponentEvents()
-const { linkedItem, linkError, linkPending, open: openLink, clear: clearLink } = useItemLink()
+const { linkedItem, linkError, linkPending, open: openLink, follow: followItem, clear: clearLink } = useItemLink()
 
 const hasSnapshot = computed(() => loadedFolder.value === filter.value)
 const selected = computed(() => items.value.find(i => i.id === selectedId.value)
   || (linkedItem.value?.id === selectedId.value ? linkedItem.value : null))
-const previews = computed(() => new Map(items.value.map(item => [item.id, previewText(item.content)])))
+const previews = computed(() => new Map(items.value.map(item => [item.id, itemPreview(item)])))
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
 const headerCount = computed(() => {
@@ -171,6 +171,13 @@ async function load() {
     if (typeof data.component_id === 'string' && connectRealtime(data.component_id)) {
       await load()
       return
+    }
+    // The person may be about to press a button of the open item: when it ends
+    // elsewhere it stays open and says so, and no other item takes its place.
+    const open = selected.value
+    if (open && !resolutions.has(open.id) && !data.items.some(item => item.id === open.id)) {
+      await followItem(open.id)
+      if (current !== requestId || disposed) return
     }
     reconcile(data.items, {
       item_count: Number(data.item_count ?? 0),
