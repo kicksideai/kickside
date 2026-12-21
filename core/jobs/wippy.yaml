@@ -1,7 +1,7 @@
 organization: kickside
 module: jobs
 type: library
-description: KickSide durable leased-job engine and projection scheduler — jobs service/api/persist/workers, effect-intent machinery, and the leased cursor scheduler
+description: "Runs background work and picks it up again after a restart."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

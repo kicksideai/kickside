@@ -1,7 +1,7 @@
 organization: kickside
 module: component
 type: library
-description: Component service and registry for user-owned resources
+description: "Keeps who owns each item and who may use it."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

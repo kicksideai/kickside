@@ -1,7 +1,7 @@
 organization: kickside
 module: security
 type: plugin
-description: KickSide security — scope and policy administration surface for app-owned security scopes.
+description: "Create roles and choose what each role may do."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
