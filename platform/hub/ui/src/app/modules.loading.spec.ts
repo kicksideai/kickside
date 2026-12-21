@@ -45,7 +45,7 @@ describe('Modules initial loading', () => {
     fixture.fetchAllByKeyword.mockResolvedValue([])
   })
 
-  it('keeps a loader through account, Hub and inventory requests', async () => {
+  it('lists the installed modules at once and keeps a loader for the catalog until the Hub answers', async () => {
     const account = deferred<unknown>()
     const auth = deferred<unknown>()
     const dependencies = deferred<unknown>()
@@ -64,17 +64,18 @@ describe('Modules initial loading', () => {
     account.resolve({ data: { success: true, security: { is_admin: true } } })
     await flushPromises()
     expectLoading()
-    auth.resolve({ authenticated: false })
-    await flushPromises()
-    expectLoading()
     dependencies.resolve({ dependencies: [{ id: 'app:files', component: 'kickside/uploads',
       version: '1.0.0', installed: true }], modules: [] })
     await flushPromises()
+    expect(wrapper.findAll('.inst-row').map(row => row.get('.inst-name').text())).toEqual(['kickside/uploads'])
     expectLoading()
-    catalog.resolve([])
+    auth.resolve({ authenticated: false })
+    await flushPromises()
+    expectLoading()
+    catalog.resolve([{ full_name: 'kickside/uploads', type: 'plugin', description: 'Upload files.' }])
     await flushPromises()
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('kickside/uploads')
+    expect(wrapper.get('.inst-text').text()).toBe('Upload files.')
     wrapper.unmount()
   })
 

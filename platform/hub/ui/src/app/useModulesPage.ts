@@ -284,6 +284,13 @@ export function useModulesPage() {
     }
   }
 
+  // The Hub is remote and may be slow; what is installed here shows without waiting for it.
+  async function loadHub() {
+    catalogLoading.value = true
+    await loadHubAuth()
+    await loadCatalog()
+  }
+
   async function refreshAll() {
     await Promise.all([loadInstalled(), loadCatalog()])
   }
@@ -331,14 +338,16 @@ export function useModulesPage() {
     void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {})
   })
   useHostVisibilityRefresh(async () => {
+    let catalogRead: Promise<void> | undefined
     try {
       await loadAuth()
       if (!isAdmin.value) return
-      await loadHubAuth()
-      await Promise.all([refreshAll(), installRun.refresh()])
+      catalogRead = loadHub()
+      await Promise.all([loadInstalled(), installRun.refresh()])
     } finally {
       initialLoading.value = false
     }
+    await catalogRead
   })
 
   return {
