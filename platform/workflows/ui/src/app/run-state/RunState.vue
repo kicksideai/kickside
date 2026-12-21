@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
     >
       <RunGlyph class="rs-glyph" :tone="mark" />
       <span class="rs-title" :title="title">{{ title }}</span>
-      <span class="rs-word">{{ word }}</span>
+      <span v-if="word" class="rs-word" :title="reason || undefined">{{ word }}</span>
       <span v-if="rail.length" class="rs-rail" aria-hidden="true">
         <span v-for="(segment, index) in rail" :key="index" class="rs-seg" :class="`rs-seg--${segment}`" />
       </span>

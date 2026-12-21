@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import type { RunStep, RunStepDetail } from '../api/run-state'
 import RunGlyph from './RunGlyph.vue'
-import { payloadPreview, stepName, stepOpens, stepTime, stepTone, stepWord } from './run-state-view'
+import { childLabel, payloadPreview, stepName, stepOpens, stepTime, stepTone, stepWord } from './run-state-view'
 
 defineOptions({ name: 'RunStepRow' })
 
@@ -24,7 +24,7 @@ const output = computed(() => {
   const detail = entry.value?.detail
   return detail && detail.output !== undefined ? payloadPreview(detail.output) : null
 })
-const childDone = computed(() => props.step.steps.filter((s) => stepTone(s) === 'completed').length)
+const children = computed(() => childLabel(props.step))
 </script>
 
 <template>
@@ -38,7 +38,7 @@ const childDone = computed(() => props.step.steps.filter((s) => stepTone(s) === 
     >
       <RunGlyph class="rs-node" :tone="tone" />
       <span class="rs-name" :title="name">{{ name }}</span>
-      <span v-if="step.steps.length" class="rs-count">{{ childDone }} of {{ step.steps.length }}</span>
+      <span v-if="children" class="rs-count">{{ children }}</span>
       <span class="rs-status">{{ stepWord(step) }}</span>
       <span class="rs-dur">{{ stepTime(step, now) }}</span>
     </component>

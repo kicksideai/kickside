@@ -4,7 +4,7 @@ vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
 
 import { asRunState } from '../api/run-state'
 import {
-  isLive, openRunRoute, progressLabel, readMemory, runReason, runTime, runWord, segments, stepName, stepOpens,
+  childLabel, isLive, openRunRoute, progressLabel, readMemory, runReason, runTime, runWord, segments, stepName, stepOpens,
   stepTime, stepTone, stepWord, writeMemory,
 } from './run-state-view'
 
@@ -28,7 +28,8 @@ describe('run state view', () => {
     expect(stepTone({ status: 'waiting' })).toBe('awaiting')
     expect(stepTone({ status: 'skipped' })).toBe('idle')
     expect(stepWord({ status: 'completed' })).toBe('Completed')
-    expect(progressLabel(run)).toBe('1 of 3')
+    expect(progressLabel(run)).toBe('1 of 3 steps')
+    expect(progressLabel({ counts: { total: 1, done: 0, failed: 0, running: 1 } })).toBe('0 of 1 step')
   })
 
   it('shows a finished duration and a live time so far', () => {
@@ -51,6 +52,14 @@ describe('run state view', () => {
     const step = { id: 's', title: 'Check', kind: 'step', status: 'failed', reason: 'Stock count is missing', steps: [] }
     expect(runReason({ reason: 'Stock count is missing', steps: [step] })).toBe('')
     expect(runReason({ reason: 'The run timed out', steps: [step] })).toBe('The run timed out')
+  })
+
+  it('counts a step's children in their own words', () => {
+    const item = { id: 'i', title: 'x', kind: 'step', status: 'completed', steps: [] }
+    expect(childLabel({ kind: 'each', steps: [item, { ...item, status: 'running' }] })).toBe('1 of 2 items')
+    expect(childLabel({ kind: 'loop', steps: [item] })).toBe('1 of 1 round')
+    expect(childLabel({ kind: 'agent', steps: [item] })).toBe('1 of 1 step')
+    expect(childLabel({ kind: 'step', steps: [] })).toBe('')
   })
 
   it('links a workflow run to its run view and a delegated run nowhere', () => {

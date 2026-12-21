@@ -64,9 +64,24 @@
 /* Titles and step names stay on one line; the full text is their title attribute. */
 .rs-title, .rs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs-title { flex: 1 1 auto; color: var(--p-text-color); font-weight: 500; }
-.rs-word { flex: none; }
-.rs--error .rs-word { color: var(--rs-ink-fail); }
-.rs--waiting .rs-word { color: var(--rs-ink-wait); }
+/* The run's status is a chip: its word on a wash of its own colour. */
+.rs-word {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 1.25rem;
+  padding: 0 .5rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--rs-ink-chip);
+  background: color-mix(in srgb, var(--rs-ink-chip) 12%, transparent);
+}
+.rs { --rs-ink-chip: var(--rs-ink-run); }
+.rs--ok { --rs-ink-chip: color-mix(in srgb, var(--p-green-500, var(--p-primary-color)) 70%, var(--p-text-color)); }
+.rs--error { --rs-ink-chip: var(--rs-ink-fail); }
+.rs--waiting { --rs-ink-chip: var(--rs-ink-wait); }
 .rs-progress, .rs-time, .rs-dur, .rs-count { flex: none; font-variant-numeric: tabular-nums; }
 .rs-time { min-width: 2.75rem; text-align: right; }
 

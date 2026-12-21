@@ -68,9 +68,26 @@ export function runReason(state: Pick<RunState, 'reason' | 'steps'>): string {
   return said(state.steps) ? '' : state.reason
 }
 
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many
+}
+
+// "2 of 3 steps": the run's top-level steps that are done.
 export function progressLabel(state: Pick<RunState, 'counts'>): string {
   const { done, total } = state.counts
-  return total > 0 ? `${done} of ${total}` : ''
+  return total > 0 ? `${done} of ${total} ${plural(total, 'step', 'steps')}` : ''
+}
+
+// The children of a step, counted in the step's own words: a for-each has items, a loop
+// has rounds, anything else has steps.
+export function childLabel(step: Pick<RunStep, 'kind' | 'steps'>): string {
+  const total = step.steps.length
+  if (!total) return ''
+  const done = step.steps.filter((s) => stepTone(s) === 'completed').length
+  const noun = step.kind === 'each' ? plural(total, 'item', 'items')
+    : step.kind === 'loop' ? plural(total, 'round', 'rounds')
+      : plural(total, 'step', 'steps')
+  return `${done} of ${total} ${noun}`
 }
 
 // The header's progress rail: one segment per top-level step, in order.

@@ -76,7 +76,7 @@ describe('kickside-run-state', () => {
     expect(head.attributes('aria-expanded')).toBe('false')
     expect(head.get('.rs-title').text()).toBe('Weekly report')
     expect(head.get('.rs-word').text()).toBe('Running')
-    expect(head.get('.rs-progress').text()).toBe('1 of 2')
+    expect(head.get('.rs-progress').text()).toBe('1 of 2 steps')
     expect(head.findAll('.rs-seg').map((s) => s.classes().find((c) => c.startsWith('rs-seg--')))).toEqual(['rs-seg--completed', 'rs-seg--running'])
     expect(wrapper.get('.rs-body').attributes('inert')).toBeDefined()
     expect(wrapper.get('.rs').attributes('data-run-status')).toBe('running')
