@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
-/* Markdown in the chat: an agent's answer (`.chat-message__body .data-body`) and an
+/* Markdown in the chat: an agent's answer (`.chat-message__body.data-body`) and an
    inline Markdown artifact (`.w-artifact-content__markdown`) read the same.
 
    The Web Host draws both inside the chat's shadow root and takes theme rules for them
    from this payload (`@wippy-fe/theme` THEMING.md, "Chat messages"). Its own rules for
    `.data-body` weigh up to (0,3,2) in dark, so the prose scope repeats its class. */
 
-:is(.chat-message__body .data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) {
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) {
   --chat-prose-line: var(--p-content-border-color);
   --chat-prose-wash: color-mix(in srgb, var(--p-text-color) 5%, transparent);
   --chat-prose-mono: var(--p-font-mono-family, ui-monospace), SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
@@ -125,6 +125,12 @@
   }
 }
 
+/* The time under a message: the muted ink, at the smallest size the app uses for text. */
+.chat-message .chat-message__footer .chat-message__time.chat-message__time.chat-message__time {
+  color: var(--p-text-muted-color);
+  font-size: 11px;
+}
+
 /* An inline artifact is a document in the conversation: the surface and border of a card. */
 .chat-message--artifact .chat-message__content.chat-message__content.chat-message__content.chat-message__content {
   border: 1px solid var(--p-content-border-color);
@@ -134,14 +140,14 @@
 
 /* Syntax colours come from one light highlighting theme. Darkened, each reads on the light
    code surface; inverted, on the dark one. The frame around the code is not filtered. */
-:is(.chat-message__body .data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
   filter: brightness(.65);
 }
 @media (prefers-color-scheme: dark) {
-  :host(:not(.w-theme-light)) :is(.chat-message__body .data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+  :host(:not(.w-theme-light)) :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
     filter: invert(1) hue-rotate(180deg) brightness(1.5);
   }
 }
-:host(.w-theme-dark) :is(.chat-message__body .data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
+:host(.w-theme-dark) :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
   filter: invert(1) hue-rotate(180deg) brightness(1.5);
 }

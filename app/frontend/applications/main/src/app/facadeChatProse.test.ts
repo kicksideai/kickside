@@ -52,5 +52,5 @@ it('every syntax colour reads at 4.5:1 on the light and on the dark code surface
 it('an answer and an inline document share one set of prose rules', () => {
   const scopes = [...prose.matchAll(/:is\(([^{]*?\.w-artifact-content__markdown)\)/g)].map(m => m[1])
   expect(scopes.length).toBeGreaterThan(0)
-  for (const scope of scopes) expect(scope).toContain('.chat-message__body .data-body')
+  for (const scope of scopes) expect(scope).toContain('.chat-message__body.data-body')
 })
