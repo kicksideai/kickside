@@ -27,7 +27,7 @@ local ACTIONS = {
     create = { required = { "title" }, optional = { "parent_id", "source_context" } },
     import = { required = { "flow" }, optional = { "bindings" } },
     apply = { required = { "id", "commands" } },
-    publish = { required = { "id" } },
+    publish = { required = { "id" }, optional = { "head_seq" } },
     restore = { required = { "id", "version" } },
     delete = { required = { "id" } },
     run = { required = { "id", "version" }, optional = { "input" } },
@@ -83,7 +83,12 @@ local function do_publish(args: Map, actor: string): (Map?, error?)
     if not id then return nil, id_err end
     local access_err = repo.require_access(id :: string, repo.ACCESS.WRITE :: number)
     if access_err then return tool_result.fail(errors.PERMISSION_DENIED, "access denied") end
-    local result, err = version_publish.publish(id :: string, actor)
+    local head_seq = math.tointeger(args.head_seq)
+    if not head_seq then
+        return tool_result.fail(errors.INVALID, "head_seq is required for action=publish: pass the head_seq that "
+            .. "apply returned or that WorkflowsRead action=read shows, so that this state of the draft is published")
+    end
+    local result, err = version_publish.publish(id :: string, actor, head_seq)
     if err then return nil, err end
     local r: Map = type(result) == "table" and (result :: Map) or {}
     if r.ok ~= true then

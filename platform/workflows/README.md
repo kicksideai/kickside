@@ -176,7 +176,11 @@ resource access determine which tools are available.
 
 In a chat that asks before some tools run, `WorkflowsManage` asks before `publish`, because
 from then on a workflow can run by itself, and before `delete`. Drafts can be created, edited
-and restored from a version without a question.
+and restored from a version without a question. The card names the workflow
+(`kickside.component:approval_names`, read with the rights of the person who is asked).
+
+`publish` needs `head_seq`, the state of the draft that `apply` returned or `WorkflowsRead` shows.
+If the draft has changed since, nothing is published. So what was approved is what is published.
 
 A run that an agent starts from such a chat can't ask a person. It carries the approval guard
 of `wippy/agent` in its creation payload, also when maintenance creates its flow later, and a

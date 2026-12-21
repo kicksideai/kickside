@@ -16,13 +16,16 @@ local function define_tests()
             for id, actions in pairs(MARKED) do
                 local meta = assert(registry.get(id)).meta :: any
                 test.eq(meta.approval.required, true, id)
+                test.not_nil(registry.get(meta.approval.names), id)
                 local asked = meta.approval.when.action
                 test.eq(table.concat(asked, ","), table.concat(actions, ","), id)
                 local known: {[string]: boolean} = {}
                 for _, action in ipairs(assert(json.decode(meta.input_schema)).properties.action.enum) do known[action] = true end
                 for _, action in ipairs(asked) do
                     test.is_true(known[action], id .. ": " .. action)
-                    test.eq(type(meta.approval.summary[action]), "string", id .. ": " .. action)
+                    for _, field in ipairs({ "title", "summary", "note" }) do
+                        test.eq(type(meta.approval[field][action]), "string", id .. ": " .. field .. " of " .. action)
+                    end
                 end
             end
         end)

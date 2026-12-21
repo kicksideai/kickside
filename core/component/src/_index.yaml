@@ -135,6 +135,17 @@ entries:
     imports:
       secret_fields: kickside.component:secret_fields
 
+  - name: approval_names
+    kind: function.lua
+    meta:
+      private: true
+      comment: Names the components a tool call refers to, for the card that asks a person to approve it.
+    source: file://approval_names.lua
+    method: names
+    modules: [security, uuid]
+    imports:
+      component: kickside.component:component
+
   - name: placement_validation
     kind: function.lua
     meta:

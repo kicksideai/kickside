@@ -109,7 +109,9 @@ entries:
       incoming edge, for example `"transform": "{ query: output.email }"`.
 
       **The loop to follow.** `create` a draft (or `import` an exported artifact),
-      `apply` a command batch, then `publish`. `apply` takes `commands` as
+      `apply` a command batch, then `publish` with the `head_seq` that `apply`
+      returned. If the draft has changed since, `publish` refuses: read it again
+      before you ask again. `apply` takes `commands` as
       `{type, body}` rows; read the current state first and reference existing
       node ids. `publish` compiles and refuses with structured errors naming the
       node — read them literally, fix that node, publish again; a refusal is

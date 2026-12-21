@@ -37,6 +37,12 @@ local function call_tool(actor_id: string, tool: string, args: any): Map
     return result :: Map
 end
 
+-- The arguments that publish the draft as it is now.
+local function publish_args(actor_id: string, id: string): Map
+    local read = call_tool(actor_id, READ_TOOL, { action = "read", id = id })
+    return { action = "publish", id = id, head_seq = (read.state :: Map).head_seq }
+end
+
 local function call_error(actor_id: string, tool: string, args: any): any
     local result, err = funcs.new():with_actor(security.new_actor(actor_id, {}))
         :with_scope(suite_scope()):call(tool, args)
@@ -282,7 +288,7 @@ local function define_tests()
             local applied = call_tool(author, MANAGE_TOOL, { action = "apply", id = id, commands = commands })
             test.is_true(applied.success, tostring(applied.error))
 
-            local published = call_tool(author, MANAGE_TOOL, { action = "publish", id = id })
+            local published = call_tool(author, MANAGE_TOOL, publish_args(author, id))
             test.is_true(published.success, tostring(published.error))
             test.eq(tonumber(published.version), 1)
 
@@ -333,7 +339,7 @@ local function define_tests()
             } })
             if applied.success ~= true then error("apply refused: " .. tostring(applied.error)) end
 
-            local published = call_tool(author, MANAGE_TOOL, { action = "publish", id = id })
+            local published = call_tool(author, MANAGE_TOOL, publish_args(author, id))
             if published.success ~= true then error("publish refused: " .. tostring(published.error)) end
             test.eq(published.version, 1)
 
@@ -355,7 +361,7 @@ local function define_tests()
             local state = read_object(owner, { action = "read", id = id })
             test.eq(#((state.state :: Map).nodes :: { any }), 4)
 
-            local published = call_tool(owner, MANAGE_TOOL, { action = "publish", id = id })
+            local published = call_tool(owner, MANAGE_TOOL, publish_args(owner, id))
             test.is_true(published.success, tostring(published.error))
             test.eq(tonumber(published.version), 1)
 
@@ -381,7 +387,7 @@ local function define_tests()
             local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "MCP run" })
             local id = tostring((created.workflow :: Map).id)
             call_tool(owner, MANAGE_TOOL, { action = "apply", id = id, commands = seed_commands() })
-            local published = call_tool(owner, MANAGE_TOOL, { action = "publish", id = id })
+            local published = call_tool(owner, MANAGE_TOOL, publish_args(owner, id))
             test.is_true(published.success, tostring(published.error))
 
             local launched = call_tool(owner, MANAGE_TOOL, {
@@ -402,7 +408,7 @@ local function define_tests()
             local created = call_tool(owner, MANAGE_TOOL, {action = "create", title = "Flow page"})
             local id = tostring((created.workflow :: Map).id)
             call_tool(owner, MANAGE_TOOL, {action = "apply", id = id, commands = seed_commands()})
-            call_tool(owner, MANAGE_TOOL, {action = "publish", id = id})
+            call_tool(owner, MANAGE_TOOL, publish_args(owner, id))
             local offset = 0
             local found: Map? = nil
             repeat
@@ -432,7 +438,7 @@ local function define_tests()
             local id = tostring((created.workflow :: Map).id)
             local applied = call_tool(owner, MANAGE_TOOL, { action = "apply", id = id, commands = seed_commands() })
             test.is_true(applied.success, tostring(applied.error))
-            local published = call_tool(owner, MANAGE_TOOL, { action = "publish", id = id })
+            local published = call_tool(owner, MANAGE_TOOL, publish_args(owner, id))
             test.is_true(published.success, tostring(published.error))
 
             local exported = read_object(owner, { action = "export", id = id })
@@ -451,16 +457,54 @@ local function define_tests()
             local draft_state = read_object(owner, { action = "read", id = draft_id })
             test.eq(#((draft_state.state :: Map).nodes :: { any }), 4)
 
-            local republished = call_tool(owner, MANAGE_TOOL, { action = "publish", id = draft_id })
+            local republished = call_tool(owner, MANAGE_TOOL, publish_args(owner, draft_id))
             test.is_true(republished.success, tostring(republished.error))
             test.eq(tonumber(republished.version), 1)
+        end)
+
+        test.it("publishes only the state of the draft that was read", function()
+            local owner = "publish-state-" .. uuid_v4() .. "@local.test"
+            local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Changed meanwhile" })
+            local id = tostring((created.workflow :: Map).id)
+            local applied = call_tool(owner, MANAGE_TOOL, { action = "apply", id = id, commands = seed_commands() })
+            call_tool(owner, MANAGE_TOOL, { action = "apply", id = id,
+                commands = { { type = "node.update", body = { id = "worker", title = "Score twice" } } } })
+            local stale = call_error(owner, MANAGE_TOOL, { action = "publish", id = id, head_seq = applied.head_seq })
+            test.is_true(errors.is(stale, errors.CONFLICT), tostring(stale))
+            test.contains(tostring(stale), "The draft has changed since you asked. Read it again and ask again.")
+            test.eq(#(read_object(owner, { action = "versions", id = id }).versions :: { any }), 0)
+
+            local without = call_error(owner, MANAGE_TOOL, { action = "publish", id = id })
+            test.is_true(errors.is(without, errors.INVALID), tostring(without))
+            test.contains(tostring(without), "head_seq is required for action=publish")
+
+            local published = call_tool(owner, MANAGE_TOOL, publish_args(owner, id))
+            test.eq(tonumber(published.version), 1)
+            call_tool(owner, MANAGE_TOOL, { action = "delete", id = id })
+        end)
+
+        test.it("names a workflow for the person who is asked, by its current title", function()
+            local owner, stranger = "names-" .. uuid_v4() .. "@local.test", "stranger-" .. uuid_v4() .. "@local.test"
+            local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Weekly invoice run" })
+            local id = tostring((created.workflow :: Map).id)
+            local function names(actor_id: string, args: Map): Map
+                return call_tool(actor_id, "kickside.component:approval_names", { registry_id = MANAGE_TOOL, args = args })
+            end
+            test.eq(names(owner, { action = "delete", id = id }).id, "Weekly invoice run")
+            test.eq(names(owner, { action = "create", target = { flow_ref = { id = id, version = 1 } } })["target.flow_ref.id"],
+                "Weekly invoice run")
+            test.is_nil(names(stranger, { action = "delete", id = id }).id, "a name needs the right to read the workflow")
+            test.is_nil(names(owner, { action = "delete", id = uuid_v4() }).id)
+            test.is_nil(names(owner, { action = "delete", id = "not an id" }).id)
+            call_tool(owner, MANAGE_TOOL, { action = "delete", id = id })
+            test.is_nil(names(owner, { action = "delete", id = id }).id, "a deleted workflow has no name")
         end)
 
         test.it("reports publish validation refusal as a tool error", function()
             local owner = "publish-refusal-" .. uuid_v4() .. "@local.test"
             local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Incomplete" })
             local id = tostring(created.workflow.id)
-            local err = call_error(owner, MANAGE_TOOL, { action = "publish", id = id })
+            local err = call_error(owner, MANAGE_TOOL, publish_args(owner, id))
             test.is_true(errors.is(err, errors.INVALID))
             test.is_true(tostring(err) ~= "")
             call_tool(owner, MANAGE_TOOL, { action = "delete", id = id })

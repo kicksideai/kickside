@@ -99,9 +99,10 @@ function M.compile_working(workflow_id: any): (Map?, error?)
     return { document = document, def_seq = head, compiled = compiled }, nil
 end
 
--- publish(workflow_id, actor) -> (result, err). result on success:
+-- publish(workflow_id, actor, expected_head?) -> (result, err). result on success:
 -- { ok=true, version, def_seq, hash }. On a validation failure: { ok=false, errors }.
-function M.publish(workflow_id: any, actor: any): (Map?, error?)
+-- With expected_head only the draft in exactly that state is published.
+function M.publish(workflow_id: any, actor: any, expected_head: integer?): (Map?, error?)
     if type(workflow_id) ~= "string" or workflow_id == "" then return nil, errors.new({ kind = errors.INVALID, message = "workflow id required" }) end
     local runtime_policy, policy_err = policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
@@ -121,6 +122,11 @@ function M.publish(workflow_id: any, actor: any): (Map?, error?)
 
     local head, herr = store.head_seq(tx, workflow_id)
     if herr then return abort(nil, herr) end
+    if expected_head ~= nil and head ~= expected_head then
+        return abort(nil, errors.new({ kind = errors.CONFLICT, retryable = false,
+            message = "The draft has changed since you asked. Read it again and ask again.",
+            details = { expected_head_seq = expected_head, head_seq = head } }))
+    end
     local raw, rerr = store.read_state(tx, workflow_id)
     if rerr then return abort(nil, rerr) end
     local document = build_document(workflow.build(raw, head))

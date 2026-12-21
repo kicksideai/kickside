@@ -114,14 +114,28 @@ entries:
       approval:
         required: true
         when: { action: [install, reconfigure, resume, import, uninstall, set_execution_identity] }
+        title:
+          install: Install automation
+          reconfigure: Change automation
+          resume: Turn on automation
+          import: Import automation
+          uninstall: Remove automation
+          set_execution_identity: Change who automation runs as
         summary:
           install: "Install an automation of the type {type}"
-          reconfigure: "Change the settings of an automation"
-          resume: "Turn an automation on again"
+          reconfigure: "Change the settings of {id:name}"
+          resume: "Turn on {id:name} again"
           import: "Import an automation"
-          uninstall: "Remove an automation"
-          set_execution_identity: "Change who an automation runs as"
-        note: "An automation runs later without asking."
+          uninstall: "Remove {id:name}"
+          set_execution_identity: "Change who {id:name} runs as"
+        note:
+          install: "It runs later without asking."
+          reconfigure: "It runs later without asking."
+          resume: "It runs later without asking."
+          import: "It runs later without asking."
+          uninstall: "This cannot be undone."
+          set_execution_identity: "It runs later without asking, with the rights of that person or group."
+        names: kickside.component:approval_names
       mcp:
         required_scopes: [state.write]
       input_schema: |
@@ -367,12 +381,22 @@ entries:
       approval:
         required: true
         when: { action: [create, update, resume, delete] }
+        title:
+          create: Create schedule
+          update: Change schedule
+          resume: Turn on schedule
+          delete: Delete schedule
         summary:
-          create: "Create the scheduled task {title}"
-          update: "Change a scheduled task"
-          resume: "Turn a scheduled task on again"
-          delete: "Delete a scheduled task"
-        note: "A scheduled task runs later without asking."
+          create: "Create \u201C{title}\u201D: {schedule.expression} (UTC)"
+          update: "Change {id:name}"
+          resume: "Turn on {id:name} again"
+          delete: "Delete {id:name}"
+        note:
+          create: "It runs later without asking."
+          update: "It runs later without asking."
+          resume: "It runs later without asking."
+          delete: "This cannot be undone."
+        names: kickside.component:approval_names
       mcp:
         required_scopes: [state.read]
         action_scopes:

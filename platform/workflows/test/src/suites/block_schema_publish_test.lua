@@ -51,10 +51,11 @@ local function run()
             local encoded = json.decode(item_json) :: Map
             local created = call(actor, scope, "kickside.workflows.agent:flows_manage", { action = "create", title = "Empty settings" })
             local id = tostring((created.workflow :: Map).id)
-            call(actor, scope, "kickside.workflows.agent:flows_manage", { action = "apply", id = id, commands = {
+            local applied = call(actor, scope, "kickside.workflows.agent:flows_manage", { action = "apply", id = id, commands = {
                 { type = "node.add", body = { id = "step", kind = "block", ref = item.ref, config = json.decode("{}") } },
             } })
-            local published = call(actor, scope, "kickside.workflows.agent:flows_manage", { action = "publish", id = id })
+            local published = call(actor, scope, "kickside.workflows.agent:flows_manage", { action = "publish", id = id,
+                head_seq = applied.head_seq })
             test.is_true(published.success)
             test.eq(published.version, 1)
             test.eq(json.encode((encoded.config :: Map).properties), "{}")

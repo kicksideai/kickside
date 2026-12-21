@@ -110,7 +110,7 @@ local function do_catalog(args: Map): (any, error?)
         end
     end
     local example: Map = { label = "Complete publishable workflow", commands = {},
-        then_publish = "flows_manage { action = \"publish\", id = <the id from create> }" }
+        then_publish = "flows_manage { action = \"publish\", id = <the id from create>, head_seq = <the head_seq from apply> }" }
     if example_ref ~= "" then
         local shape: Map = { type = "object", properties = { note = { type = "string" } } }
         example.commands = {
