@@ -12,11 +12,12 @@ interface AgentFormPersistenceOptions {
   agentId: () => string | null
   parentId: () => string | null | undefined
   models: () => Model[]
+  traitsLoaded: () => boolean
   redirectTrait: string
   emitSaved: (id: string) => void
 }
 
-export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, agentId, parentId, models, redirectTrait, emitSaved }: AgentFormPersistenceOptions) {
+export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, agentId, parentId, models, traitsLoaded, redirectTrait, emitSaved }: AgentFormPersistenceOptions) {
   const loading = ref(false)
   const saving = ref(false)
   const error = ref('')
@@ -102,6 +103,8 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
         const { data } = await api.put(`/api/v1/user-agents/${currentId}`, payload)
         if (!data?.success) throw new Error(data?.error || 'save failed')
       } else {
+        // Without the catalog the form shows no traits; the server then gives the agent its defaults.
+        if (!traitsLoaded()) delete payload.traits
         const { data } = await api.post('/api/v1/user-agents', { ...payload, parent_id: parentId() || undefined })
         if (!data?.success) throw new Error(data?.error || 'create failed')
         savedId = data.component_id || ''

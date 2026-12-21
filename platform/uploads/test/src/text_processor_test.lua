@@ -65,6 +65,9 @@ local function run(options: any): any
                 test.eq(false, result.retriable)
                 test.is_true(string.find(tostring(result.error), "too large", 1, true) ~= nil,
                     "error names the size: " .. tostring(result.error))
+                test.eq(result.failure.code, "document_too_large")
+                test.eq(result.failure.size, 12 * 1024 * 1024)
+                test.eq(result.failure.limit, 10 * 1024 * 1024)
             end)
 
             test.it("does not cap a large tabular file: bounded preview + streamed shape, success", function()

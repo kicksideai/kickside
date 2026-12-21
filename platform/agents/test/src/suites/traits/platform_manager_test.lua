@@ -181,6 +181,27 @@ local function define_tests()
             test.not_nil(agent_id)
             test.is_true(result.created)
             test.eq(result.status, "created")
+            local context = stored_definition(agent_id :: string)
+            test.eq(table.concat(context.traits, " "), table.concat({
+                "kickside.agents.traits:artifacts",
+                "kickside.uploads.traits:file_manager",
+                "kickside.agents.traits:time_aware",
+            }, " "))
+        end)
+
+        test.it("repeats the creating definition without changing the agent", function()
+            local _, before_revision = stored_definition(agent_id :: string)
+            local result, err = exec:call(TOOL, {
+                action = "upsert_agent",
+                name = agent_name,
+                model = "class:fast",
+                prompt = "You are a platform-manager-created test agent.",
+                traits = { "kickside.agents.traits:time_aware" },
+            })
+            test.is_nil(err)
+            test.eq(result.status, "unchanged")
+            local _, revision = stored_definition(agent_id :: string)
+            test.eq(revision, before_revision)
         end)
 
         test.it("upsert is idempotent on the agent name", function()
@@ -210,8 +231,11 @@ local function define_tests()
             local context, revision, updated_at = stored_definition(agent_id :: string)
             test.eq(context.prompt, request.prompt)
             test.eq(context.model, request.model)
-            test.eq(#context.traits, 1)
-            test.eq(context.traits[1], request.traits[1])
+            test.eq(table.concat(context.traits, " "), table.concat({
+                "kickside.agents.traits:artifacts",
+                "kickside.uploads.traits:file_manager",
+                request.traits[1],
+            }, " "))
             test.eq(revision, before_revision + 1)
             test.eq(result.agent.meta.comment, request.description)
             test.eq(result.agent.meta.model, request.model)
@@ -225,6 +249,41 @@ local function define_tests()
             local _, repeated_revision, repeated_updated_at = stored_definition(agent_id :: string)
             test.eq(repeated_revision, revision)
             test.eq(repeated_updated_at, updated_at)
+        end)
+
+        test.it("keeps a removed default capability removed when an upsert names other traits", function()
+            local _, update_err = exec:call(TOOL, {
+                action = "update_agent",
+                component_id = agent_id,
+                traits = { "kickside.uploads.traits:file_manager" },
+            })
+            test.is_nil(update_err)
+            local exact = stored_definition(agent_id :: string)
+            test.eq(table.concat(exact.traits, " "), table.concat({
+                "kickside.uploads.traits:file_manager",
+            }, " "))
+
+            local result, err = exec:call(TOOL, {
+                action = "upsert_agent",
+                name = agent_name,
+                traits = { "kickside.agents.traits:time_aware" },
+            })
+            test.is_nil(err)
+            test.eq(result.status, "updated")
+            local context = stored_definition(agent_id :: string)
+            test.eq(table.concat(context.traits, " "), table.concat({
+                "kickside.uploads.traits:file_manager",
+                "kickside.agents.traits:time_aware",
+            }, " "))
+        end)
+
+        test.it("rejects a traits value that is not a list and creates nothing", function()
+            local name = agent_name .. "_invalid"
+            local _, err = exec:call(TOOL, { action = "upsert_agent", name = name, traits = "kickside.agents.traits:time_aware" })
+            test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            local listed, list_err = exec:call(TOOL, { action = "list_agents", q = name })
+            test.is_nil(list_err)
+            test.eq(#listed.agents, 0)
         end)
 
         -- component_id_from delegates to agent_ref for id extraction. Exercise it
