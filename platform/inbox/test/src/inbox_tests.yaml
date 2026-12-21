@@ -41,7 +41,7 @@ entries:
       suite: kickside_inbox
       group: KickSide Inbox
       comment: Resolution orchestrator uses registry-owned actions and callbacks, preserves actor and scope, and writes only after callback success.
-    modules: [json]
+    modules: [json, time]
     source: file://resolve_test.lua
     method: run
     imports:
@@ -125,6 +125,21 @@ entries:
       mutation: kickside.inbox:http_mutation_context
       delete_handler: kickside.inbox:delete_http_subject
       resolve_handler: kickside.inbox:resolve_http_subject
+
+  - name: resolution_visibility_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_inbox
+      group: KickSide Inbox
+      comment: Dismissed items leave the pending read model before resolution returns.
+    source: file://resolution_visibility_test.lua
+    method: run
+    modules: [funcs, security, uuid, time, store]
+    imports:
+      test: wippy.test:test
+      inbox_types: kickside.inbox:inbox_types
+      test_identity: app:test_identity
 
   - name: http_security_context
     kind: library.lua
