@@ -819,7 +819,9 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; line-height: 20px; }
 .km-first-boot-state { color: var(--p-text-muted-color); }
 .km-first-boot-msg { margin: 8px 0 0; color: var(--p-text-muted-color); }
-/* The server's reason reads under its module, at most two lines; the tooltip holds all of it. */
-.km-first-boot-reason { grid-column: 2 / -1; font-size: 12px; line-height: 16px; color: var(--km-err-ink); overflow-wrap: anywhere; }
+/* Under a failed module: what failed in one sentence, then the server's text on one line with all of it as the tooltip. */
+.km-first-boot-reason, .km-first-boot-detail { grid-column: 2 / -1; font-size: 12px; line-height: 18px; }
+.km-first-boot-reason { color: var(--km-err-ink); }
+.km-first-boot-detail { color: var(--p-text-muted-color); }
 .km-first-boot-installed { color: var(--km-ok-ink); }
 .km-first-boot-failed { color: var(--km-err-ink); }

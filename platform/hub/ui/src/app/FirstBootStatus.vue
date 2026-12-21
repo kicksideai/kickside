@@ -5,6 +5,7 @@ import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { keeperHub, type FirstBootInstallStatus, type FirstBootModuleStatus } from '../keeper-hub.ts'
+import { installFailureSentence } from '../installFailure.ts'
 
 const POLL_MS = 3000
 const hub = keeperHub(api)
@@ -66,7 +67,8 @@ onBeforeUnmount(() => {
         <Icon :icon="ICONS[item.status]" :class="['km-i', item.status === 'installing' && 'spin', `km-first-boot-${item.status}`]" aria-hidden="true" />
         <span v-cut-title class="km-first-boot-name kx-cut">{{ item.component }}</span>
         <span class="km-first-boot-state">{{ LABELS[item.status] }}</span>
-        <span v-if="item.message" v-cut-title class="km-first-boot-reason kx-clamp-2">{{ item.message }}</span>
+        <span v-if="item.status === 'failed'" class="km-first-boot-reason">{{ installFailureSentence(item.code) }}</span>
+        <span v-if="item.message" class="km-first-boot-detail kx-cut" :title="item.message">{{ item.message }}</span>
       </li>
     </ul>
     <p v-if="state.retryable === false && state.modules.length === 0" class="km-first-boot-msg">Correct the module list in the workspace configuration.</p>

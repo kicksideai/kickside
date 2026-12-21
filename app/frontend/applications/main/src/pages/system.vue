@@ -439,15 +439,15 @@ onUnmounted(() => {
   }
   .system-tabs :deep(.p-tab) {
     min-height: 44px;
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .system-tabs :deep(.p-tab svg) { display: none; }
   /* The scroll arrows take their own place at the ends of the row; the next label fades out beside them. */
   .system-tabs :deep(.p-tablist-nav-button) {
-    width: 32px;
+    width: 40px;
     box-shadow: 0 0 4px 4px var(--p-content-background);
   }
-  .system-tabs :deep(.p-tablist-prev-button ~ .p-tablist-content) { margin-inline-start: 36px; }
-  .system-tabs :deep(.p-tablist-content:has(~ .p-tablist-next-button)) { margin-inline-end: 36px; }
+  .system-tabs :deep(.p-tablist-prev-button ~ .p-tablist-content) { margin-inline-start: 44px; }
+  .system-tabs :deep(.p-tablist-content:has(~ .p-tablist-next-button)) { margin-inline-end: 44px; }
 }
 </style>

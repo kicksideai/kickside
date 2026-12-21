@@ -14,6 +14,7 @@ import {
   filterCatalog,
   isRootDependency,
   isInstallableCatalogModule,
+  isLibraryModule,
   moduleAccent,
   moduleComponent,
   moduleIsPrivate,
@@ -107,7 +108,7 @@ export function useModulesPage() {
     return set
   })
   const browseItems = computed(() => filterCatalog(catalog.value, browseFilter.value))
-  const availableItems = computed(() => browseItems.value.filter(m => !isInstalled(m)))
+  const availableItems = computed(() => browseItems.value.filter(m => !isInstalled(m) && !isLibraryModule(m)))
   const featured = computed(() => {
     if (browseFilter.value.trim() || availableItems.value.length < 7) return []
     return [...availableItems.value]

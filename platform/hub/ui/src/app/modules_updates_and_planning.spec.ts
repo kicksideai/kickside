@@ -37,9 +37,9 @@ afterEach(() => { vi.useRealTimers() })
 // its full load path (auth → hub auth → installed + catalog) under a real mount.
 function makeApi(over: Record<string, any> = {}) {
   const browseItems = [
-    { full_name: 'acme/tools', display_name: 'Acme Tools', type: 'library', description: 'helpers', keywords: ['kickside'], total_downloads: 1200, latest_version: '1.0.0' },
+    { full_name: 'acme/tools', display_name: 'Acme Tools', type: 'plugin', description: 'helpers', keywords: ['kickside'], total_downloads: 1200, latest_version: '1.0.0' },
     { org: 'kickside', name: 'core', display_name: 'KickSide Core', type: 'app', description: 'engine', keywords: ['kickside'], total_downloads: 50, latest_version: '0.1.4' },
-    { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'library', description: 'workspace surface', keywords: ['kickside'], total_downloads: 25, latest_version: '0.1.0' },
+    { full_name: 'chestor/workspace', display_name: 'Workspace', type: 'plugin', description: 'workspace surface', keywords: ['kickside'], total_downloads: 25, latest_version: '0.1.0' },
     { full_name: 'kickside/kickside', display_name: 'KickSide App', type: 'application', description: 'root app shell', keywords: ['kickside'], total_downloads: 5, latest_version: '0.1.34' },
     { full_name: 'kickside/demo', display_name: 'Demo App', type: 'application', description: 'temporary demo app', keywords: ['kickside'], total_downloads: 4, latest_version: '0.1.0' },
     { full_name: 'kickside/old', display_name: 'Old Module', type: 'library', deprecated: true, description: 'retired', keywords: ['kickside'], total_downloads: 3, latest_version: '0.1.0' },

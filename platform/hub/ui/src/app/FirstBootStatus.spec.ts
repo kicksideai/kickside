@@ -53,7 +53,7 @@ it('shows malformed configuration and stops polling it', async () => {
 it('explains a held install and observes resolution outside first boot', async () => {
   vi.useFakeTimers()
   const failure = { success: true, configured: true, status: 'failed', retryable: false,
-    modules: [{ component: 'acme/crm', status: 'failed', message: 'Inspect the previous Keeper install before retrying.' }] }
+    modules: [{ component: 'acme/crm', status: 'failed', code: 'MIGRATIONS_FAILED', message: 'Inspect the previous Keeper install before retrying.' }] }
   get.mockResolvedValueOnce({ data: failure }).mockResolvedValueOnce({ data: { ...failure, status: 'completed' } })
   const changed = vi.fn()
   window.addEventListener('kickside:modules-changed', changed)
@@ -61,7 +61,9 @@ it('explains a held install and observes resolution outside first boot', async (
   try {
     await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Review the modules chosen at signup')
-    expect(wrapper.get('.km-first-boot-reason').text()).toBe('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.get('.km-first-boot-reason').text()).toBe('Installation failed while updating the database.')
+    expect(wrapper.get('.km-first-boot-detail').text()).toBe('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.get('.km-first-boot-detail').attributes('title')).toBe('Inspect the previous Keeper install before retrying.')
     expect(wrapper.text()).toContain('Restarting uses the same saved state.')
     expect(wrapper.text()).not.toContain('Correct the module list')
     expect(changed).not.toHaveBeenCalled()

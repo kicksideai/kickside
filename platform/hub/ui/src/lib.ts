@@ -66,6 +66,11 @@ export function isInstallableCatalogModule(m?: HubModuleListItem | null): boolea
   return true
 }
 
+// A library module is a building block other modules bring along; the manifest says so by its type.
+export function isLibraryModule(m?: HubModuleListItem | null): boolean {
+  return String(m?.type || '').toLowerCase() === 'library'
+}
+
 interface VisibilityCarrier {
   visibility?: unknown
   module_visibility?: unknown
