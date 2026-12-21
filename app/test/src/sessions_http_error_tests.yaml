@@ -52,6 +52,8 @@ entries:
   component: kickside/contract
   version: '*'
   parameters: []
+# Sessions brings the Inbox; this harness gives the Inbox no values, so it starts
+# on the defaults the Inbox and Blocks declare.
 - name: sessions_dependency
   kind: ns.dependency
   component: kickside/sessions
