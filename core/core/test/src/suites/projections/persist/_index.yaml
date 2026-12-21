@@ -129,6 +129,23 @@ entries:
       test: wippy.test:test
     method: run
 
+  - name: slot_worker_failure_test
+    kind: function.lua
+    meta:
+      title: Projection Worker Failure Lifecycle
+      type: test
+      suite: kickside_core
+      comment: Refusing proc and raising func workers keep cursor progress at zero and record slot failure state.
+    source: file://slot_worker_failure_test.lua
+    method: run
+    modules: [sql, uuid]
+    imports:
+      writer: kickside.core.projections.persist:writer
+      invoke: kickside.core.projections:invoke
+      claim: kickside.core.jobs.persist:claim
+      job_lifecycle: kickside.core.jobs.persist:lifecycle
+      test: wippy.test:test
+
   - name: registration_identity_test
     kind: function.lua
     meta: {type: test, suite: kickside_core}

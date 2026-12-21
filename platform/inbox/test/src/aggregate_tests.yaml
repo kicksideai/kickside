@@ -7,7 +7,8 @@ entries:
     meta: { type: test, suite: kickside_inbox, group: KickSide Inbox }
     source: file://aggregate_test.lua
     method: run
-    modules: [funcs, contract, security, channel, uuid]
+    modules: [funcs, contract, security, channel, uuid, json]
     imports:
       test: wippy.test:test
       test_identity: app:test_identity
+      component: kickside.component:component
