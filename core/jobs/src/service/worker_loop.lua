@@ -377,7 +377,7 @@ local function run_loop(args: table): ()
     if hb_spawn_err then startup_failure(errors.wrap(hb_spawn_err, "job_worker heartbeat start failed")) end
     if type(hb_pid) ~= "string" or hb_pid == "" then startup_failure(response_error("heartbeat.id")) end
     heartbeat_pid = hb_pid
-    logger:info("job_worker loop started pid=" .. pid .. " db=" .. dbtype)
+    logger:debug("job_worker loop started pid=" .. pid .. " db=" .. dbtype)
     local assignment_epoch = 0
     local db_held = true
     local function release_db(primary: error?): error?
@@ -465,7 +465,7 @@ local function run_loop(args: table): ()
                 elseif committed_err then
                     logger:error(tostring(committed_err))
                 else
-                    logger:info("job_worker registry committed, recycling loop")
+                    logger:debug("job_worker registry committed, recycling loop")
                 end
                 cleanup(release_db(nil))
                 return
