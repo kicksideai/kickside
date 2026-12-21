@@ -184,6 +184,7 @@ entries:
       policies:
         - kickside.hub.first_boot:readiness_read
         - kickside.hub.first_boot:workspace_setup_read
+        - kickside.hub.first_boot:readiness_supervisor
 
   - name: readiness_read
     kind: security.policy
@@ -202,4 +203,15 @@ entries:
         - contract.open
         - contract.call
         - access
+      effect: allow
+
+  - name: readiness_supervisor
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: The readiness check reads the state of the first-boot service from the supervisor.
+    policy:
+      resources: supervisor
+      actions: system.read
       effect: allow
