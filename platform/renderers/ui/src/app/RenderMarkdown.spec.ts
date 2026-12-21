@@ -13,9 +13,9 @@ vi.mock('@wippy-fe/proxy', () => ({
   on: (_topic: string, handler: (mode: string) => void) => { theme.handlers.add(handler); return () => { theme.handlers.delete(handler) } },
 }))
 // Draws a node with the colours it was initialized with, as Mermaid writes them into its SVG.
-const drawn = vi.hoisted(() => ({ surface: '', ink: '' }))
+const drawn = vi.hoisted(() => ({ surface: '', ink: '', variables: {} as Record<string, string> }))
 vi.mock('mermaid', () => ({ default: {
-  initialize: ({ themeVariables }: { themeVariables: Record<string, string> }) => { drawn.surface = themeVariables.primaryColor; drawn.ink = themeVariables.lineColor },
+  initialize: ({ themeVariables }: { themeVariables: Record<string, string> }) => { drawn.surface = themeVariables.primaryColor; drawn.ink = themeVariables.lineColor; drawn.variables = themeVariables },
   render: async (id: string, source: string) => {
     if (source.includes('broken')) throw new Error('Parse error')
     return { svg: `<svg id="${id}" data-surface="${drawn.surface}" data-ink="${drawn.ink}"><title>${source.trim()}</title></svg>` }
@@ -149,6 +149,41 @@ describe('a diagram on a page whose scheme changes', () => {
     await settle()
     expect(colours(page)).toEqual(['#ffffff', 'rgb(29, 33, 41)'])
     expect(page.findAll('.md-mermaid svg')).toHaveLength(1)
+  })
+
+  const channels = (color: string) => color.startsWith('#')
+    ? [1, 3, 5].map(at => Number.parseInt(color.slice(at, at + 2), 16))
+    : (color.match(/\d+/g) ?? []).slice(0, 3).map(Number)
+  function luminance(color: string) {
+    const [r, g, b] = channels(color).map(value => value / 255).map(unit => unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  function contrast(a: string, b: string) {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+    return (high + 0.05) / (low + 0.05)
+  }
+
+  describe.each([['light', '#ffffff', 'rgb(64, 64, 64)'], ['dark', '#0c0e12', 'rgb(201, 209, 217)']])('in %s', (_scheme, surface, ink) => {
+    it('outlines boxes, groups and notes at 3:1', async () => {
+      paint(surface, ink)
+      await render(fence('graph LR; A --- B'))
+      for (const name of ['primaryBorderColor', 'secondaryBorderColor', 'tertiaryBorderColor', 'noteBorderColor']) {
+        expect(contrast(drawn.variables[name], surface), name).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    it('gives the slices of a pie eight solid colours that stand out from the page and carry their label', async () => {
+      paint(surface, ink)
+      await render(fence('pie; "A" : 1'))
+      const slices = Array.from({ length: 12 }, (_, at) => drawn.variables[`pie${at + 1}`])
+      expect(new Set(slices.slice(0, 8)).size).toBe(8)
+      expect(slices.slice(8)).toEqual(slices.slice(0, 4))
+      expect(drawn.variables.pieOpacity).toBe('1')
+      for (const slice of slices) {
+        expect(contrast(slice, surface), `${slice} on the page`).toBeGreaterThanOrEqual(3)
+        expect(contrast(slice, drawn.variables.pieSectionTextColor), `the label on ${slice}`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
   })
 
   it('that cannot be drawn keeps its source and one note', async () => {
