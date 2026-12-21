@@ -28,6 +28,64 @@ def test_source(path):
 
 
 MATRIX = '.github/module-matrix.json'
+SPEC_FILE = re.compile(r'\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$')
+IGNORED_DIRS = {'node_modules', 'dist', '.wippy', '.git'}
+
+
+def has_vitest_specs(directory):
+    for _, dirs, files in os.walk(directory):
+        dirs[:] = [name for name in dirs if name not in IGNORED_DIRS]
+        if any(SPEC_FILE.search(name) and not name.endswith('.browser.mjs') for name in files):
+            return True
+    return False
+
+
+def ui_test_command(repository, module, commands):
+    """Return a Vitest command for a module's UI package when its row does not run one."""
+    if re.search(r'\btest-ui\b|\bvitest\b', commands):
+        return None
+    module_root = repository / module
+    for candidate in (module_root / 'ui', module_root):
+        package_file = candidate / 'package.json'
+        if not package_file.is_file():
+            continue
+        package = json.loads(package_file.read_text())
+        scripts = package.get('scripts') or {}
+        test_script = scripts.get('test', '')
+        deps = {**(package.get('dependencies') or {}), **(package.get('devDependencies') or {})}
+        if 'vitest' not in test_script and 'vitest' not in deps:
+            continue
+        if not has_vitest_specs(candidate):
+            continue
+        if candidate == module_root and re.search(r'(?m)^make test\b', commands):
+            return None
+        relative = candidate.relative_to(repository).as_posix()
+        if 'vitest' in test_script:
+            return f'( cd {relative} && npm test -- --maxWorkers=2 )'
+        return f'( cd {relative} && npx --no-install vitest run --maxWorkers=2 )'
+    return None
+
+
+def insert_ui_command(commands, command):
+    lines = commands.splitlines()
+    for anchor in (r'^make build\b', r'^make install\b'):
+        for index, line in enumerate(lines):
+            if re.match(anchor, line):
+                lines.insert(index + 1, command)
+                return '\n'.join(lines) + ('\n' if commands.endswith('\n') else '')
+    lines.append(command)
+    return '\n'.join(lines) + ('\n' if commands.endswith('\n') else '')
+
+
+def with_ui_specs(repository, matrix):
+    rows = []
+    for row in matrix['include']:
+        if row['engine'] == 'sqlite':
+            command = ui_test_command(repository, row['module'], row['commands'])
+            if command:
+                row = {**row, 'commands': insert_ui_command(row['commands'], command)}
+        rows.append(row)
+    return {**matrix, 'include': rows}
 
 
 def changed_matrix_modules(repository, base, head):
@@ -115,7 +173,7 @@ def select_matrix(repository, event_name, event):
     repository = repository.resolve()
     matrix = json.loads((repository / '.github/module-matrix.json').read_text())
     if event_name != 'pull_request' or event['pull_request']['head']['ref'].startswith('release-please--'):
-        return matrix
+        return with_ui_specs(repository, matrix)
     pull_request = event['pull_request']
     changed = git_paths(repository, 'diff', '--name-only', '-z', '--no-renames',
                         pull_request['base']['sha'] + '...' + pull_request['head']['sha'], '--')
@@ -125,27 +183,27 @@ def select_matrix(repository, event_name, event):
     changed = [path for path in changed if path != MATRIX]
     selected = {owner(path, modules) for path in changed}
     if None in selected:
-        return matrix
+        return with_ui_specs(repository, matrix)
     matrix_modules = set()
     if rows:
         base = subprocess.check_output(['git', 'merge-base', pull_request['base']['sha'],
                                         pull_request['head']['sha']], cwd=repository, text=True).strip()
         matrix_modules = changed_matrix_modules(repository, base, pull_request['head']['sha'])
         if matrix_modules is None:
-            return matrix
+            return with_ui_specs(repository, matrix)
     consumers, harness_consumers = dependency_graph(repository, modules)
     pending = list(selected)
     while pending:
         for consumer in consumers[pending.pop()]:
             if consumer is None:
-                return matrix
+                return with_ui_specs(repository, matrix)
             if consumer not in selected:
                 selected.add(consumer)
                 pending.append(consumer)
     for module in list(selected):
         selected.update(harness_consumers[module])
     selected.update(matrix_modules)
-    return {'include': [row for row in matrix['include'] if row['module'] in selected]}
+    return with_ui_specs(repository, {'include': [row for row in matrix['include'] if row['module'] in selected]})
 
 
 def main():

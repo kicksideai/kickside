@@ -310,6 +310,58 @@ class MatrixTests(unittest.TestCase):
         with self.assertRaises(yaml.YAMLError):
             self.select()
 
+    def test_module_with_ui_specs_runs_them_on_sqlite_when_row_omits_them(self):
+        rows = [
+            {'module': module, 'engine': engine,
+             'commands': f'set -euo pipefail\nmake install MOD={module.split("/")[-1]}\nmake build MOD={module.split("/")[-1]}\nwippy test\n'}
+            for module in self.paths for engine in ('sqlite', 'postgres')
+        ]
+        self.write_matrix(rows)
+        self.write('platform/other/ui/package.json', json.dumps({'scripts': {'test': 'vitest run'}}))
+        self.write('platform/other/ui/src/app/other.spec.ts', 'export {}\n')
+        self.base = self.commit()
+        self.write('platform/other/source.lua', 'return {}')
+        self.commit()
+        expected_ui = '( cd platform/other/ui && npm test -- --maxWorkers=2 )'
+        for event_name in ('pull_request', 'push'):
+            with self.subTest(event=event_name):
+                result = self.select(event_name=event_name)
+                sqlite_row = next(r for r in result['include'] if r['module'] == 'platform/other' and r['engine'] == 'sqlite')
+                postgres_row = next(r for r in result['include'] if r['module'] == 'platform/other' and r['engine'] == 'postgres')
+                lines = sqlite_row['commands'].splitlines()
+                self.assertIn(expected_ui, lines)
+                self.assertGreater(lines.index(expected_ui), lines.index('make build MOD=other'))
+                self.assertLess(lines.index(expected_ui), lines.index('wippy test'))
+                self.assertNotIn(expected_ui, postgres_row['commands'])
+
+    def test_module_with_ui_specs_and_no_test_script_runs_vitest(self):
+        self.write('platform/other/ui/package.json', json.dumps({'devDependencies': {'vitest': '^4.0.0'}}))
+        self.write('platform/other/ui/src/app/other.test.ts', 'export {}\n')
+        self.base = self.commit()
+        self.write('platform/other/source.lua', 'return {}')
+        self.commit()
+        result = self.select()
+        sqlite_row = next(r for r in result['include'] if r['module'] == 'platform/other' and r['engine'] == 'sqlite')
+        postgres_row = next(r for r in result['include'] if r['module'] == 'platform/other' and r['engine'] == 'postgres')
+        expected_ui = '( cd platform/other/ui && npx --no-install vitest run --maxWorkers=2 )'
+        self.assertIn(expected_ui, sqlite_row['commands'].splitlines())
+        self.assertNotIn(expected_ui, postgres_row['commands'])
+
+    def test_module_already_running_ui_specs_or_without_specs_is_unchanged(self):
+        rows = [
+            dict(row, commands='set -euo pipefail\nmake -C platform/other test-ui\n')
+            if row['module'] == 'platform/other' and row['engine'] == 'sqlite' else row
+            for row in self.matrix['include']
+        ]
+        self.write_matrix(rows)
+        self.write('platform/other/ui/package.json', json.dumps({'scripts': {'test': 'vitest run'}}))
+        self.write('platform/other/ui/src/app/other.spec.ts', 'export {}\n')
+        self.write('platform/leaf/ui/package.json', json.dumps({'devDependencies': {'vitest': '^4.0.0'}}))
+        self.write('platform/middle/ui/package.json', json.dumps({'scripts': {'test': 'node --test'}}))
+        self.write('platform/middle/ui/test/layout.browser.mjs', 'export {}\n')
+        self.base = self.commit()
+        self.assertEqual(select_matrix(self.root, 'push', {}), {'include': rows})
+
     def test_cli_writes_matrix_and_module_outputs(self):
         self.write('platform/other/source.lua', 'return {}')
         head = self.commit()
@@ -369,6 +421,30 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual({(row['module'], row['engine']) for row in matrix}, expected)
         self.assertEqual(len(matrix), len(expected))
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
+
+    def test_every_module_with_vitest_specs_is_covered_by_selected_matrix(self):
+        import re
+        selected = select_matrix(ROOT, 'push', {})['include']
+        sqlite_commands = {row['module']: row['commands'] for row in selected if row['engine'] == 'sqlite'}
+        checked = []
+        for package_file in sorted(ROOT.glob('platform/*/ui/package.json')):
+            ui_dir = package_file.parent
+            specs = [
+                f for f in ui_dir.rglob('*')
+                if f.is_file() and not any(part in ('node_modules', 'dist', '.wippy', '.git') for part in f.parts)
+                and not f.name.endswith('.browser.mjs')
+                and re.search(r'\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$', f.name)
+            ]
+            if not specs:
+                continue
+            module = f'platform/{ui_dir.parent.name}'
+            checked.append(module)
+            commands = sqlite_commands[module]
+            with self.subTest(module=module):
+                self.assertRegex(commands, r'\btest-ui\b|\bvitest\b|\bnpm test\b')
+        self.assertIn('platform/uploads', checked)
+        self.assertIn('platform/ui-kit', sqlite_commands)
+        self.assertRegex(sqlite_commands['platform/ui-kit'], r'(?m)^make test\b')
 
 
 if __name__ == '__main__':
