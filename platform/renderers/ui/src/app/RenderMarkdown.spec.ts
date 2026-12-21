@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { TestPreviewWorker } from '../preview/testWorker'
@@ -7,7 +7,20 @@ import { ROWS_PER_PAGE } from '../preview/protocol'
 import RenderMarkdown from './RenderMarkdown.vue'
 
 const source = ref('')
-vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn() } }))
+const theme = vi.hoisted(() => ({ handlers: new Set<(mode: string) => void>() }))
+vi.mock('@wippy-fe/proxy', () => ({
+  api: { get: vi.fn() },
+  on: (_topic: string, handler: (mode: string) => void) => { theme.handlers.add(handler); return () => { theme.handlers.delete(handler) } },
+}))
+// Draws a node with the colours it was initialized with, as Mermaid writes them into its SVG.
+const drawn = vi.hoisted(() => ({ surface: '', ink: '' }))
+vi.mock('mermaid', () => ({ default: {
+  initialize: ({ themeVariables }: { themeVariables: Record<string, string> }) => { drawn.surface = themeVariables.primaryColor; drawn.ink = themeVariables.lineColor },
+  render: async (id: string, source: string) => {
+    if (source.includes('broken')) throw new Error('Parse error')
+    return { svg: `<svg id="${id}" data-surface="${drawn.surface}" data-ink="${drawn.ink}"><title>${source.trim()}</title></svg>` }
+  },
+} }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({ useProps: () => ref({ source: source.value }) }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
 
@@ -92,4 +105,64 @@ it('pages one table without touching the others and keeps the pager control in p
   expect(document.activeElement).toBe(next.element)
   expect(page.get('input[aria-label="Table 1 row page"]').element).toHaveProperty('value', '2')
   expect(page.get('input[aria-label="Table 2 row page"]').element).toHaveProperty('value', '1')
+})
+
+describe('a diagram on a page whose scheme changes', () => {
+  const fence = (source: string) => `Before.\n\n\`\`\`mermaid\n${source}\n\`\`\`\n`
+  const media = { listeners: new Set<() => void>() }
+
+  const sheet = document.createElement('style')
+
+  function paint(surface: string, ink: string) {
+    sheet.textContent = `.md-mermaid { --p-content-background: ${surface}; color: ${ink}; }`
+  }
+  const colours = (page: VueWrapper) => {
+    const svg = page.get('.md-mermaid svg')
+    return [svg.attributes('data-surface'), svg.attributes('data-ink')]
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+      addEventListener: (_: string, listener: () => void) => { media.listeners.add(listener) },
+      removeEventListener: (_: string, listener: () => void) => { media.listeners.delete(listener) },
+    }))
+    document.head.append(sheet)
+    paint('#ffffff', 'rgb(29, 33, 41)')
+  })
+  afterEach(() => { sheet.remove(); media.listeners.clear(); theme.handlers.clear() })
+
+  it.each([
+    ['the system scheme', () => { for (const listener of media.listeners) listener() }],
+    ['the theme mode of the app', () => { for (const handler of theme.handlers) handler('dark') }],
+  ])('is drawn again in the new colours when %s changes, in both directions', async (_name, change) => {
+    const page = await render(fence('graph LR; A --- B'))
+    expect(colours(page)).toEqual(['#ffffff', 'rgb(29, 33, 41)'])
+
+    paint('#0c0e12', 'rgb(201, 209, 217)')
+    change()
+    await settle()
+    expect(colours(page)).toEqual(['#0c0e12', 'rgb(201, 209, 217)'])
+    expect(page.get('.md-mermaid title').text()).toBe('graph LR; A --- B')
+
+    paint('#ffffff', 'rgb(29, 33, 41)')
+    change()
+    await settle()
+    expect(colours(page)).toEqual(['#ffffff', 'rgb(29, 33, 41)'])
+    expect(page.findAll('.md-mermaid svg')).toHaveLength(1)
+  })
+
+  it('that cannot be drawn keeps its source and one note', async () => {
+    const page = await render(fence('broken'))
+    for (const listener of media.listeners) listener()
+    await settle()
+    expect(page.get('.md-mermaid').text()).toContain('broken')
+    expect(page.findAll('.md-mermaid-error')).toHaveLength(1)
+  })
+
+  it('stops listening when it leaves the page', async () => {
+    const page = await render(fence('graph LR; A --- B'))
+    expect([media.listeners.size, theme.handlers.size]).toEqual([1, 1])
+    page.unmount()
+    expect([media.listeners.size, theme.handlers.size]).toEqual([0, 0])
+  })
 })
