@@ -184,6 +184,7 @@ entries:
       private: true
       environment: test
       comment: Test-only no-op arm target for the generic external Await provider.
+      answer_route: /answers/{dataflow_id}/{signal_id}
     source: file://../../suites/engine_execution_test_seams.lua
     method: await_arm
     modules: [sql, json, funcs, uuid, time, security]

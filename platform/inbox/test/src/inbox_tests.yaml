@@ -85,7 +85,7 @@ entries:
       comment: Inbox-owned review Block arm assignment, authority, correlation, and idempotency contract.
     source: file://arm_decision_test.lua
     method: run
-    modules: [funcs, json, security, contract]
+    modules: [funcs, json, security, contract, registry]
     imports:
       test: wippy.test:test
       arm_decision: kickside.inbox:arm_decision_lib

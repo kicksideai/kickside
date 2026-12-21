@@ -9,6 +9,14 @@ entries:
       client: userspace.dataflow:client
       types: kickside.workflows:types
 
+  - name: wait_answers
+    kind: library.lua
+    meta: { comment: "Which waiting steps of a run a person ends, and the app route where they answer (meta.answer_route of the step's arm)." }
+    source: file://wait_answers.lua
+    modules: [registry]
+    imports:
+      node_reader: userspace.dataflow.persist:node_reader
+
   - name: admission
     kind: library.lua
     source: file://admission.lua

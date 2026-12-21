@@ -96,7 +96,10 @@ entries:
 
   - name: arm_decision
     kind: function.lua
-    meta: { comment: "Public arm_ref target for the Inbox review Block." }
+    meta:
+      comment: Public arm_ref target for the Inbox review Block.
+      # The item this arm creates, as the app's own route.
+      answer_route: /inbox/workflow-decision:{dataflow_id}:{signal_id}
     security:
       policies:
       - kickside.inbox.security:submit_output_publish
