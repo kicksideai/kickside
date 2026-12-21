@@ -60,6 +60,14 @@ carry up to ten images and eight MiB of base64 image data. MCP returns a text
 notice when it omits an attachment under these limits. The tool controls who
 can read the images and applies any required masking before returning them.
 
+A failed result (`success = false`) can carry its own MCP text. Put a list of up
+to ten text blocks (`type = "text"`, `text`) in `_mcp_content`; `_mcp_is_error`
+may also be set. MCP sends these blocks in place of the JSON text, and the
+`structuredContent` still has all other fields. MCP ignores an `_mcp_content`
+value that is not such a list, and it always shows the JSON text of a
+successful result. It removes `_mcp_content` and `_mcp_is_error` from the text
+and the `structuredContent` of every result.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration

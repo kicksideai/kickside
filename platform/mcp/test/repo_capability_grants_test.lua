@@ -274,6 +274,75 @@ local function define_tests()
             test.eq(#denied.result.content, 1)
         end)
 
+        test.it("uses a failed tool's own MCP text and keeps the marker fields out of every result", function()
+            seed(consts.STATUS.ACTIVE, nil, { allowed_tool_ids = { DUMMY_TOOL_ID } })
+            local refusal_text = '{"code":"fixture_refused","error":"fixture refused","limit":3,"success":false}'
+            for _, via_meta in ipairs({ false, true }) do
+                local function call(mode: string): any
+                    local args = { own_text = mode }
+                    if via_meta then
+                        return tool_http({ name = "call_tool", arguments = { id = "dummy", arguments = args } }).result
+                    end
+                    return tool_http({ name = "dummy", arguments = args }).result
+                end
+
+                local refusal = call("refusal")
+                test.is_true(refusal.isError)
+                test.eq(#refusal.content, 1)
+                test.eq(refusal.content[1].type, "text")
+                test.eq(refusal.content[1].text, refusal_text)
+                test.eq(refusal.structuredContent.code, "fixture_refused")
+                test.eq(refusal.structuredContent.limit, 3)
+                test.is_nil(refusal.structuredContent._mcp_content)
+                test.is_nil(refusal.structuredContent._mcp_is_error)
+
+                local two = call("two")
+                test.is_true(two.isError)
+                test.eq(#two.content, 2)
+                test.eq(two.content[1].text, "first")
+                test.eq(two.content[2].text, "second")
+                test.eq(two.structuredContent.error, "fixture refused")
+
+                -- A successful result keeps its JSON text and stays a success,
+                -- so returned data cannot replace the text or flag an error.
+                for _, mode in ipairs({ "ok", "flag" }) do
+                    local success = call(mode)
+                    test.is_false(success.isError, mode)
+                    test.eq(#success.content, 1, mode)
+                    local success_text = assert(json.decode(success.content[1].text))
+                    test.eq(success_text.ok, true, mode)
+                    test.is_nil(success_text._mcp_content, mode)
+                    test.is_nil(success_text._mcp_is_error, mode)
+                    test.eq(success.structuredContent.ok, true, mode)
+                    test.is_nil(success.structuredContent._mcp_content, mode)
+                    test.is_nil(success.structuredContent._mcp_is_error, mode)
+                end
+
+                -- A value that is not a plain list of text blocks is ignored: the
+                -- result is shown as JSON without the marker fields.
+                local image = call("image")
+                test.is_true(image.isError)
+                test.eq(#image.content, 1)
+                test.eq(image.content[1].type, "text")
+                local image_text = assert(json.decode(image.content[1].text))
+                test.eq(image_text.error, "fixture refused")
+                test.is_nil(image_text._mcp_content)
+                test.is_nil(image_text._mcp_is_error)
+                test.eq(image.structuredContent.error, "fixture refused")
+                test.is_nil(image.structuredContent._mcp_content)
+
+                local bare = call("bare")
+                test.is_false(bare.isError)
+                test.eq(#bare.content, 1)
+                local bare_text = assert(json.decode(bare.content[1].text))
+                test.eq(bare_text.ok, true)
+                test.is_nil(bare_text._mcp_content)
+                test.is_nil(bare_text._mcp_is_error)
+                test.eq(bare.structuredContent.ok, true)
+                test.is_nil(bare.structuredContent._mcp_is_error)
+            end
+        end)
+
         test.it("delivers a 192 KiB base64 image over the native HTTP endpoint", function()
             seed(consts.STATUS.ACTIVE, nil, { allowed_tool_ids = { DUMMY_TOOL_ID } })
             local wire = tool_http({ name = "dummy", arguments = { images = 1, bmp = true } })
