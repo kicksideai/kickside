@@ -450,7 +450,7 @@ class PowerShellCases(InstallCases):
         desktop = self.base / 'OneDrive - Example' / 'Desktop'
         desktop.mkdir(parents=True)
         for name in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial'):
-            result = self.run_script(cwd=desktop, extra={name: str(desktop.parent)})
+            result = self.run_script(cwd=desktop, extra={name: str(desktop.parent.resolve())})
             self.assertStopped(result, 'OneDrive')
             self.assertEqual(list(desktop.iterdir()), [])
 
