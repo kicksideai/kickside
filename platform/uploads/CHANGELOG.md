@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.57](https://github.com/kicksideai/kickside/compare/uploads-v0.3.56...uploads-v0.3.57) (2026-12-21)
+
+
+### Bug Fixes
+
+* **uploads:** stage failures name a code and its data, and the Uploads screen says it ([#1376](https://github.com/kicksideai/kickside/issues/1376)) ([9290661](https://github.com/kicksideai/kickside/commit/9290661ee97c71748dc50c88ad601872e64ad79c))
+
 ## [0.3.56](https://github.com/kicksideai/kickside/compare/uploads-v0.3.55...uploads-v0.3.56) (2026-12-21)
 
 
