@@ -116,6 +116,22 @@ function onResolve(ev: Event) {
   if (d?.id && d?.action) emit('resolve', d)
 }
 
+// The item as its component reads it: content, metadata and where it stands
+// (status, the action taken, when it was created and resolved). Kept current while mounted,
+// so a decision or a producer's closing note reaches the component in place.
+function setOrRemove(el: HTMLElement, name: string, value: string | undefined) {
+  if (value) el.setAttribute(name, value)
+  else el.removeAttribute(name)
+}
+function describeItem(el: HTMLElement) {
+  el.setAttribute('content', props.item.content || '')
+  setOrRemove(el, 'data-meta', props.item.metadata ? JSON.stringify(props.item.metadata) : undefined)
+  setOrRemove(el, 'data-status', props.item.status)
+  setOrRemove(el, 'data-action', props.item.action)
+  setOrRemove(el, 'data-created-at', props.item.created_at ? String(props.item.created_at) : undefined)
+  setOrRemove(el, 'data-resolved-at', props.item.resolved_at ? String(props.item.resolved_at) : undefined)
+}
+
 function unmountWc() {
   if (mountedEl) {
     mountedEl.removeEventListener('inbox-resolve', onResolve)
@@ -132,8 +148,7 @@ async function mountWc() {
     el.style.display = 'block'
     el.style.height = '100%'
     el.setAttribute('item-id', props.item.id)
-    el.setAttribute('content', props.item.content || '')
-    if (props.item.metadata) el.setAttribute('data-meta', JSON.stringify(props.item.metadata))
+    describeItem(el)
     el.addEventListener('inbox-resolve', onResolve)
     host.value.innerHTML = ''
     host.value.appendChild(el)
@@ -146,6 +161,9 @@ async function mountWc() {
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {}); void mountWc() })
 onUnmounted(unmountWc)
 watch(() => [props.tag, props.item.id], () => { wcFailed.value = false; void mountWc() })
+watch(() => [props.item.content, props.item.metadata, props.item.status, props.item.action, props.item.resolved_at], () => {
+  if (mountedEl) describeItem(mountedEl)
+})
 </script>
 
 <template>
