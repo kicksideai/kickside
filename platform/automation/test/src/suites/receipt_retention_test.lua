@@ -24,6 +24,49 @@ local function count(owner: string): integer
     return tonumber(rows[1].n) :: integer
 end
 
+-- What one maintenance statement reads at rest: blocks on PostgreSQL, full
+-- receipt walks in the plan on SQLite.
+local function visited(opened: any, statement: string, params: { any }): (integer, string)
+    if tostring(opened:type()) == sql.type.SQLITE then
+        local rows, err = opened:query("EXPLAIN QUERY PLAN " .. statement, params)
+        test.is_nil(err, tostring(err))
+        local walks, plan = 0, {}
+        for _, row in ipairs(rows) do
+            local detail = tostring(row.detail)
+            plan[#plan + 1] = detail
+            if detail:find("idx_automation_receipt_retention", 1, true) or detail == "SCAN r" then walks = walks + 1 end
+        end
+        return walks, table.concat(plan, "\n")
+    end
+    local tx = assert(opened:begin())
+    local rows, err = tx:query("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " .. statement, params)
+    test.is_nil(select(2, tx:rollback()))
+    test.is_nil(err, tostring(err))
+    local plan = tostring(rows[1]["QUERY PLAN"])
+    local blocks = 0
+    for _, name in ipairs({ "Shared Hit Blocks", "Shared Read Blocks" }) do
+        blocks = blocks + math.floor(tonumber(plan:match('"' .. name .. '":%s*(%d+)')) or 0)
+    end
+    return blocks, plan
+end
+
+-- A database that notes every statement sent through it.
+local function recording(opened: any): (any, { any })
+    local statements: { any } = {}
+    return {
+        type = function() return opened:type() end,
+        db_type = function() return opened:type() end,
+        query = function(_: any, statement: string, params: any?)
+            statements[#statements + 1] = { statement, params or {} }
+            return opened:query(statement, params or {})
+        end,
+        execute = function(_: any, statement: string, params: any?)
+            statements[#statements + 1] = { statement, params or {} }
+            return opened:execute(statement, params or {})
+        end,
+    }, statements
+end
+
 return test.run_cases(function()
     test.describe("automation orphan receipt retention", function()
         test.it("drains old deleted-owner receipts in bounded batches and keeps recoverable receipts", function()
@@ -197,6 +240,103 @@ return test.run_cases(function()
                 test.eq(#rows, 1)
                 test.eq(rows[1].item_key, owner == collection and "live" or "main:2")
                 exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
+            end
+        end)
+
+        test.it("visits no receipt of a live collection when nothing can be retired", function()
+            local owners: { string } = {}
+            for index = 1, 40 do
+                owners[index] = uuid.v7()
+                exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
+                    VALUES ($1,'main','collection','{"source_ref":"records"}')]], { owners[index] })
+                exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,source_kind,dest_ref_json,updated_at)
+                    WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<1000)
+                    SELECT $1,'records',CAST(x AS TEXT),'slot',CAST(x AS TEXT),'collection','{"id":"remote"}',
+                        '2000-01-01T00:00:00Z' FROM n]], { owners[index] })
+            end
+            local opened = db()
+            if tostring(opened:type()) == sql.type.POSTGRES then
+                test.is_nil(select(2, opened:execute("VACUUM ANALYZE kickside_automation_receipt")))
+            end
+            local recorder, statements = recording(opened)
+            local oldest, oldest_err = retention.oldest_eligible(recorder)
+            local removed, prune_err = retention.prune_orphans_tx(recorder, "2020-01-01T00:00:00Z", 1000)
+            test.is_nil(oldest_err, tostring(oldest_err))
+            test.is_nil(prune_err, tostring(prune_err))
+            test.is_true(oldest == nil or oldest > "2020-01-01T00:00:00Z", tostring(oldest))
+            test.eq(removed, 0)
+            local reads, plans = 0, {}
+            for index, entry in ipairs(statements) do
+                local count, plan = visited(opened, entry[1], entry[2])
+                reads = reads + count
+                plans[index] = plan
+            end
+            local limit = tostring(opened:type()) == sql.type.SQLITE and 0 or 1000
+            opened:release()
+            for _, owner in ipairs(owners) do
+                exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
+            end
+            test.is_true(reads <= limit, "a pass at rest reads " .. tostring(reads) .. "\n" .. table.concat(plans, "\n"))
+        end)
+
+        test.it("reads the next receipt deadline without visiting the receipts behind it", function()
+            local owner = uuid.v7()
+            exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
+                VALUES ($1,'main','event','{"source_ref":"events"}')]], { owner })
+            exec([[INSERT INTO kickside_automation_receipt
+                (owner_id,source_port,item_key,map_slot,identity_key,source_kind,dest_ref_json,updated_at)
+                WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<10000)
+                SELECT $1,'events',CAST(x AS TEXT),'slot',CAST(x AS TEXT),'event','{"id":"remote"}',
+                    CASE WHEN x=1 THEN '2000-01-01T00:00:00Z' ELSE '2000-01-02T00:00:00Z' END FROM n]], { owner })
+            local opened = db()
+            if tostring(opened:type()) == sql.type.POSTGRES then
+                test.is_nil(select(2, opened:execute("VACUUM ANALYZE kickside_automation_receipt")))
+            end
+            local recorder, statements = recording(opened)
+            local oldest, oldest_err = retention.oldest_eligible(recorder)
+            test.is_nil(oldest_err, tostring(oldest_err))
+            test.eq(oldest, "2000-01-01T00:00:00Z")
+            local reads, plans = 0, {}
+            for index, entry in ipairs(statements) do
+                local count, plan = visited(opened, entry[1], entry[2])
+                reads = reads + count
+                plans[index] = plan
+            end
+            local limit = tostring(opened:type()) == sql.type.SQLITE and 0 or 200
+            opened:release()
+            exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+            exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
+            test.is_true(reads <= limit, "the deadline reads " .. tostring(reads) .. "\n" .. table.concat(plans, "\n"))
+        end)
+
+        test.it("drains a backlog of 10,000 with a full page in every pass", function()
+            for _, live in ipairs({ true, false }) do
+                local owner = uuid.v7()
+                if live then
+                    exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
+                        VALUES ($1,'main','event','{"source_ref":"events"}')]], { owner })
+                end
+                exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,source_kind,dest_ref_json,updated_at)
+                    WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<10000)
+                    SELECT $1,'events',CAST(x AS TEXT),'slot',CAST(x AS TEXT),'event','{"id":"remote"}',
+                        '2000-01-01T00:00:00Z' FROM n]], { owner })
+                local opened = db()
+                for page = 1, 10 do
+                    local oldest, oldest_err = retention.oldest_eligible(opened)
+                    test.is_nil(oldest_err, tostring(oldest_err))
+                    test.eq(oldest, "2000-01-01T00:00:00Z", "the backlog stays due before page " .. tostring(page))
+                    local tx = assert(opened:begin())
+                    local removed, err = retention.prune_orphans_tx(tx, "2020-01-01T00:00:00Z", 1000)
+                    test.is_nil(err, tostring(err))
+                    test.is_nil(select(2, tx:commit()))
+                    test.eq(removed, 1000)
+                end
+                opened:release()
+                test.eq(count(owner), 0)
                 exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
             end
         end)

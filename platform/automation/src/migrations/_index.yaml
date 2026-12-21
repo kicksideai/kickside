@@ -225,3 +225,14 @@ entries:
     method: migration
     imports:
       migration: wippy.migration:migration
+
+  - name: 27_receipt_settled_index
+    kind: function.lua
+    meta:
+      type: migration
+      depends_on: [ns:wippy.migration, kickside.automation.migrations:26_delivery_history_source_url]
+      timestamp: "2026-12-21T00:00:27Z"
+    source: file://27_receipt_settled_index.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration
