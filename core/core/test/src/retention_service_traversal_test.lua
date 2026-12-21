@@ -324,6 +324,101 @@ return {run = test.run_cases(function()
             test.eq(fixture.hooks, pages)
         end)
 
+        test.it("purges a receipt at its exact deadline and then sleeps", function()
+            isolate({first})
+            local completed_at = fixture.now():add(-30 * 86400 * time.SECOND):utc():format(time.RFC3339)
+            seed.exec([[INSERT INTO kickside_write_receipt
+                (sink_id,idempotency_key,identity_key,payload_hash,status,created_at,completed_at)
+                VALUES ('review-retention','key','identity','hash','committed',$1,$2)]], {completed_at, completed_at})
+            local deadline = fixture.now():add(time.MILLISECOND)
+            fixture.before_select = function(delay: integer?): any
+                if fixture.hooks == 1 then
+                    test.eq(delay, 1)
+                    test.eq(#seed.query("SELECT 1 FROM kickside_write_receipt WHERE sink_id='review-retention'", {}), 1)
+                    fixture.at = deadline
+                    return "timer"
+                end
+                test.is_nil(delay, "a purged receipt leaves no deadline")
+                return nil
+            end
+            local _, err = source.main()
+            test.is_nil(err, tostring(err))
+            test.eq(fixture.hooks, 2)
+            test.eq(#seed.query("SELECT 1 FROM kickside_write_receipt WHERE sink_id='review-retention'", {}), 0)
+        end)
+
+        test.it("answers released jobs through the owners while the thread rotation rests", function()
+            fixture.at = assert(time.parse(time.RFC3339, "2025-01-01T00:00:00Z"))
+            local count = tonumber(seed.query("SELECT COUNT(*) AS n FROM kickside_thread", {})[1].n)
+            add_empty_threads("f0000000-0000-4000-8000-", 1, page_size)
+            local pages = math.ceil((assert(count) + page_size) / page_size)
+            local released = 0
+            fixture.before_select = function(delay: integer?): any
+                if fixture.hooks < pages then
+                    test.eq(delay, 1)
+                    return "timer"
+                end
+                test.is_true(delay == nil or delay > 1, "a rested rotation arms no immediate timer")
+                test.eq(fixture.candidates, pages, "a released job reads no thread page")
+                test.eq(fixture.hooks, pages + released, "each release reaches the owners once")
+                if released > 0 then test.eq((fixture.owner_change :: any).job_id, "job-" .. tostring(released)) end
+                if released == 20 then return nil end
+                released = released + 1
+                return {kind = "lease_released", job_id = "job-" .. tostring(released),
+                    owner_locator = {kind = "automation", id = "slot"}}
+            end
+            local _, err = source.main()
+            test.is_nil(err, tostring(err))
+            test.eq(released, 20)
+            test.eq(fixture.continuations, 0)
+        end)
+
+        test.it("finishes a thread rotation once while jobs are released", function()
+            fixture.at = assert(time.parse(time.RFC3339, "2025-01-01T00:00:00Z"))
+            local count = tonumber(seed.query("SELECT COUNT(*) AS n FROM kickside_thread", {})[1].n)
+            add_empty_threads("f0000000-0000-4000-8000-", 1, 2 * page_size)
+            local pages = math.ceil((assert(count) + 2 * page_size) / page_size)
+            local release = true
+            fixture.before_select = function(delay: integer?): any
+                if fixture.candidates == pages then
+                    test.is_true(delay == nil or delay > 1, "a finished rotation arms no immediate timer")
+                    return nil
+                end
+                test.is_true(fixture.hooks < 2 * pages, "the rotation ends")
+                test.eq(delay, 1, "the rotation keeps its immediate timer")
+                release = not release
+                if release then return "timer" end
+                return {kind = "lease_released", job_id = "job", owner_locator = {kind = "automation", id = "slot"}}
+            end
+            local _, err = source.main()
+            test.is_nil(err, tostring(err))
+            test.eq(fixture.candidates, pages)
+        end)
+
+        test.it("brings the timer forward for owner work found after a release", function()
+            isolate({first})
+            local now_ms = fixture.now():unix_nano() // 1000000
+            fixture.owner_deadline_ms = now_ms + 60000
+            local wakes = 0
+            fixture.before_select = function(delay: integer?): any
+                wakes = wakes + 1
+                if wakes == 1 then
+                    test.eq(delay, 60000)
+                    fixture.owner_deadline_ms = now_ms + 5000
+                    return {kind = "lease_released", job_id = "job", owner_locator = {kind = "automation", id = "slot"}}
+                elseif wakes == 2 then
+                    test.eq(delay, 5000, "earlier work moves the deadline forward")
+                    fixture.owner_deadline_ms = now_ms + 90000
+                    return {kind = "lease_released", job_id = "job", owner_locator = {kind = "automation", id = "slot"}}
+                end
+                test.eq(fixture.candidates, 1)
+                return nil
+            end
+            local _, err = source.main()
+            test.is_nil(err, tostring(err))
+            test.eq(wakes, 3)
+        end)
+
         test.it("wakes for a real component update after its empty lifecycle head was read", function()
             local component_id = uuid.v7()
             local db = seed.open_db()

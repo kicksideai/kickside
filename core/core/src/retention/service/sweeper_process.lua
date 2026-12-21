@@ -49,6 +49,11 @@ local function pass_deadline(value: any, field: string): (integer?, error?)
     return deadline :: integer?, nil
 end
 
+local function earliest(left: integer?, right: integer?): integer?
+    if left == nil or right == nil then return left or right end
+    return math.min(left, right)
+end
+
 local function close(db: sql.DB?, subscription: any?, changes: any?, releases: any?, timer: any?): ()
     if timer then timer:stop() end
     process.registry.unregister(notifier.NAME, process.registry.CONSISTENT)
@@ -201,9 +206,10 @@ local function main(): (any?, error?)
 
         local timer_fired = timer_channel ~= nil and selected.channel == timer_channel
         -- A broad wake already advances retention for every owner. A scoped
-        -- wake can leave the due owner untouched, so run the deadline first.
-        local scoped = (selected.channel == changes or selected.channel == releases)
-            and type(selected.value) == "table" and selected.value.owner_locator ~= nil
+        -- wake or a release can leave the due owner untouched, so run the
+        -- deadline first.
+        local scoped = selected.channel == releases or (selected.channel == changes
+            and type(selected.value) == "table" and selected.value.owner_locator ~= nil)
         if timer_fired or (elapsed and scoped) then
             if timer then timer:stop() end
             timer, timer_deadline = nil, nil
@@ -225,8 +231,10 @@ local function main(): (any?, error?)
                 and type(selected.value.kind) == "string" then
                 change = selected.value
             end
+            local released: table[] = {}
             if selected.channel == changes or selected.channel == releases then
-                local pending: table[] = { change }
+                local pending: table[] = {}
+                table.insert(selected.channel == releases and released or pending, change)
                 for _ = 2, MAX_WAKE_BATCH do
                     local queued = channel.select({ changes:case_receive(), releases:case_receive(), default = true })
                     if queued.default then break end
@@ -235,22 +243,29 @@ local function main(): (any?, error?)
                         return nil, unavailable("Core retention process mailbox closed", nil)
                     end
                     local value = queued.value
-                    pending[#pending + 1] = type(value) == "table" and type(value.kind) == "string"
-                        and value or { kind = "process_event" }
+                    table.insert(queued.channel == releases and released or pending,
+                        type(value) == "table" and type(value.kind) == "string" and value or { kind = "process_event" })
                 end
-                next_pass, pass_err = runner.on_wakes(db :: sql.DB, pid, pending, traversal)
+                if #pending > 0 then
+                    next_pass, pass_err = runner.on_wakes(db :: sql.DB, pid, pending, traversal)
+                end
             else
                 next_pass, pass_err = runner.on_wake(db :: sql.DB, pid, change, traversal)
             end
-            if not pass_err then deadline_ms, pass_err = pass_deadline(next_pass, "runner.pass") end
+            if not pass_err and (next_pass ~= nil or #released == 0) then
+                deadline_ms, pass_err = pass_deadline(next_pass, "runner.pass")
+            end
+            if not pass_err and #released > 0 then
+                local owner_deadline: integer?
+                next_pass, pass_err = runner.on_releases(db :: sql.DB, pid, released)
+                if not pass_err then owner_deadline, pass_err = pass_deadline(next_pass, "runner.on_releases") end
+                if not pass_err then deadline_ms = earliest(deadline_ms, owner_deadline) end
+            end
             if pass_err then
                 close(db :: sql.DB, subscription, changes, releases, timer)
                 return nil, pass_err
             end
-            if scoped and previous ~= nil and previous > 0
-                and (deadline_ms == nil or previous < deadline_ms) then
-                deadline_ms = previous
-            end
+            if scoped and previous ~= nil and previous > 0 then deadline_ms = earliest(previous, deadline_ms) end
         end
     end
 end

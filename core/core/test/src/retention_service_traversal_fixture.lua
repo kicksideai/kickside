@@ -12,7 +12,7 @@ function M.reset()
     M.before_candidate, M.before_select, M.continuation = nil, nil, nil
     M.at, M.delay, M.event_deadline_queries = nil, nil, 0
     M.before_owner, M.before_commit, M.isolated_ids, M.receipt_sink = nil, nil, nil, nil
-    M.isolate_review_threads = nil
+    M.isolate_review_threads, M.owner_deadline_ms, M.owner_change = nil, nil, nil
 end
 
 M.MILLISECOND, M.RFC3339, M.utc, M.parse = time.MILLISECOND, time.RFC3339, time.utc, time.parse
@@ -107,6 +107,7 @@ function M.select(cases: table): table
             assert(cases[5], "no timer armed")
             return {channel = cases[5].channel, ok = true}
         end
+        if change and change.kind == "lease_released" then return {channel = cases[4].channel, value = change, ok = true} end
         if change then return {channel = cases[3].channel, value = change, ok = true} end
     end
     return {channel = native.process_events, value = {kind = "cancel"}, ok = true}
