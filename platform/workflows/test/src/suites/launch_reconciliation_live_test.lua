@@ -41,7 +41,7 @@ local function published(failing: boolean?): (string, Map)
     return id, version :: Map
 end
 
-local function reserve(id: string, version: Map, input: Map, before_commit: boolean?, trigger_id: string?, completion_hook: boolean?): (Map, Map)
+local function reserve(id: string, version: Map, input: Map, before_commit: boolean?, trigger_id: string?, completion_hook: boolean?, guard: any?): (Map, Map)
     local run_id, dataflow_id = uuid.v4(), uuid.v4()
     local commands, _, remint_err = compiler.remint(version.compiled_commands, uuid.v4, input, {
         run_id = run_id, dataflow_id = dataflow_id, version = 1,
@@ -55,7 +55,7 @@ local function reserve(id: string, version: Map, input: Map, before_commit: bool
     test.is_nil(encode_err)
     local options = { dataflow_id = dataflow_id, type = "workflow",
         metadata = { run_id = run_id, origin = "published",
-            flow_ref = { kind = "flow", id = id, version = 1 } } }
+            flow_ref = { kind = "flow", id = id, version = 1 }, tool_approval_guard = guard } }
     if completion_hook then options.on_complete = types.RUN_COMPLETED_FUNC end
     local payload = { version = 1, input = input, commands = commands, options = options,
         start_options = {} }
@@ -83,6 +83,16 @@ local function read_row(run_id: string): Map
     test.is_nil(read_err)
     test.not_nil(rows and rows[1])
     return rows[1]
+end
+
+local function flow_metadata(dataflow_id: string): Map
+    local db, open_err = store.open_db()
+    test.is_nil(open_err)
+    local rows, read_err = db:query("SELECT metadata FROM dataflows WHERE dataflow_id=$1", { dataflow_id })
+    db:release()
+    test.is_nil(read_err)
+    local metadata = rows[1].metadata
+    return (type(metadata) == "string" and assert(json.decode(metadata)) or metadata) :: Map
 end
 
 local function force_due(run_id: string)
@@ -513,6 +523,38 @@ local function define_tests()
             test.not_nil(err)
             test.eq(type(err), "userdata")
             test.contains(tostring(err), "create_workflow")
+        end)
+
+        -- The approval guard (wippy.agent:approval_guard): work an agent started can't ask a person.
+        -- The engine keeps it in the flow's metadata; the run's stored creation payload carries it for
+        -- a flow that maintenance creates.
+        test.it("a run started under the approval guard stores it for the flow", function()
+            local id = published()
+            local function guard_of(context: any): (any, any)
+                local executor: any = funcs.new():with_context(context)
+                local answer, err = executor:call("kickside.workflows.agent:flows_manage",
+                    { action = "run", id = id, version = 1, input = { count = 21 } })
+                test.is_nil(err, tostring(err))
+                local row = read_row(answer.run_id)
+                local payload = assert(json.decode(row.creation_payload_json)) :: any
+                return payload.options.metadata.tool_approval_guard, flow_metadata(row.dataflow_id).tool_approval_guard
+            end
+            local stored, kept = guard_of({ tool_approval_guard = { set_by = "test" } })
+            test.eq(stored and stored.set_by, "test")
+            test.eq(kept and kept.set_by, "test")
+            stored, kept = guard_of({})
+            test.is_nil(stored)
+            test.is_nil(kept)
+        end)
+
+        test.it("a flow that maintenance creates takes the guard from the stored payload", function()
+            local id, version = published()
+            local row = reserve(id, version, { count = 22 }, nil, nil, nil, { set_by = "test" })
+            force_due(row.run_id)
+            local tick, tick_err = maintenance.tick(1, row.run_id)
+            test.is_nil(tick_err)
+            test.eq(tick.failures, 0, tostring(tick.last_error))
+            test.eq(flow_metadata(row.dataflow_id).tool_approval_guard.set_by, "test")
         end)
 
         test.it("the supervised worker reconciles under the run owner rather than its own actor", function()

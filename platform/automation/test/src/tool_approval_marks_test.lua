@@ -1,0 +1,31 @@
+local test = require("test")
+local json = require("json")
+local registry = require("registry")
+
+-- An agent asks before it creates, changes or deletes work that runs later without a person.
+-- Such work is not checked when it runs, so the question belongs here.
+local MARKED: {[string]: {string}} = {
+    ["kickside.automation.agent:automations_manage"] = { "install", "reconfigure", "import", "uninstall", "set_execution_identity" },
+    ["kickside.automation.agent:recurring_tasks"] = { "create", "update", "delete" },
+}
+
+local function define_tests()
+    test.describe("Tools that ask for approval", function()
+        test.it("ask for exactly these actions, all of them real", function()
+            for id, actions in pairs(MARKED) do
+                local meta = assert(registry.get(id)).meta :: any
+                test.eq(meta.approval.required, true, id)
+                local asked = meta.approval.when.action
+                test.eq(table.concat(asked, ","), table.concat(actions, ","), id)
+                local known: {[string]: boolean} = {}
+                for _, action in ipairs(assert(json.decode(meta.input_schema)).properties.action.enum) do known[action] = true end
+                for _, action in ipairs(asked) do
+                    test.is_true(known[action], id .. ": " .. action)
+                    test.eq(type(meta.approval.summary[action]), "string", id .. ": " .. action)
+                end
+            end
+        end)
+    end)
+end
+
+return { run = test.run_cases(define_tests) }

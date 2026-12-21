@@ -1,0 +1,14 @@
+version: '1.0'
+namespace: app
+entries:
+  - name: tool_approval_marks_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: automation
+      comment: The agent tool actions that ask a person before they run.
+    source: file://tool_approval_marks_test.lua
+    method: run
+    modules: [json, registry]
+    imports:
+      test: wippy.test:test
