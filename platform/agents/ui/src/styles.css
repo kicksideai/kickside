@@ -243,7 +243,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   border-color: color-mix(in srgb, var(--p-primary-color) 30%, transparent);
   color: var(--p-primary-color);
 }
-.kx-nav-item-on .kx-nav-meta { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
+.kx-nav-item-on .kx-nav-meta { color: var(--p-primary-hover-color); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); }
 
 /* Right-pane form: the prompt section grows to fill the scroll body. */
 .kx-form-grow { flex: 1; min-height: 0; }
