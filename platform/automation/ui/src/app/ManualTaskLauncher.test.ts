@@ -5,27 +5,28 @@ import { api } from '@wippy-fe/proxy'
 import ManualTaskLauncher from './ManualTaskLauncher.vue'
 
 vi.mock('@wippy-fe/proxy', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
-const WcMountStub = vi.hoisted(() => ({
-  name: 'WcMount',
-  props: ['tag', 'attrs'],
-  emits: ['change', 'error'],
-}))
 vi.mock('@widgets/app/WcMount.vue', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     default: defineComponent({
-      name: WcMountStub.name,
-      props: WcMountStub.props,
-      emits: WcMountStub.emits,
+      name: 'WcMount',
+      props: {
+        tag: { type: String, required: true },
+        attrs: { type: Object, default: () => ({}) },
+      },
+      emits: ['change', 'error'],
       setup(props) {
-        return () => h('div', {
-          'data-testid': 'wc-mount-stub',
-          'data-tag': props.tag,
-          'data-value': props.attrs?.value ?? '',
-          'data-root': props.attrs?.root ?? '',
-          'data-disabled': String(Boolean(props.attrs?.disabled)),
-          'data-default-me': String(Boolean(props.attrs?.['default-me'])),
-        })
+        return () => {
+          const attrs = props.attrs as Record<string, unknown>
+          return h('div', {
+            'data-testid': 'wc-mount-stub',
+            'data-tag': props.tag,
+            'data-value': String(attrs.value ?? ''),
+            'data-root': String(attrs.root ?? ''),
+            'data-disabled': String(Boolean(attrs.disabled)),
+            'data-default-me': String(Boolean(attrs['default-me'])),
+          })
+        }
       },
     }),
   }

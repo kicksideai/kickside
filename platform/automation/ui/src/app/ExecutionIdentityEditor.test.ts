@@ -14,17 +14,23 @@ vi.mock('@widgets/app/WcMount.vue', async () => {
   return {
     default: defineComponent({
       name: 'WcMount',
-      props: ['tag', 'attrs'],
+      props: {
+        tag: { type: String, required: true },
+        attrs: { type: Object, default: () => ({}) },
+      },
       emits: ['change', 'error'],
       setup(props) {
-        return () => h('div', {
-          'data-testid': 'wc-mount-stub',
-          'data-tag': props.tag,
-          'data-root': props.attrs?.root ?? '',
-          'data-value': props.attrs?.value ?? '',
-          'data-default-me': String(Boolean(props.attrs?.['default-me'])),
-          'data-disabled': String(Boolean(props.attrs?.disabled)),
-        })
+        return () => {
+          const attrs = props.attrs as Record<string, unknown>
+          return h('div', {
+            'data-testid': 'wc-mount-stub',
+            'data-tag': props.tag,
+            'data-root': String(attrs.root ?? ''),
+            'data-value': String(attrs.value ?? ''),
+            'data-default-me': String(Boolean(attrs['default-me'])),
+            'data-disabled': String(Boolean(attrs.disabled)),
+          })
+        }
       },
     }),
   }
