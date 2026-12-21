@@ -214,7 +214,7 @@ entries:
             "success": {"type": "boolean", "const": true},
             "files": {
               "type": "array",
-              "description": "One record per requested upload or artifact: upload_id, artifact_id, filename, content_type, total_size, is_image; the whole text content as content; binary, content_omitted and omitted_reason when content is not shown as text; image_attached when the image rides in _images; image_artifacts with artifact_parts_total, artifact_offset and artifact_limit for document uploads; error for an entry that could not be read.",
+              "description": "One record per requested upload or artifact: upload_id, artifact_id, filename, content_type, total_size, is_image; the whole text content as content; binary, content_omitted and omitted_reason when content is not shown as text; image_attached when the image rides in _images; image_artifacts with artifact_parts_total, artifact_offset and artifact_limit for document uploads; missing_text_reason, a sentence saying why an upload has no text, only when it has none for that reason; error for an entry that could not be read.",
               "items": { "type": "object" }
             },
             "_images": {
