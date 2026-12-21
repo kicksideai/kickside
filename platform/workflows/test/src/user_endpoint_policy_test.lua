@@ -38,6 +38,8 @@ local function define_tests()
                 "kickside.workflows.api:run_events.endpoint",
                 "kickside.workflows.api:run_export.endpoint",
                 "kickside.workflows.api:run_node_data.endpoint",
+                "kickside.workflows.api:run_state.endpoint",
+                "kickside.workflows.api:run_state_step.endpoint",
                 "kickside.workflows.api:set_workflow_labels.endpoint",
                 "kickside.workflows.api:simulate.endpoint",
                 "kickside.workflows.api:undo.endpoint",

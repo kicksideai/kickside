@@ -8,6 +8,7 @@ local M = {}
 
 M.NODE_TYPE = {
     FUNC = "userspace.dataflow.node.func:node",
+    AGENT = "userspace.dataflow.node.agent:node",
     CYCLE = "userspace.dataflow.node.cycle:cycle",
     PARALLEL = "userspace.dataflow.node.parallel:parallel",
     STATE = "userspace.dataflow.node.state:state",

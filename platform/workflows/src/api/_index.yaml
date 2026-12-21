@@ -541,6 +541,40 @@ entries:
     func: run_events
     path: /workflows/{id}/runs/{run_id}/events
 
+  - name: run_state
+    kind: function.lua
+    meta: { comment: "GET /api/v1/workflow-runs/{dataflow_id}/state — one run's state for the chat card; READ on its workflow, or the caller's own delegated run." }
+    source: file://run_state_api.lua
+    method: state
+    modules: [http, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      run_state: kickside.workflows.runs:run_state
+
+  - name: run_state.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: run_state
+    path: /workflow-runs/{dataflow_id}/state
+
+  - name: run_state_step
+    kind: function.lua
+    meta: { comment: "GET /api/v1/workflow-runs/{dataflow_id}/steps/{node_id} — one step's output and failure reason, read when a person opens the step." }
+    source: file://run_state_api.lua
+    method: step
+    modules: [http, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      run_state: kickside.workflows.runs:run_state
+
+  - name: run_state_step.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: run_state_step
+    path: /workflow-runs/{dataflow_id}/steps/{node_id}
+
   - name: run_export
     kind: function.lua
     meta: { comment: "GET /api/v1/workflows/{id}/runs/{run_id}/export — read-gated redacted full run JSON export." }

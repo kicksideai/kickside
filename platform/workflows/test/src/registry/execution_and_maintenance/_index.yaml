@@ -184,6 +184,7 @@ entries:
       private: true
       environment: test
       comment: Test-only no-op arm target for the generic external Await provider.
+      answer_route: /answers/{dataflow_id}/{signal_id}
     source: file://../../suites/engine_execution_test_seams.lua
     method: await_arm
     modules: [sql, json, funcs, uuid, time, security]
@@ -203,6 +204,7 @@ entries:
       node_reader: userspace.dataflow.persist:node_reader
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
+      run_state: kickside.workflows.runs:run_state
 
   - name: engine_execution_test
     kind: function.lua
@@ -326,6 +328,7 @@ entries:
       node_reader: userspace.dataflow.persist:node_reader
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
+      run_state: kickside.workflows.runs:run_state
 
   - name: coverage_gauntlet_builders
     kind: library.lua

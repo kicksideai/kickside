@@ -124,7 +124,7 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     if automation_ref then create_options.metadata.automation_ref = automation_ref end
     local start_options: Map = {}
     if type(opts.session_id) == "string" and opts.session_id ~= "" then
-        start_options.init_func_id = "userspace.dataflow.session:artifact"
+        start_options.init_func_id = "kickside.workflows.runs:run_state_artifact"
     end
     local creation_json, creation_err = I.json.encode({ version = v, input = opts.input or {},
         commands = fresh, options = create_options, start_options = start_options })

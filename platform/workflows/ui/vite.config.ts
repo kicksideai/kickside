@@ -24,6 +24,7 @@ const entries = {
   workflow_picker: resolve(uiRoot, 'src/workflow_picker.ts'),
   workflow_embed: resolve(uiRoot, 'src/workflow_embed.ts'),
   component_workflows: resolve(uiRoot, 'src/component_workflows.ts'),
+  run_state: resolve(uiRoot, 'src/run_state.ts'),
 }
 
 export default defineConfig({
@@ -48,7 +49,7 @@ export default defineConfig({
         },
       },
     }),
-    wippyComponentPlugin({ required: true, lazyEntries: ['index', 'workflow_picker', 'workflow_embed', 'component_workflows'] }),
+    wippyComponentPlugin({ required: true, lazyEntries: ['index', 'workflow_picker', 'workflow_embed', 'component_workflows', 'run_state'] }),
     {
       name: 'strip-generated-trailing-whitespace',
       enforce: 'post',

@@ -19,6 +19,7 @@ local data_reader = require("data_reader")
 local node_reader = require("node_reader")
 local commit_repo = require("commit_repo")
 local engine_scaffold = require("engine_scaffold")
+local run_state = require("run_state")
 
 type Map = { [string]: any }
 
@@ -160,6 +161,16 @@ local function seam(args: any): any
         local result, err = runs.simulate(tostring(a.workflow_id or ""), { input = type(a.input) == "table" and a.input or {} })
         if err then return { success = false, error = tostring(err) } end
         return { success = true, result = result }
+    elseif a.op == "run_state" or a.op == "run_state_run" then
+        local state, err
+        if a.op == "run_state" then state, err = run_state.read(a.dataflow_id)
+        else state, err = run_state.read_run(a.run_id) end
+        if err then return { success = false, error = tostring(err), not_found = errors.is(err, errors.NOT_FOUND) } end
+        return { success = true, state = state, text = run_state.text(state :: Map) }
+    elseif a.op == "run_state_step" then
+        local step, err = run_state.step(a.dataflow_id, a.node_id)
+        if err then return { success = false, error = tostring(err), not_found = errors.is(err, errors.NOT_FOUND) } end
+        return { success = true, step = step }
     elseif a.op == "get_status" then
         local c, err = client.new()
         if err then return { success = false, error = tostring(err) } end

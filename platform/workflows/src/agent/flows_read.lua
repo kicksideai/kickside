@@ -17,6 +17,7 @@ local runs_read = require("runs_read")
 local runs_debug = require("runs_debug")
 local runs_completion = require("runs_completion")
 local exec_api = require("exec_api")
+local run_state = require("run_state")
 
 type Map = { [string]: any }
 
@@ -295,6 +296,15 @@ local function do_run_read(args: Map, action: string): (any, error?)
     return { success = true, data = rows or {}, next_offset = next_offset }, nil
 end
 
+-- run_state reads the run the chat card shows and answers with its text form.
+local function do_run_state(args: Map): (Map?, error?)
+    if type(args.run_id) ~= "string" or args.run_id == "" then return tool_result.fail(errors.INVALID, "run_id is required") end
+    local state, err = run_state.read_run(args.run_id)
+    if err and errors.is(err, errors.NOT_FOUND) then return tool_result.fail(errors.NOT_FOUND, "run not found") end
+    if err or not state then return nil, err end
+    return { success = true, run_state = run_state.text(state :: Map) }, nil
+end
+
 local function handler(args: any): (any, error?)
     local a: Map = (type(args) == "table") and args or {}
     if not security.actor() then return tool_result.fail(errors.PERMISSION_DENIED, "authentication required") end
@@ -305,6 +315,7 @@ local function handler(args: any): (any, error?)
     if action == "read" then return do_read(a) end
     if action == "versions" then return do_versions(a) end
     if action == "export" then return do_export(a) end
+    if action == "run_state" then return do_run_state(a) end
     if action == "runs" or action == "run_detail" or action == "node_data" or action == "events" or action == "event_detail" or action == "export_run" then
         return do_run_read(a, action)
     end
