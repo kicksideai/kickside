@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+entries:
+  - name: runtime_mailbox_receiver
+    kind: process.lua
+    meta: { comment: receiver }
+    source: file://runtime_mailbox_receiver.lua
+    method: main
+    modules: [process, channel, time]
+
+  - name: runtime_mailbox_upgrade_test
+    kind: function.lua
+    meta: { type: test, suite: runtime_mailbox_upgrade }
+    source: file://runtime_mailbox_upgrade_test.lua
+    method: run
+    modules: [process, channel, time, registry, sql]
+    imports:
+      test: wippy.test:test

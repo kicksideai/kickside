@@ -169,6 +169,19 @@ local function define_tests()
             test.eq(result.metadata.thinking_kind, "none")
         end)
 
+        test.it("omits max_tokens and max_completion_tokens when no output limit is set", function()
+            local sent, result, err = call(generate, plain_context(), {
+                model = "gemma-4-26b",
+                messages = {{ role = "user", content = "Answer" }},
+                options = {},
+            }, reply({ content = "answer" }))
+
+            test.is_nil(err)
+            test.is_true(result.success)
+            test.is_nil(sent.max_tokens)
+            test.is_nil(sent.max_completion_tokens)
+        end)
+
         test.it("streams content and reasoning through the plain provider", function()
             local captured: any = {}
             local streamer: any = { chunks = {}, thinking = {} }
