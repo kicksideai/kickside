@@ -59,7 +59,12 @@ local function write(): (any, error?)
     M.effects = M.effects + 1
     return {cursor_id = "cursor", projection_id = "projection", kind = "guard", generation = 1, created = true, status = "active"}, nil
 end
-M.pause, M.resume, M.remove_projection, M.register_projection, M.upsert = write, write, write, write, write
+function M.remove_projection(...: any): (any, error?)
+    if M.stage == "work" or M.stage == "missing_work" then return nil, M.source end
+    M.effects = M.effects + 1
+    return { projection_id = "projection", removed_cursors = 1 }, nil
+end
+M.pause, M.resume, M.register_projection, M.upsert = write, write, write, write
 function M.find_by_thread(...: any): (any, error?)
     if M.stage == "work" or M.stage == "missing_work" then return nil, M.source end
     return {thread_id = M.id}, nil
