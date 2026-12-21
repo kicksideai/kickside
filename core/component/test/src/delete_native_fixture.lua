@@ -2,7 +2,7 @@ local M = {}
 function M.reset(stage, err, dialect)
     M.stage, M.err, M.dialect = stage, err, dialect
     M.missing, M.proof, M.queries, M.writes = false, nil, 0, 0
-    M.owner_writes, M.owner_reads = 0, 0
+    M.owner_writes, M.owner_reads, M.foreign_reads = 0, 0, 0
 end
 function M.result(stage, value): (any, error?)
     if stage == M.stage then
@@ -16,12 +16,16 @@ function M.transaction(): any
         db_type = function() return M.result("dialect", M.dialect) end,
         query = function(self, statement, args)
             M.queries = M.queries + 1
-            if statement:find("ORDER BY component_id ASC", 1, true) then
-                return M.result("children", {{component_id = "child", path = "/parent/child/"}})
-            elseif statement:find("ORDER BY c.component_id", 1, true) then
-                return M.result("paths", {{component_id = "child", path = "/parent/child/"}})
-            elseif statement:find("parent_id=$1", 1, true) then
+            if statement:find("m.key='owner' AND m.value=$1", 1, true) then
+                return M.result("custody", {})
+            elseif statement:find("LEFT JOIN", 1, true) then
+                M.foreign_reads = M.foreign_reads + 1
+                if M.foreign_reads == 1 then
+                    return M.result("children", {{component_id = "child", path = "/parent/child/"}})
+                end
                 return M.result("more_children", {})
+            elseif statement:find("a.ancestor_id", 1, true) then
+                return M.result("paths", {{component_id = "child", path = "/parent/child/"}})
             end
             M.owner_reads = M.owner_reads + 1
             return M.result("owner_read_" .. M.owner_reads, {})

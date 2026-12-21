@@ -101,7 +101,7 @@ entries:
     meta:
       comment: Generic engine — component identity, rollback, public/private state, source/sink port discovery, and action dispatch. Cron owns timing; core owns threads/projections/trace; automation owns source selection and per-source progress.
     source: file://../automation.lua
-    modules: [contract, funcs, registry, logger, security, uuid, json, sql, time, expr, ctx, hash]
+    modules: [contract, funcs, registry, logger, security, uuid, json, sql, time, expr, ctx, hash, process]
     imports:
       automation_engine: kickside.automation.engine:engine
       drive: kickside.automation:drive

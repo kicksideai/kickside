@@ -31,6 +31,8 @@ entries:
     drive: kickside.automation:drive
     types: kickside.automation:types
     component: kickside.component:component
+    declaration_authority: kickside.automation:declaration_authority
+    execution_identity: kickside.execution:execution_identity
 - name: declaration_writer_verify
   kind: function.lua
   meta:

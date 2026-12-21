@@ -145,16 +145,19 @@ wippy-loading, wippy-error { height: 100%; }
 /* Failed-upload notice: the upload has no usable derived content, so say why
    before the viewer (which then shows only the retained original). */
 .kx-pv-fail {
-  display: flex; align-items: flex-start; gap: 8px; flex: none;
+  display: flex; align-items: center; gap: 8px; flex: none;
   padding: 9px 18px; font-size: 12.5px; line-height: 1.4;
   color: var(--p-text-color);
   overflow-wrap: anywhere;
   background: color-mix(in srgb, var(--p-danger-500) 10%, transparent);
   border-bottom: 1px solid var(--p-content-border-color);
 }
-.kx-pv-fail svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
-.kx-pv-fail > span { flex: 1; }
-.kx-pv-retry { flex: none; margin: -4px 0; }
+/* The icon and the sentence centre on the row together with Retry; when the
+   sentence wraps, the icon stays on its first line (its box is one line tall). */
+.kx-pv-msg { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; }
+.kx-pv-msg svg { width: 15px; height: 1lh; flex: none; }
+.kx-pv-msg > span { flex: 1; min-width: 0; }
+.kx-pv-retry { flex: none; }
 .kx-pv-info {
   color: var(--p-text-color);
   background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);

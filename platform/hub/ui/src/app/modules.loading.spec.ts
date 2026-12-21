@@ -109,6 +109,23 @@ describe('Modules initial loading', () => {
     wrapper.unmount()
   })
 
+  it('names an unreachable Hub as an unavailable catalog without logging an error', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
+    fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',
+      component: 'kickside/uploads', version: '1.0.0', installed: true }], modules: [] })
+    fixture.fetchAllByKeyword.mockRejectedValue(new KeeperHubError('unavailable',
+      'hub request failed: unavailable: dial tcp 127.0.0.1:1: connect: connection refused', 503))
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('.km-msg-err').text()).toContain('Wippy Hub cannot be reached')
+    expect(wrapper.text()).not.toContain('dial tcp')
+    expect(wrapper.findAll('.inst-row').length).toBe(1)
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+    wrapper.unmount()
+  })
+
   it.each(['plan', 'install'])('shows a typed %s error after Update all with host toasts available', async phase => {
     fixture.get.mockResolvedValue({ data: { success: true, security: { is_admin: true } } })
     fixture.listDependencies.mockResolvedValue({ dependencies: [{ id: 'app.deps:uploads',

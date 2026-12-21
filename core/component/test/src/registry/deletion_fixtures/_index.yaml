@@ -370,6 +370,7 @@ entries:
       placement: kickside.component.persist:placement
       component_lifecycle: kickside.component:component_lifecycle
       delete_admission: app:unloadable_delete_admission
+      delete_custody: kickside.component.persist:delete_custody
   - name: unloadable_delete_admission
     kind: library.lua
     source: file://../../unloadable_delete_admission.lua

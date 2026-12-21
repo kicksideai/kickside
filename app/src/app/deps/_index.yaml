@@ -202,7 +202,7 @@ entries:
       - name: allow_additional_tags
         value: |
           {
-            "svg": ["xmlns", "viewbox", "width", "height", "role", "aria-label", "fill", "stroke"],
+            "svg": ["xmlns", "viewBox", "width", "height", "role", "aria-label", "fill", "stroke"],
             "g": ["fill", "stroke", "stroke-width", "transform", "font-family", "font-size", "font-weight", "text-anchor"],
             "rect": ["x", "y", "width", "height", "rx", "ry", "fill", "stroke", "stroke-width", "opacity", "data-series"],
             "path": ["d", "fill", "stroke", "stroke-width", "transform", "opacity"],

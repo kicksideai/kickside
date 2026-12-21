@@ -10,7 +10,7 @@
 /* One content width for every step so the panel + footer never shift sideways
    between steps. Dense grids (models/connections) fit two columns at this width. */
 .sp-content { width: 100%; max-width: 720px; }
-.sp-eyebrow { font-family: var(--kx-font-heading); font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--kx-text-fainter); margin-bottom: 12px; }
+.sp-eyebrow { font-family: var(--kx-font-heading); font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--p-text-muted-color); margin-bottom: 12px; }
 .sp-h { font-family: var(--kx-font-heading); font-size: 28px; font-weight: 800; line-height: 1.15; margin: 0 0 8px; letter-spacing: -.6px; color: var(--p-text-color); }
 .sp-sub { font-size: 14.5px; color: var(--p-text-muted-color); line-height: 1.6; margin: 0; max-width: 46ch; }
 .sp-step-host { margin-top: 28px; }
@@ -31,7 +31,7 @@
 .sp-p { background: var(--p-primary-color); color: var(--p-primary-contrast-color); }
 .sp-p:hover { background: var(--p-primary-hover-color); }
 .sp-p:disabled { cursor: not-allowed; opacity: .55; transform: none; }
-.sp-g { background: transparent; color: var(--kx-text-faint); }
+.sp-g { background: transparent; color: var(--p-text-muted-color); }
 .sp-g:hover { color: var(--p-text-color); }
 
 /* ── Responsive: stack the rail above the content on narrow viewports ───── */

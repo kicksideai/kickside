@@ -45,7 +45,10 @@ M.run = test.run_cases(function()
             local ops=h.query("SELECT state,target_receipts_json FROM kickside_automation_op WHERE automation_id=$1 AND request_id LIKE 'reconfigure:%'",{id})
             test.eq(#ops,1)
             test.eq(ops[1].state,"failed")
-            test.is_nil(next(json.decode(ops[1].target_receipts_json)))
+            local receipts=json.decode(ops[1].target_receipts_json)
+            test.eq(receipts.initiation.actor_id,env.owner)
+            receipts.initiation=nil
+            test.is_nil(next(receipts))
             db:release()
             test.eq(h.read_drive(id,"main").pin_generation,before.pin_generation)
             local result,result_err=env.caller:call(MANAGE,{action="reconfigure",id=id,

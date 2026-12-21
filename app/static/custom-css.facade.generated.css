@@ -306,6 +306,19 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   box-shadow: none;
 }
 
+/* Secondary text buttons: the quiet ink is the muted text token. The theme sheet
+   paints them `surface-500` at rest, hovered and pressed (4.4:1 on a hovered
+   row in light) instead of reading a token. Mirroring its scoping with one more
+   `.p-button` keeps each selector above its counterpart, as the focus rules do. */
+.p-button.p-button.p-button-text.p-button-secondary,
+.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active),
+.p-button.p-button.p-button-text.p-button-secondary:not(.w-theme-light *):not(.w-theme-light),
+.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active):not(.w-theme-light *):not(.w-theme-light),
+.p-button.p-button.p-button-text.p-button-secondary:is(.w-theme-dark, .w-theme-dark *),
+.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active):is(.w-theme-dark, .w-theme-dark *) {
+  color: var(--p-text-muted-color);
+}
+
 /* --- custom/45-tabs.css --- */
 /* Tab bar geometry, from the System page.
  *
@@ -423,10 +436,13 @@ body { font-family: 'Inter', system-ui, sans-serif; }
  * Only warn. info and success shifted the same way (600 ink -> 700, paler
  * wash) and were left alone deliberately - they still read as colours, and
  * changing them is a separate call.
+ *
+ * The ink is 70% `--p-warn-700` in `--p-warn-600`: `-600` alone reads at 2.8:1
+ * on the wash, `-700` alone is the brown above; the mix stays amber at 4.8:1.
  */
 
 .p-tag-warn {
-  color: var(--p-warn-600);
+  color: color-mix(in srgb, var(--p-warn-700) 70%, var(--p-warn-600));
   background: color-mix(in srgb, var(--p-warn-500) 18%, transparent);
 }
 
