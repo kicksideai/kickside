@@ -38,6 +38,9 @@
 .kx-notice-action:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
 .kx-notice-action:disabled { opacity: 0.6; cursor: default; }
 
+/* The mask holds focus when no control inside it does; the ring belongs to controls. */
+:is(.kx-drawer-mask, .kx-modal-mask):focus { outline: none; box-shadow: none; }
+
 /* Right-docked drawer (add / settings) with scrim + slide-in. */
 .kx-drawer-mask {
   position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: flex-end;
