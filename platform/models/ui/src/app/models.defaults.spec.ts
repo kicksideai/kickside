@@ -6,7 +6,7 @@ import type { ModelCard, Profile } from '../types.ts'
 
 const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
 vi.mock('@wippy-fe/proxy', () => ({ api: { get, post, put }, host: { confirm: vi.fn() } }))
-vi.mock('@wippy-fe/webcomponent-vue', () => ({ useHostVisibilityRefresh: () => {} }))
+vi.mock('@wippy-fe/webcomponent-vue', () => ({ useHostVisibilityRefresh: (refresh: () => Promise<void>) => { void refresh() } }))
 vi.mock('@kickside/ui-kit/SystemTabs.vue', () => ({ default: { name: 'SystemTabs', template: '<div />' } }))
 vi.mock('./shared', () => ({
   Drawer: { name: 'Drawer', template: '<div />' },
