@@ -117,13 +117,16 @@ local function define_tests()
             end
         end
 
-        local function run_due_job(id: string): any
+        -- Claims the connection's due job; the returned function runs it.
+        local function due_job(id: string): () -> any
             local job_id, arm_err = refresh_schedule.arm(id)
             test.is_nil(arm_err, tostring(arm_err))
-            local result, err = funcs.call("kickside.oauth:refresh_connection",
-                { job = claim_slot(job_id), payload = { component_id = id } })
-            test.is_nil(err, tostring(err))
-            return result
+            local job = claim_slot(job_id)
+            return function()
+                local result, err = funcs.call("kickside.oauth:refresh_connection",
+                    { job = job, payload = { component_id = id } })
+                return result or { error = tostring(err) }
+            end
         end
 
         local function assert_one_refresh(id: string, answers: { any }): ()
@@ -170,11 +173,8 @@ local function define_tests()
 
         test.it("refreshes once when the scheduled refresh meets a caller", function()
             local id, inst = create({})
-            local answers = parallel({
-                function() return run_due_job(id) end,
-                read_token(inst),
-            })
-            test.is_true(answers[1].self_completed)
+            local answers = parallel({ due_job(id), read_token(inst) })
+            test.is_true(answers[1].self_completed, tostring(answers[1].error))
             assert_one_refresh(id, { answers[2] })
         end)
 
@@ -288,7 +288,7 @@ local function define_tests()
 
         test.it("refreshes an idle connection when its deadline arrives and moves the idle end", function()
             local id = create({ provider = "idle-vendor-test", no_expiry = true, refresh_expires_at = time.now():unix() - 1 })
-            test.is_true(run_due_job(id).self_completed)
+            test.is_true(due_job(id)().self_completed)
             test.eq(calls(id), 1)
             local row = assert(refresh_schedule.read(id))
             test.is_true(tonumber(row.refresh_expires_at) > time.now():unix() + IDLE_SECONDS - 60)

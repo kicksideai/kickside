@@ -17,13 +17,14 @@ local function define_tests()
             test.not_nil(requirement)
             local targets: any = {}
             local declared = (data(requirement).targets or {}) :: { any }
-            test.eq(#declared, 3)
+            test.eq(#declared, 4)
             for _, target in ipairs(declared) do
                 targets[tostring(target.entry)] = tostring(target.path)
             end
             test.eq(targets["kickside.oauth.service:token_refresh"], ".meta.default_host")
             test.eq(targets["kickside.oauth.service:refresh_bootstrap.service"], ".host")
             test.eq(targets["kickside.oauth:process_config"], ".meta.host_id")
+            test.eq(targets["kickside.oauth.security:refresh_start"], ".policy.resources +=")
             local expected_host = tostring(meta(registry.get("kickside.oauth:process_config")).host_id)
             test.is_true(expected_host ~= "" and expected_host ~= "nil")
             test.eq(tostring(meta(registry.get("kickside.oauth.service:token_refresh")).default_host), expected_host)

@@ -221,7 +221,11 @@ function M.apply_refreshed_tokens(args: any): (any?, string?)
     local component_id = tostring(args.component_id or "")
     local provider_name = tostring(args.provider_name or "")
     local connection_name = tostring(args.connection_name or "")
-    local update_result, err = oauth_token_repo.update_tokens(component_id, args.tokens, args.expires_at, args.expected_generation)
+    local update_result, err = oauth_token_repo.update_tokens(component_id, args.tokens, args.expires_at, args.expected_generation, {
+        sent_refresh_token = args.sent_refresh_token,
+        refresh_expires_at = args.refresh_expires_at,
+        provider_specific = args.provider_specific,
+    })
     if err then
         return nil, "Failed to update tokens: " .. err
     end
@@ -236,6 +240,7 @@ function M.apply_refreshed_tokens(args: any): (any?, string?)
         connection_state = "connected",
         reauth_reason = "",
         expires_at = args.expires_at or "",
+        refresh_expires_at = args.refresh_expires_at and tostring(args.refresh_expires_at) or nil,
         last_token_refresh = update_result and update_result.updated_at or "",
         scopes_granted = args.scopes_granted or "",
     })

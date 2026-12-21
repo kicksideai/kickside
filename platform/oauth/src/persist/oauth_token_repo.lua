@@ -74,8 +74,13 @@ end
 -- @param component_id string UUID
 -- @param tokens table {access_token, refresh_token?, id_token?, scope?}
 -- @param expires_at number? unix_timestamp
+-- @param expected_generation integer? schedule generation read before the refresh
+-- @param grant table? {sent_refresh_token?, refresh_expires_at?, provider_specific?}
+-- A connection that was authorized again since then holds another refresh token
+-- and keeps it. When only its schedule moved (a rename, a restart), the tokens
+-- are stored and refresh_enabled stays as it is.
 -- @return table {success, updated_at} | nil, error_string
-function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, expected_generation: integer?): (oauth_types.WriteResult?, string?)
+function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, expected_generation: integer?, grant: any?): (oauth_types.WriteResult?, string?)
     if not component_id or component_id == "" then
         return nil, VALIDATION_ERRORS.COMPONENT_ID_REQUIRED
     end
@@ -90,7 +95,7 @@ function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, e
     return support.write(function(db: any): (any?, string?)
 
     -- Get current connection
-    local query = sql.builder.select("oauth_data_encrypted")
+    local query = sql.builder.select("oauth_data_encrypted", "refresh_wake_generation")
         :from(OAUTH_TABLE)
         :where("component_id = ?", component_id)
 
@@ -124,9 +129,22 @@ function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, e
 
     -- Update tokens
     oauth_data.tokens = oauth_data.tokens or {}
+    local held = grant or {}
+    local schedule_moved = expected_generation ~= nil
+        and tonumber(connection.refresh_wake_generation) ~= tonumber(expected_generation)
+    if schedule_moved and (held.sent_refresh_token == nil or oauth_data.tokens.refresh_token ~= held.sent_refresh_token) then
+        return { success = true, stale = true }, nil
+    end
     local token_set = tokens :: oauth_types.TokenSet
     for key, value in pairs(tokens :: oauth_types.Map) do
         oauth_data.tokens[key] = value
+    end
+
+    if held.provider_specific then
+        oauth_data.provider_specific = oauth_data.provider_specific or {}
+        for key, value in pairs(held.provider_specific :: oauth_types.Map) do
+            oauth_data.provider_specific[key] = value
+        end
     end
 
     -- Re-encrypt data
@@ -152,13 +170,17 @@ function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, e
 
     if expires_at then
         updates.expires_at = expires_at
+    elseif held.refresh_expires_at then
+        updates.expires_at = sql.as.null()
+    end
+    if grant then
+        updates.refresh_expires_at = held.refresh_expires_at or sql.as.null()
     end
 
     local update_query = sql.builder.update(OAUTH_TABLE)
         :set_map(updates)
         :where("component_id = ?", component_id)
 
-    if expected_generation ~= nil then update_query = update_query:where("refresh_wake_generation = ?", expected_generation) end
     local update_executor = update_query:run_with(db)
     local result, err = update_executor:exec()
 
@@ -167,11 +189,12 @@ function M.update_tokens(component_id: string?, tokens: any, expires_at: any?, e
     end
 
     if result.rows_affected == 0 then
-        if expected_generation ~= nil then return { success = true, stale = true }, nil end
         return nil, "OAuth connection not found"
     end
 
-    local changed_err = refresh_schedule.changed_tx(db, component_id :: string, timestamp, expires_at ~= nil)
+    local refreshable: boolean? = nil
+    if not schedule_moved then refreshable = expires_at ~= nil or held.refresh_expires_at ~= nil end
+    local changed_err = refresh_schedule.changed_tx(db, component_id :: string, timestamp, refreshable)
     if changed_err then return nil, tostring(changed_err) end
 
     return ({
