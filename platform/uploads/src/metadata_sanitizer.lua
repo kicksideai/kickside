@@ -56,6 +56,19 @@ local TRANSCRIPTION_CODES = {
     storage_pointer_missing = true,
 }
 
+local MISSING_TEXT_REASONS = {
+    transcriber_missing = "This audio has no text because no transcriber is installed. "
+        .. "An administrator can add one in System > Modules. Then upload the file again.",
+    transcriber_unavailable = "This audio has no text because the transcriber could not be started. "
+        .. "An administrator can check it in System > Modules. Then upload the file again.",
+}
+
+-- The sentence for a reader of an upload that has no text, or nil.
+function metadata_sanitizer.missing_text_reason(metadata): string?
+    if type(metadata) ~= "table" then return nil end
+    return MISSING_TEXT_REASONS[metadata.asr_error]
+end
+
 function metadata_sanitizer.transcription_code(value)
     if value == nil or value == false or value == "" then return value end
     if type(value) == "string" and TRANSCRIPTION_CODES[value] then return value end
