@@ -1,4 +1,4 @@
-import { defineComponent as W, ref as x, onBeforeUnmount as ye, openBlock as o, createElementBlock as a, createElementVNode as f, createTextVNode as C, toDisplayString as u, createCommentVNode as c, normalizeClass as j, computed as p, unref as b, Fragment as $, renderList as K, resolveComponent as Ue, createBlock as B, resolveDynamicComponent as Be, withCtx as Pe, createVNode as G, reactive as fe, watch as q, onMounted as je } from "vue";
+import { defineComponent as W, ref as x, onBeforeUnmount as ye, openBlock as o, createElementBlock as a, createElementVNode as f, createTextVNode as I, toDisplayString as u, createCommentVNode as c, normalizeClass as j, computed as p, unref as b, Fragment as $, renderList as K, resolveComponent as Ue, createBlock as B, resolveDynamicComponent as Be, withCtx as Pe, createVNode as G, reactive as fe, watch as q, onMounted as je } from "vue";
 import { host as ke, on as ve } from "@wippy-fe/proxy";
 import { u as We } from "./wc-runtime-BGqR6wyP.js";
 import { l as He } from "./latestRequest-CNHIcZBr.js";
@@ -75,7 +75,7 @@ const Ze = { class: "rs-failure" }, et = { class: "rs-sentence" }, tt = ["aria-e
     }
     return ye(() => clearTimeout(s)), (h, y) => (o(), a("div", Ze, [
       f("p", et, [
-        C(u(e.sentence) + " ", 1),
+        I(u(e.sentence) + " ", 1),
         e.detail ? (o(), a("button", {
           key: 0,
           type: "button",
@@ -101,8 +101,7 @@ const Ze = { class: "rs-failure" }, et = { class: "rs-sentence" }, tt = ["aria-e
   }
 }), nt = {
   key: 0,
-  viewBox: "0 0 16 16",
-  class: "spin"
+  viewBox: "0 0 16 16"
 }, st = {
   key: 1,
   viewBox: "0 0 16 16"
@@ -142,11 +141,8 @@ const Ze = { class: "rs-failure" }, et = { class: "rs-sentence" }, tt = ["aria-e
           "stroke-width": "2"
         }, null, -1),
         f("path", {
-          d: "M8 2a6 6 0 0 1 6 6",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "2",
-          "stroke-linecap": "round"
+          class: "spin",
+          d: "M8 2a6 6 0 0 1 6 6"
         }, null, -1)
       ])])) : e.tone === "pending" || e.tone === "idle" ? (o(), a("svg", st, [...n[1] || (n[1] = [
         f("circle", {
@@ -223,17 +219,17 @@ function vt(e, t) {
   const n = Date.parse(e);
   return Number.isFinite(n) ? Math.max(0, t - n) : void 0;
 }
-function Ce(e, t, n, r) {
+function Ie(e, t, n, r) {
   if (n !== void 0) return ge(n);
   const s = e ? vt(t, r) : void 0;
   return s === void 0 ? "" : ge(s, !0);
 }
-function Ie(e, t) {
-  return Ce(xe(e), e.started_at, e.duration_ms, t);
+function Ce(e, t) {
+  return Ie(xe(e), e.started_at, e.duration_ms, t);
 }
 function Ae(e, t) {
   const n = S(e);
-  return Ce(n === "running" || n === "awaiting", e.started_at, e.duration_ms, t);
+  return Ie(n === "running" || n === "awaiting", e.started_at, e.duration_ms, t);
 }
 function ie(e) {
   return e.steps.length === 1;
@@ -300,7 +296,7 @@ function kt(e) {
   return e.steps.length ? Ne(e.steps, e.kind, !1) : "";
 }
 function wt(e, t) {
-  const n = ie(e), r = Ne(Le(e), n ? e.steps[0].kind : "", !n && Y(e) === "completed"), s = Ie(e, t);
+  const n = ie(e), r = Ne(Le(e), n ? e.steps[0].kind : "", !n && Y(e) === "completed"), s = Ce(e, t);
   return s ? `${r}, ${s}` : r;
 }
 function _t(e) {
@@ -347,10 +343,10 @@ function xt(e, t) {
     result: n.result === !0
   };
 }
-function Ct(e, t, n) {
+function It(e, t, n) {
   t && e.setItem(Re(t), JSON.stringify(n));
 }
-const It = ["innerHTML"], At = {
+const Ct = ["innerHTML"], At = {
   key: 1,
   class: "rs-facts"
 }, Lt = { key: 2 }, Et = ["aria-expanded"], Nt = {
@@ -368,7 +364,7 @@ const It = ["innerHTML"], At = {
       class: "kx-chat-intro-markdown",
       onClick: v[0] || (v[0] = (h) => b(ct)(h, b(ke).navigate)),
       innerHTML: s.value
-    }, null, 8, It)) : n.value.kind === "facts" ? (o(), a("dl", At, [
+    }, null, 8, Ct)) : n.value.kind === "facts" ? (o(), a("dl", At, [
       (o(!0), a($, null, K(n.value.facts, (h) => (o(), a($, {
         key: h.label
       }, [
@@ -377,7 +373,7 @@ const It = ["innerHTML"], At = {
       ], 64))), 128))
     ])) : n.value.kind === "json" ? (o(), a("div", Lt, [
       f("p", null, [
-        C(u(n.value.summary) + " ", 1),
+        I(u(n.value.summary) + " ", 1),
         f("button", {
           type: "button",
           class: "rs-inline",
@@ -386,9 +382,9 @@ const It = ["innerHTML"], At = {
         }, u(r.value ? "Hide data" : "Show data"), 9, Et)
       ]),
       r.value ? (o(), a("pre", Nt, [
-        C(u(n.value.text), 1),
+        I(u(n.value.text), 1),
         n.value.hiddenLines ? (o(), a($, { key: 0 }, [
-          C(`
+          I(`
 … ` + u(n.value.hiddenLines) + " more lines", 1)
         ], 64)) : c("", !0)
       ])) : c("", !0)
@@ -536,7 +532,7 @@ const It = ["innerHTML"], At = {
       return window.sessionStorage;
     }
     const d = fe(xt(y(), n.value));
-    q(d, (i) => Ct(y(), n.value, i), { deep: !0 });
+    q(d, (i) => It(y(), n.value, i), { deep: !0 });
     const k = fe({}), D = He();
     let O = !1, H = !1;
     async function w() {
@@ -590,18 +586,18 @@ const It = ["innerHTML"], At = {
           m && V(m);
         }
     });
-    const ee = p(() => s.value?.title || r.value), E = p(() => s.value ? Y(s.value) : "running"), te = p(() => s.value ? pt(s.value) : ""), ne = p(() => s.value ? xe(s.value) : !0), N = p(() => s.value ? ie(s.value) : !1), le = p(() => s.value ? Ie(s.value, v.value) : ""), De = p(() => s.value ? wt(s.value, v.value) : ""), T = p(() => s.value ? Ee(s.value) : []), R = p(() => s.value ? mt(s.value) : null), z = p(() => s.value ? $t(s.value) : ""), Oe = p(() => E.value === "completed" && Q(s.value?.result).kind !== "none"), ue = p(() => s.value ? Le(s.value) : []), F = p(() => ue.value.length > 0), de = x(null), se = x(!1);
+    const ee = p(() => s.value?.title || r.value), E = p(() => s.value ? Y(s.value) : "running"), te = p(() => s.value ? pt(s.value) : ""), ne = p(() => s.value ? xe(s.value) : !0), N = p(() => s.value ? ie(s.value) : !1), le = p(() => s.value ? Ce(s.value, v.value) : ""), De = p(() => s.value ? wt(s.value, v.value) : ""), T = p(() => s.value ? Ee(s.value) : []), R = p(() => s.value ? mt(s.value) : null), z = p(() => s.value ? $t(s.value) : ""), Oe = p(() => E.value === "completed" && Q(s.value?.result).kind !== "none"), ue = p(() => s.value ? Le(s.value) : []), F = p(() => ue.value.length > 0), de = x(null), se = x(!1);
     let U = null;
     q(de, (i) => {
       U?.disconnect(), U = null, i && (U = new ResizeObserver(() => {
         d.result || (se.value = i.scrollHeight > i.clientHeight + 1);
       }), U.observe(i));
     });
-    let I = null;
+    let C = null;
     q([ne, s], ([i, l]) => {
-      i && l && !I && (I = setInterval(() => {
+      i && l && !C && (C = setInterval(() => {
         v.value = Date.now();
-      }, 1e3)), !i && I && (clearInterval(I), I = null);
+      }, 1e3)), !i && C && (clearInterval(C), C = null);
     }, { immediate: !0 });
     function ce(i) {
       return N.value ? ht(i) : M(i);
@@ -618,7 +614,7 @@ const It = ["innerHTML"], At = {
       })));
     }), ye(() => {
       for (const i of oe) i();
-      I && clearInterval(I), U?.disconnect();
+      C && clearInterval(C), U?.disconnect();
     }), (i, l) => (o(), a("section", {
       class: j(["rs", [`rs--${E.value}`, { "rs--open": F.value && d.open }]]),
       "data-run-status": s.value?.status || "loading",
@@ -641,7 +637,7 @@ const It = ["innerHTML"], At = {
             class: "rs-at",
             title: R.value.step
           }, [
-            l[2] || (l[2] = C("Failed at ", -1)),
+            l[2] || (l[2] = I("Failed at ", -1)),
             f("b", null, u(R.value.step), 1)
           ], 8, Qt)) : c("", !0),
           G(be, {
@@ -670,7 +666,7 @@ const It = ["innerHTML"], At = {
           class: "rs-at",
           title: b(M)(T.value[0])
         }, [
-          C(u(te.value) + " at ", 1),
+          I(u(te.value) + " at ", 1),
           f("b", null, u(b(M)(T.value[0])), 1)
         ], 8, tn)) : ne.value && T.value.length && !(d.open && !N.value) ? (o(), a("ul", nn, [
           (o(!0), a($, null, K(T.value.slice(0, 3), (m) => (o(), a("li", {
@@ -685,10 +681,10 @@ const It = ["innerHTML"], At = {
               title: ce(m)
             }, [
               E.value === "waiting" ? (o(), a($, { key: 0 }, [
-                l[3] || (l[3] = C("Needs an answer at ", -1)),
+                l[3] || (l[3] = I("Needs an answer at ", -1)),
                 f("b", null, u(b(M)(m)), 1)
               ], 64)) : (o(), a($, { key: 1 }, [
-                C(u(ce(m)), 1)
+                I(u(ce(m)), 1)
               ], 64))
             ], 8, sn),
             N.value ? c("", !0) : (o(), a("span", on, u(b(Ae)(m, v.value)), 1))

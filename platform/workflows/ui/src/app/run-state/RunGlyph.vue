@@ -8,7 +8,7 @@ defineProps<{ tone: StepTone }>()
 
 <template>
   <span class="rs-mark" :class="`rs-mark--${tone}`" aria-hidden="true">
-    <svg v-if="tone === 'running'" viewBox="0 0 16 16" class="spin"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2" /><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    <svg v-if="tone === 'running'" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2" /><path class="spin" d="M8 2a6 6 0 0 1 6 6" /></svg>
     <svg v-else-if="tone === 'pending' || tone === 'idle'" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
     <svg v-else viewBox="0 0 16 16">
       <circle cx="8" cy="8" r="7" class="rs-mark-disc" />

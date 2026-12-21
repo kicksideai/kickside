@@ -146,6 +146,7 @@ div.rs-row > .rs-aside { grid-column: 3 / 5; }
 .rs-mark svg { width: 100%; height: 100%; }
 .rs-mark path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .rs-mark-disc { fill: color-mix(in srgb, currentColor 14%, var(--p-content-background)); }
+.rs-mark .spin { stroke-width: 2; transform-origin: 8px 8px; }
 .rs-mark--failed .rs-mark-disc { fill: currentColor; }
 .rs-mark--failed path { stroke: var(--p-content-background); }
 .rs-mark--running { color: var(--rs-running); }
@@ -163,9 +164,9 @@ div.rs-row > .rs-aside { grid-column: 3 / 5; }
 
 /* ── Footer: the steps folded into one line, and the way to the run ── */
 
-.rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); min-height: calc(42 * var(--px)); border-top: 1px solid var(--rs-line); }
-.rs-toggle { display: flex; align-items: center; align-self: stretch; gap: var(--rs-gap); min-width: 0; flex: 1 1 auto; padding: 0 var(--rs-pad); color: var(--rs-quiet); text-align: left; white-space: nowrap; }
-.rs .rs-open { flex: none; margin: calc(6 * var(--px)) var(--rs-pad) calc(6 * var(--px)) auto; }
+.rs-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rs-gap); padding: calc(6 * var(--px)) var(--rs-pad); border-top: 1px solid var(--rs-line); }
+.rs-toggle { display: flex; align-items: center; gap: var(--rs-gap); min-width: 0; min-height: calc(30 * var(--px)); flex: 1 1 auto; color: var(--rs-quiet); text-align: left; white-space: nowrap; }
+.rs-open { flex: none; margin-left: auto; }
 
 @media (hover: hover) {
   button.rs-row:hover { background: var(--kx-overlay-subtle); }
@@ -178,7 +179,7 @@ div.rs-row > .rs-aside { grid-column: 3 / 5; }
 }
 
 @media (pointer: coarse) {
-  .rs-row, .rs-toggle { min-height: var(--wippy-host-details-touch-size, calc(44 * var(--px))); }
+  .rs-row, .rs-toggle, .rs .rs-open { min-height: var(--wippy-host-details-touch-size, calc(44 * var(--px))); }
   .rs-steps:not(.rs-steps--apart) > .rs-step:not(:last-child)::before { top: calc(30 * var(--px)); bottom: calc(-14 * var(--px)); }
 }
 
