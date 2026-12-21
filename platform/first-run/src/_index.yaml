@@ -13,7 +13,7 @@ entries:
   - name: dep.kickside.users
     kind: ns.dependency
     component: kickside/users
-    version: '*'
+    version: '>=0.2.48'
     meta:
       comment: Owns the first-administrator bootstrap, its account endpoint and its session, and says how the instance is started again.
 
