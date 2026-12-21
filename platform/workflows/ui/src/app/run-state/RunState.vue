@@ -42,6 +42,14 @@ watch(memory, (value) => writeMemory(storage(), dataflowId.value, value), { deep
 
 const details = reactive<Record<string, StepEntry>>({})
 
+// Finished runs are removed after a while; their card stays in the chat. A call without an
+// answer means the connection is down; the card reads again when it is back.
+function readFailure(cause: unknown): string {
+  if (httpStatus(cause) === 404) return 'This run is no longer kept.'
+  if ((cause as { code?: unknown } | null)?.code === 'ERR_NETWORK') return 'No connection. The run shows again when it is back.'
+  return humanError(cause, 'Couldn’t read this run.')
+}
+
 const begin = latestRequest()
 let reading = false
 let readAgain = false
@@ -54,8 +62,7 @@ async function read(): Promise<void> {
     const next = await getRunState(dataflowId.value)
     if (current()) { state.value = next; loadError.value = '' }
   } catch (cause) {
-    // Finished runs are removed after a while; their card stays in the chat.
-    if (current()) loadError.value = httpStatus(cause) === 404 ? 'This run is no longer kept.' : humanError(cause, 'Couldn’t read this run.')
+    if (current()) loadError.value = readFailure(cause)
   } finally {
     reading = false
     if (readAgain) { readAgain = false; void read() }

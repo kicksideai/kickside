@@ -164,6 +164,20 @@ describe('kickside-run-state', () => {
     expect(wrapper.get('.rs-now .rs-name').text()).toBe('Needs an answer at Approve the note')
   })
 
+  it('reads the run once when the connection is back', async () => {
+    proxy.get.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
+    const wrapper = await mountCard()
+    expect(wrapper.get('.rs-main').text()).toBe('No connection. The run shows again when it is back.')
+    serve(FINISHED)
+    for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
+    await flushPromises()
+    expect(proxy.get).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.rs-chip').text()).toBe('Completed')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(proxy.get).toHaveBeenCalledTimes(2)
+  })
+
   it('says so when the run is no longer kept', async () => {
     proxy.get.mockRejectedValue({ response: { status: 404, data: { error: 'run not found' } } })
     const wrapper = await mountCard()
