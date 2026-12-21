@@ -28,6 +28,7 @@
 local sql = require("sql")
 local json = require("json")
 local drive = require("drive")
+local round_abandon = require("round_abandon")
 local cadence = require("cadence")
 local failure_classification = require("failure_classification")
 local ledger = require("round_ledger")
@@ -128,6 +129,10 @@ function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Ma
     if type(d.round_token) == "string" and d.round_token ~= lease.token and type(d.round_until) == "string"
         and drive.after(d.round_until, now) then
         return { state = M.STATE.OCCUPIED, drive = d, rearm_after = d.round_until }, nil
+    end
+    if type(d.round_token) == "string" then
+        local _, abandon_err = round_abandon.record_tx(tx, d, now)
+        if abandon_err then return nil, abandon_err end
     end
     if d.pending_command_id ~= nil or not d.enabled or PARKED_PHASES[tostring(d.phase)] then
         return { state = M.STATE.PARKED, drive = d }, nil
