@@ -129,6 +129,31 @@ local function pending_event(row: Map): boolean
     return row.terminal_event_pending == true or row.terminal_event_pending == 1
 end
 
+-- Removes a workflow with its runs. Owner cleanup refuses a run until its end is recorded and published,
+-- which follows the end of its flow.
+local function remove_with_runs(id: string, started: { Map })
+    local cli, client_err = client.new()
+    test.is_nil(client_err)
+    for _, row in ipairs(started) do
+        wait_terminal(cli, row.dataflow_id)
+        local settled = false
+        for _ = 1, 200 do
+            force_due(row.run_id)
+            local tick, tick_err = maintenance.tick(1, row.run_id)
+            test.is_nil(tick_err)
+            test.eq(tick.failures, 0, tostring(tick.last_error))
+            local current = read_row(row.run_id)
+            settled = current.status ~= "pending" and current.status ~= "running" and not pending_event(current)
+            if settled then break end
+            time.sleep(10 * time.MILLISECOND)
+        end
+        test.is_true(settled, "the run's end is published: " .. row.run_id)
+    end
+    local purged, purge_err = store.purge(id)
+    test.is_nil(purge_err, tostring(purge_err))
+    test.is_true(purged)
+end
+
 -- One run of the published workflow or of its draft: launched, simulated, or written by an automation
 -- as its round writes it.
 local function start_run(request: { id: string, how: string }): string
@@ -554,13 +579,14 @@ local function define_tests()
         -- a flow that maintenance creates.
         test.it("a run started under the approval guard stores it for the flow", function()
             local id = published()
+            local started: { Map } = {}
             local function guard_of(context: any, how: string): (any, any)
                 local run_id, err = funcs.new():with_context(context):call("app:launch_reconciliation_start_run",
                     { id = id, how = how })
                 test.is_nil(err, how .. ": " .. tostring(err))
                 local row = read_row(run_id)
+                started[#started + 1] = row
                 local payload = assert(json.decode(row.creation_payload_json)) :: any
-                wait_terminal(client.new(), row.dataflow_id)
                 return payload.options.metadata.tool_approval_guard, flow_metadata(row.dataflow_id).tool_approval_guard
             end
             for _, how in ipairs({ "launch", "simulation", "automation" }) do
@@ -571,7 +597,7 @@ local function define_tests()
                 test.is_nil(stored, how)
                 test.is_nil(kept, how)
             end
-            test.is_true(store.purge(id), "the runs are removed")
+            remove_with_runs(id, started)
         end)
 
         test.it("a flow that maintenance creates takes the guard from the stored payload", function()
@@ -582,8 +608,7 @@ local function define_tests()
             test.is_nil(tick_err)
             test.eq(tick.failures, 0, tostring(tick.last_error))
             test.eq(flow_metadata(row.dataflow_id).tool_approval_guard.set_by, "test")
-            wait_terminal(client.new(), row.dataflow_id)
-            test.is_true(store.purge(id), "the run is removed")
+            remove_with_runs(id, { row })
         end)
 
         test.it("the supervised worker reconciles under the run owner rather than its own actor", function()
