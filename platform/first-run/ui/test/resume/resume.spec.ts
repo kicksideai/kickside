@@ -61,9 +61,21 @@ describe('setup resume splash step', () => {
     proxy.api.get.mockResolvedValue(setup({ start: 'run the same command from the same folder', data: '/home/u/<ks>/.wippy' }))
     const element = await mount()
     expect(proxy.api.get).toHaveBeenCalledWith('/api/v1/first-run/setup')
-    expect(note(element)).toBe('Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it. '
-      + 'To start it again, run the same command from the same folder. Your data is in /home/u/<ks>/.wippy; keep it.')
+    expect([...element.shadowRoot!.querySelectorAll('.note p')].map(line => line.textContent)).toEqual([
+      'Keep the terminal that started KickSide open: it runs only while the terminal does, and Ctrl+C stops it. '
+        + 'To start it again, run the same command from the same folder.',
+      'Your data is in this folder, keep it:/home/u/<ks>/.wippy',
+    ])
     expect(element.shadowRoot!.querySelector('.note code')!.textContent).toBe('/home/u/<ks>/.wippy')
+  })
+
+  it.each([
+    ['/Users/anna/my-work/kickside/.wippy', ['/', 'Users/', 'anna/', 'my-work/', 'kickside/', '.wippy']],
+    ['C:\\Users\\anna\\kickside\\.wippy', ['C:\\', 'Users\\', 'anna\\', 'kickside\\', '.wippy']],
+  ])('breaks the data folder %s only after a separator', async (data, parts) => {
+    proxy.api.get.mockResolvedValue(setup({ start: 'run it', data }))
+    const spans = (await mount()).shadowRoot!.querySelectorAll('.note code span')
+    expect([...spans].map(span => span.textContent)).toEqual(parts)
   })
 
   it('leaves the data folder out when the running KickSide does not name it', async () => {
