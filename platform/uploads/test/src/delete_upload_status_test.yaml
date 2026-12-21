@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app.delete_upload_status_test
+entries:
+  - name: security
+    kind: library.lua
+    source: file://delete_upload_status/security.lua
+  - name: component
+    kind: library.lua
+    source: file://delete_upload_status/component.lua
+  - name: upload_query_repo
+    kind: library.lua
+    source: file://delete_upload_status/upload_query_repo.lua
+  - name: upload_lib
+    kind: library.lua
+    source: file://delete_upload_status/upload_lib.lua
+  - name: delete_api
+    kind: library.lua
+    source: file://fixtures/delete_upload.lua
+    imports:
+      http: app:upload_http_probe
+      security: app.delete_upload_status_test:security
+      component: app.delete_upload_status_test:component
+      types: kickside.uploads:types
+      http_errors: kickside.contract:http_errors
+      pipeline: kickside.uploads:pipeline
+      upload_lib: app.delete_upload_status_test:upload_lib
+      upload_query_repo: app.delete_upload_status_test:upload_query_repo
+  - name: delete_upload_status_test
+    kind: function.lua
+    source: file://delete_upload_status_test.lua
+    method: run
+    meta:
+      type: test
+      suite: delete_upload_status_test
+    imports:
+      test: wippy.test:test
+      delete_api: app.delete_upload_status_test:delete_api
+      probe_http: app:upload_http_probe
+      upload_lib: app.delete_upload_status_test:upload_lib
