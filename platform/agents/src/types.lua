@@ -64,6 +64,25 @@ function M.default_traits(): { string }
     return { M.DEFAULT_ARTIFACT_TRAIT, M.DEFAULT_FILE_TRAIT }
 end
 
+-- The default traits followed by the traits a create path adds, each id once.
+-- With an existing agent's traits, only the defaults that agent holds are kept.
+function M.with_default_traits(additions: { string }, held: { string }?): { string }
+    local holds: { [string]: boolean } = {}
+    for _, id in ipairs(held or {}) do holds[id] = true end
+    local traits: { string } = {}
+    local seen: { [string]: boolean } = {}
+    local function add(id: string)
+        if seen[id] then return end
+        seen[id] = true
+        traits[#traits + 1] = id
+    end
+    for _, id in ipairs(M.default_traits()) do
+        if held == nil or holds[id] then add(id) end
+    end
+    for _, id in ipairs(additions) do add(id) end
+    return traits
+end
+
 -- The agent configuration persisted in a component's private_context. Built by
 -- agents.create and consumed by agent_resolver.resolve.
 type AgentConfig = {

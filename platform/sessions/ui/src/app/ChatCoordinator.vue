@@ -29,6 +29,8 @@ import {
 } from './hostRoute.ts'
 import type { HostRoute, LayoutEvent, LayoutLike } from './hostRoute.ts'
 import { CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
+import { hasChatAgent, offersChatTab } from './chatTabOffer.ts'
+import { useSessionsApi } from './useSessionsApi.ts'
 
 /**
  * Kickside's chat routing for the host `chat` panel (@HOST/chat-wrapper).
@@ -121,8 +123,16 @@ let pending: PendingStart | null = null
  * snapshot still holds the session from before it.
  */
 let patchedSession: string | null = null
-/** Tabs this coordinator took away under /sessions, to put back afterwards. */
+/** Tabs this coordinator took away, to put back where a chat can start. */
 const removedTabs = new Map<string, unknown>()
+const sessionsApi = useSessionsApi()
+/**
+ * The person has an agent to chat with. Read when the coordinator starts and,
+ * until one shows, again on each navigation and navigation change, where an
+ * agent created meanwhile becomes visible.
+ */
+let hasAgent = false
+let agentCheck: Promise<void> | null = null
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -230,10 +240,10 @@ function keepOneDrawer(layout: LayoutLike) {
 }
 
 /**
- * Edge tabs that open the chat panel. Under /sessions the page has its own
- * chat and the panel stays closed. A tab in `mode: auto` shows whenever its
- * panel is closed, so it would stay on screen offering a chat that never opens
- * there; it is removed, and put back on leaving /sessions.
+ * Edge tabs that open the chat panel. A tab in `mode: auto` shows whenever its
+ * panel is closed, so where no chat can start (under /sessions, which has its
+ * own chat, or for a person without an agent) it would offer a chat that
+ * cannot happen; it is removed there, and put back where one can start.
  */
 function removeChatTabs(layout: LayoutLike | null) {
   for (const [id, def] of Object.entries(layout?.floating ?? {})) {
@@ -248,6 +258,24 @@ function removeChatTabs(layout: LayoutLike | null) {
 function restoreChatTabs() {
   for (const [id, def] of removedTabs) host?.layout.addFloating(id, def as never)
   removedTabs.clear()
+}
+
+function offerChatTabs(layout: LayoutLike | null) {
+  if (offersChatTab(route.path, hasAgent)) restoreChatTabs()
+  else removeChatTabs(layout)
+}
+
+function checkAgents() {
+  if (hasAgent || agentCheck) return
+  agentCheck = hasChatAgent(() => sessionsApi.chatAgents('sidebar'))
+    .then((found) => {
+      hasAgent = found
+      if (found) offerChatTabs(readLayout())
+    })
+    .catch((cause: unknown) => {
+      console.error('[kickside-chat-coordinator] the chat agent list could not be read; the chat tab stays hidden', cause)
+    })
+    .finally(() => { agentCheck = null })
 }
 
 function carryIn(sessionId: string, current: HostRoute) {
@@ -503,7 +531,6 @@ function onNavigated(prev: HostRoute, next: HostRoute, layout: LayoutLike) {
   const isSessions = isSessionsPath(next.path)
   if (isSessions && !wasSessions) {
     hide(layout)
-    removeChatTabs(layout)
     // Bare /sessions is a blank chat; a session held in the panel moves inline.
     // A panel cleared by "New chat" holds none, so it is left blank.
     if (held && isBareSessions(next)) carryIn(held, next)
@@ -516,8 +543,9 @@ function onNavigated(prev: HostRoute, next: HostRoute, layout: LayoutLike) {
       patchChat({ sessionId: left, startRequest: null })
     }
     hide(layout)
-    restoreChatTabs()
   }
+  offerChatTabs(layout)
+  checkAgents()
 }
 
 function watchPanel(layout: LayoutLike) {
@@ -597,12 +625,9 @@ onMounted(() => {
   lastArtifactDrawer = artifact && !chat
   lastSyncKey = syncKey(layout)
   if (!layout.floating?.[CHAT_TAB_ID]) removedTabs.set(CHAT_TAB_ID, CHAT_TAB)
-  if (isSessionsPath(route.path)) {
-    hide(layout)
-    removeChatTabs(layout)
-  } else {
-    restoreChatTabs()
-  }
+  if (isSessionsPath(route.path)) hide(layout)
+  offerChatTabs(layout)
+  checkAgents()
   syncDrawerDraft(layout)
   stops.push(bus.subscribe(onLayoutEvent))
   announce()
@@ -612,6 +637,7 @@ onMounted(() => {
     hostPath = path === window.location.pathname ? browserRoute() : path
     sync()
   }))
+  stops.push(on('nav.changed', checkAgents), on('welcome', checkAgents))
 })
 
 onBeforeUnmount(() => {
