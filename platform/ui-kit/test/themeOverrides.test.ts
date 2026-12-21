@@ -3,8 +3,56 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
+import postcss from 'postcss'
 
 const read = (name: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../package', name), 'utf8')
+
+function specificityOf(selector: string): [number, number, number] {
+  const clean = selector.replace(/::[\w-]+/g, '').trim()
+  const ids = (clean.match(/#[\w-]+/g) ?? []).length
+  const classes = (clean.match(/\.[\w-]+|\[[^\]]+\]|:[\w-]+/g) ?? []).length
+  const types = (clean.replace(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|:[\w-]+/g, ' ').match(/[a-zA-Z][\w-]*/g) ?? []).length
+  return [ids, classes, types]
+}
+
+function matchesClasses(selector: string, elementClasses: Set<string>): boolean {
+  const clean = selector.trim()
+  if (/[\s>+~#[:\]]/.test(clean)) return false
+  const parts = clean.match(/\.[\w-]+/g)
+  if (!parts || parts.join('') !== clean) return false
+  return parts.every(part => elementClasses.has(part.slice(1)))
+}
+
+function resolveCascade(sheets: string[], elementClasses: string[]): Record<string, string> {
+  const classSet = new Set(elementClasses)
+  const winners = new Map<string, { value: string, spec: [number, number, number], order: number }>()
+  let order = 0
+  for (const css of sheets) {
+    const root = postcss.parse(css)
+    root.walkRules((rule) => {
+      let best: [number, number, number] | null = null
+      for (const selector of rule.selectors) {
+        if (!matchesClasses(selector, classSet)) continue
+        const spec = specificityOf(selector)
+        if (!best || compareSpec(spec, best) > 0) best = spec
+      }
+      if (!best) return
+      const spec = best
+      rule.walkDecls((decl) => {
+        order += 1
+        const prev = winners.get(decl.prop)
+        if (!prev || compareSpec(spec, prev.spec) > 0 || (compareSpec(spec, prev.spec) === 0 && order > prev.order)) {
+          winners.set(decl.prop, { value: decl.value, spec, order })
+        }
+      })
+    })
+  }
+  return Object.fromEntries([...winners.entries()].map(([k, v]) => [k, v.value]))
+}
+
+function compareSpec(a: [number, number, number], b: [number, number, number]): number {
+  return (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2])
+}
 
 it.each(['before', 'after'])('keeps decorative tag colors when theme CSS loads %s', (order) => {
   const kit = document.createElement('style')
@@ -39,4 +87,30 @@ it.each(['blue', 'violet', 'amber', 'neutral'])('keeps the %s tone fill with its
   const weight = tone === 'neutral' ? 10 : 13
   expect(rule).toContain(`color: var(${ink});`)
   expect(rule).toContain(`background-color: color-mix(in srgb, var(${fill}) ${weight}%, transparent);`)
+})
+
+it.each(['before', 'after'])('keeps small tag sizing when theme CSS loads %s', (order) => {
+  const kit = read('kx-tag.css')
+  const theme = '.p-tag { padding: 4px 10px; font-size: 14px; }'
+  const sheets = order === 'before' ? [theme, kit] : [kit, theme]
+  const resolved = resolveCascade(sheets, ['p-tag', 'kx-tag-sm'])
+  expect(resolved.padding).toBe('1px 7px')
+  expect(resolved['font-size']).toBe('10.5px')
+})
+
+it('declares focus-visible outline and halo overrides for PrimeVue buttons', () => {
+  const css = read('focus.css')
+  const block = (selector: string) => {
+    const start = css.indexOf(selector)
+    expect(start).toBeGreaterThanOrEqual(0)
+    return css.slice(start).split('}')[0]
+  }
+  const halo = block('.p-button.kx-focus-halo:focus-visible')
+  expect(halo).toContain('border-color: var(--p-focus-ring-color) !important;')
+  expect(halo).toContain('outline: none !important;')
+  expect(halo).toContain('box-shadow: var(--p-focus-ring-shadow) !important;')
+  const outline = block('.p-button.kx-focus-outline:focus-visible')
+  expect(outline).toContain('outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color) !important;')
+  expect(outline).toContain('outline-offset: var(--p-focus-ring-offset) !important;')
+  expect(outline).toContain('box-shadow: none !important;')
 })
