@@ -116,7 +116,7 @@ describe('audio with no transcriber installed', () => {
     const upload = failed({ status: 'completed', error: undefined, mime_type: 'audio/wav', filename: 'call.wav', meta: { asr_error: 'transcriber_missing' } })
     expect(uploadNotice(upload)).toEqual({
       tone: 'info',
-      text: 'Speech cannot be turned into text because no transcriber is installed. An administrator installs a transcriber module in System > Modules.',
+      text: 'This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.',
     })
   })
 })
