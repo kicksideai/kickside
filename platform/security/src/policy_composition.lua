@@ -146,18 +146,6 @@ function M.native_group_policies(snap)
     return effective, nil
 end
 
--- derived_ids(find) -> the IDs of the entries older versions generated for
--- roles, read in one registry query.
-function M.derived_ids(find: (any) -> (any?, any?)): (any?, error?)
-    local entries, err = find({[".kind"] = consts.POLICY_KIND, ["meta.managed_by"] = consts.MANAGED_BY})
-    if err then return nil, err end
-    local out = {}
-    for _, entry in ipairs(entries or {}) do
-        if M.is_derived(entry) then out[tostring(entry.id)] = true end
-    end
-    return out, nil
-end
-
 -- native_runtime_policies(group) -> the policy IDs of both native kinds naming
 -- the group in the Runtime's own group index, or an empty set for a group no
 -- policy names.

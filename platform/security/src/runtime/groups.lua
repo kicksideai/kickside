@@ -81,13 +81,17 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         local err = visit(group, 1)
         if err then return nil, err end
     end
-    -- Generated entries are read after every group index read, so an entry
+    -- Each native policy is checked after its group index read, so an entry
     -- generated meanwhile is still excluded.
-    local derived, derived_err = composition.derived_ids(registry.find)
-    if derived_err then return nil, derived_err end
+    local checked = {}
     for group, sources in pairs(natives) do
         for policy in pairs(sources) do
-            if not derived[policy] then
+            if checked[policy] == nil then
+                local source, source_err = read(policy)
+                if source_err then return nil, source_err end
+                checked[policy] = source ~= nil and not composition.is_derived(source)
+            end
+            if checked[policy] then
                 granted[policy] = true
                 live[group] = true
             end
