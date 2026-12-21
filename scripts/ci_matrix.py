@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 """Select native gates for a PR and its transitive in-repository consumers."""
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import urllib.parse
+import urllib.request
 
 import yaml
 
@@ -148,13 +151,70 @@ def select_matrix(repository, event_name, event):
     return {'include': [row for row in matrix['include'] if row['module'] in selected]}
 
 
+# The pre-check runs matrix rows of a pull request on our cluster and reports them in a check run of the GitHub App kickside-ci. Only
+# the app itself can create a check run under its id.
+PRECHECK = 'kickside-ci/precheck'
+PRECHECK_APP = 6318073
+
+
+def passed_rows(answer, head, committed):
+    """(module, engine) of the rows the pre-check passed on this head, committed at that Unix time, and the reason in words."""
+    runs = [run for run in answer['check_runs']
+            if run['name'] == PRECHECK and (run['app'] or {}).get('id') == PRECHECK_APP]
+    if not runs:
+        return set(), f'no pre-check of app {PRECHECK_APP} on {head}'
+    run = max(runs, key=lambda run: run['id'])
+    if run['head_sha'] != head:
+        return set(), f'the pre-check is of another commit, {run["head_sha"]}'
+    if run['status'] != 'completed' or run['conclusion'] != 'success':
+        return set(), f'the pre-check is {run["conclusion"] or run["status"]}'
+    completed = datetime.strptime(run['completed_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    if completed.timestamp() < committed:
+        return set(), 'the pre-check is older than the head'
+    try:
+        rows = {(module, engine) for module, engine in json.loads(run['output']['text'])['rows']}
+    except (KeyError, TypeError, ValueError):
+        return set(), 'the pre-check does not name its rows'
+    if not all(isinstance(value, str) for row in rows for value in row):
+        return set(), 'the pre-check does not name its rows'
+    return rows, f'the pre-check passed {len(rows)} rows on {head}'
+
+
+def precheck(repository, head):
+    """passed_rows as GitHub answers now. Without a usable answer nothing counts as passed."""
+    committed = int(subprocess.check_output(['git', 'show', '-s', '--format=%ct', head], cwd=repository, text=True))
+    query = urllib.parse.urlencode({'check_name': PRECHECK, 'filter': 'latest', 'per_page': 100})
+    try:
+        request = urllib.request.Request(
+            f'{os.environ["GITHUB_API_URL"]}/repos/{os.environ["GITHUB_REPOSITORY"]}/commits/{head}/check-runs?{query}',
+            headers={'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN']})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return passed_rows(json.load(response), head, committed)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        return set(), f'GitHub gave no usable answer about the pre-check ({error!r})'
+
+
+def remaining_rows(matrix, passed):
+    return {'include': [row for row in matrix['include'] if (row['module'], row['engine']) not in passed]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', type=Path, default=Path.cwd())
     arguments = parser.parse_args()
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    matrix = select_matrix(arguments.repository, os.environ['GITHUB_EVENT_NAME'], event)
-    modules = sorted({row['module'] for row in matrix['include']})
+    event_name = os.environ['GITHUB_EVENT_NAME']
+    selected = select_matrix(arguments.repository, event_name, event)
+    modules = sorted({row['module'] for row in selected['include']})
+    matrix = selected
+    # The full matrix (main, releases, changes to the workflow or other shared paths) always runs.
+    if selected != select_matrix(arguments.repository, 'push', event):
+        passed, reason = precheck(arguments.repository, event['pull_request']['head']['sha'])
+        matrix = remaining_rows(selected, passed)
+        print(f'Pre-check: {reason}')
+        skipped = [row for row in selected['include'] if row not in matrix['include']]
+        print('Not run again, passed in the pre-check:' if skipped else 'Pre-check covers no selected row: every selected row runs')
+        print(''.join(f'  {row["module"]} / {row["engine"]}\n' for row in skipped), end='')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write('matrix=' + json.dumps(matrix, separators=(',', ':')) + '\n')
         output.write('modules=' + json.dumps(modules, separators=(',', ':')) + '\n')
