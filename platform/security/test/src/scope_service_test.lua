@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The scope service sweeps once at start, exits retryably when the sweep
 -- fails, upgrades when outdated and stops when cancelled.
 local test = require("test")

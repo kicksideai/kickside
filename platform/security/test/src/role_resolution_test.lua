@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Roles resolve at request time from registry declarations and stored rows:
 -- each case asserts the live decision of the resolved scope.
 local execution_identity = require("execution_identity")
