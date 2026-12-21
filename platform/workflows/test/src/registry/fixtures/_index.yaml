@@ -243,6 +243,11 @@ entries:
     meta: *test_block_meta
     data: { block: { api_version: kickside.block/v1, input: *object_schema, config: *object_schema, output: *object_schema, ports: *result_port, execution: { kind: function, function_id: app:engine_arm_b } } }
 
+  - name: block.engine_delegated_effect
+    kind: registry.entry
+    meta: *test_block_meta
+    data: { block: { api_version: kickside.block/v1, input: *object_schema, config: *object_schema, output: *object_schema, ports: *result_port, execution: { kind: function, function_id: app:engine_delegated_effect } } }
+
   - name: block.engine_item
     kind: registry.entry
     meta: *test_block_meta

@@ -63,7 +63,7 @@ entries:
       comment: Live engine execution of branches, Awaits, for_each items and failure ports — runs after fixture-only suites because its durable dataflow actors share the harness process host and DB.
     source: file://../../../../suites/engine_await_resume.lua
     method: run_flow_control
-    modules: [sql, json, funcs, uuid, time, security]
+    modules: [sql, json, funcs, uuid, time, security, registry]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow
@@ -72,6 +72,8 @@ entries:
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_groups_repo: kickside.users.persist:user_groups_repo
+      execution_identity: kickside.execution:execution_identity
+      trigger_reconcile: kickside.security:trigger_reconcile
       types: kickside.workflows:types
       client: userspace.dataflow:client
       consts: userspace.dataflow:consts
