@@ -35,6 +35,7 @@ import { useModuleHubAuth } from './useModuleHubAuth.ts'
 const TAGS = ['kickside', 'kickside-plugin']
 const LABEL = 'kickside'
 const HUB_PORTAL = 'https://portal.wippy.ai/account/tokens'
+const HUB_UNREACHABLE = 'Wippy Hub cannot be reached right now, so the catalog is unavailable. Installed modules keep working.'
 
 const UNINSTALL_MIGRATION_OPTIONS = [
   { label: 'Block if any applied', value: 'block' },
@@ -258,12 +259,14 @@ export function useModulesPage() {
     try {
       catalog.value = (await hub.fetchAllByKeyword(TAGS, 100, true)).filter(isInstallableCatalogModule)
     } catch (e: unknown) {
-      logError('modules:catalog', e)
       if (e instanceof KeeperHubError && (e.code === 'UNAUTHORIZED' || e.code === 'FORBIDDEN')) {
         // The not-connected notice already prompts for a token; stacking an error
         // banner here would render a second, redundant "set a Hub token" message.
         hubUsable.value = false
+      } else if (e instanceof KeeperHubError && e.status === 503) {
+        catalogError.value = HUB_UNREACHABLE
       } else {
+        logError('modules:catalog', e)
         catalogError.value = errorMessage(e, `failed to load ${LABEL} catalog`)
       }
     } finally {

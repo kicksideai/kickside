@@ -139,8 +139,10 @@ const emit = defineEmits<{ (event: 'update:partsExpanded', value: boolean): void
         :role="notice.tone === 'error' ? 'alert' : 'status'"
         data-testid="uploads-preview-error"
       >
-        <Icon :icon="notice.tone === 'error' ? 'tabler:alert-triangle' : 'tabler:info-circle'" aria-hidden="true" />
-        <span>{{ notice.text }}</span>
+        <div class="kx-pv-msg">
+          <Icon :icon="notice.tone === 'error' ? 'tabler:alert-triangle' : 'tabler:info-circle'" aria-hidden="true" />
+          <span>{{ notice.text }}</span>
+        </div>
         <Button
           v-if="notice.tone === 'error' || preview.status === 'processing'"
           type="button"

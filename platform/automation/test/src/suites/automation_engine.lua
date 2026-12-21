@@ -13,6 +13,7 @@ local base_dependencies = {
     funcs = require("funcs"),
     logger = require("logger"),
     security = require("security"),
+    process = require("process"),
     autoinit = require("autoinit"),
     view_components = require("view_components"),
     sql = require("sql"),

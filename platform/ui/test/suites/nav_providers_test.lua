@@ -163,20 +163,28 @@ local function define_tests()
             test.eq(collected.dropped["flood"], 5)
         end)
 
-        test.it("returns a provider's native failure instead of a partial menu", function()
+        test.it("a provider that returns an error loses only its own entries", function()
             local port = stub_port({
                 { id = "registry", priority = 1000 },
                 { id = "broken", priority = 500 },
+                { id = "objects", priority = 100 },
             }, {
                 registry = { items = { item("system", "/system") } },
                 broken = function() return nil, "db is down" end,
+                objects = { items = { item("kind.product", "/product") } },
             })
             local collected, err = nav_providers.collect(port, {})
-            test.is_nil(collected)
-            test.eq(err, "db is down")
+            test.is_nil(err)
+            test.eq(#collected.items, 2)
+            test.eq(collected.items[1].id, "system")
+            test.eq(collected.items[2].id, "kind.product")
+            test.eq(#collected.diagnostics, 1)
+            test.eq(collected.diagnostics[1].provider, "broken")
+            test.eq(collected.diagnostics[1].code, "nav_provider_error")
+            test.eq(collected.diagnostics[1].error, "db is down")
         end)
 
-        test.it("returns a raised provider error instead of recording a stale diagnostic", function()
+        test.it("a provider that raises loses only its own entries", function()
             local port = stub_port({
                 { id = "registry", priority = 1000 },
                 { id = "raised", priority = 0 },
@@ -185,49 +193,58 @@ local function define_tests()
                 raised = function() error("database password: secret") end,
             })
             local collected, err = nav_providers.collect(port, {})
-            test.is_nil(collected)
-            test.is_true(tostring(err):find("database password: secret", 1, true) ~= nil)
+            test.is_nil(err)
+            test.eq(#collected.items, 1)
+            test.eq(collected.diagnostics[1].provider, "raised")
+            test.eq(collected.diagnostics[1].code, "nav_provider_start")
+            test.is_true(collected.diagnostics[1].error:find("database password: secret", 1, true) ~= nil)
         end)
 
-        test.it("returns malformed and timed-out provider failures", function()
-            local port = stub_port({ { id = "weird", priority = 0 } }, { weird = function() return "nope", nil end })
+        test.it("a malformed provider answer loses only its own entries", function()
+            local port = stub_port({
+                { id = "registry", priority = 1000 },
+                { id = "weird", priority = 0 },
+            }, {
+                registry = { items = { item("system", "/system") } },
+                weird = function() return "nope", nil end,
+            })
             local collected, err = nav_providers.collect(port, {})
-            test.is_nil(collected)
-            test.is_true(errors.is(err, errors.INVALID))
-            test.eq(err:details().code, "nav_provider_response")
-
-            local timeout = stub_port({ { id = "slow", priority = 0 } }, { slow = function() return nil, "timeout" end })
-            local timed, timeout_err = nav_providers.collect(timeout, {})
-            test.is_nil(timed)
-            test.eq(timeout_err, "timeout")
+            test.is_nil(err)
+            test.eq(#collected.items, 1)
+            test.eq(collected.diagnostics[1].provider, "weird")
+            test.eq(collected.diagnostics[1].code, "nav_provider_response")
         end)
 
-        test.it("classifies missing native future channels", function()
-            local no_future = {
-                bindings = function() return { { id = "missing", priority = 0 } }, nil end,
-                start = function() return nil, nil end,
-            }
-            local collected, err = nav_providers.collect(no_future, {})
-            test.is_nil(collected)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.eq(err:details().code, "nav_provider_start")
-
-            local no_response = {
-                bindings = function() return { { id = "missing", priority = 0 } }, nil end,
-                start = function()
+        test.it("classifies missing native future channels per provider", function()
+            local port = {
+                bindings = function()
                     return {
-                        response = function() return nil end,
-                        cancel = function() return true, nil end,
+                        { id = "no_future", priority = 300 },
+                        { id = "no_response", priority = 200 },
+                        { id = "ok", priority = 100 },
                     }, nil
                 end,
+                start = function(id)
+                    if id == "no_future" then return nil, nil end
+                    if id == "no_response" then
+                        return { response = function() return nil end, cancel = function() return true, nil end }, nil
+                    end
+                    local response = channel.new(1)
+                    response:send({ data = function() return { items = { item("ok", "/ok") } }, nil end })
+                    return { response = function() return response end, cancel = function() return true, nil end }, nil
+                end,
             }
-            collected, err = nav_providers.collect(no_response, {})
-            test.is_nil(collected)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.eq(err:details().code, "nav_provider_response_channel")
+            local collected, err = nav_providers.collect(port, {})
+            test.is_nil(err)
+            test.eq(#collected.items, 1)
+            test.eq(collected.items[1].id, "ok")
+            test.eq(collected.diagnostics[1].provider, "no_future")
+            test.eq(collected.diagnostics[1].code, "nav_provider_start")
+            test.eq(collected.diagnostics[2].provider, "no_response")
+            test.eq(collected.diagnostics[2].code, "nav_provider_response_channel")
         end)
 
-        test.it("cancels a pending native future at the shared deadline", function()
+        test.it("a provider past the shared deadline loses only its own entries and is cancelled", function()
             local slow = { pending = true }
             local port = stub_port({
                 { id = "slow", priority = 100 },
@@ -239,28 +256,52 @@ local function define_tests()
                 healthy = { items = { item("ready", "/ready") } },
             })
             local collected, err = nav_providers.collect(port, {})
-            test.is_nil(collected)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.eq(err:details().code, "nav_provider_timeout")
+            test.is_nil(err)
+            test.eq(#collected.items, 1)
+            test.eq(collected.items[1].id, "ready")
+            test.eq(#collected.diagnostics, 1)
+            test.eq(collected.diagnostics[1].provider, "slow")
+            test.eq(collected.diagnostics[1].code, "nav_provider_timeout")
             test.is_true((slow :: any).cancelled)
         end)
 
-        test.it("cancels a started future before returning its response setup failure", function()
+        test.it("records a failed cancellation next to the provider failure", function()
             local primary = errors.new({kind = errors.INVALID, retryable = false,
                 message = "response channel exploded", details = {code = "response_channel"}})
             local cleanup = errors.new({kind = errors.UNAVAILABLE, retryable = true,
                 message = "cancel transport failed", details = {code = "cancel_transport"}})
             local broken = { response_error = primary, cancel_error = cleanup }
-            local port = stub_port({ { id = "broken", priority = 0 } }, { broken = broken })
+            local port = stub_port({
+                { id = "registry", priority = 1000 },
+                { id = "broken", priority = 0 },
+            }, {
+                registry = { items = { item("system", "/system") } },
+                broken = broken,
+            })
             local collected, err = nav_providers.collect(port, {})
-            test.is_nil(collected)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.eq(err:details().code, "cancel_transport")
-            test.eq(err:details().cause.details.code, "cancel_transport")
-            test.eq(err:details().operation_error.kind, errors.INVALID)
-            test.eq(err:details().operation_error.message, "response channel exploded")
-            test.eq(err:details().operation_error.details.code, "response_channel")
+            test.is_nil(err)
+            test.eq(#collected.items, 1)
+            test.eq(collected.diagnostics[1].provider, "broken")
+            test.eq(collected.diagnostics[1].code, "nav_provider_response_channel")
+            test.is_true(collected.diagnostics[1].error:find("response channel exploded", 1, true) ~= nil)
+            test.eq(collected.diagnostics[2].provider, "broken")
+            test.eq(collected.diagnostics[2].code, "nav_provider_cancel")
+            test.is_true(collected.diagnostics[2].error:find("cancel transport failed", 1, true) ~= nil)
             test.is_true((broken :: any).cancelled)
+        end)
+
+        test.it("every provider failing leaves an empty menu with a diagnostic each", function()
+            local port = stub_port({
+                { id = "a", priority = 1 },
+                { id = "b", priority = 0 },
+            }, {
+                a = function() return nil, "down" end,
+                b = { pending = true },
+            })
+            local collected, err = nav_providers.collect(port, {})
+            test.is_nil(err)
+            test.eq(#collected.items, 0)
+            test.eq(#collected.diagnostics, 2)
         end)
 
         test.it("bounds provider fan-out deterministically", function()

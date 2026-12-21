@@ -100,14 +100,18 @@ local function define_tests()
 
 
 
-        test.it("refuses deleting a component with direct children without child_policy", function()
+        test.it("refuses deleting a component with a direct child it does not own, naming the child", function()
             local parent = register(nil, nil)
             local kid = register(parent, nil)
             local grandkid = register(kid, nil)
 
             local del = as_owner("delete", { component_id = parent })
             test.is_false(del.success)
-            test.contains(tostring(del.error), "child components")
+            test.eq(del.kind, errors.CONFLICT)
+            test.eq(del.details.code, "component_delete_blocked_by_child")
+            test.eq(del.details.reason, "not_owned")
+            test.eq(del.details.component_id, parent)
+            test.eq(del.details.child.component_id, kid)
 
             local parent_row = read_row(parent)
             local kid_row = read_row(kid)

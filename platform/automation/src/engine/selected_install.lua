@@ -136,6 +136,21 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if a.parent_id ~= nil and (type(a.parent_id) ~= "string" or a.parent_id == "") then
             return nil, errors.new({kind = errors.INVALID, retryable = false, message = "parent_id must be a nonempty string"})
         end
+        if a.owned ~= nil and (a.owned ~= true or a.parent_id == nil) then
+            return nil, errors.new({kind = errors.INVALID, retryable = false,
+                message = "owned is true and names the parent that owns the automation"})
+        end
+        -- The library runs in its caller: the producer is the calling function itself.
+        local producer: string? = nil
+        if a.owned then
+            local caller, caller_err = (dependencies.process :: any).id()
+            if caller_err then return nil, caller_err end
+            if type(caller) ~= "string" or caller == "" then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false,
+                    message = "an owned installation requires a calling function"})
+            end
+            producer = caller
+        end
         local entry, entry_err = P.install_binding(type_id, input)
         if entry_err or not entry then return nil, entry_err end
         local identity, capture_err = (dependencies.execution_identity :: any).capture_workload()
@@ -161,7 +176,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if subject_err or not subject then return nil, subject_err end
         local fingerprint, fingerprint_err = (dependencies.canonical_json :: any).hash({type = type_id, input = input,
             parent_id = a.parent_id, operator_id = operator_id, principal = principal,
-            workload_scope = identity.workload_scope, link_id = identity.link_id})
+            workload_scope = identity.workload_scope, link_id = identity.link_id, owned = a.owned, producer = producer})
         if fingerprint_err or not fingerprint then return nil, fingerprint_err end
         local op, op_err = (dependencies.automation_db :: any).with_db(function(db: any): (any?, any)
             return (dependencies.command :: any).read_op(db, a.component_id, a.request_id)
@@ -207,6 +222,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local spec, spec_err = P.install_spec(entry, result, input, a.parent_id, a.component_id, operator_id, identity)
         if spec_err or not spec then return nil, spec_err end
         spec.kind = KIND
+        if producer then
+            spec.writer_args.owned = true
+            spec.writer_args.producer = producer
+        end
         spec.request_id = a.request_id
         spec.request_fingerprint = fingerprint
         spec.principal = principal
