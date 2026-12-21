@@ -38,7 +38,10 @@ vi.mock('../api/api', () => ({
 }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<i />' } }))
 vi.mock('../share', () => ({ mountWorkflowShare: vi.fn() }))
-vi.mock('../catalog/catalog', () => ({ loadCatalog: vi.fn(async () => ({ items: [], errors: [] })) }))
+vi.mock('../catalog/catalog', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../catalog/catalog')>(),
+  loadCatalog: vi.fn(async () => ({ items: [{ paletteId: 'code', kind: 'block', title: 'Run Code', category: 'Logic', ref: 'code' }], errors: [] })),
+}))
 vi.mock('@wippy-fe/proxy', () => ({
   on: vi.fn((topic: string, handler: (message: unknown) => void) => {
     if (topic.startsWith('workflow.')) host.message = handler
@@ -209,15 +212,15 @@ describe('editing and loading', () => {
     const wrapper = mount(WorkflowCanvas, {
       props: { workflowId: `wf-${++workflow}` },
       shallow: true,
-      global: { stubs: { WorkflowCanvasView: false } },
+      global: { stubs: { WorkflowCanvasView: false, Palette: false } },
     })
     unmount = () => wrapper.unmount()
     await flushPromises()
-    const palette = () => wrapper.findComponent({ name: 'Palette' })
-    expect(palette().props('loading')).toBe(true)
+    const offered = () => wrapper.findAll('.wf-palette-item')
+    expect(offered()).toHaveLength(0)
     read.resolve(seeded())
     await flushPromises()
-    expect(palette().props('loading')).toBe(false)
+    expect(offered().length).toBeGreaterThan(0)
   })
 
   it('is not ready for edits until the first document is read', async () => {

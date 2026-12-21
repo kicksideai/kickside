@@ -105,7 +105,7 @@ function onFrameDragStart(e: DragEvent) {
         <span>Loading the catalog…</span>
       </div>
 
-      <div v-for="group in grouped" :key="group.cat" class="wf-palette-group">
+      <div v-for="group in loading ? [] : grouped" :key="group.cat" class="wf-palette-group">
         <template v-if="group.cat === 'Notes'">
           <Button class="wf-palette-cat" severity="secondary" text :aria-expanded="isOpen(group.cat)" :aria-controls="groupId(group.cat)" @click="toggle(group.cat)">
             <Icon :icon="isOpen(group.cat) ? 'tabler:chevron-down' : 'tabler:chevron-right'" aria-hidden="true" />
