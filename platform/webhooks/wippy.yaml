@@ -1,7 +1,7 @@
 organization: kickside
 module: webhooks
 type: plugin
-description: "Start automations when another system sends data to a private address."
+description: "Start automations when another system sends data to a secret web address."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

@@ -1,7 +1,7 @@
 organization: kickside
 module: transfer
 type: plugin
-description: "Move your agents and other items to another workspace."
+description: "Save knowledge bases and skills to a file and add them to another workspace."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
