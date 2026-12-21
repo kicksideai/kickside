@@ -760,10 +760,14 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-block h3 { margin: 0; font: 600 11px/1.2 var(--kx-font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .obm-review-included { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--p-text-color); }
 .obm-review-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 8px; font-size: 12.5px; line-height: 1.35; }
-.obm-review-list li > svg { margin-top: 1px; color: var(--p-text-muted-color); font-size: 15px; }
-.obm-review-name { min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
-.obm-review-name small { color: var(--p-text-muted-color); font-size: 11.5px; }
+.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 22px; font-size: 12.5px; line-height: 1.35; }
+.obm-review-list li > svg { color: var(--p-text-muted-color); font-size: 15px; }
+.obm-review-name { min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.obm-review-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.obm-review-name small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); font-size: 11.5px; }
+.obm-review-settings { white-space: nowrap; }
+/* The server's reason for a failed module reads under its row, at most two lines; the tooltip holds all of it. */
+.obm-review-reason { grid-column: 2 / -1; margin: -2px 0 0; color: var(--p-danger-700); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .obm-review-list em { font-style: normal; font-size: 11.5px; color: var(--p-text-muted-color); }
 .obm-review-list li.is-installing > svg, .obm-review-list li.is-installing em { color: var(--p-primary-color); }
 .obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--p-success-700); }
@@ -841,3 +845,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-msg { margin: 0; color: var(--p-text-muted-color); flex-basis: 100%; }
 .km-first-boot-installed { color: var(--p-success-600, var(--p-success-500)); }
 .km-first-boot-failed { color: var(--p-danger-600, var(--p-danger-500)); }
+.km-install-run-item { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.km-install-run-item > :not(.km-install-run-note) { flex: none; }
+.km-install-run-note { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); }

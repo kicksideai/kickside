@@ -18,7 +18,7 @@ local function readiness(): { ready: boolean, reason: string? }
     local modules = installer.parse(raw)
     local stored = nil
     if modules and #modules > 0 then
-        local value, err = state.read()
+        local value, _, err = state.read()
         if err then return { ready = false, reason = "installing_modules" } end
         stored = value
     end
