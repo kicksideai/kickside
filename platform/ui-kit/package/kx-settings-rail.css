@@ -38,7 +38,9 @@
     border-right: none; border-bottom: 1px solid var(--p-content-border-color);
   }
   .kx-settings-rail-section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .kx-settings-rail-group { margin: 0 6px 0 2px; }
+  /* The heading takes its own line and the entries share the next one. */
+  .kx-settings-rail-group { flex-basis: 100%; margin: 0 6px 0 10px; }
+  .kx-settings-rail-item { width: auto; }
   .kx-settings-rail:not(.kx-settings-rail-framed) .kx-settings-rail-section {
     display: flex; flex: 0 0 100%;
   }

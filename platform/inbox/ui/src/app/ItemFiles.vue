@@ -5,6 +5,7 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import { api, loadByTagName } from '@wippy-fe/proxy'
 import { typeIcon, formatSize } from '@widgets/app/fileMetadata'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import { isItem } from './item'
 import type { ItemFile } from './item'
@@ -82,7 +83,7 @@ async function preview(index: number) {
           <div class="kx-file-row">
             <Icon :icon="typeIcon(file.content_type || '')" aria-hidden="true" />
             <div class="kx-file-label">
-              <span class="kx-file-name">{{ file.filename || 'File' }}</span>
+              <span v-cut-title class="kx-file-name kx-cut">{{ file.filename || 'File' }}</span>
               <span v-if="file.size !== undefined" class="kx-file-size">{{ formatSize(file.size) }}</span>
             </div>
             <Button type="button" size="small" text severity="secondary" data-testid="inbox-file-preview"

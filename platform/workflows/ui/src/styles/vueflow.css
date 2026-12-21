@@ -161,7 +161,7 @@
 .wf-assist-row svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--wf-accent-fg); }
 .wf-assist--mismatch .wf-assist-row svg { color: var(--wf-danger); }
 .wf-assist--ok .wf-assist-row svg { color: var(--p-success-500); }
-.wf-assist-err { margin: 8px 0 0; font-size: var(--wf-fs-meta); color: var(--p-warn-500); line-height: 1.4; }
+.wf-assist-err { margin: 8px 0 0; font-size: var(--wf-fs-meta); color: var(--kx-ink-warn); line-height: 1.4; }
 
 /* ── Responsive rails. The palette may overlay while browsing; the inspector retains
    layout width so opening configuration never covers graph content. Component state
