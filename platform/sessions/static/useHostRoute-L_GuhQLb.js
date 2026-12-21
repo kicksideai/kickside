@@ -1,6 +1,6 @@
 import { onMounted as h, onBeforeUnmount as w } from "vue";
 import { getLayoutManager as d, on as f } from "@wippy-fe/proxy";
-import { p as l, d as m, l as R } from "./hostRoute-zAgJIcxb.js";
+import { p as l, d as m, l as R } from "./hostRoute-BJSD5zt1.js";
 function E(n, c) {
   const r = n ? d(n) : null, a = [], e = () => window.location.pathname + window.location.search + window.location.hash;
   let t = e();
@@ -23,4 +23,4 @@ function E(n, c) {
 export {
   E as u
 };
-//# sourceMappingURL=useHostRoute-CdzDcqsP.js.map
+//# sourceMappingURL=useHostRoute-L_GuhQLb.js.map
