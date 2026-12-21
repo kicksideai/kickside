@@ -1,5 +1,5 @@
-import { s as se, B as oe, a as wt, b as le, c as de, f as ne, R as tt, L as Ct, d as U, v as ge, e as Jt, U as Qt, I as lt, g as en, r as St, h as tn, i as xt, j as It, C as nn, k as on, S as Ot, _ as rn, x as ke, m as an, z as $t, n as Be, o as Se, T as xe, F as ln, M as st, p as sn, q as dn, Y as un, t as cn, u as pn, D as fn, O as hn, $ as bn, J as mn, w as ve, y as vn, P as gn } from "./wc-runtime-AF0bpb-l.js";
-import { openBlock as a, createElementBlock as u, mergeProps as v, createElementVNode as f, renderSlot as L, createTextVNode as W, toDisplayString as O, resolveComponent as q, resolveDirective as nt, withDirectives as pe, createBlock as Y, resolveDynamicComponent as $e, withCtx as P, createCommentVNode as x, normalizeClass as K, defineComponent as He, computed as je, withModifiers as Me, Fragment as Q, createVNode as w, unref as I, watch as ot, onBeforeUnmount as Lt, Transition as zt, ref as V, onMounted as yn, renderList as we, normalizeProps as kn, createSlots as wn, vModelText as De } from "vue";
+import { s as se, B as oe, a as wt, b as le, c as de, f as ne, R as tt, L as Ct, d as U, v as ge, e as Jt, U as Qt, I as lt, g as en, r as St, h as tn, i as It, j as xt, C as nn, k as on, S as Ot, _ as rn, x as ke, m as an, z as $t, n as Be, o as Se, T as Ie, F as ln, M as st, p as sn, q as dn, Y as un, t as cn, u as pn, D as fn, O as hn, $ as bn, J as mn, w as ve, y as vn, P as gn } from "./wc-runtime-AF0bpb-l.js";
+import { openBlock as a, createElementBlock as u, mergeProps as v, createElementVNode as f, renderSlot as L, createTextVNode as W, toDisplayString as O, resolveComponent as q, resolveDirective as nt, withDirectives as pe, createBlock as Y, resolveDynamicComponent as $e, withCtx as P, createCommentVNode as I, normalizeClass as K, defineComponent as He, computed as je, withModifiers as Me, Fragment as Q, createVNode as w, unref as x, watch as ot, onBeforeUnmount as Lt, Transition as zt, ref as V, onMounted as yn, renderList as we, normalizeProps as kn, createSlots as wn, vModelText as De } from "vue";
 import { on as Cn, api as fe, host as ye, loadByTagName as Ft } from "@wippy-fe/proxy";
 import { Icon as M } from "@iconify/vue";
 var Ke = {
@@ -7,13 +7,13 @@ var Ke = {
   extends: se
 };
 function Sn(e) {
-  return $n(e) || On(e) || In(e) || xn();
+  return $n(e) || On(e) || xn(e) || In();
 }
-function xn() {
+function In() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function In(e, t) {
+function xn(e, t) {
   if (e) {
     if (typeof e == "string") return We(e, t);
     var n = {}.toString.call(e).slice(8, -1);
@@ -1130,20 +1130,20 @@ function Gn(e, t, n, o, r, i) {
             key: 0,
             class: [e.cx("icon"), e.icon, e.iconClass],
             "data-p": i.dataIconP
-          }, e.ptm("icon")), null, 16, Un)) : x("", !0)];
+          }, e.ptm("icon")), null, 16, Un)) : I("", !0)];
         }), e.label ? (a(), u("span", v({
           key: 2,
           class: e.cx("label")
         }, e.ptm("label"), {
           "data-p": i.dataLabelP
-        }), O(e.label), 17, Wn)) : x("", !0), e.badge ? (a(), Y(h, {
+        }), O(e.label), 17, Wn)) : I("", !0), e.badge ? (a(), Y(h, {
           key: 3,
           value: e.badge,
           class: K(e.badgeClass),
           severity: e.badgeSeverity,
           unstyled: e.unstyled,
           pt: e.ptm("pcBadge")
-        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : x("", !0)];
+        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : I("", !0)];
       })];
     }),
     _: 3
@@ -1306,9 +1306,9 @@ const eo = { key: 0 }, to = /* @__PURE__ */ He({
       n.value ? (a(), u(Q, { key: 0 }, [
         f("span", null, [
           r[3] || (r[3] = W("Deletion failed", -1)),
-          e.state.deletion_job?.last_error ? (a(), u("span", eo, ": " + O(e.state.deletion_job.last_error), 1)) : x("", !0)
+          e.state.deletion_job?.last_error ? (a(), u("span", eo, ": " + O(e.state.deletion_job.last_error), 1)) : I("", !0)
         ]),
-        w(I(N), {
+        w(x(N), {
           label: "Retry deletion",
           severity: "secondary",
           size: "small",
@@ -1316,27 +1316,27 @@ const eo = { key: 0 }, to = /* @__PURE__ */ He({
           onClick: r[0] || (r[0] = Me((i) => o.$emit("retry"), ["stop"]))
         })
       ], 64)) : (a(), u(Q, { key: 1 }, [
-        w(I(At), {
+        w(x(At), {
           class: "component-deletion-spinner",
           "aria-label": "Deletion in progress"
         }),
         r[4] || (r[4] = f("span", null, "Deleting…", -1))
       ], 64))
-    ], 32)) : x("", !0);
+    ], 32)) : I("", !0);
   }
 });
-function Ie(e) {
+function xe(e) {
   return !!e && typeof e == "object" && !Array.isArray(e);
 }
 function no(e, t) {
   return e;
 }
 function oo(e, t, n) {
-  const o = Ie(e) ? e : {}, r = [
+  const o = xe(e) ? e : {}, r = [
     o,
-    Ie(o.data) ? o.data : null,
-    Ie(o.payload) ? o.payload : null,
-    Ie(o.detail) ? o.detail : null
+    xe(o.data) ? o.data : null,
+    xe(o.payload) ? o.payload : null,
+    xe(o.detail) ? o.detail : null
   ].filter(Boolean);
   for (const i of r) {
     if (i.event !== "component.meta.changed" && i.event !== "component.deleting" && i.event !== "component.deleted") continue;
@@ -1346,7 +1346,7 @@ function oo(e, t, n) {
     return i.event === "component.deleting" && typeof i.deletion_job_id == "string" && i.deletion_job_id ? { event: i.event, component_id: b, deletion_job_id: i.deletion_job_id } : i.event !== "component.meta.changed" ? { event: i.event, component_id: b } : {
       event: "component.meta.changed",
       component_id: b,
-      meta: no(Ie(i.meta) ? i.meta : {}),
+      meta: no(xe(i.meta) ? i.meta : {}),
       deleted: Array.isArray(i.deleted) ? i.deleted.map(String) : []
     };
   }
@@ -1512,7 +1512,7 @@ function qe(e, t) {
   for (var n = 0, o = Array(t); n < t; n++) o[n] = e[n];
   return o;
 }
-function xo(e, t, n, o, r, i) {
+function Io(e, t, n, o, r, i) {
   return a(), u("svg", v({
     width: "14",
     height: "14",
@@ -1526,11 +1526,11 @@ function xo(e, t, n, o, r, i) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Pt.render = xo;
-var Io = oe.extend({
+Pt.render = Io;
+var xo = oe.extend({
   name: "focustrap-directive"
 }), Oo = Jt.extend({
-  style: Io
+  style: xo
 });
 function _e(e) {
   "@babel/helpers - typeof";
@@ -2092,7 +2092,7 @@ var _o = `
       var t = this;
       this.documentDragListener = function(n) {
         if (t.dragging) {
-          var o = It(t.container), r = nn(t.container), i = n.pageX - t.lastPageX, s = n.pageY - t.lastPageY, h = t.container.getBoundingClientRect(), b = h.left + i, p = h.top + s, d = on(), g = getComputedStyle(t.container), c = parseFloat(g.marginLeft), y = parseFloat(g.marginTop);
+          var o = xt(t.container), r = nn(t.container), i = n.pageX - t.lastPageX, s = n.pageY - t.lastPageY, h = t.container.getBoundingClientRect(), b = h.left + i, p = h.top + s, d = on(), g = getComputedStyle(t.container), c = parseFloat(g.marginLeft), y = parseFloat(g.marginTop);
           t.container.style.position = "fixed", t.keepInViewport ? (b >= t.minX && b + o < d.width && (t.lastPageX = n.pageX, t.container.style.left = b - c + "px"), p >= t.minY && p + r < d.height && (t.lastPageY = n.pageY, t.container.style.top = p - y + "px")) : (t.lastPageX = n.pageX, t.container.style.left = b - c + "px", t.lastPageY = n.pageY, t.container.style.top = p - y + "px");
         }
       }, window.document.addEventListener("mousemove", this.documentDragListener);
@@ -2133,7 +2133,7 @@ var _o = `
   },
   components: {
     Button: N,
-    Portal: xt,
+    Portal: It,
     WindowMinimizeIcon: Pt,
     WindowMaximizeIcon: Et,
     TimesIcon: it
@@ -2249,7 +2249,7 @@ function Ro(e, t, n, o, r, i) {
               key: 0,
               id: i.ariaLabelledById,
               class: e.cx("title")
-            }, e.ptm("title")), O(e.header), 17, Ho)) : x("", !0)];
+            }, e.ptm("title")), O(e.header), 17, Ho)) : I("", !0)];
           }), f("div", v({
             class: e.cx("headerActions")
           }, e.ptm("headerActions")), [e.maximizable ? L(e.$slots, "maximizebutton", {
@@ -2281,7 +2281,7 @@ function Ro(e, t, n, o, r, i) {
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "tabindex", "unstyled", "pt"])];
-          }) : x("", !0), e.closable ? L(e.$slots, "closebutton", {
+          }) : I("", !0), e.closable ? L(e.$slots, "closebutton", {
             key: 1,
             closeCallback: i.close
           }, function() {
@@ -2305,7 +2305,7 @@ function Ro(e, t, n, o, r, i) {
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "aria-label", "unstyled", "pt"])];
-          }) : x("", !0)], 16)], 16)) : x("", !0), f("div", v({
+          }) : I("", !0)], 16)], 16)) : I("", !0), f("div", v({
             ref: i.contentRef,
             class: [e.cx("content"), e.contentClass],
             style: e.contentStyle,
@@ -2316,12 +2316,12 @@ function Ro(e, t, n, o, r, i) {
             class: e.cx("footer")
           }, e.ptm("footer")), [L(e.$slots, "footer", {}, function() {
             return [W(O(e.footer), 1)];
-          })], 16)) : x("", !0)], 64))], 16, jo)), [[b, {
+          })], 16)) : I("", !0)], 64))], 16, jo)), [[b, {
             disabled: !e.modal
-          }]]) : x("", !0)];
+          }]]) : I("", !0)];
         }),
         _: 3
-      }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, Bo)) : x("", !0)];
+      }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, Bo)) : I("", !0)];
     }),
     _: 3
   }, 8, ["appendTo"]);
@@ -2605,7 +2605,7 @@ function Si(e, t, n, o, r, i) {
   }, null, -1)])), 16);
 }
 Bt.render = Si;
-var xi = `
+var Ii = `
     .p-iconfield {
         position: relative;
         display: block;
@@ -2650,12 +2650,12 @@ var xi = `
         height: dt('form.field.lg.font.size');
         margin-top: calc(-1 * (dt('form.field.lg.font.size') / 2));
     }
-`, Ii = {
+`, xi = {
   root: "p-iconfield"
 }, Oi = oe.extend({
   name: "iconfield",
-  style: xi,
-  classes: Ii
+  style: Ii,
+  classes: xi
 }), $i = {
   name: "BaseIconField",
   extends: de,
@@ -3370,7 +3370,7 @@ var Ut = {
   },
   methods: {
     viewInit: function() {
-      Be(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Se(this.element), this.defaultHeight = xe(this.element), this.defaultContentWidth = Se(this.content), this.defaultContentHeight = xe(this.content), this.initialized = !0), this.element && this.bindResizeListener();
+      Be(this.element) && (this.setContentEl(this.content), this.init(), this.calculateAutoSize(), this.defaultWidth = Se(this.element), this.defaultHeight = Ie(this.element), this.defaultContentWidth = Se(this.content), this.defaultContentHeight = Ie(this.content), this.initialized = !0), this.element && this.bindResizeListener();
     },
     init: function() {
       this.disabled || (this.setSize(), this.calculateOptions(), this.setSpacerSize());
@@ -3523,7 +3523,7 @@ var Ut = {
         if (t.content) {
           var n = t.isBoth(), o = t.isHorizontal(), r = t.isVertical();
           t.content.style.minHeight = t.content.style.minWidth = "auto", t.content.style.position = "relative", t.element.style.contain = "none";
-          var i = [Se(t.element), xe(t.element)], s = i[0], h = i[1];
+          var i = [Se(t.element), Ie(t.element)], s = i[0], h = i[1];
           (n || o) && (t.element.style.width = s < t.defaultWidth ? s + "px" : t.scrollWidth || t.defaultWidth + "px"), (n || r) && (t.element.style.height = h < t.defaultHeight ? h + "px" : t.scrollHeight || t.defaultHeight + "px"), t.content.style.minHeight = t.content.style.minWidth = "", t.content.style.position = "", t.element.style.contain = "";
         }
       });
@@ -3679,8 +3679,8 @@ var Ut = {
       var t = this;
       this.resizeTimeout && clearTimeout(this.resizeTimeout), this.resizeTimeout = setTimeout(function() {
         if (Be(t.element)) {
-          var n = t.isBoth(), o = t.isVertical(), r = t.isHorizontal(), i = [Se(t.element), xe(t.element)], s = i[0], h = i[1], b = s !== t.defaultWidth, p = h !== t.defaultHeight, d = n ? b || p : r ? b : o ? p : !1;
-          d && (t.d_numToleratedItems = t.numToleratedItems, t.defaultWidth = s, t.defaultHeight = h, t.defaultContentWidth = Se(t.content), t.defaultContentHeight = xe(t.content), t.init());
+          var n = t.isBoth(), o = t.isVertical(), r = t.isHorizontal(), i = [Se(t.element), Ie(t.element)], s = i[0], h = i[1], b = s !== t.defaultWidth, p = h !== t.defaultHeight, d = n ? b || p : r ? b : o ? p : !1;
+          d && (t.d_numToleratedItems = t.numToleratedItems, t.defaultWidth = s, t.defaultHeight = h, t.defaultContentWidth = Se(t.content), t.defaultContentHeight = Ie(t.content), t.init());
         }
       }, this.resizeDelay);
     },
@@ -3819,7 +3819,7 @@ function qi(e, t, n, o, r, i) {
     key: 0,
     class: "p-virtualscroller-spacer",
     style: r.spacerStyle
-  }, e.ptm("spacer")), null, 16)) : x("", !0), !e.loaderDisabled && e.showLoader && r.d_loading ? (a(), u("div", v({
+  }, e.ptm("spacer")), null, 16)) : I("", !0), !e.loaderDisabled && e.showLoader && r.d_loading ? (a(), u("div", v({
     key: 1,
     class: i.loaderClass
   }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (a(!0), u(Q, {
@@ -3831,12 +3831,12 @@ function qi(e, t, n, o, r, i) {
         numCols: e.d_numItemsInViewport.cols
       })
     });
-  }), 128)) : x("", !0), L(e.$slots, "loadingicon", {}, function() {
+  }), 128)) : I("", !0), L(e.$slots, "loadingicon", {}, function() {
     return [w(s, v({
       spin: "",
       class: "p-virtualscroller-loading-icon"
     }, e.ptm("loadingIcon")), null, 16)];
-  })], 16)) : x("", !0)], 16, Zi));
+  })], 16)) : I("", !0)], 16, Zi));
 }
 Ut.render = qi;
 var Yi = `
@@ -4731,7 +4731,7 @@ var Wt = {
       ke.clear(t);
     },
     alignOverlay: function() {
-      this.appendTo === "self" ? pn(this.overlay, this.$el) : this.overlay && (this.overlay.style.minWidth = It(this.$el) + "px", fn(this.overlay, this.$el));
+      this.appendTo === "self" ? pn(this.overlay, this.$el) : this.overlay && (this.overlay.style.minWidth = xt(this.$el) + "px", fn(this.overlay, this.$el));
     },
     bindOutsideClickListener: function() {
       var t = this;
@@ -5006,7 +5006,7 @@ var Wt = {
   components: {
     InputText: Rt,
     VirtualScroller: Ut,
-    Portal: xt,
+    Portal: It,
     InputIcon: Ht,
     IconField: jt,
     TimesIcon: it,
@@ -5106,7 +5106,7 @@ function hr(e, t, n, o, r, i) {
     }, e.ptm("clearIcon"), {
       "data-pc-section": "clearicon"
     }), null, 16, ["class", "onClick"]))];
-  }) : x("", !0), f("div", v({
+  }) : I("", !0), f("div", v({
     class: e.cx("dropdown")
   }, e.ptm("dropdown")), [e.loading ? L(e.$slots, "loadingicon", {
     key: 0,
@@ -5223,7 +5223,7 @@ function hr(e, t, n, o, r, i) {
             class: "p-hidden-accessible"
           }, e.ptm("hiddenFilterResult"), {
             "data-p-hidden-accessible": !0
-          }), O(i.filterResultMessageText), 17)], 16)) : x("", !0), f("div", v({
+          }), O(i.filterResultMessageText), 17)], 16)) : I("", !0), f("div", v({
             class: e.cx("listContainer"),
             style: {
               "max-height": i.virtualScrollerDisabled ? e.scrollHeight : ""
@@ -5312,7 +5312,7 @@ function hr(e, t, n, o, r, i) {
                   class: e.cx("optionBlankIcon")
                 }, {
                   ref_for: !0
-                }, e.ptm("optionBlankIcon")), null, 16, ["class"]))], 64)) : x("", !0), L(e.$slots, "option", {
+                }, e.ptm("optionBlankIcon")), null, 16, ["class"]))], 64)) : I("", !0), L(e.$slots, "option", {
                   option: z,
                   selected: i.isSelected(z),
                   index: i.getOptionIndex(A, F)
@@ -5339,7 +5339,7 @@ function hr(e, t, n, o, r, i) {
                 "data-p-hidden-accessible": !0
               }), [L(e.$slots, "empty", {}, function() {
                 return [W(O(i.emptyMessageText), 1)];
-              })], 16)) : x("", !0)], 16, cr)];
+              })], 16)) : I("", !0)], 16, cr)];
             }),
             _: 2
           }, [e.$slots.loader ? {
@@ -5361,7 +5361,7 @@ function hr(e, t, n, o, r, i) {
             class: "p-hidden-accessible"
           }, e.ptm("hiddenEmptyMessage"), {
             "data-p-hidden-accessible": !0
-          }), O(i.emptyMessageText), 17)) : x("", !0), f("span", v({
+          }), O(i.emptyMessageText), 17)) : I("", !0), f("span", v({
             role: "status",
             "aria-live": "polite",
             class: "p-hidden-accessible"
@@ -5379,7 +5379,7 @@ function hr(e, t, n, o, r, i) {
           }, e.ptm("hiddenLastFocusableEl"), {
             "data-p-hidden-accessible": !0,
             "data-p-hidden-focusable": !0
-          }), null, 16)], 16, ur)) : x("", !0)];
+          }), null, 16)], 16, ur)) : I("", !0)];
         }),
         _: 3
       }, 16, ["onEnter", "onAfterEnter", "onLeave", "onAfterLeave"])];
@@ -5399,7 +5399,7 @@ const br = /* @__PURE__ */ He({
   emits: ["update:modelValue"],
   setup(e, { emit: t }) {
     const n = t;
-    return (o, r) => (a(), Y(I(Wt), {
+    return (o, r) => (a(), Y(x(Wt), {
       class: "kx-select",
       "model-value": e.modelValue,
       options: e.options,
@@ -5410,16 +5410,16 @@ const br = /* @__PURE__ */ He({
       "onUpdate:modelValue": r[0] || (r[0] = (i) => n("update:modelValue", i))
     }, null, 8, ["model-value", "options", "aria-label", "placeholder"]));
   }
-}), mr = { class: "kx" }, vr = { class: "kx-head" }, gr = { class: "kx-head-icon" }, yr = { class: "kx-head-actions" }, kr = { class: "kx-search" }, wr = {
+}), mr = { class: "kx" }, vr = { class: "kx-head" }, gr = { class: "kx-head-icon" }, yr = { class: "kx-head-actions" }, kr = { class: "kx-search kx-search-bar" }, wr = {
   key: 0,
   class: "kx-err"
 }, Cr = { class: "kx-body" }, Sr = {
   key: 0,
   class: "kx-loading"
-}, xr = {
+}, Ir = {
   key: 1,
   class: "kx-empty"
-}, Ir = { class: "kx-empty-ico" }, Or = { class: "kx-empty-actions" }, $r = {
+}, xr = { class: "kx-empty-ico" }, Or = { class: "kx-empty-actions" }, $r = {
   key: 2,
   class: "kx-empty"
 }, Lr = { class: "kx-empty-ico" }, zr = { class: "kx-empty-sub" }, Fr = { class: "kx-empty-actions" }, _r = {
@@ -5427,16 +5427,16 @@ const br = /* @__PURE__ */ He({
   class: "kx-grid"
 }, Ar = { class: "kx-card-head" }, Er = { class: "kx-ficon" }, Pr = { class: "kx-card-id" }, Vr = ["title", "aria-label", "disabled", "onClick"], Tr = { class: "kx-card-meta" }, Dr = {
   key: 0,
-  class: "kx-chip kx-tag-sm kx-ver"
+  class: "kx-tag-sm kx-ver"
 }, Mr = ["title"], Br = {
   key: 2,
-  class: "kx-chip kx-tag-sm kx-scope"
+  class: "kx-tag-sm kx-scope"
 }, jr = {
   key: 3,
-  class: "kx-chip kx-tag-sm kx-status"
+  class: "kx-tag-sm kx-status"
 }, Hr = { class: "kx-card-actions" }, Kr = { class: "kx-card-desc" }, Rr = { class: "kx-modal-head-icon" }, Nr = { class: "kx-modal-head-text" }, Ur = { class: "kx-modal-head-title" }, Wr = { class: "kx-modal-head-sub" }, Gr = {
   key: 0,
-  class: "kx-chip kx-tag-sm kx-ver"
+  class: "kx-tag-sm kx-ver"
 }, Zr = { class: "kx-edit-cols" }, qr = { class: "kx-edit-left" }, Yr = { class: "kx-field" }, Xr = { class: "kx-name-row" }, Jr = ["disabled"], Qr = { class: "kx-field" }, ea = { class: "kx-field" }, ta = {
   key: 0,
   class: "kx-meta-line"
@@ -5458,13 +5458,13 @@ const br = /* @__PURE__ */ He({
 }, pa = {
   key: 2,
   class: "kx-field"
-}, fa = { class: "kx-field-lbl" }, ha = { class: "kx-field-hint-inline" }, ba = { class: "kx-vers" }, ma = ["onClick"], va = { class: "kx-chip kx-tag-sm kx-ver" }, ga = { class: "kx-ver-when" }, ya = {
+}, fa = { class: "kx-field-lbl" }, ha = { class: "kx-field-hint-inline" }, ba = { class: "kx-vers" }, ma = ["onClick"], va = { class: "kx-tag-sm kx-ver" }, ga = { class: "kx-ver-when" }, ya = {
   key: 0,
   class: "kx-ver-files"
-}, ka = { class: "kx-edit-right" }, wa = { class: "kx-edit-right-head" }, Ca = { class: "kx-field-lbl" }, Sa = { class: "kx-field-hint-inline" }, xa = {
+}, ka = { class: "kx-edit-right" }, wa = { class: "kx-edit-right-head" }, Ca = { class: "kx-field-lbl" }, Sa = { class: "kx-field-hint-inline" }, Ia = {
   key: 0,
   class: "kx-preview-bar"
-}, Ia = { class: "kx-preview-tag" }, Oa = ["value"], $a = {
+}, xa = { class: "kx-preview-tag" }, Oa = ["value"], $a = {
   key: 0,
   class: "kx-err inline kx-edit-err"
 }, Ue = "tabler:bulb", La = /* @__PURE__ */ He({
@@ -5665,7 +5665,7 @@ const br = /* @__PURE__ */ He({
     return (k, m) => (a(), u("div", mr, [
       f("header", vr, [
         f("div", gr, [
-          w(I(M), {
+          w(x(M), {
             icon: "tabler:bulb",
             "aria-hidden": "true"
           })
@@ -5676,7 +5676,7 @@ const br = /* @__PURE__ */ He({
         ], -1)),
         f("div", yr, [
           f("div", kr, [
-            w(I(M), {
+            w(x(M), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
@@ -5691,14 +5691,14 @@ const br = /* @__PURE__ */ He({
               [De, s.value]
             ])
           ]),
-          w(I(N), {
+          w(x(N), {
             type: "button",
             "data-testid": "skills-create",
             label: "New skill",
             onClick: B
           }, {
             icon: P(({ class: l }) => [
-              w(I(M), {
+              w(x(M), {
                 icon: "tabler:plus",
                 class: K(l),
                 "aria-hidden": "true"
@@ -5708,10 +5708,10 @@ const br = /* @__PURE__ */ He({
           })
         ])
       ]),
-      r.value ? (a(), u("div", wr, O(r.value), 1)) : x("", !0),
+      r.value ? (a(), u("div", wr, O(r.value), 1)) : I("", !0),
       f("div", Cr, [
         o.value && !i.value.length ? (a(), u("div", Sr, [
-          w(I(M), {
+          w(x(M), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
@@ -5728,7 +5728,7 @@ const br = /* @__PURE__ */ He({
             }, null, 8, ["state", "onRetry"]),
             f("div", Ar, [
               f("span", Er, [
-                w(I(M), {
+                w(x(M), {
                   icon: l.icon || "tabler:bulb",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])
@@ -5743,30 +5743,30 @@ const br = /* @__PURE__ */ He({
                   onClick: (D) => G(l)
                 }, O(l.name || "(untitled)"), 9, Vr),
                 f("div", Tr, [
-                  l.version ? (a(), u("span", Dr, "v" + O(l.version), 1)) : x("", !0),
+                  l.version ? (a(), u("span", Dr, "v" + O(l.version), 1)) : I("", !0),
                   l.file_count ? (a(), u("span", {
                     key: 1,
-                    class: "kx-chip kx-tag-sm kx-files-badge",
+                    class: "kx-tag-sm kx-files-badge",
                     title: `${l.file_count} bundled file${l.file_count === 1 ? "" : "s"}`
                   }, [
-                    w(I(M), {
+                    w(x(M), {
                       icon: "tabler:paperclip",
                       "aria-hidden": "true"
                     }),
                     W(" " + O(l.file_count), 1)
-                  ], 8, Mr)) : x("", !0),
+                  ], 8, Mr)) : I("", !0),
                   l.agent_id ? (a(), u("span", Br, [
-                    w(I(M), {
+                    w(x(M), {
                       icon: "tabler:robot",
                       "aria-hidden": "true"
                     }),
                     m[13] || (m[13] = W(" agent", -1))
-                  ])) : x("", !0),
-                  l.status && l.status !== "active" ? (a(), u("span", jr, O(I(qo)(l.status)), 1)) : x("", !0)
+                  ])) : I("", !0),
+                  l.status && l.status !== "active" ? (a(), u("span", jr, O(x(qo)(l.status)), 1)) : I("", !0)
                 ])
               ]),
               f("div", Hr, [
-                w(I(N), {
+                w(x(N), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -5777,7 +5777,7 @@ const br = /* @__PURE__ */ He({
                   disabled: !!l.deleting_at
                 }, {
                   icon: P(({ class: D }) => [
-                    w(I(M), {
+                    w(x(M), {
                       icon: "tabler:pencil",
                       class: K(D),
                       "aria-hidden": "true"
@@ -5785,7 +5785,7 @@ const br = /* @__PURE__ */ He({
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                w(I(N), {
+                w(x(N), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -5796,7 +5796,7 @@ const br = /* @__PURE__ */ He({
                   disabled: !!l.deleting_at
                 }, {
                   icon: P(({ class: D }) => [
-                    w(I(M), {
+                    w(x(M), {
                       icon: "tabler:share",
                       class: K(D),
                       "aria-hidden": "true"
@@ -5804,7 +5804,7 @@ const br = /* @__PURE__ */ He({
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                w(I(N), {
+                w(x(N), {
                   type: "button",
                   severity: "danger",
                   outlined: "",
@@ -5815,7 +5815,7 @@ const br = /* @__PURE__ */ He({
                   disabled: !!l.deleting_at
                 }, {
                   icon: P(({ class: D }) => [
-                    w(I(M), {
+                    w(x(M), {
                       icon: "tabler:trash",
                       class: K(D),
                       "aria-hidden": "true"
@@ -5829,7 +5829,7 @@ const br = /* @__PURE__ */ He({
           ]))), 128))
         ])) : (a(), u("div", $r, [
           f("div", Lr, [
-            w(I(M), {
+            w(x(M), {
               icon: "tabler:mood-empty",
               "aria-hidden": "true"
             })
@@ -5837,7 +5837,7 @@ const br = /* @__PURE__ */ He({
           m[12] || (m[12] = f("div", { class: "kx-empty-title" }, "No matches", -1)),
           f("div", zr, "Nothing matches “" + O(s.value) + "”. Try a different term or clear the search.", 1),
           f("div", Fr, [
-            w(I(N), {
+            w(x(N), {
               type: "button",
               severity: "secondary",
               outlined: "",
@@ -5845,7 +5845,7 @@ const br = /* @__PURE__ */ He({
               onClick: m[1] || (m[1] = (l) => s.value = "")
             }, {
               icon: P(({ class: l }) => [
-                w(I(M), {
+                w(x(M), {
                   icon: "tabler:x",
                   class: K(l),
                   "aria-hidden": "true"
@@ -5854,9 +5854,9 @@ const br = /* @__PURE__ */ He({
               _: 1
             })
           ])
-        ])) : (a(), u("div", xr, [
-          f("div", Ir, [
-            w(I(M), {
+        ])) : (a(), u("div", Ir, [
+          f("div", xr, [
+            w(x(M), {
               icon: "tabler:bulb",
               "aria-hidden": "true"
             })
@@ -5864,14 +5864,14 @@ const br = /* @__PURE__ */ He({
           m[10] || (m[10] = f("div", { class: "kx-empty-title" }, "No skills yet", -1)),
           m[11] || (m[11] = f("div", { class: "kx-empty-sub" }, "Skills are reusable procedures your agents discover, follow, and refine over time. Write one, or let an agent author it from a task it just did.", -1)),
           f("div", Or, [
-            w(I(N), {
+            w(x(N), {
               type: "button",
               "data-testid": "skills-create",
               label: "New skill",
               onClick: B
             }, {
               icon: P(({ class: l }) => [
-                w(I(M), {
+                w(x(M), {
                   icon: "tabler:plus",
                   class: K(l),
                   "aria-hidden": "true"
@@ -5882,7 +5882,7 @@ const br = /* @__PURE__ */ He({
           ])
         ]))
       ]),
-      w(I(Vt), {
+      w(x(Vt), {
         visible: d.value,
         "onUpdate:visible": m[7] || (m[7] = (l) => d.value = l),
         modal: "",
@@ -5892,7 +5892,7 @@ const br = /* @__PURE__ */ He({
       }, {
         header: P(() => [
           f("span", Rr, [
-            w(I(M), {
+            w(x(M), {
               icon: S.value.icon || "tabler:bulb",
               "aria-hidden": "true"
             }, null, 8, ["icon"])
@@ -5901,10 +5901,10 @@ const br = /* @__PURE__ */ He({
             f("span", Ur, O(y.value ? "Refine skill" : "New skill"), 1),
             f("span", Wr, O(S.value.description.trim() || "A reusable procedure your agents discover and follow."), 1)
           ]),
-          y.value?.version ? (a(), u("span", Gr, "v" + O(y.value.version), 1)) : x("", !0)
+          y.value?.version ? (a(), u("span", Gr, "v" + O(y.value.version), 1)) : I("", !0)
         ]),
         footer: P(() => [
-          w(I(N), {
+          w(x(N), {
             type: "button",
             label: "Cancel",
             severity: "secondary",
@@ -5912,7 +5912,7 @@ const br = /* @__PURE__ */ He({
             disabled: g.value,
             onClick: Te
           }, null, 8, ["disabled"]),
-          w(I(N), {
+          w(x(N), {
             type: "button",
             label: y.value ? "Save new version" : "Create skill",
             loading: g.value,
@@ -5920,7 +5920,7 @@ const br = /* @__PURE__ */ He({
             onClick: Ce
           }, {
             icon: P(({ class: l }) => [
-              w(I(M), {
+              w(x(M), {
                 icon: y.value ? "tabler:device-floppy" : "tabler:check",
                 class: K(l),
                 "aria-hidden": "true"
@@ -5976,10 +5976,10 @@ const br = /* @__PURE__ */ He({
                 }, null, 8, ["modelValue"])
               ]),
               C.value ? (a(), u("div", ta, [
-                C.value.version ? (a(), u("span", na, "v" + O(C.value.version), 1)) : x("", !0),
-                C.value.license ? (a(), u("span", oa, "· " + O(C.value.license), 1)) : x("", !0),
-                C.value.file_count ? (a(), u("span", ia, "· " + O(C.value.file_count) + " file" + O(C.value.file_count === 1 ? "" : "s"), 1)) : x("", !0)
-              ])) : x("", !0),
+                C.value.version ? (a(), u("span", na, "v" + O(C.value.version), 1)) : I("", !0),
+                C.value.license ? (a(), u("span", oa, "· " + O(C.value.license), 1)) : I("", !0),
+                C.value.file_count ? (a(), u("span", ia, "· " + O(C.value.file_count) + " file" + O(C.value.file_count === 1 ? "" : "s"), 1)) : I("", !0)
+              ])) : I("", !0),
               _.value.length ? (a(), u("div", ra, [
                 m[17] || (m[17] = f("span", { class: "kx-field-lbl" }, [
                   W("Bundled files "),
@@ -5990,11 +5990,11 @@ const br = /* @__PURE__ */ He({
                     key: l.path,
                     class: "kx-file"
                   }, [
-                    w(I(M), {
+                    w(x(M), {
                       icon: Yt(l.kind),
                       "aria-hidden": "true"
                     }, null, 8, ["icon"]),
-                    w(I(N), {
+                    w(x(N), {
                       type: "button",
                       text: "",
                       class: "kx-file-path",
@@ -6002,7 +6002,7 @@ const br = /* @__PURE__ */ He({
                       disabled: $.value,
                       onClick: (D) => F(l)
                     }, null, 8, ["label", "disabled", "onClick"]),
-                    w(I(N), {
+                    w(x(N), {
                       type: "button",
                       text: "",
                       "aria-label": `Download ${l.path}`,
@@ -6010,7 +6010,7 @@ const br = /* @__PURE__ */ He({
                       onClick: (D) => F(l, !0)
                     }, {
                       icon: P(({ class: D }) => [
-                        w(I(M), {
+                        w(x(M), {
                           icon: "tabler:download",
                           class: K(D),
                           "aria-hidden": "true"
@@ -6018,7 +6018,7 @@ const br = /* @__PURE__ */ He({
                       ]),
                       _: 1
                     }, 8, ["aria-label", "disabled", "onClick"]),
-                    l.kind ? (a(), u("span", la, O(I(Xo)(l.kind)), 1)) : x("", !0)
+                    l.kind ? (a(), u("span", la, O(x(Xo)(l.kind)), 1)) : I("", !0)
                   ]))), 128))
                 ]),
                 E.value ? (a(), u("div", {
@@ -6027,11 +6027,11 @@ const br = /* @__PURE__ */ He({
                   "aria-label": E.value,
                   "aria-busy": $.value
                 }, [
-                  $.value ? (a(), u("p", da, "Reading " + O(E.value) + "…", 1)) : x("", !0),
-                  H.value ? (a(), u("p", ua, O(H.value), 1)) : x("", !0),
-                  j.value ? (a(), u("pre", ca, O(j.value), 1)) : x("", !0)
-                ], 8, sa)) : x("", !0)
-              ])) : x("", !0),
+                  $.value ? (a(), u("p", da, "Reading " + O(E.value) + "…", 1)) : I("", !0),
+                  H.value ? (a(), u("p", ua, O(H.value), 1)) : I("", !0),
+                  j.value ? (a(), u("pre", ca, O(j.value), 1)) : I("", !0)
+                ], 8, sa)) : I("", !0)
+              ])) : I("", !0),
               y.value && T.value.length ? (a(), u("div", pa, [
                 f("span", fa, [
                   m[18] || (m[18] = W("Version history ", -1)),
@@ -6047,15 +6047,15 @@ const br = /* @__PURE__ */ He({
                     f("span", va, "v" + O(l.version), 1),
                     f("span", ga, O(be(l.created_at)), 1),
                     l.file_count ? (a(), u("span", ya, [
-                      w(I(M), {
+                      w(x(M), {
                         icon: "tabler:paperclip",
                         "aria-hidden": "true"
                       }),
                       W(" " + O(l.file_count), 1)
-                    ])) : x("", !0)
+                    ])) : I("", !0)
                   ], 10, ma))), 128))
                 ])
-              ])) : x("", !0)
+              ])) : I("", !0)
             ]),
             f("div", ka, [
               f("div", wa, [
@@ -6063,15 +6063,15 @@ const br = /* @__PURE__ */ He({
                   m[19] || (m[19] = W("Skill instructions ", -1)),
                   f("span", Sa, "— the procedure the agent follows" + O(y.value && !R.value ? "; saving creates a new version" : ""), 1)
                 ]),
-                R.value ? (a(), u("div", xa, [
-                  f("span", Ia, [
-                    w(I(M), {
+                R.value ? (a(), u("div", Ia, [
+                  f("span", xa, [
+                    w(x(M), {
                       icon: "tabler:eye",
                       "aria-hidden": "true"
                     }),
                     W(" Previewing v" + O(z.value) + " (read-only)", 1)
                   ]),
-                  w(I(N), {
+                  w(x(N), {
                     type: "button",
                     severity: "secondary",
                     outlined: "",
@@ -6080,7 +6080,7 @@ const br = /* @__PURE__ */ He({
                     onClick: J
                   }, {
                     icon: P(({ class: l }) => [
-                      w(I(M), {
+                      w(x(M), {
                         icon: "tabler:arrow-back-up",
                         class: K(l),
                         "aria-hidden": "true"
@@ -6088,7 +6088,7 @@ const br = /* @__PURE__ */ He({
                     ]),
                     _: 1
                   }),
-                  w(I(N), {
+                  w(x(N), {
                     type: "button",
                     severity: "secondary",
                     outlined: "",
@@ -6097,7 +6097,7 @@ const br = /* @__PURE__ */ He({
                     onClick: ie
                   }, {
                     icon: P(({ class: l }) => [
-                      w(I(M), {
+                      w(x(M), {
                         icon: "tabler:history",
                         class: K(l),
                         "aria-hidden": "true"
@@ -6105,7 +6105,7 @@ const br = /* @__PURE__ */ He({
                     ]),
                     _: 1
                   })
-                ])) : x("", !0)
+                ])) : I("", !0)
               ]),
               R.value ? (a(), u("textarea", {
                 key: 0,
@@ -6125,7 +6125,7 @@ const br = /* @__PURE__ */ He({
               ])
             ])
           ]),
-          c.value ? (a(), u("div", $a, O(c.value), 1)) : x("", !0)
+          c.value ? (a(), u("div", $a, O(c.value), 1)) : I("", !0)
         ]),
         _: 1
       }, 8, ["visible"]),
@@ -6133,7 +6133,7 @@ const br = /* @__PURE__ */ He({
         key: 1,
         ref_key: "shareHost",
         ref: me
-      }, null, 512)) : x("", !0)
+      }, null, 512)) : I("", !0)
     ]));
   }
 }), Ea = {
@@ -6143,4 +6143,4 @@ const br = /* @__PURE__ */ He({
 export {
   Ea as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DBIMt0HC.js.map
+//# sourceMappingURL=lazy-mount-V0zIfjRM.js.map

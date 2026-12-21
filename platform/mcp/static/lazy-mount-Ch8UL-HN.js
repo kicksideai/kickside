@@ -2274,7 +2274,7 @@ function Ge(t) {
 function xt(t) {
   return (t.name || "").trim() || "Unknown component";
 }
-const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-icon" }, to = { class: "kx-head-actions" }, no = { class: "kx-search" }, eo = { class: "kx-connect-strip" }, oo = { class: "kx-connect-url" }, ro = {
+const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-icon" }, to = { class: "kx-head-actions" }, no = { class: "kx-search kx-search-bar" }, eo = { class: "kx-connect-strip" }, oo = { class: "kx-connect-url" }, ro = {
   key: 0,
   class: "kx-err"
 }, ao = { class: "kx-body" }, io = {
@@ -2291,7 +2291,7 @@ const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-ic
   class: "kx-grid"
 }, fo = { class: "kx-card-head" }, mo = { class: "kx-ficon" }, go = { class: "kx-card-id" }, ho = ["title"], vo = { class: "kx-card-meta" }, yo = {
   key: 0,
-  class: "kx-chip kx-tag-sm kx-ver"
+  class: "kx-tag-sm kx-ver"
 }, ko = { class: "kx-card-desc" }, xo = { key: 0 }, Co = { key: 1 }, wo = { class: "kx-modal-head-icon" }, _o = { class: "kx-modal-head-text" }, So = { class: "kx-modal-head-title" }, $o = { class: "kx-modal-head-sub" }, Lo = {
   key: 0,
   class: "kx-modal-body"
@@ -2538,7 +2538,7 @@ const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-ic
                 }, h(a.label || "(unlabeled)"), 9, ho),
                 i("div", vo, [
                   i("span", {
-                    class: $(["kx-chip kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-scope" : "kx-ver"])
+                    class: $(["kx-tag-sm", (a.whitelist_component_ids?.length || 0) > 0 ? "kx-scope" : "kx-ver"])
                   }, [
                     u(r(g), {
                       icon: (a.whitelist_component_ids?.length || 0) > 0 ? "tabler:lock" : "tabler:world",
@@ -2554,7 +2554,7 @@ const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-ic
                     B(" " + h(a.allowed_trait_ids.length) + " " + h(a.allowed_trait_ids.length === 1 ? "capability" : "capabilities"), 1)
                   ])) : z("", !0),
                   i("span", {
-                    class: $(["kx-chip kx-tag-sm kx-status", a.status === "active" ? "kx-status-on" : "kx-status-off"])
+                    class: $(["kx-tag-sm kx-status", a.status === "active" ? "kx-status-on" : "kx-status-off"])
                   }, h(r(Ge)(a.status)), 3)
                 ])
               ]),
@@ -3058,4 +3058,4 @@ const qe = { class: "kx" }, Je = { class: "kx-head" }, Qe = { class: "kx-head-ic
 export {
   pr as mountConfig
 };
-//# sourceMappingURL=lazy-mount-gheDnuTE.js.map
+//# sourceMappingURL=lazy-mount-Ch8UL-HN.js.map
