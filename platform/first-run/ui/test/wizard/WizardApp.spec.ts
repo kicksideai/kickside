@@ -75,7 +75,7 @@ beforeEach(() => {
   window.localStorage.clear()
   Object.defineProperty(window, 'scrollTo', { value: () => {}, writable: true })
 })
-afterEach(() => { wrapper?.unmount(); wrapper = null; vi.restoreAllMocks() })
+afterEach(() => { wrapper?.unmount(); wrapper = null; vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('setup checklist', () => {
   it('leaves the welcome dialog as the owner answered it: opening the checklist clears no splash record', async () => {
@@ -308,6 +308,37 @@ describe('setup checklist', () => {
     await elementReports(MODULES, 'done', { status: 'completed', installed_count: 1 })
     expect(state('Modules')).toBe('done')
     expect(expanded('Modules')).toBe(false)
+  })
+
+  it('shows module installs that kept going after setup was left, and holds Finish setup until they end', async () => {
+    // Only the poll timer is faked; the promise flushes keep running.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    backend.state.installRun = { success: true, id: 'run-1', status: 'running', active: true, modules: [
+      { component: CRM, status: 'installed' }, { component: 'example/docs', status: 'installing' }] }
+    await open()
+    expect(state('Modules')).toBe('attention')
+    expect(expanded('Modules')).toBe(true)
+    expect(details().Modules).toBe('Installing 1 of 2 modules')
+    expect(button('Finish setup').attributes('disabled')).toBeDefined()
+    expect(wrapper!.text()).toContain('Modules are still installing.')
+    backend.state.installRun = { success: true, id: 'run-1', status: 'failed', active: false, modules: [
+      { component: CRM, status: 'installed' }, { component: 'example/docs', status: 'failed', code: 'MIGRATIONS_FAILED' }] }
+    backend.state.installed = [CRM]
+    await vi.advanceTimersByTimeAsync(2000)
+    await settle()
+    expect(details().Modules).toBe('1 module failed to install. Open Modules to retry.')
+    expect(button('Finish setup').attributes('disabled')).toBeUndefined()
+  })
+
+  it('reads the install run again when the module picker announces a change', async () => {
+    await open()
+    expect(details().Modules).not.toContain('Installing')
+    backend.state.installRun = { success: true, id: 'run-2', status: 'running', active: false, modules: [
+      { component: CRM, status: 'pending' }] }
+    window.dispatchEvent(new CustomEvent('kickside:install-run-changed'))
+    await settle()
+    expect(details().Modules).toBe('The module install stopped. Open Modules to resume it.')
+    expect(state('Modules')).toBe('attention')
   })
 
   it('reads the modules once for a repeated done while it checks the facts', async () => {

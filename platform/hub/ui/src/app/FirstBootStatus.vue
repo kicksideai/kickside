@@ -1,11 +1,15 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
+import { keeperHub, type FirstBootInstallStatus, type FirstBootModuleStatus, type InstallRunStatus } from '../keeper-hub.ts'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
-import { keeperHub, type FirstBootInstallStatus, type FirstBootModuleStatus } from '../keeper-hub.ts'
-import { installFailureSentence } from '../installFailure.ts'
+import InstallFailure from './InstallFailure.vue'
+import type { InstallRunRow } from './useInstallRun.ts'
+
+// The page follows the module install run setup starts and hands it in.
+const props = defineProps<{ run?: InstallRunStatus | null; runRows?: InstallRunRow[] }>()
 
 const POLL_MS = 3000
 const hub = keeperHub(api)
@@ -26,6 +30,18 @@ const LABELS: Record<FirstBootModuleStatus, string> = {
   installing: 'Installing',
   installed: 'Installed',
   failed: 'Failed',
+}
+
+const runState = computed(() => {
+  const run = props.run
+  if (!run || run.status === 'none') return null
+  if (run.status === 'running') return run.active ? 'running' : 'interrupted'
+  return (props.runRows || []).some(row => row.status === 'failed') ? 'failed' : null
+})
+const RUN_TITLES = {
+  running: 'Installing modules',
+  interrupted: 'The module install stopped before it finished',
+  failed: 'Some modules could not be installed',
 }
 
 async function load() {
@@ -67,12 +83,25 @@ onBeforeUnmount(() => {
         <Icon :icon="ICONS[item.status]" :class="['km-i', item.status === 'installing' && 'spin', `km-first-boot-${item.status}`]" aria-hidden="true" />
         <span v-cut-title class="km-first-boot-name kx-cut">{{ item.component }}</span>
         <span class="km-first-boot-state">{{ LABELS[item.status] }}</span>
-        <span v-if="item.status === 'failed'" class="km-first-boot-reason">{{ installFailureSentence(item.code) }}</span>
-        <span v-if="item.message" class="km-first-boot-detail kx-cut" :title="item.message">{{ item.message }}</span>
+        <InstallFailure v-if="item.status === 'failed'" :code="item.code" :detail="item.message" />
+        <span v-else-if="item.message" v-cut-title class="km-first-boot-detail kx-cut">{{ item.message }}</span>
       </li>
     </ul>
     <p v-if="state.retryable === false && state.modules.length === 0" class="km-first-boot-msg">Correct the module list in the workspace configuration.</p>
     <p v-else-if="state.status === 'failed' && state.retryable === true" class="km-first-boot-msg">Pending modules retry automatically. Review the failed modules separately.</p>
     <p v-else-if="state.status === 'failed'" class="km-first-boot-msg">Restarting uses the same saved state. Review the previous install or setup outcomes for the failed modules.</p>
+  </section>
+  <section v-if="runState" class="km-first-boot km-install-run" aria-live="polite">
+    <p class="km-first-boot-title">{{ RUN_TITLES[runState] }}</p>
+    <ul class="km-first-boot-list">
+      <li v-for="row in runRows" :key="row.component" class="km-first-boot-item">
+        <Icon :icon="ICONS[row.status]" :class="['km-i', row.status === 'installing' && runState === 'running' && 'spin', `km-first-boot-${row.status}`]" aria-hidden="true" />
+        <span v-cut-title class="km-first-boot-name kx-cut">{{ row.component }}</span>
+        <span class="km-first-boot-state">{{ row.needsSettings ? 'Needs settings' : LABELS[row.status] }}</span>
+        <InstallFailure v-if="row.status === 'failed'" :code="row.code" :detail="row.detail" :missing="row.missing" />
+      </li>
+    </ul>
+    <p v-if="runState === 'running'" class="km-first-boot-msg">Install and Update wait until these modules finish.</p>
+    <p v-else-if="runState === 'interrupted'" class="km-first-boot-msg">Open setup and resume the install to finish the rest.</p>
   </section>
 </template>

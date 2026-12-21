@@ -146,6 +146,28 @@ describe('modules.vue (mounted)', () => {
 
 
 
+  it('shows the install run setup started and keeps Install and Update disabled until it ends', async () => {
+    const running = { success: true, id: 'run-1', status: 'running', active: true, modules: [{ component: 'acme/tools', status: 'installing' }] }
+    let run: Record<string, unknown> = running
+    installHost(makeApi({ __get: (url: string) => url === '/api/v1/hub/install-run' ? run : undefined }))
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    expect(w.find('.km-install-run').text()).toContain('Installing modules')
+    await w.findAll('button').find(button => button.text().includes('Scan updates'))!.trigger('click')
+    await flushPromises()
+    const updateAll = () => w.findAll('button').find(button => button.text().includes('Update all'))!
+    expect(updateAll().attributes('disabled')).toBeDefined()
+    await w.find('.mod-card, .feat-card').trigger('click')
+    await flushPromises()
+    const install = () => w.findAll('button').find(button => button.text().trim() === 'Install')!
+    expect(install().attributes('disabled')).toBeDefined()
+    run = { ...running, status: 'completed', active: false, modules: [{ component: 'acme/tools', status: 'installed' }] }
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(install().attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
   it('waits for installed dependencies before rendering recommended modules', async () => {
     const deps = deferred<any>()
     installHost(makeApi({

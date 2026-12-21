@@ -745,15 +745,17 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-block h3 { margin: 0; font: 600 11px/1.2 var(--kx-font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .obm-review-included { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--p-text-color); }
 .obm-review-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 8px; font-size: 12.5px; line-height: 1.35; }
-.obm-review-list li > svg { margin-top: 1px; color: var(--p-text-muted-color); font-size: 15px; }
-.obm-review-name { min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
-.obm-review-name small { color: var(--p-text-muted-color); font-size: 11.5px; }
+.obm-review-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 22px; font-size: 12.5px; line-height: 1.35; }
+.obm-review-list li > svg { color: var(--p-text-muted-color); font-size: 15px; }
+.obm-review-name { min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.obm-review-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.obm-review-name small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); font-size: 11.5px; }
+.obm-review-settings { white-space: nowrap; }
 .obm-review-list em { font-style: normal; font-size: 11.5px; color: var(--p-text-muted-color); }
 .obm-review-list li.is-installing > svg, .obm-review-list li.is-installing em { color: var(--p-primary-color); }
-.obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--p-success-700); }
-.obm-review-list li.is-failed > svg, .obm-review-list li.is-failed em, .obm-review-error { color: var(--p-danger-700); }
-.obm-review-block.is-missing h3, .obm-review-block.is-missing li > svg { color: var(--p-warn-700); }
+.obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--km-ok-ink); }
+.obm-review-list li.is-failed > svg, .obm-review-list li.is-failed em, .obm-review-error { color: var(--km-err-ink); }
+.obm-review-block.is-missing h3, .obm-review-block.is-missing li > svg { color: var(--km-warn-ink); }
 .obm-review-setup { align-self: flex-start; }
 .obm-review-empty { margin: 0; color: var(--p-text-muted-color); font-size: 12.5px; }
 .obm-review-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--p-text-muted-color); font-size: 12px; }
@@ -822,7 +824,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-first-boot-item { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; line-height: 20px; }
 .km-first-boot-state { color: var(--p-text-muted-color); }
 .km-first-boot-msg { margin: 8px 0 0; color: var(--p-text-muted-color); }
-/* Under a failed module: what failed in one sentence, then the server's text on one line with all of it as the tooltip. */
+/* Under a module: what failed in one sentence, then the server's text on one line (InstallFailure.vue). */
 .km-first-boot-reason, .km-first-boot-detail { grid-column: 2 / -1; font-size: 12px; line-height: 18px; }
 .km-first-boot-reason { color: var(--km-err-ink); }
 .km-first-boot-detail { color: var(--p-text-muted-color); }

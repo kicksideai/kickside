@@ -38,7 +38,7 @@ const {
   uninstallDialogOpen, uninstallDep, uninstallPolicy, uninstallRunning,
   uninstallPreviewLoading, uninstallPreview, uninstallExecution, uninstallCode,
   uninstallError, uninstallRequiredBy, uninstallBlockedReason, uninstallActionBlockedReason,
-  uninstallPhase, uninstallElapsedSec,
+  uninstallPhase, uninstallElapsedSec, installRun, installsLocked,
   openUninstallDialog, previewUninstall, executionStepLabel, runUninstall,
 } = page
 
@@ -94,7 +94,7 @@ function openTokenPanel() {
 
       <!-- ───────────────────────── List view ───────────────────────── -->
       <div v-else class="km-list">
-        <FirstBootStatus />
+        <FirstBootStatus :run="installRun.run.value" :run-rows="installRun.rows.value" />
         <!-- Discovery: the tagged catalog. The System tab already titles this
              "Modules", so no in-component section title — just the toolbar. -->
         <section>
@@ -114,7 +114,7 @@ function openTokenPanel() {
             />
             <div class="km-actions">
               <span class="km-actions-note">{{ availableUpdates.length ? `${availableUpdates.length} update${availableUpdates.length === 1 ? '' : 's'} available` : `${installedTotal} installed` }}</span>
-              <Button v-if="offersUpdateAll" size="small" :disabled="updateAllRunning || updateScanLoading" @click="updateAllAvailable">
+              <Button v-if="offersUpdateAll" size="small" :disabled="installsLocked || updateAllRunning || updateScanLoading" @click="updateAllAvailable">
                 <Icon :icon="updateAllRunning ? 'tabler:loader-2' : 'tabler:download'" :class="['km-i', updateAllRunning && 'spin']" aria-hidden="true" /> Update all
               </Button>
               <Button v-else size="small" :disabled="updateScanLoading || installedLoading || installedTotal === 0" @click="scanInstalledUpdates">
@@ -269,13 +269,13 @@ function openTokenPanel() {
                     <button
                       v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
                       class="km-icon-btn"
-                      :disabled="updateStatusBusy(dep) || updateAllRunning"
+                      :disabled="installsLocked || updateStatusBusy(dep) || updateAllRunning"
                       :aria-label="`Update ${dep.component}`"
                       @click.stop="updateInstalledDependency(dep)"
                     >
                       <Icon :icon="updateStatusIcon(dep)" :class="['km-i', updateStatusBusy(dep) && 'spin']" aria-hidden="true" />
                     </button>
-                    <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
+                    <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="installsLocked || updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
                     <button v-else class="km-icon-btn" disabled :title="installedUpdateDisabledReason(dep)" :aria-label="`Cannot update ${dep.component}: ${installedUpdateDisabledReason(dep)}`"><Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /></button>
                     <button v-if="installedCanUninstall(dep)" class="km-icon-btn km-danger" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
                     <button v-else class="km-icon-btn" disabled :title="installedUninstallDisabledReason(dep)" :aria-label="`Cannot uninstall ${dep.component}: ${installedUninstallDisabledReason(dep)}`"><Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /></button>

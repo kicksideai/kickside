@@ -97,3 +97,30 @@ it('keeps polling when independent modules are ready to retry', async () => {
     wrapper.unmount()
   }
 })
+
+it('shows the module install run setup started, and says Install and Update wait while it runs', async () => {
+  get.mockResolvedValue({ data: { success: true, configured: false, modules: [] } })
+  const rows = [
+    { component: 'acme/one', status: 'installed' as const, needsSettings: false },
+    { component: 'acme/two', status: 'installing' as const, needsSettings: false },
+  ]
+  const wrapper = mount(FirstBootStatus, { props: { run: { success: true, id: 'r', status: 'running', active: true }, runRows: rows } })
+  try {
+    await vi.waitFor(() => expect(get).toHaveBeenCalled())
+    expect(wrapper.find('.km-install-run .km-first-boot-title').text()).toBe('Installing modules')
+    expect(wrapper.findAll('.km-install-run .km-first-boot-item').map(row => row.text())).toEqual(['acme/oneInstalled', 'acme/twoInstalling'])
+    expect(wrapper.text()).toContain('Install and Update wait until these modules finish.')
+    await wrapper.setProps({ run: { success: true, id: 'r', status: 'failed', active: false }, runRows: [
+      rows[0], { component: 'acme/two', status: 'failed', code: 'REQUIREMENTS_MISSING', missing: ['acme.two:token'], needsSettings: true }] })
+    expect(wrapper.find('.km-install-run .km-first-boot-title').text()).toBe('Some modules could not be installed')
+    expect(wrapper.find('.km-install-run .km-first-boot-reason').text()).toBe('The module needs settings before it can be installed.')
+    const detail = wrapper.find('.km-install-run .km-first-boot-detail')
+    expect(detail.text()).toBe('acme.two:token')
+    expect(detail.attributes('title')).toBe('acme.two:token')
+    await wrapper.setProps({ run: { success: true, id: 'r', status: 'failed', active: false }, runRows: [
+      rows[0], { component: 'acme/two', status: 'installed', needsSettings: false }] })
+    expect(wrapper.find('.km-install-run').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
+})

@@ -1,4 +1,5 @@
 import { computed, onMounted, ref, watch } from 'vue'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import {
@@ -32,6 +33,7 @@ import { useModuleDetails } from './useModuleDetails.ts'
 import { useModuleUninstall } from './useModuleUninstall.ts'
 import { useModuleUpdates } from './useModuleUpdates.ts'
 import { useModuleHubAuth } from './useModuleHubAuth.ts'
+import { useInstallRun } from './useInstallRun.ts'
 
 const TAGS = ['kickside', 'kickside-plugin']
 const LABEL = 'kickside'
@@ -58,6 +60,10 @@ export function useModulesPage() {
   } = hubAuth
 
   const installed = ref<InstalledRow[]>([])
+  // The module install run setup starts; while it runs, Install and Update here wait, so installs never interleave.
+  const installRun = useInstallRun(hub, computed(() => new Set(installed.value.map(row => row.component.toLowerCase()))), errMsg)
+  const installsLocked = installRun.running
+  watch(installsLocked, (now, before) => { if (before && !now) void refreshAll() })
   const installedFilter = ref('')
   const installedKindFilter = ref<InstalledFilterMode>('all')
   const installedLoading = ref(false)
@@ -331,7 +337,7 @@ export function useModulesPage() {
       await loadAuth()
       if (!isAdmin.value) return
       await loadHubAuth()
-      await refreshAll()
+      await Promise.all([refreshAll(), installRun.refresh()])
     } finally {
       initialLoading.value = false
     }
@@ -449,5 +455,7 @@ export function useModulesPage() {
     openUninstallDialog,
     installedUninstallDisabledReason,
     runUninstall,
+    installRun,
+    installsLocked,
   }
 }
