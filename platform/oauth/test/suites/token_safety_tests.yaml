@@ -33,6 +33,19 @@ entries:
         oauth_token_endpoint: http://127.0.0.1:19145/public/rotating-token
         oauth_token_fields: [instance_url]
         oauth_idle_lifetime_seconds: 2592000
+- name: token_safety_authorize
+  kind: function.lua
+  source: file://token_safety_test.lua
+  method: authorize
+  modules: [sql, uuid, time, json, contract, security, funcs, process, registry, channel]
+  imports:
+    test: wippy.test:test
+    oauth_repo: kickside.oauth.persist:oauth_repo
+    oauth_read_repo: kickside.oauth.persist:oauth_read_repo
+    refresh_schedule: kickside.oauth:refresh_schedule
+    connection_manager: kickside.oauth:connection_manager
+    jobs_claim: kickside.core.jobs.persist:claim
+    lifecycle: kickside.core.jobs.persist:lifecycle
 - name: token_safety_test
   kind: function.lua
   source: file://token_safety_test.lua
