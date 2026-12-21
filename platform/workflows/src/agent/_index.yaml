@@ -49,7 +49,7 @@ entries:
       output_schema:
         type: object
         additionalProperties: true
-        description: The Flow's Finish output; a run waiting for a person returns { status = waiting, run_id }; a run that ends failed returns { success = false, error, run_id }.
+        description: The Flow's Finish output; a run that is still running or waiting returns { status, run_id, message }; a run that ends failed returns { success = false, error, run_id }.
       approval:
         summary: "Run a published workflow with these values"
       llm_alias: RunFlow
