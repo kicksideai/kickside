@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+  - name: run_tool_status_test
+    kind: function.lua
+    source: file://run_tool_status_test.lua
+    method: run
+    meta: {type: test, suite: workflows_run_tool_status, group: KickSide Workflows}
+    modules: [uuid, security, funcs, json, time, process]
+    imports: &run_tool_status_imports
+      test: wippy.test:test
+      users: kickside.users.persist:user_repo
+      repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      publish: kickside.workflows.repo:version_publish
+      store: kickside.workflows.store:store
+      admission: kickside.workflows.runs:admission
+      engine_api: kickside.workflows.runs:engine_api
+      runs_launch: kickside.workflows.runs:runs_launch
+      runs: app:runs_fixture
+      execution: kickside.workflows.execution:execution
+      agent_tool: kickside.workflows.agent:agent_tool
+      maintenance: kickside.workflows.runs:maintenance
+      client: userspace.dataflow:client
+      types: kickside.workflows:types
+  - name: run_tool_status_exercise
+    kind: function.lua
+    source: file://run_tool_status_test.lua
+    method: exercise
+    modules: [uuid, security, funcs, json, time, process]
+    imports: *run_tool_status_imports

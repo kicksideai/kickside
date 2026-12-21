@@ -22,6 +22,34 @@ local RUN_DEDUP_MAX_LENGTH = I.RUN_DEDUP_MAX_LENGTH
 local exact_automation_ref = I.exact_automation_ref
 local execution_identity = I.execution_identity
 
+local INBOX_REVIEW_ARM = "kickside.inbox:arm_decision"
+
+-- Inspect waiting engine nodes to distinguish a human Inbox review from an
+-- automated timer or non-person signal wait.
+local function classify_wait(dataflow_id: string): (string?, any?)
+    local reader, reader_err = I.node_reader().with_dataflow(dataflow_id)
+    if reader_err or not reader then
+        return nil, reader_err or errors.new({ kind = errors.INTERNAL, message = "node reader unavailable" })
+    end
+    local nodes, nodes_err = reader:with_statuses("waiting"):fetch_options({ config = true, metadata = false }):all()
+    if nodes_err then return nil, nodes_err end
+    local reason: string? = nil
+    for _, raw in ipairs(type(nodes) == "table" and (nodes :: { any }) or {}) do
+        local node = type(raw) == "table" and (raw :: Map) or {}
+        local node_type = tostring(node.type or "")
+        local cfg = type(node.config) == "table" and (node.config :: Map) or {}
+        if node_type == "kickside.blocks:await" then
+            if tostring(cfg.arm_id or "") == INBOX_REVIEW_ARM then return "person", nil end
+            reason = reason or "signal"
+        elseif node_type == "userspace.dataflow.node.signal:node" then
+            reason = reason or "signal"
+        else
+            reason = reason or "timer"
+        end
+    end
+    return reason, nil
+end
+
 -- ── launch ──────────────────────────────────────────────────────────────────
 -- start_compiled reserves the run, materializes the engine dataflow, and admits it.
 -- Callers own how commands are obtained (published version vs working-document compile).
@@ -220,24 +248,47 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     local result: Map = { run_id = run_id, dataflow_id = dataflow_id }
     if reservation.existing then result.deduped = true end
     if opts.mode == "sync" then
+        local terminal = admission.terminal_status(current.status)
         if type(execution) == "table" then
-            result.success = (execution :: Map).success == true
-            result.pending = (execution :: Map).pending == true
-            result.passivated = (execution :: Map).passivated == true
-            result.status = (result.pending or result.passivated) and types.RUN_STATUS.RUNNING
-                or (result.success and types.RUN_STATUS.COMPLETED or types.RUN_STATUS.FAILED)
-            result.data = (execution :: Map).data
-            result.error = (execution :: Map).error
-            result.error_details = (execution :: Map).error_details
+            local exec = execution :: Map
+            if exec.pending == true or exec.passivated == true then
+                if terminal then
+                    result.success = terminal == types.RUN_STATUS.COMPLETED
+                    result.pending = false
+                    result.passivated = false
+                    result.status = terminal
+                    result.data = current.output
+                    result.error = current.error
+                else
+                    result.success = exec.success == true
+                    result.pending = exec.pending == true
+                    result.passivated = exec.passivated == true
+                    result.status = current.status
+                    result.data = exec.data
+                    result.error = exec.error
+                    result.error_details = exec.error_details
+                end
+            else
+                result.success = exec.success == true
+                result.pending = false
+                result.passivated = false
+                result.status = result.success and types.RUN_STATUS.COMPLETED or types.RUN_STATUS.FAILED
+                result.data = exec.data
+                result.error = exec.error
+                result.error_details = exec.error_details
+            end
         else
-            local terminal = admission.terminal_status(current.status)
-            local outcome = current
             result.success = terminal == types.RUN_STATUS.COMPLETED
             result.pending = terminal == nil
-            result.passivated = terminal == nil
-            result.status = terminal or types.RUN_STATUS.RUNNING
-            result.error = outcome.error
+            result.passivated = current.status == "waiting"
+            result.status = terminal or current.status
+            result.error = current.error
             result.data = current.output
+        end
+        if result.status == "waiting" then
+            local wait_reason, wait_err = classify_wait(dataflow_id)
+            if wait_err then return nil, wait_err end
+            result.waiting_for = wait_reason
         end
     end
     return result, nil
