@@ -3,7 +3,7 @@ import { defineComponent as Q, ref as I, onBeforeUnmount as P, watch as _, compu
 import { Icon as q } from "@iconify/vue";
 import { on as le, api as ne, define as ae } from "@wippy-fe/proxy";
 import { u as ie, n as se, _ as ce } from "./TablePager.vue_vue_type_script_setup_true_lang-L_0P31hE.js";
-import { s as de } from "./styles-P_rhr6cR.js";
+import { s as de } from "./styles-Bn4xkPdb.js";
 const H = ["#2f7fe0", "#e0661f", "#079e80", "#c2850a", "#d6548d", "#2e9e3a", "#7e6ae6", "#e04c4d"], k = "#000000", [F, , , , , , , E] = H;
 function ue(o) {
   const e = h(o);
