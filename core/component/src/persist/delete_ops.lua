@@ -92,7 +92,7 @@ local OWNER_JOIN = " LEFT JOIN " .. component_types.TABLES.META
 -- Placed custody children of owner_id: owner meta = owner_id and parent_id =
 -- owner_id. unmarked_only selects the ones whose own delete is not accepted yet.
 local function custody_page(tx: Executor, owner_id: string, limit: integer, unmarked_only: boolean?): ({ table }?, error?)
-    local rows, err = tx:query("SELECT c.component_id,c.impl_id,c.deleting_at,c.delete_intent FROM "
+    local rows, err = tx:query("SELECT c.component_id,c.impl_id,c.secrets_incarnation,c.deleting_at,c.delete_intent FROM "
         .. component_types.TABLES.META .. " m JOIN " .. component_types.TABLES.COMPONENTS
         .. " c ON c.component_id=m.component_id WHERE m.key='owner' AND m.value=$1 AND c.parent_id=$2"
         .. (unmarked_only and " AND c.deleting_at IS NULL" or "") .. " ORDER BY c.component_id LIMIT $3",
