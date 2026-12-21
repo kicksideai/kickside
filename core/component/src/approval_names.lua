@@ -41,7 +41,7 @@ local function names(request: Request): ({ [string]: string }?, error?)
     local titles: { [string]: string } = {}
     for _, row in ipairs(rows or {}) do
         local meta = row.meta :: any
-        if type(meta) == "table" and type(meta.title) == "string" then titles[row.component_id] = meta.title end
+        if row.deleting_at == nil and type(meta) == "table" and type(meta.title) == "string" then titles[row.component_id] = meta.title end
     end
     local out: { [string]: string } = {}
     for path, id in pairs(paths) do out[path] = titles[id] end
