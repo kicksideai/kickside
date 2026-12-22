@@ -197,6 +197,7 @@ local function define_tests()
                     local value, read_err = read()
                     test.is_nil(value)
                     test.eq(tostring(read_err), tostring(expected))
+                    test.is_false(type(read_err) == "userdata" and errors.is(read_err, errors.NOT_FOUND))
                 end
                 for _, read in ipairs({ model_catalog.get_all, models_repo.list_cards }) do
                     local cards, list_err = read()
