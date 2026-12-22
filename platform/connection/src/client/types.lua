@@ -15,6 +15,9 @@ type Operation = {
     cursor_field: string?, has_more_field: string?, offset_page: boolean?,
     headers: { [string]: string }?, header_fields: { [string]: string }?,
     clear_parent: string?,
+    -- Providers that page by link: the answer's fields with the link to the next
+    -- page and to later changes, and the parameter that takes the cursor back.
+    next_link_field: string?, resume_link_field: string?, link_param: string?,
 }
 type Config = {
     provider: string, title: string, endpoints: { [string]: string },
@@ -30,7 +33,7 @@ type Connection = { component_id: string, access_token: string?, oauth: TokenSou
 type Request = { method: string, url: string, headers: { [string]: string }, body: string?, raw: boolean? }
 type Prepare = (Config, Operation, Object) -> (Request?, error?)
 type Result = { success: boolean, data: unknown?, error: string?, status_code: number?,
-    retry_after_ms: integer?, next_cursor: string?, has_more: boolean? }
+    error_kind: string?, retry_after_ms: integer?, next_cursor: string?, has_more: boolean? }
 type Client = {connect: ((string, string?, boolean, string?, string?) -> (Connection?, error?)),
     request: ((Connection, Request) -> (Result?, error?))}
 type Driver = {run: ((string, Object?, string?, boolean, string?) -> (Result?, error?))}

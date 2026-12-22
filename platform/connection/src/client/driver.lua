@@ -28,6 +28,39 @@ local function query_parts(parts: { string }, name: string, value: unknown, arra
     else parts[#parts + 1] = M.encode(name) .. "=" .. M.encode(tostring(value)) end
 end
 
+-- A link cursor is the query of a page link. The route stays the operation's own.
+local MAX_LINK_CURSOR = 16384
+
+local function link_query(value: unknown): string?
+    if type(value) ~= "string" or value == "" or #value > MAX_LINK_CURSOR
+        or value:find("[^%w%-%._~%%!%$&'%(%)%*%+,;=:@/%?]") then return nil end
+    return value
+end
+
+local function split_url(url: string): (string?, string?, string?)
+    local origin, path, query = url:match("^(https?://[^/%?#]+)([^%?#]*)%??([^#]*)$")
+    return origin, path, query
+end
+
+local function last_segment(path: string): string
+    return (path:match("([^/]*)$") or ""):lower()
+end
+
+-- Providers may spell the path of a link differently (letter case, an id in
+-- place of an alias), so its origin and last segment identify the route.
+local function link_cursor(link: unknown, request_url: string): (string?, error?)
+    if type(link) == "string" then
+        local origin, path, query = split_url(link)
+        local own_origin, own_path = split_url(request_url)
+        local cursor = link_query(query)
+        if cursor and origin == own_origin and path and own_path and last_segment(path) == last_segment(own_path) then
+            return cursor, nil
+        end
+    end
+    return nil, errors.new({kind = errors.INTERNAL, message = "The provider's page link does not belong to the requested route",
+        details = {code = "provider_page_link_invalid"}})
+end
+
 -- Called only with provider-owned configuration, never a tool-supplied route.
 function M.prepare(config: types.Config, operation: types.Operation, params: types.Object): (types.Request?, error?)
     if not schema.json(params) then return nil, invalid("params must contain bounded JSON values") end
@@ -61,7 +94,12 @@ function M.prepare(config: types.Config, operation: types.Operation, params: typ
     end
     local request: types.Request = {method = operation.method, url = endpoint:gsub("/$", "") .. path,
         headers = headers, raw = operation.mode == "download"}
-    if #parts > 0 then request.url = request.url .. "?" .. table.concat(parts, "&") end
+    local cursor = operation.link_param and values[operation.link_param] or nil
+    if cursor ~= nil then
+        local query = link_query(cursor)
+        if not query then return nil, invalid("Invalid page cursor") end
+        request.url = request.url .. "?" .. query
+    elseif #parts > 0 then request.url = request.url .. "?" .. table.concat(parts, "&") end
     local body = pick(values, operation.body)
     local body_schema: types.Schema = operation.schema
     local nulls: types.Object? = nil
@@ -155,6 +193,17 @@ function M.new(config: types.Config, dependencies: types.Object?, prepare_reques
             if operation.has_more_field then
                 result.has_more = data[operation.has_more_field] == true
                 if not result.has_more then result.next_cursor = nil end
+            end
+            if operation.next_link_field then
+                local next_link = data[operation.next_link_field]
+                local link = next_link
+                if link == nil and operation.resume_link_field then link = data[operation.resume_link_field] end
+                result.has_more = next_link ~= nil
+                if link ~= nil then
+                    local cursor, link_err = link_cursor(link, request.url)
+                    if not cursor then return nil, link_err end
+                    result.next_cursor = cursor
+                end
             end
             if type(data.pageInfo) == "table" then
                 local page = data.pageInfo :: types.Object

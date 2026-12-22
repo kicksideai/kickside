@@ -8,7 +8,22 @@ local types = require("types")
 local request: types.Request = {method = "POST", url = "https://provider.example/v1/items", headers = {}, body = "{}"}
 local function passthrough()
     return {new = function() return {invoke = function(_, fn) return fn() end} end,
-        retry_after = function() return 2000 end}
+        retry_after = function() return 2000 end, announced_delay = function() return 3000 end}
+end
+local function paged(answer: any): (any, {string})
+    local operation = {method = "GET", path = "/folders/{folder}/items/delta", write = false, query = {"top"}, link_param = "cursor",
+        next_link_field = "@odata.nextLink", resume_link_field = "@odata.deltaLink",
+        schema = {type = "object", required = {"folder"}, additionalProperties = false,
+            properties = {folder = {type = "string"}, top = {type = "integer"}, cursor = {type = "string"}}}}
+    local config = {provider = "example", title = "Example", endpoints = {api = "https://api.example.test/v1"},
+        health_action = "list", discovery_action = "list", operations = {list = operation}}
+    local urls: {string} = {}
+    local client = {connect = function() return {component_id = "selected"} end, request = function(_, prepared)
+        urls[#urls + 1] = prepared.url
+        return {success = true, status_code = 200, data = answer}
+    end}
+    local run = driver.new(config, {client = client}).run
+    return function(params) return run("list", params, "selected", false) end, urls
 end
 local function cases()
     test.describe("actor-bound provider transport", function()
@@ -116,6 +131,20 @@ local function cases()
             test.is_nil(err); test.eq(result.status_code, 429); test.eq(result.retry_after_ms, 2000)
             test.eq(result.error, "Provider rejected request (HTTP 429): API quota reached for [redacted]"); test.is_nil(result.data)
         end)
+        test.it("treats an unavailable answer with a retry time as shared capacity and one without as a plain failure", function()
+            local answer = {status_code = 503, body = "{}", headers = {["Retry-After"] = "3"}}
+            local client = transport.new({capacity = passthrough(), http = {request = function() return answer end}})
+            local conn: types.Connection = {component_id = "token", access_token = "secret"}
+            local paced, paced_err = client.request(conn, request)
+            test.is_nil(paced_err); test.eq(paced.status_code, 503)
+            test.eq(paced.retry_after_ms, 3000); test.eq(paced.error_kind, "rate_limited")
+            local plain = passthrough()
+            plain.announced_delay = function() return nil end
+            client = transport.new({capacity = plain, http = {request = function() return answer end}})
+            local failed, failed_err = client.request(conn, request)
+            test.is_nil(failed_err); test.eq(failed.success, false)
+            test.is_nil(failed.retry_after_ms); test.is_nil(failed.error_kind)
+        end)
         test.it("rejects an expired deadline before contacting the provider", function()
             local client = transport.new({capacity = passthrough(), http = {request = function() error("must not send") end}})
             local conn: types.Connection = {component_id = "token", access_token = "secret", deadline = "2000-01-01T00:00:00Z"}
@@ -125,6 +154,43 @@ local function cases()
         test.it("permits HTTPS and loopback demos and rejects unsafe endpoints", function()
             for _, url in ipairs({"https://api.notion.com/v1", "http://localhost:19185", "http://127.0.0.1:19185"}) do test.is_true(transport.valid_endpoint(url)) end
             for _, url in ipairs({"http://external.example", "file:///etc/passwd", "https://user:pass@example.test", "https://example.test/#fragment", "https://example.test/\r\nAuthorization:evil"}) do test.is_false(transport.valid_endpoint(url)) end
+        end)
+    end)
+    test.describe("page links", function()
+        test.it("follows a next link through the same route and reports the resume link of the last page", function()
+            local list, urls = paged({value = {}, ["@odata.nextLink"] =
+                "https://api.example.test/v1/Folders/a%20b/items/delta?%24skiptoken=x%2By&top=5"})
+            local first, first_err = list({folder = "a b", top = 5})
+            test.is_nil(first_err); test.is_true(first.has_more)
+            test.eq(first.next_cursor, "%24skiptoken=x%2By&top=5")
+            local _, second_err = list({folder = "a b", top = 5, cursor = first.next_cursor})
+            test.is_nil(second_err)
+            test.eq(urls[1], "https://api.example.test/v1/folders/a%20b/items/delta?top=5")
+            test.eq(urls[2], "https://api.example.test/v1/folders/a%20b/items/delta?%24skiptoken=x%2By&top=5")
+            local final = paged({value = {}, ["@odata.deltaLink"] =
+                "https://api.example.test/v1/folders/a/items/delta?$deltatoken=z"})({folder = "a"})
+            test.is_false(final.has_more); test.eq(final.next_cursor, "$deltatoken=z")
+        end)
+        test.it("refuses a page link outside the configured origin or route", function()
+            for _, link in ipairs({"https://evil.example/v1/folders/a/items/delta?$skiptoken=1",
+                "https://api.example.test.evil.example/v1/folders/a/items/delta?$skiptoken=1",
+                "http://api.example.test/v1/folders/a/items/delta?$skiptoken=1",
+                "https://api.example.test@evil.example/v1/folders/a/items/delta?$skiptoken=1",
+                "https://api.example.test/v1/folders/a/items/delta(token='1')?x=1",
+                "https://api.example.test/v1/folders/a/items/delta", "/v1/folders/a/items/delta?$skiptoken=1", 7}) do
+                local result, err = paged({value = {}, ["@odata.nextLink"] = link})({folder = "a"})
+                test.is_nil(result, tostring(link)); test.is_true(errors.is(err, errors.INTERNAL), tostring(link))
+            end
+        end)
+        test.it("accepts only a query as cursor", function()
+            for _, cursor in ipairs({"", "x#y", "a b", "a\r\nb", string.rep("a", 16385)}) do
+                local list, urls = paged({value = {}})
+                local result, err = list({folder = "a", cursor = cursor})
+                test.is_nil(result); test.is_true(errors.is(err, errors.INVALID)); test.eq(#urls, 0)
+            end
+            local list, urls = paged({value = {}})
+            list({folder = "a", cursor = "https://evil.example/?a=1"})
+            test.eq(urls[1], "https://api.example.test/v1/folders/a/items/delta?https://evil.example/?a=1")
         end)
     end)
     test.describe("provider DTO boundaries", function()

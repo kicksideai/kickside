@@ -13,6 +13,11 @@ function M.receive()
     local raw, err = req:body()
     if err then return nil, err end
     local body = json.decode(raw)
+    if body.title == "unavailable" then
+        res:set_status(503)
+        res:set_header("Retry-After", "60")
+        return res:write_json({error = "maintenance"})
+    end
     local envelope = req:header("X-Request-Format") == "provider-owned"
     return res:write_json({id = "native-receipt", title = envelope and body.envelope.title or body.title,
         format = envelope and "envelope" or "json"})

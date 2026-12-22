@@ -67,6 +67,12 @@ local function cases()
             result, err = reader:call("app.client_test:probe", {component_id = id, title = "denied custom write", write = true, custom = true})
             test.is_nil(result); test.not_nil(err)
         end)
+        test.it("holds the connection until the time an unavailable provider announces", function()
+            local result, err = owner:call("app.client_test:probe", {component_id = id, title = "unavailable", write = false})
+            test.is_nil(err); test.eq(result.status_code, 503); test.eq(result.retry_after_ms, 60000)
+            local held, held_err = owner:call("app.client_test:probe", {component_id = id, title = "Native HTTP", write = false})
+            test.is_nil(held); test.eq(held_err:kind(), errors.RATE_LIMITED)
+        end)
     end)
 end
 return {run = test.run_cases(cases)}

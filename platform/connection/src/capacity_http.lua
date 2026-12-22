@@ -3,16 +3,33 @@ local capacity = require("capacity")
 
 local M = {}
 
-function M.retry_after(response: any, default_ms: integer?): integer
+local function header(response: any): any
     local headers = type(response) == "table" and response.headers or {}
-    local value = headers and (headers["Retry-After"] or headers["retry-after"])
-    if value == nil then return default_ms or 1000 end
+    return headers and (headers["Retry-After"] or headers["retry-after"])
+end
+
+local function delay_of(value: any): integer?
     local seconds = tonumber(value)
     if seconds ~= nil and seconds >= 0 and seconds < math.huge then return math.ceil(seconds * 1000) :: integer end
     local target, parse_err = time.parse(time.RFC1123, tostring(value))
-    if parse_err then error(errors.new({kind = errors.INVALID, retryable = false,
-        message = "provider Retry-After is invalid", details = {code = "provider_retry_after_invalid"}})) end
+    if parse_err or not target then return nil end
     return math.max(0, math.ceil(target:sub(time.now()):milliseconds())) :: integer
+end
+
+function M.retry_after(response: any, default_ms: integer?): integer
+    local value = header(response)
+    if value == nil then return default_ms or 1000 end
+    local delay = delay_of(value)
+    if delay == nil then error(errors.new({kind = errors.INVALID, retryable = false,
+        message = "provider Retry-After is invalid", details = {code = "provider_retry_after_invalid"}})) end
+    return delay :: integer
+end
+
+-- The delay a provider states itself; nil when the answer carries no usable time.
+function M.announced_delay(response: any): integer?
+    local value = header(response)
+    if value == nil then return nil end
+    return delay_of(value)
 end
 
 function M.rate_limit(message: string, delay: number, retry_at_ms: number?): error
