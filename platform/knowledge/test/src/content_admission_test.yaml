@@ -74,6 +74,10 @@ entries:
   - name: admission_delivery_engine
     kind: contract.binding
     meta:
+      type: kickside.kb_engine
+      kb_type: delivery_fixture
+      title: Delivery harness engine
+      store_contract: shared:kb_store
       upload_publication_match: app:admission_accept
       events:
         output:
