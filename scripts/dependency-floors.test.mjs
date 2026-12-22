@@ -22,6 +22,8 @@ const FLOORS = {
   // Without a deadline the wait lasts as long as the migrations do.
   'wippy.migration:await': ['wippy/migration', [0, 3, 29]],
   'wippy.migration:await_caller': ['wippy/migration', [0, 3, 29]],
+  // The conversion deadline relies on the WASM execution limit of this version.
+  'kickside.convert.doc2md:doc2md': ['kickside/doc2md', [0, 8, 28]],
 }
 
 const indexes = (source) => files(source, (name) => name === '_index.yaml')
