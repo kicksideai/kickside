@@ -167,6 +167,18 @@ entries:
       test: wippy.test:test
       canonical_json: kickside.contract:canonical_json
 
+  - name: connection_refusal_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_contract
+      comment: What a person reads when a connection refuses them.
+    source: file://connection_refusal_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      connection_refusal: kickside.contract:connection_refusal
+
   - name: http_errors_test
     kind: function.lua
     meta:
