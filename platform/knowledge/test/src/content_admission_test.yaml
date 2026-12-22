@@ -70,6 +70,17 @@ entries:
           embed_content: app:admission_accept
           embed_reference: kickside.knowledge.binding:embed_reference_func
 
+  # A library of documents that takes deliveries from automations.
+  - name: admission_delivery_engine
+    kind: contract.binding
+    meta: {upload_publication_match: app:admission_accept}
+    contracts:
+      - contract: kickside.contract:embeddable
+        context_required: [component_id]
+        methods:
+          embed_content: app:admission_accept
+          embed_reference: kickside.knowledge.binding:embed_reference_func
+
   - name: admission_refuse
     kind: function.lua
     source: file://admission_provider.lua

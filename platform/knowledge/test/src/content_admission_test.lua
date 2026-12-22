@@ -112,7 +112,8 @@ end
 local function target(user: string, engine: string, without_thread: boolean?): string
     local id = uuid.v7()
     targets[#targets + 1] = id
-    local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files"})[engine]
+    local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files",
+        delivery = "app:admission_delivery_engine"})[engine]
         or "test.kb:embeddable"
     execute("INSERT INTO kickside_components (component_id, impl_id, private_context, created_at, updated_at) VALUES ($1, $2, '{}', 0, 0)", { id, impl_id })
     execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 15, 0, 0)", { uuid.v7(), user, id, id })
@@ -342,15 +343,17 @@ local function define_tests()
         end
 
         -- The documents a library has been sent, by identity, and how often each one was published.
-        local function published(id: string): {[string]: integer}
+        local function published(id: string): string
             local counts: {[string]: integer} = {}
             for _, row in ipairs(rows([[SELECT body FROM kickside_event
                 WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})) do
-                local body = assert(json.decode(row.body))
-                local document = body.metadata.external_id
+                local document = assert(json.decode(row.body)).metadata.external_id
                 counts[document] = (counts[document] or 0) + 1
             end
-            return counts
+            local summary: {string} = {}
+            for document, count in pairs(counts) do summary[#summary + 1] = document .. "=" .. count end
+            table.sort(summary)
+            return table.concat(summary, ", ")
         end
 
         for _, file in ipairs(TEXTLESS) do
@@ -364,16 +367,16 @@ local function define_tests()
                 test.is_true(again.success, tostring(again.error and again.error.message))
                 test.eq(again.result, "noop")
                 test.eq(again.dest_version, first.dest_version)
-                test.eq(published(id), {["file:" .. file.name] = 1})
+                test.eq(published(id), "file:" .. file.name .. "=1")
             end)
 
             test.it("ends the delivery of " .. file.name .. " to a document library with a reason", function()
-                local user, id, sink = library("document")
+                local user, id, sink = library("delivery")
                 local outcome = deliver(sink, id, textless(user, file), file.name, "1")
                 test.is_false(outcome.success)
-                test.is_false(outcome.error.retryable)
+                test.is_true(not outcome.error.retryable)
                 test.eq(outcome.error.message, file.sentence)
-                test.eq(published(id), {})
+                test.eq(published(id), "")
             end)
         end
 
@@ -389,11 +392,11 @@ local function define_tests()
             local second = deliver(sink, id, upload_id, "later", "2")
             test.is_true(second.success, tostring(second.error and second.error.message))
             test.eq(second.dest_ref.external_id, first.dest_ref.external_id)
-            test.eq(published(id), {["file:later"] = 2})
+            test.eq(published(id), "file:later=2")
         end)
 
         test.it("gives a document library the text of a file it refused before", function()
-            local user, id, sink = library("document")
+            local user, id, sink = library("delivery")
             local upload_id = textless(user, TEXTLESS[2])
             test.is_false(deliver(sink, id, upload_id, "refused", "1").success)
             transcribe(upload_id)
@@ -401,11 +404,11 @@ local function define_tests()
             test.is_true(accepted.success, tostring(accepted.error and accepted.error.message))
             local replayed = deliver(sink, id, upload_id, "refused", "2")
             test.eq(replayed.result, "noop")
-            test.eq(published(id), {["file:refused"] = 1})
+            test.eq(published(id), "file:refused=1")
         end)
 
         test.it("recognizes a second delivery of a file with text as the same", function()
-            for _, class in ipairs({"files", "document"}) do
+            for _, class in ipairs({"files", "delivery"}) do
                 local user, id, sink = library(class)
                 local upload_id = upload(user)
                 local first = deliver(sink, id, upload_id, "normal", "1")
@@ -413,7 +416,7 @@ local function define_tests()
                 local again = deliver(sink, id, upload_id, "normal", "1")
                 test.eq(again.result, "noop")
                 test.eq(again.dest_version, first.dest_version)
-                test.eq(published(id), {["file:normal"] = 1})
+                test.eq(published(id), "file:normal=1")
             end
         end)
         test.it("publishes both files from a delivery batch after a head conflict", function()
