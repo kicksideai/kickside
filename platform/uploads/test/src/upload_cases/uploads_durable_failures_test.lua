@@ -1329,7 +1329,7 @@ local function define_tests()
 			test.is_nil(assert(upload_query_repo.get(upload_id)).metadata.processing_failure)
 		end)
 
-		local function create_transcription_upload(prefix: string, extra: any): any
+		local function create_transcription_upload(prefix: string, extra: any, kind: string?): any
 			local storage = fs.get("app:uploads")
 			test.not_nil(storage)
 			local upload_id = prefix .. "-" .. uuid_v4()
@@ -1345,10 +1345,11 @@ local function define_tests()
 				upload_id,
 				user_id,
 				#bytes,
-				"application/x-kickside-failing-stage-test",
+				kind == "two_stages" and "application/x-kickside-two-stages-test"
+					or "application/x-kickside-failing-stage-test",
 				"app:uploads",
 				path,
-				"app:types.failing",
+				"app:types." .. (kind or "failing"),
 				metadata,
 				"uploaded"
 			)
@@ -1429,6 +1430,33 @@ local function define_tests()
 			test.eq("model_missing", row.metadata.ocr_error)
 			test.is_nil(metadata_sanitizer.missing_text_reason(row.metadata))
 			test.is_true(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
+		test.it("decides why text is missing by the text stored after the last stage", function()
+			for _, reported in ipairs({
+				{ ocr_error = "model_missing" },
+				{ asr_error = "transcriber_missing" },
+				{ _missing_text = "handwriting_reader_missing" },
+			}) do
+				for _, text in ipairs({ "Text of a later stage", " \n" }) do
+					local upload = create_transcription_upload("two-stages", {
+						first_stage_metadata = reported,
+						second_stage_text = text,
+					}, "two_stages")
+					local success, err = pipeline_lib.process_upload(upload)
+					test.is_nil(err)
+					test.is_true(success)
+					local row = assert(upload_query_repo.get(upload.uuid))
+					local listed = upload_response.format_list_upload(row)
+					local detail = upload_response.format_get_upload(row)
+					test.eq(listed.missing_text_reason, detail.missing_text_reason)
+					if text:match("%S") then
+						test.is_nil(listed.missing_text_reason)
+					else
+						test.not_nil(listed.missing_text_reason)
+					end
+				end
+			end
 		end)
 
 		test.it("keeps an upload for a reason code it does not know, until a later run reads it", function()

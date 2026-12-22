@@ -56,8 +56,8 @@ local TRANSCRIPTION_CODES = {
 
 -- Why an upload is kept without text, by the code its stage reports: any code
 -- under _missing_text, or a code listed here under a transcription key. The
--- pipeline keeps the code under _missing_text while the upload has no text. A
--- code without a sentence of its own reads as the general one.
+-- pipeline keeps the code under _missing_text while the upload has no text, and
+-- false once it has. A code without a sentence of its own reads as the general one.
 metadata_sanitizer.MISSING_TEXT_KEY = "_missing_text"
 local MISSING_TEXT_GENERAL = "No text could be read from this file."
 local MISSING_TEXT_REASONS = {
@@ -89,7 +89,7 @@ function metadata_sanitizer.missing_text_reason(metadata): string?
     if type(metadata) ~= "table" then return nil end
     local code = metadata[metadata_sanitizer.MISSING_TEXT_KEY]
     -- Audio has no text but its transcript, and earlier uploads carry only this code.
-    if not code and metadata_sanitizer.is_missing_text_code(metadata.asr_error) then code = metadata.asr_error end
+    if code == nil and metadata_sanitizer.is_missing_text_code(metadata.asr_error) then code = metadata.asr_error end
     if type(code) ~= "string" or code == "" then return nil end
     return MISSING_TEXT_REASONS[code] or MISSING_TEXT_GENERAL
 end

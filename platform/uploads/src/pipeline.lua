@@ -586,9 +586,12 @@ function pipeline_lib.process_upload(upload, opts)
             if not reported_error and stage_completed and i == completed + 1 then
                 completed = i
             end
+            -- The stored text decides after every stage: false records that a reader
+            -- was missing and the upload has text.
             local missing_text = metadata_sanitizer.missing_text_code(result.metadata)
+                or merged_metadata[missing_text_key]
             if missing_text then
-                merged_metadata[missing_text_key] = not has_primary_text(upload.uuid) and missing_text or nil
+                merged_metadata[missing_text_key] = not has_primary_text(upload.uuid) and missing_text
             end
             merged_metadata.__pipeline = job_id and {job_id = job_id, completed = completed} or nil
             local _, metadata_err = upload_record_repo.update_metadata(upload.uuid, merged_metadata, cancel_ref)
