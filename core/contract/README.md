@@ -3,7 +3,7 @@
 Shared contracts for components, providers, and data capabilities.
 
 The `kickside.data:definable`, `kickside.data:loadable`, and `kickside.data:readable`
-family is provisional and has no consumers yet. Further revisions are expected.
+family is provisional. Further revisions are expected.
 Published contract IDs and existing method names remain available.
 
 The family uses independent component ACL bits (READ=1, WRITE=2, DELETE=4),
