@@ -300,14 +300,18 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return (desc :: Map?), err
     end
 
-    -- instance_field(config_schema) -> the key of the port's one instance selector:
-    -- its picker that is not a field editor.
-    local function instance_field(config_schema: any): string?
+    -- instance_field(config_schema) -> the key of the port's one instance selector,
+    -- its picker that is not a field editor, and whether the port declares several.
+    local function instance_field(config_schema: any): (string?, boolean)
+        local found: string? = nil
         for key, field in pairs(type(config_schema) == "table" and (config_schema :: Map) or {}) do
             local picker = type(field) == "table" and (field :: Map).role ~= "editor" and (field :: Map).picker or nil
-            if type(picker) == "string" and picker ~= "" and picker ~= "wc-schema-form" then return tostring(key) end
+            if type(picker) == "string" and picker ~= "" and picker ~= "wc-schema-form" then
+                if found then return found, true end
+                found = tostring(key)
+            end
         end
-        return nil
+        return found, false
     end
 
     -- source_thread(endpoint, thread_id) -> the thread an events source reads: the
@@ -394,7 +398,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local contract_id = "kickside.trigger:source_schema"
         if not binding_implements(binding, contract_id) then return desc.output_schema, nil end
         local selected = type(config) == "table" and (config :: Map) or {}
-        local field = instance_field(desc.config_schema)
+        local field, several = instance_field(desc.config_schema)
+        if several then
+            return nil, errors.new({ kind = errors.INVALID, message = port_id .. " port config_schema declares more than one picker field", retryable = false })
+        end
         local component_id: string? = nil
         if field then
             component_id = trim(selected[field])
