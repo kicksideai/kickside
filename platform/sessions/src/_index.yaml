@@ -9,9 +9,14 @@ entries:
       description: A self-contained web component for managing chat sessions (list, rename, resume, restart, preview, delete). Reuses the wippy/session HTTP API for reads/writes and ships one start-token endpoint so a session can be restarted as a fresh chat with the same agent.
 
   - name: dep.wippy.session
-    version: '>=0.7.1'
+    version: '>=0.9.8'
     kind: ns.dependency
     component: wippy/session
+    parameters:
+      # A tool approval no chat window can show (bot, channel, automation
+      # conversations) becomes an Approve / Reject item in the owner's Inbox.
+      - name: wippy.session:approval_delivery
+        value: kickside.sessions:approval_inbox
 
   - name: api_router
     kind: ns.requirement
