@@ -101,6 +101,10 @@ local function cases()
                 error = "invalid_client", error_description = "FIXTURE7000222: refused"})
             test.is_nil(refused_err)
             test.eq(refused.error, "The app's secret has expired. An administrator must enter a new one (FIXTURE7000222).")
+            local ended = assert(funcs.new():with_context({oauth_token_endpoint = probe.meta.token_endpoint,
+                oauth_token_auth_method = "client_secret_basic", oauth_token_body_encoding = "form",
+                oauth_error_texts = {invalid_grant = "The fixture ended this sign-in."}}):call("app:protocol_refresh", {refresh_token = "reporter-rejection"}))
+            test.eq(ended.reauth_reason, "The fixture ended this sign-in (invalid_grant).")
         end)
 
         test.it("fills the tenant into every endpoint of the flow", function()

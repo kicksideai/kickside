@@ -16,6 +16,7 @@ entries:
       oauth_read_repo: kickside.oauth.persist:oauth_read_repo
       connection_manager: kickside.oauth:connection_manager
       refresh_schedule: kickside.oauth:refresh_schedule
+      provider_errors: kickside.oauth:provider_errors
 
   - name: refresh_once
     kind: library.lua

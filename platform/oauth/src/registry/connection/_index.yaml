@@ -262,6 +262,10 @@ entries:
                     "type": "string",
                     "description": "Error message if refresh failed"
                   },
+                  "reauth_reason": {
+                    "type": "string",
+                    "description": "What the person reads at the connection when requires_reauth is true"
+                  },
                   "requires_reauth": {
                     "type": "boolean",
                     "description": "True only when the person must authorize again: a rejected grant or an OpenID Connect interaction or consent code; HTTP receipt alone does not require reconnection"
