@@ -564,6 +564,12 @@ function parseYaml(text) {
       val = parseFlow(buf, anchors)
     } else {
       val = parseFlow(s, anchors)
+      if (typeof val === 'string' && !s.startsWith("'") && !s.startsWith('"') && !s.startsWith('*') && !s.startsWith('[' ) && !s.startsWith('{')) {
+        while (pos < tokens.length && tokens[pos].indent > parentIndent) {
+          val += ' ' + tokens[pos].text.trim()
+          pos += 1
+        }
+      }
     }
     if (anchor) anchors.set(anchor, val)
     return val
@@ -968,8 +974,18 @@ function checkLuaContractUsage(root) {
         if (new RegExp(`type\\(\\s*\\(?${esc}(?:\\s*::\\s*[^)]+)?\\)?\\.[A-Za-z_][A-Za-z0-9_]*\\s*\\)\\s*(?:==|~=)\\s*["']function["']`).test(text)) {
           errors.push(`${rel}: required module '${alias}' must not be probed for method existence`)
         }
-        if (new RegExp(`\\bif\\s+not\\s+${esc}\\s+(?:then|and|or)`).test(text)) {
-          errors.push(`${rel}: required module '${alias}' cannot be optional at runtime`)
+        const availRe = new RegExp(`\\bif\\s+not\\s+${esc}\\s+(?:then|and|or)`, 'g')
+        for (const m of text.matchAll(availRe)) {
+          const before = text.slice(0, m.index)
+          const fnIdx = Math.max(before.lastIndexOf('\nfunction '), before.lastIndexOf('\nlocal function '))
+          const scope = fnIdx >= 0 ? before.slice(fnIdx) : ''
+          const shadowedByLocal = new RegExp(`\\blocal\\s+${esc}\\s*=\\s*(?!require\\()`).test(scope)
+          const fnHeader = scope.match(/\bfunction[^(]*\(([^)]*)\)/)?.[1] ?? ''
+          const shadowedByParam = new RegExp(`(?:^|,)\\s*${esc}\\s*(?::|,|$)`).test(fnHeader)
+          if (!shadowedByLocal && !shadowedByParam) {
+            errors.push(`${rel}: required module '${alias}' cannot be optional at runtime`)
+            break
+          }
         }
       }
       if (errShapeRe.test(text)) errors.push(`${rel}: error method-shape probing is forbidden`)
