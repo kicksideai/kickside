@@ -30,5 +30,4 @@ export interface Provider {
 export interface ConnectionSummary {
   component_id?: string
   updated_at?: string
-  scopes_granted?: string[]
 }

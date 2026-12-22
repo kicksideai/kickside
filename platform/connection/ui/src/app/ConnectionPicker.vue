@@ -28,7 +28,7 @@ const props = defineProps<{
   provider?: string
   // If set, re-authorize this existing connection (grant more scopes) rather than
   // creating a new one — carries the component_id so init updates it in place.
-  reauth?: { componentId: string; name?: string }
+  reauth?: { componentId: string; name?: string; scopes?: string[] }
 }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'connected'): void }>()
 
@@ -57,8 +57,15 @@ const key = (p: Provider) => p.provider ?? ''
 const label = (p: Provider) => p.title ?? p.name ?? p.oauth_provider ?? 'Provider'
 const icon = (p: Provider) => p.icon || 'tabler:plug'
 const optionalScopes = computed(() => (selected.value?.available_scopes ?? []).filter(s => !isDefault(selected.value!, s.scope)))
-const alwaysIncluded = computed(() => [...new Set((selected.value?.available_scopes ?? [])
-  .filter(s => isDefault(selected.value!, s.scope)).map(s => s.name || s.scope))].join(', '))
+// One sentence from the labels the service declares; without a label for each
+// permission there is no line.
+const alwaysIncluded = computed(() => {
+  const scopes = (selected.value?.available_scopes ?? []).filter(s => isDefault(selected.value!, s.scope))
+  if (scopes.some(s => !s.name || s.name === s.scope)) return ''
+  const labels = [...new Set(scopes.map(s => s.name!.toLowerCase()))]
+  const last = labels.pop()
+  return labels.length ? `${labels.join(', ')}, and ${last}` : last ?? ''
+})
 const scopeCount = computed(() => optionalScopes.value.filter(s => selectedScopes.value.has(s.scope)).length)
 
 const headTitle = computed(() => {
@@ -111,8 +118,8 @@ function pick(p: Provider) {
   unmountCustomUi()
   selected.value = p
   connName.value = 'My ' + label(p)
-  const preselected = isReauth.value ? [] : (p.available_scopes ?? []).filter(s => s.preselected).map(s => s.scope)
-  selectedScopes.value = new Set([...(p.default_scopes ?? []), ...preselected])
+  const chosen = props.reauth ? props.reauth.scopes ?? [] : (p.available_scopes ?? []).filter(s => s.preselected).map(s => s.scope)
+  selectedScopes.value = new Set([...(p.default_scopes ?? []), ...chosen])
   credentialValues.value = {}
   for (const field of p.credential_schema?.fields ?? []) {
     credentialValues.value[field.key] = field.type === 'checkbox' ? false : ''
@@ -183,7 +190,7 @@ const oauth = useConnectionOAuth({
   emitConnected: () => emit('connected'),
 })
 const {
-  connecting, connectError, pendingAuthUrl, loadGrantedScopes,
+  connecting, connectError, pendingAuthUrl,
   resetOAuthAttempt, doConnect, openBlockedPopup, dispose: disposeOAuth,
 } = oauth
 
@@ -245,10 +252,7 @@ onMounted(() => {
     if (direct) {
       pickedDirectly = true
       pick(direct)
-      if (props.reauth) {
-        if (props.reauth.name) connName.value = props.reauth.name
-        loadGrantedScopes(direct, props.reauth.componentId)
-      }
+      if (props.reauth?.name) connName.value = props.reauth.name
     }
   }
   // pick() changes selected, whose watcher schedules the mount. Calling
@@ -386,7 +390,7 @@ watch(open, v => { if (!v) emit('close') })
               </label>
 
               <!-- OAuth permissions -->
-              <div v-if="!isCredentialProvider && selected.available_scopes?.length" class="kx-field">
+              <div v-if="!isCredentialProvider && (optionalScopes.length || alwaysIncluded)" class="kx-field">
                 <span class="kx-field-lbl kx-scopes-label">Permissions <span v-if="optionalScopes.length" class="kx-field-hint-inline">— {{ scopeCount }} selected</span></span>
                 <div v-if="optionalScopes.length" class="kx-scopes" :class="connecting && 'kx-disabled'">
                   <label v-for="s in optionalScopes" :key="s.scope" class="kx-scope">

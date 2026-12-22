@@ -22,7 +22,7 @@ const service: Provider = {
     { scope: 'notes.write', name: 'Change notes' },
     { scope: 'openid', name: 'Your name' },
     { scope: 'profile', name: 'Your name' },
-    { scope: 'offline', name: 'Stay connected' },
+    { scope: 'offline', name: 'Staying signed in' },
   ],
 }
 
@@ -33,7 +33,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function render(provider: Provider, reauth?: { componentId: string }) {
+async function render(provider: Provider, reauth?: { componentId: string; scopes?: string[] }) {
   wrapper = mount(ConnectionPicker, {
     props: { providers: [provider], provider: 'fixture', reauth },
     global: { plugins: [PrimeVuePlugin] },
@@ -48,7 +48,7 @@ it('counts the permissions the person can tick and names the ones always include
   expect(dialog.findAll('.kx-scope-nm').map(name => name.text())).toEqual(['Read notes', 'Change notes'])
   expect(ticked(dialog)).toEqual([true, false])
   expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 1 selected')
-  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: Your name, Stay connected')
+  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: your name, and staying signed in')
   await dialog.findAll('.kx-scope input')[1].setValue(true)
   expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 2 selected')
 })
@@ -57,15 +57,34 @@ it('names every permission of a service that offers no choice', async () => {
   const dialog = await render({ ...service, available_scopes: [{ scope: 'openid', name: 'Read files' }], default_scopes: ['openid'] })
   expect(dialog.find('.kx-scope').exists()).toBe(false)
   expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions')
-  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: Read files')
+  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: read files')
 })
 
 it('ticks what the connection already has when it is reconnected', async () => {
-  vi.mocked(api.get).mockResolvedValue({ data: { connections: [
-    { component_id: 'mine', scopes_granted: ['openid', 'profile', 'offline', 'notes.write'] }] } } as never)
-  const dialog = await render(service, { componentId: 'mine' })
+  const dialog = await render(service, { componentId: 'mine', scopes: ['openid', 'profile', 'offline', 'notes.write'] })
   expect(ticked(dialog)).toEqual([false, true])
   expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 1 selected')
+})
+
+it('asks again for every permission the connection has when nothing is changed', async () => {
+  vi.stubGlobal('open', vi.fn(() => null))
+  vi.mocked(api.get).mockResolvedValue({ data: { connections: [] } } as never)
+  vi.mocked(api.post).mockResolvedValue({ data: { success: false, error: 'refused' } } as never)
+  const plain = { ...service, available_scopes: service.available_scopes!.map(({ preselected, ...scope }) => scope) }
+  const dialog = await render(plain, { componentId: 'mine', scopes: ['openid', 'notes.read', 'notes.write', 'legacy'] })
+  await dialog.get('[data-connect]').trigger('click')
+  await flushPromises()
+  const body = vi.mocked(api.post).mock.calls.at(-1)![1] as { scopes: string[]; component_id: string }
+  expect(body.component_id).toBe('mine')
+  expect([...body.scopes].sort()).toEqual(['legacy', 'notes.read', 'notes.write', 'offline', 'openid', 'profile'])
+  vi.unstubAllGlobals()
+})
+
+it('leaves out the included line when a service declares no label for a permission', async () => {
+  const dialog = await render({ ...service, default_scopes: ['files:read', 'files:write'],
+    available_scopes: [{ scope: 'files:read', name: 'files:read' }, { scope: 'files:write' }] })
+  expect(dialog.find('.kx-scopes-always').exists()).toBe(false)
+  expect(dialog.find('.kx-scopes-label').exists()).toBe(false)
 })
 
 it('shows a refusal as text below the scrolling form', async () => {

@@ -300,6 +300,7 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-modal-2p { width: 560px; }
   .kx-2p { grid-template-columns: 1fr; }
   .kx-2p-l { border-right: none; border-bottom: 1px solid var(--p-content-border-color); }
+  .lc-status { flex-wrap: wrap; }
 }
 
 /* ── Onboarding (kickside-onboard-connections) ─────────────────────────── */
