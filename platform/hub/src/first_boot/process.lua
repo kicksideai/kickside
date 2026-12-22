@@ -18,6 +18,13 @@ local RETRY_MAX_SECONDS = 300
 type RetryValue = table | boolean
 
 local function main(): number
+    -- Wait for migrations before starting the process-events watcher: a process
+    -- has one events channel, so await.wait must be its sole reader while waiting.
+    local migrated, migrated_err = migrations.ready()
+    if migrated_err or not migrated then
+        error(migrated_err or errors.new({ kind = errors.UNAVAILABLE, message = "first boot migrations not applied" }))
+    end
+
     local lifecycle = process.events()
     local stop = channel.new(0)
     local stopping = false
@@ -32,9 +39,14 @@ local function main(): number
         end
     end)
 
+    local function is_stopping(): boolean
+        return stopping
+    end
+
     local function retry(operation: () -> (RetryValue?, unknown?, string?)): (RetryValue?, unknown?)
         local delay = RETRY_FIRST_SECONDS
         while true do
+            if stopping then return nil, errors.new({ kind = errors.CANCELED, message = "first boot is stopping" }) end
             local result, err, retry_message = operation()
             if not retry_message then return result, err end
             if not stopping then
@@ -47,7 +59,7 @@ local function main(): number
         end
     end
 
-    local keeper = steps.keeper("kickside.hub.first_boot:installer")
+    local keeper = steps.cancellable("kickside.hub.first_boot:installer", stop, is_stopping)
     local deps: installer.Dependencies = {
         env_modules = function(): (unknown, unknown?)
             return env.get("kickside.hub.first_boot:install_modules")
@@ -74,14 +86,10 @@ local function main(): number
         install = keeper.install,
         setup = keeper.setup,
         now = function(): number return time.now():unix() end,
-        stopping = function() return stopping end,
+        stopping = is_stopping,
     }
-    local migrated, migrated_err = migrations.ready()
-    if migrated_err or not migrated then
-        error(migrated_err or errors.new({ kind = errors.UNAVAILABLE, message = "first boot migrations not applied" }))
-    end
     local _, setup_err = retry(function()
-        local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install)
+        local err = workspace_setup.ensure(workspace_setup.needed, deps.plan, deps.install, is_stopping)
         local pending = failure.temporary(failure.inspect(err))
         return err == nil, err, pending and "Installing workspace setup." or nil
     end)
@@ -91,7 +99,7 @@ local function main(): number
     end
     -- The chosen modules install whether or not the ended setup could be removed; a refused removal fails the service at its end.
     local _, removal_err = retry(function()
-        local err = workspace_setup.remove(workspace_setup.ended, keeper.removable, keeper.uninstall)
+        local err = workspace_setup.remove(workspace_setup.ended, keeper.removable, keeper.uninstall, is_stopping)
         local pending = failure.temporary(failure.inspect(err))
         return err == nil, err, pending and "Removing workspace setup." or nil
     end)
