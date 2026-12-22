@@ -6,6 +6,7 @@ local store = require("scope_store")
 local projection = require("scope_projection")
 local source_scope = require("source_scope")
 local scope_writer = require("scope_writer")
+local trigger_reconcile = require("trigger_reconcile")
 local consts = require("security_consts")
 
 local MEMBERS = "kickside.security.groups:members"
@@ -53,7 +54,7 @@ local function define_tests()
             if original_version ~= nil then
                 test.is_true(assert(registry.apply_version(original_version)))
                 original_version = nil
-                projection.reconcile()
+                test.not_nil((trigger_reconcile.trigger()))
             end
         end)
 
@@ -102,8 +103,8 @@ local function define_tests()
                 },
             })
 
-            local stats, rec_err = projection.reconcile()
-            test.is_nil(rec_err)
+            local stats, rec_err = trigger_reconcile.trigger()
+            test.is_nil(rec_err, tostring(rec_err))
             test.not_nil(stats)
 
             local actor = assert(security.new_actor("member-self", {}))
@@ -183,8 +184,8 @@ local function define_tests()
                 },
             })
 
-            local stats, rec_err = projection.reconcile()
-            test.is_nil(rec_err)
+            local stats, rec_err = trigger_reconcile.trigger()
+            test.is_nil(rec_err, tostring(rec_err))
             test.not_nil(stats)
 
             local actor = assert(security.new_actor("member-inc", {}))
@@ -323,7 +324,9 @@ local function define_tests()
                 },
             })
 
-            test.not_nil((projection.reconcile()))
+            local stats, rec_err = trigger_reconcile.trigger()
+            test.is_nil(rec_err, tostring(rec_err))
+            test.not_nil(stats)
             local actor = assert(security.new_actor("member-inherited", {}))
             local members_scope = assert(source_scope.resolve(MEMBERS))
             test.eq(members_scope:evaluate(actor, "registry.get", "req.inherited:meta"), "allow")
@@ -405,7 +408,9 @@ local function define_tests()
             test.not_nil(row)
             created_slugs[#created_slugs + 1] = custom_slug
 
-            test.not_nil((projection.reconcile()))
+            local stats, rec_err = trigger_reconcile.trigger()
+            test.is_nil(rec_err, tostring(rec_err))
+            test.not_nil(stats)
             local actor = assert(security.new_actor("explicit-actor", {}))
 
             -- Dynamic members_composition excludes the restricted policy, but keeps untargeted static-group runtime.
