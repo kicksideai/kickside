@@ -86,7 +86,7 @@ entries:
   - name: chart_svg
     kind: library.lua
     meta:
-      comment: Draws a CreateArtifact chart spec into SVG and a Markdown data table.
+      comment: Draws a CreateArtifact chart spec into SVG and a data table.
     source: file://chart_svg.lua
 
   - name: create_artifact
@@ -127,6 +127,7 @@ entries:
               "properties": {
                 "kind": {"type": "string", "enum": ["bar", "line", "area", "pie"], "description": "bar compares categories, line and area show change over ordered points, pie shows shares of one total."},
                 "title": {"type": "string", "maxLength": 80, "description": "Chart title; defaults to the artifact title."},
+                "caption": {"type": "string", "maxLength": 80, "description": "One line under the title."},
                 "labels": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"type": "string", "minLength": 1, "maxLength": 80}, "description": "Category or point labels, in order."},
                 "series": {
                   "type": "array", "minItems": 1, "maxItems": 8,

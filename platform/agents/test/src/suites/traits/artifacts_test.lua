@@ -40,8 +40,8 @@ local function define_tests()
             test.is_nil(err, tostring(err))
             local artifact = result._control.artifacts[1]
             test.eq(artifact.content_type, "text/markdown")
-            test.contains(artifact.content, '<svg xmlns="http://www.w3.org/2000/svg" viewBox=')
-            test.contains(artifact.content, "<desc>Tea: Units 120;")
+            test.contains(artifact.content, '<svg xmlns="http://www.w3.org/2000/svg" width="100%"')
+            test.contains(artifact.content, '<td>Tea</td><td align="right">120</td>')
         end)
 
         test.it("edits a chart artifact with a new chart spec", function()
