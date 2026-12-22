@@ -88,6 +88,25 @@ instead of creating feature-specific frameworks.
 5. Add tool metadata for display and LLM use.
 6. Add tests with a non-admin actor when access matters.
 
+## Tool That Asks First
+
+1. Decide whether the tool destroys, sends outward, changes access, spends or
+   runs code. If not, leave it untagged.
+2. Add `approval` to its `meta`:
+
+   ```yaml
+   approval:
+     required: true
+     summary: "Remove {member} from {workspace}"
+     note: "They lose access at once."
+   ```
+
+3. For an action tool, list only the critical values of its enum argument:
+   `when: { action: [delete_view] }`, with `summary` as a map per listed value.
+4. Read the sentence as the person will: short, concrete, no ids.
+5. Test the declaration: a listed action asks, an unlisted one runs, and a
+   secret argument never appears in the sentence.
+
 ## Scheduled Action
 
 1. The Automation kind declares a timer drive and cadence.

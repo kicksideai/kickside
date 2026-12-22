@@ -36,6 +36,7 @@ export default defineConfig({
         artifact_coordinator: resolve(__dirname, 'src/artifact_coordinator.ts'),
         chat_coordinator: resolve(__dirname, 'src/chat_coordinator.ts'),
         chat_empty_state: resolve(__dirname, 'src/chat_empty_state.ts'),
+        approval_item: resolve(__dirname, 'src/approval_item.ts'),
       },
       name: 'KicksideSessions',
       formats: ['es'],
@@ -49,6 +50,7 @@ export default defineConfig({
         artifact_coordinator: resolve(__dirname, 'src/artifact_coordinator.ts'),
         chat_coordinator: resolve(__dirname, 'src/chat_coordinator.ts'),
         chat_empty_state: resolve(__dirname, 'src/chat_empty_state.ts'),
+        approval_item: resolve(__dirname, 'src/approval_item.ts'),
       },
       external: [...hostExternals, 'markdown-it'],
       output: {

@@ -13,6 +13,8 @@ workspace:
     kickside/contract: ../../../core/contract
     kickside/component: ../../../core/component
     kickside/sessions: ..
+    kickside/inbox: ../../inbox
+    kickside/blocks: ../../blocks
 vars:
   sqlite_path: ':memory:'
   pg_host: 127.0.0.1

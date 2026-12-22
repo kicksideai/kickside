@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.sessions
+
+# Tool approval outside a chat window: the session's approval_delivery binding
+# puts the request into the session owner's own Inbox, and the Inbox decision
+# goes back through wippy.session.approval:decide.
+entries:
+  - name: dep.kickside.inbox
+    kind: ns.dependency
+    component: kickside/inbox
+    version: '>=0.1.90'
+
+  # kickside.sessions:approval_inbox_lib
+  - name: approval_inbox_lib
+    kind: library.lua
+    meta:
+      comment: Builds the Inbox item of a tool approval request and closes it when the request settled
+    source: file://approval_inbox.lua
+    modules: [logger, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      session_service: wippy.session:service
+
+  # kickside.sessions:approval_inbox
+  - name: approval_inbox
+    kind: function.lua
+    meta:
+      comment: approval_delivery binding of wippy/session - delivers a tool approval request no chat window can show to the session owner's Inbox, and closes the item when the request settled elsewhere
+    source: file://approval_inbox.lua
+    method: deliver
+    modules: [logger, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      session_service: wippy.session:service
+
+  # kickside.sessions:approval_resolve
+  - name: approval_resolve
+    kind: function.lua
+    meta:
+      comment: on_resolve of the tool approval Inbox item - decides the request as the resolver through wippy.session.approval:decide
+    source: file://approval_resolve.lua
+    method: on_resolve
+    modules: [funcs]
+    imports:
+      approval_inbox: kickside.sessions:approval_inbox_lib
+
+  # kickside.sessions:approval_resolve_lib
+  - name: approval_resolve_lib
+    kind: library.lua
+    meta:
+      comment: Maps an Inbox Approve or Reject to wippy.session.approval:decide and closes an item the session no longer waits on
+    source: file://approval_resolve.lua
+    modules: [funcs]
+    imports:
+      approval_inbox: kickside.sessions:approval_inbox_lib
+
+  # kickside.sessions:tool_approval
+  - name: tool_approval
+    kind: registry.entry
+    meta:
+      type: inbox.item_type
+      value: tool_approval
+      actions: [approve, reject]
+      title: Tool approval
+      icon: tabler:shield-check
+      color: amber
+      category: agents
+      severity: warning
+      component_tag: kickside-tool-approval-item
+      component_base_path: kickside-sessions
+      on_resolve: kickside.sessions:approval_resolve
+
+  # kickside.sessions:tool_approval_item_view
+  - name: tool_approval_item_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: tool_approval_item_view
+      title: Tool approval
+      description: >-
+        Body of a tool approval Inbox item: the action the tool will take, who
+        asks and in which conversation, the time left to answer, the author's
+        note, and after a decision or the end of the wait, its outcome.
+      tag_name: kickside-tool-approval-item
+      base_path: kickside-sessions
+      entry_point: approval_item.js
+      auto_register: false
+      secure: false
+      announced: true
