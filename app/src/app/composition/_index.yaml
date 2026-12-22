@@ -819,6 +819,9 @@ entries:
     packages:
       - component: kickside/self-reflection
         title: Self Reflection
+        parameters:
+          - name: kickside.self_reflection.security:admin_scope
+            value: app.security:admin
 
   # Saved workflows selections resolve by ID. Automate repeat work installs the
   # same packages with the same bindings.
