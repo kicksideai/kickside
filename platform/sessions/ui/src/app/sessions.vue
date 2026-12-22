@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
 
       <div v-else-if="!sessions.length" class="kx-empty">
         <div class="kx-empty-ico"><Icon icon="tabler:message-plus" aria-hidden="true" /></div>
-        <div class="kx-empty-title">No sessions yet</div>
+        <div class="kx-empty-title">No chats yet</div>
         <div class="kx-empty-sub">Chats you start will show up here, ready to resume or restart.</div>
       </div>
 
