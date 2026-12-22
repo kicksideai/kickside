@@ -167,6 +167,14 @@ local function define_tests()
         end)
 
 
+        test.it("installs a responder that answers only when addressed", function()
+            test_state.add_component("conn-1", { provider = "discord" })
+            local result, err = responder.install(install_input({ response_policy = { mode = "addressed" } }))
+
+            test.is_nil(err)
+            test.eq(result.state.response_policy.mode, "addressed")
+        end)
+
         test.it("normalizes session rotation policy through install", function()
             test_state.add_component("conn-1", { provider = "discord" })
             local result, err = responder.install(install_input({
