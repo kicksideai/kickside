@@ -90,7 +90,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
         process.unlisten(control_ch)
         if release_err then return release_err, nil, false end
         if initial_err then return initial_err, nil, false end
-        if settled then return nil, "revoked", false end
+        if settled then return nil, proc_supervisor.CONTROL.REVOKED, false end
         return job_types.lease_lost_error("lease ended before execution"), nil, false
     end
     lease_deadline, initial_err = proc_supervisor.parse_deadline(initial_until)

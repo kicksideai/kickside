@@ -20,20 +20,25 @@ local matrix = {
 local function define_tests()
     test.describe("Canonical HTTP errors", function()
         test.it("retains published HTTP method contracts alongside typed classification", function()
-            for _, row in ipairs({ { "bad_request", 400 }, { "NOT_FOUND", 404 }, { "forbidden", 403 }, { "conflict", 409 }, { "not found prose", 500 } }) do
-                local status, message = http_errors.status(row[1], "fallback")
-                test.eq(status, row[2])
-                test.eq(message, row[1])
+            for _, row in ipairs(matrix) do
+                local err = errors.new({ kind = row[1], message = "opaque" })
+                local expected_status = row[1] == errors.INVALID and 400 or row[1] == errors.NOT_FOUND and 404
+                    or row[1] == errors.PERMISSION_DENIED and 403
+                    or (row[1] == errors.CONFLICT or row[1] == errors.ALREADY_EXISTS) and 409 or 500
+                local status, message = http_errors.status(err, "fallback")
+                test.eq(status, expected_status)
+                test.eq(message, tostring(err))
+                local expected_for_error = row[1] == errors.ALREADY_EXISTS and 500 or expected_status
+                test.eq(http_errors.for_error(err), expected_for_error)
+            end
+            for _, raw in ipairs({ "bad_request", "NOT_FOUND", "forbidden", "conflict", "not found prose" }) do
+                local status, message = http_errors.status(raw, "fallback")
+                test.eq(status, 500)
+                test.eq(message, raw)
             end
             local status, message = http_errors.status(nil, "fallback")
             test.eq(status, 500)
             test.eq(message, "fallback")
-            for _, row in ipairs(matrix) do
-                local err = errors.new({kind = row[1], message = "opaque"})
-                local expected = row[1] == errors.INVALID and 400 or row[1] == errors.NOT_FOUND and 404
-                    or row[1] == errors.PERMISSION_DENIED and 403 or row[1] == errors.CONFLICT and 409 or 500
-                test.eq(http_errors.for_error(err), expected)
-            end
         end)
         for _, row in ipairs(matrix) do
             test.it("classifies " .. row[1] .. " independently of message and retryability", function()

@@ -1,5 +1,9 @@
 [
+  "core/component",
+  "core/contract",
+  "core/core",
   "core/execution",
+  "core/jobs",
   "platform/security",
   "platform/sync"
 ]

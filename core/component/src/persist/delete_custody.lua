@@ -167,10 +167,11 @@ local function enroll_page(parent_id: string): (integer?, error?, { table }?, er
 end
 
 local function failed_child(parent_id: string, row: table, job: table): error
-    local last_error = type(job.last_error) == "string" and job.last_error ~= "" and job.last_error or job.status
+    local detail = job.last_error
+    local summary = (type(detail) == "string" and #detail > 0) and detail or job.status
     return errors.new({ kind = errors.CONFLICT, retryable = false,
         message = "cannot delete " .. parent_id .. ": deleting its component " .. tostring(row.component_id)
-            .. " failed: " .. tostring(last_error),
+            .. " failed: " .. tostring(summary),
         details = { code = "component_delete_child_failed", component_id = parent_id,
             child = { component_id = row.component_id, impl_id = row.impl_id },
             job_id = job.id, job_status = job.status, last_error = job.last_error } })

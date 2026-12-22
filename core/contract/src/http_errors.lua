@@ -23,10 +23,6 @@ function M.classify(err: any): (integer, { kind: string?, retryable: boolean?, d
     return 500, {}
 end
 
-local STATUS_BY_CODE: { [string]: integer } = {
-    bad_request = 400, not_found = 404, forbidden = 403, conflict = 409, server_error = 500,
-}
-
 function M.status(err: any, default_msg: string): (integer, string)
     local status, classification = M.classify(err)
     local message = tostring(err or default_msg)
@@ -35,7 +31,7 @@ function M.status(err: any, default_msg: string): (integer, string)
         or kind == errors.CONFLICT or kind == errors.ALREADY_EXISTS then
         return status, message
     end
-    return STATUS_BY_CODE[message:lower()] or 500, message
+    return 500, message
 end
 
 function M.for_error(err: any): integer

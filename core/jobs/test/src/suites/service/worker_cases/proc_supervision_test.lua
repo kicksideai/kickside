@@ -311,6 +311,28 @@ local function define_tests()
             test.eq(h._terminated[1], "child-1")
         end)
 
+        test.it("returns native errors for lease expiry check failures", function()
+            local h_missing = scripted_hooks({ { kind = "lease_expired" }, { kind = "exit", from = "child-1" } })
+            local out_m, err_m = dispatch.supervise_proc_loop(h_missing, "child-1")
+            test.is_nil(out_m)
+            test.not_nil(err_m)
+            test.is_true(errors.is(err_m, errors.INTERNAL))
+
+            local h_err = scripted_hooks({ { kind = "lease_expired" }, { kind = "exit", from = "child-1" } })
+            local check_failure = errors.new({ kind = errors.UNAVAILABLE, retryable = true, message = "db down" })
+            h_err.check_lease = function(): (boolean, string?, error?) return false, nil, check_failure end
+            local out_e, err_e = dispatch.supervise_proc_loop(h_err, "child-1")
+            test.is_nil(out_e)
+            test.eq(err_e, check_failure)
+
+            local h_bad = scripted_hooks({ { kind = "lease_expired" }, { kind = "exit", from = "child-1" } })
+            h_bad.check_lease = function(): (boolean, string?, error?) return true, "not-a-timestamp", nil end
+            local out_b, err_b = dispatch.supervise_proc_loop(h_bad, "child-1")
+            test.is_nil(out_b)
+            test.not_nil(err_b)
+            test.is_true(errors.is(err_b, errors.INVALID))
+        end)
+
         test.it("spawns then supervises to a successful exit via run_supervised_proc", function()
             local h = scripted_hooks({ { kind = "exit", result = { value = { ok = true, output = { ran = 1 } } } } })
             local out, err = dispatch.run_supervised_proc(nil, "sqlite", { id = "j1", payload = "{}" },
