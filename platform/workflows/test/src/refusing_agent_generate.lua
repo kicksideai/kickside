@@ -17,6 +17,9 @@ end
 local function handler(args)
     local text = json.encode(args.messages)
     local refusals, key = text:match("REFUSALS=(%d+) KEY=([^;]+);")
+    if not refusals or not key then
+        return nil, errors.new({kind = errors.INVALID, message = "The prompt needs REFUSALS=<count> KEY=<key>;"})
+    end
     local s, err = store.get(STORE_ID)
     if err then return nil, err end
     local count = (s:get(key) or 0) + 1
