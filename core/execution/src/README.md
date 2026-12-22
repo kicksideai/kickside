@@ -9,9 +9,9 @@ Requests authenticated with an MCP credential check current status, pending poli
 provider authority epochs through the Users-owned `kickside.contract:scope_resolver`.
 MCP captures the issuing native policy ids and security groups for new credentials,
 and reconstructs that finite scope together with its control-plane denies. Component
-subtree restrictions and dispatcher tool ceilings only narrow authority. Access
-expansion requires normal reissue; canonical reductions permanently revoke old
-delegations even when membership or policy access returns.
+subtree restrictions and dispatcher tool ceilings only narrow authority. A
+credential follows its holder's roles on the next request; removing a group
+from its holder revokes the delegations issued before.
 
 `execution_identity.capture_authority(identity)` checks canonical admission and the
 ambient issuing actor, then returns `{policy_ids, groups, epochs?}`. The durable

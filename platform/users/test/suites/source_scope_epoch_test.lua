@@ -104,7 +104,7 @@ local function define_tests()
             test.eq(resolved.policy_ids[1], source)
         end)
 
-        test.it("refreshes an indexed source-policy token after its authority epoch changes", function()
+        test.it("refuses a policy removed from a custom role on the next request of an existing token", function()
             local minted = assert(session.mint(account))
             local scope = assert(security.new_scope({assert(security.policy(source))}))
             local token = assert(tokens:create(minted.actor, scope, {expiration = "1h"}))
@@ -116,15 +116,15 @@ local function define_tests()
             test.not_nil((scope_store.upsert({slug = slug, policies = {}}, "tester")))
             assert(trigger_reconcile.trigger())
             local changed = assert(user_groups_repo.get_user_with_groups(uid))
-            test.is_true(changed.delegation_generation > account.delegation_generation,
-                "selection removal advances the user authority epoch")
+            test.eq(changed.delegation_generation, account.delegation_generation,
+                "a role change revokes nothing")
             local actor, current, validate_err = tokens:validate(token)
             test.is_nil(validate_err, "scope changes keep the session authenticated")
             test.eq(actor:id(), uid)
             test.eq(actor:meta().authority_epochs["kickside.users:" .. uid], changed.delegation_generation,
                 "validation returns the current authority epoch")
             test.eq(current:evaluate(actor, "source.scope", "app:selected"), "undefined",
-                "removed scope policies stop authorizing the existing session after its epoch advances")
+                "removed scope policies stop authorizing the existing session on the next request")
             local refreshed = assert(session.mint(changed))
             local fresh_actor, fresh_scope, fresh_err = tokens:validate(refreshed.token)
             test.is_nil(fresh_err)
@@ -148,7 +148,7 @@ local function define_tests()
                 "native subject lookup preserves the DB-selected source policy without a group binding")
         end)
 
-        test.it("advances authority epochs for members of a composed custom scope", function()
+        test.it("refuses a policy removed from a custom role composed into a member's role", function()
             parent_declaration = "app:source_epoch_parent_declaration"
             local parent = "app:source_epoch_parent"
             local changes = assert(registry.snapshot()):changes()
@@ -163,8 +163,7 @@ local function define_tests()
             test.eq(before_scope:evaluate(before_actor, "source.scope", "app:selected"), "allow")
             assert(scope_store.upsert({slug = slug, policies = {}}, "tester"))
             local current = assert(user_groups_repo.get_user_with_groups(uid))
-            test.is_true(current.delegation_generation > member.delegation_generation,
-                "custom scope changes advance the epochs of composed memberships")
+            test.eq(current.delegation_generation, member.delegation_generation, "a role change revokes nothing")
             local actor, scope, err = tokens:validate(minted.token)
             test.is_nil(err)
             test.eq(scope:evaluate(actor, "source.scope", "app:selected"), "undefined")

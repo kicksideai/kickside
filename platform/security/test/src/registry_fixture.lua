@@ -1,6 +1,7 @@
 local registry = require("registry")
 local time = require("time")
 local channel = require("channel")
+local role_entries = require("role_entries")
 local M = {}
 
 function M.apply(build, deadline)
@@ -17,16 +18,15 @@ function M.apply(build, deadline)
     end
 end
 
+-- start_projector() returns once the pass of the started service has left
+-- nothing to write.
 function M.start_projector()
     local pid = assert(process.spawn_monitored("kickside.security.service:scope_projection_proc", "app:processes", {}))
-    local topic = "test.scope_writer.ready:" .. tostring(process.pid())
-    local replies = process.listen(topic)
-    assert(process.send(pid, "reconcile", {reply_pid = tostring(process.pid()), reply_topic = topic}))
-    local timer = assert(time.after("5s"))
-    local selected = channel.select({replies:case_receive(), timer:case_receive()})
-    process.unlisten(replies)
-    assert(selected.channel == replies, "scope writer becomes ready before the fixture writes")
-    assert(selected.value.success, tostring(selected.value.error))
+    local deadline = time.now():add(5 * time.SECOND)
+    while #assert(role_entries.plan(assert(registry.snapshot()))) > 0 do
+        assert(time.now():before(deadline), "the scope service writes the role entries at its start")
+        time.sleep("20ms")
+    end
     return pid
 end
 

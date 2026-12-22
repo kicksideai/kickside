@@ -178,19 +178,13 @@ function M.compare_rules(before, after)
     return M.compare(old, new, profiles), nil
 end
 
--- Users supplies membership sets under its account transaction. A false prior
--- group body denotes unknown history and requires unrestricted current coverage.
-function M.member_change(before_groups, after_groups, previous_group_rules)
+-- Users supplies membership sets under its account transaction. A group no
+-- current policy names requires unrestricted current coverage.
+function M.member_change(before_groups, after_groups)
     local entries, read_err = registry.find({[".kind"] = "security.policy"})
     if read_err then return nil, errors.wrap(read_err, "group policies unavailable") end
     local was_member, becomes_member, observed, before, after, missing = {}, {}, {}, {}, {}, false
-    for _, group in ipairs(before_groups) do
-        local previous = previous_group_rules and previous_group_rules[group]
-        if previous == false then missing = true
-        elseif type(previous) == "table" then
-            for _, rule in ipairs(previous) do before[#before + 1] = rule end
-        else was_member[group] = true end
-    end
+    for _, group in ipairs(before_groups) do was_member[group] = true end
     for _, group in ipairs(after_groups) do becomes_member[group] = true end
     for _, entry in ipairs(entries) do
         local data = entry.data

@@ -5,7 +5,7 @@ namespace: kickside.security
 # DB resolver, and the UI mount. The layers live in sub-namespaces and import
 # this root, never the reverse:
 #   kickside.security.persist  — DB CRUD for custom scopes (sql only)
-#   kickside.security.service  — the supervised projector (spawns; registry write)
+#   kickside.security.service  — generated role entries for published readers; custom role delete cleanup
 #   kickside.security.api      — read model + HTTP endpoints
 #   kickside.security.migrations — schema
 
@@ -88,6 +88,8 @@ entries:
     targets:
       - entry: kickside.security:composition_config
         path: .meta.delegation_fencer
+      - entry: kickside.security.service:delegation_fencer_call
+        path: ".policy.resources +="
 
   - name: composition_config
     kind: registry.entry
@@ -98,7 +100,7 @@ entries:
     readme: file://README.md
     meta:
       title: KickSide Security
-      comment: App-owned scope and policy administration. Scopes are security.scope declarations (custom scopes are DB-backed and projected to the registry); package policies stay declared by their owning package and the app composes scopes from public policies. Exposed to consumers via the kickside.contract:security_scopes port.
+      comment: App-owned role and policy administration. Roles are groups of allow policies; custom roles and permissions added to a built-in role are DB rows resolved at request time. Package policies stay declared by their owning package. Exposed to consumers via the kickside.contract:security_scopes port.
 
   - name: dep.kickside.contract
     version: '>=0.3.10'
@@ -193,9 +195,7 @@ entries:
   - name: trigger_reconcile
     kind: library.lua
     source: file://trigger_reconcile.lua
-    modules: [channel, time, funcs]
-    imports:
-      security_consts: kickside.security:security_consts
+    modules: [funcs, logger]
 
   - name: security_types
     kind: library.lua

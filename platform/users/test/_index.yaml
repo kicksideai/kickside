@@ -72,12 +72,6 @@ entries:
     kind: security.policy
     groups: [app.security:admin]
     policy: {actions: access, resources: '*', effect: allow}
-  - name: projection_caller
-    kind: security.policy
-    policy:
-      actions: funcs.call
-      resources: kickside.security.binding:materialize_group_set
-      effect: allow
   - name: dep.kickside.security
     kind: ns.dependency
     version: '*'
@@ -604,6 +598,13 @@ entries:
     policy:
       actions: access
       resources: app:journal.endpoint
+      effect: allow
+
+  - name: projection_caller
+    kind: security.policy
+    policy:
+      actions: funcs.call
+      resources: kickside.security.binding:materialize_group_set
       effect: allow
 
   # Roles the suites assign that carry no other policy: a person can hold only

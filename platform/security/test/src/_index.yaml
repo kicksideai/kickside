@@ -30,7 +30,6 @@ entries:
     imports:
       group_sets: kickside.security.persist:group_sets
       test: wippy.test:test
-      scope_projection: kickside.security.service:scope_projection
   - name: delegation_admin_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}
@@ -41,7 +40,6 @@ entries:
       source_scope: app:source_scope
       test: wippy.test:test
       registry_fixture: app:registry_fixture
-      trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       execution_identity: kickside.execution:execution_identity
   - name: delegation_save
@@ -326,81 +324,31 @@ entries:
       scope_catalog: kickside.security.api:scope_catalog
       policy_grants: kickside.security.api:policy_grants
 
-  - name: scope_loop_test
-    kind: function.lua
-    meta: { type: test, suite: kickside_security, group: KickSide Security }
-    source: file://scope_loop_test.lua
-    method: run
-    modules: [process]
-    imports:
-      test: wippy.test:test
-      scope_loop: kickside.security.service:scope_loop
-
-  - name: scope_projection_test
+  - name: role_resolution_test
     kind: function.lua
     meta:
       type: test
       suite: kickside_security
       group: KickSide Security
-      comment: DB custom scopes round-trip through the store and reconcile idempotently into security.scope registry entries.
-    source: file://scope_projection_test.lua
+      comment: Roles resolve at request time from declarations and stored rows; a scope write leaves the registry unchanged.
+    source: file://role_resolution_test.lua
     method: run
     modules:
       - registry
       - time
       - security
-      - store
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       execution_identity: kickside.execution:execution_identity
       source_scope: app:source_scope
       test: wippy.test:test
       scope_store: kickside.security.persist:scope_store
-      scope_projection: kickside.security.service:scope_projection
-      group_sets: kickside.security.persist:group_sets
       security_consts: kickside.security:security_consts
-
-  - name: run_as_projection_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_security
-      group: KickSide Security
-      comment: Concurrent requests for one group set share one projection pass.
-    source: file://run_as_projection_test.lua
-    method: run
-    modules: [registry, security, channel, time]
-    imports:
-      test: wippy.test:test
-
-  - name: scope_reconcile_handoff_test
-    kind: function.lua
-    meta: { type: test, suite: kickside_security, group: KickSide Security }
-    source: file://scope_reconcile_handoff_test.lua
-    method: run
-    modules: [registry, channel, time, sql, security, funcs, uuid]
-    imports:
-      source_scope: app:source_scope
-      canonical_json: kickside.contract:canonical_json
-      test: wippy.test:test
-      scope_projection: kickside.security.service:scope_projection
-      scope_store: kickside.security.persist:scope_store
-      security_consts: kickside.security:security_consts
-      trigger_reconcile: kickside.security:trigger_reconcile
-
-  - name: scope_request_and_leave
-    kind: function.lua
-    meta:
-      type: test_helper
-      comment: Sends a reconcile request whose reply destination is a function frame that has already returned.
-    source: file://scope_request_and_leave.lua
-    method: run
-
   - name: registry_fixture
     kind: library.lua
     source: file://registry_fixture.lua
     modules: [registry, time, channel]
+    imports:
+      role_entries: kickside.security.service:role_entries
 
   - name: registry_fixture_test
     kind: function.lua
@@ -411,57 +359,6 @@ entries:
     imports:
       test: wippy.test:test
       registry_fixture: app:registry_fixture
-
-  - name: scope_projector_lifecycle_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_security
-      group: KickSide Security
-      comment: The scope projector survives a departed caller, answers queued requests with shared projection passes, and restarts under its name after an exit.
-    source: file://scope_projector_lifecycle_test.lua
-    method: run
-    modules: [registry, security, channel, time, funcs, sql, store]
-    imports:
-      execution_identity: kickside.execution:execution_identity
-      source_scope: app:source_scope
-      test: wippy.test:test
-      registry_fixture: app:registry_fixture
-      security_consts: kickside.security:security_consts
-      scope_store: kickside.security.persist:scope_store
-      scope_projection: kickside.security.service:scope_projection
-
-  - name: scope_projector_upgrade_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_security, group: KickSide Security}
-    source: file://scope_projector_upgrade_test.lua
-    method: run
-    modules: [registry, channel, time, store, funcs, security]
-    imports:
-      source_scope: app:source_scope
-      test: wippy.test:test
-      registry_fixture: app:registry_fixture
-      security_consts: kickside.security:security_consts
-      scope_store: kickside.security.persist:scope_store
-
-  - name: reconcile_constrained
-    kind: security.policy
-    meta:
-      comment: Runtime scope without process messaging authority, as a group principal holds; reconcile requests reach the projector through the security identity.
-    policy:
-      resources: '*'
-      actions: [funcs.call, funcs.security, registry.get, registry.find, env.get, db.get]
-      effect: allow
-
-  - name: reconcile_probe
-    kind: function.lua
-    meta:
-      type: test_helper
-      comment: Requests one projection pass through the shared client in the caller's frame.
-    source: file://reconcile_probe.lua
-    method: run
-    imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: db
     kind: db.sql.sqlite
@@ -609,13 +506,10 @@ entries:
     source: file://producer_scope_test.lua
     modules: [security]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       source_scope: app:source_scope
       test: wippy.test:test
       scope_catalog: kickside.security.api:scope_catalog
       scope_store: kickside.security.persist:scope_store
-      scope_projection: kickside.security.service:scope_projection
     method: run
 
   - name: policy_composition_native_test
@@ -635,11 +529,9 @@ entries:
     modules: [sql, uuid]
     imports:
       groups: kickside.security.persist:group_sets
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       test: wippy.test:test
       scopes: kickside.security.persist:scope_store
-      projection: kickside.security.service:scope_projection
+      resolver: kickside.security.runtime:groups
 
   - name: membership_native_failure_test
     kind: function.lua
@@ -688,8 +580,6 @@ entries:
     method: run
     modules: [sql, uuid, registry, funcs]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       test: wippy.test:test
       scopes: kickside.security.persist:scope_store
       ack_probe: app:scope_write_ack_fixture
@@ -735,12 +625,11 @@ entries:
     meta: {type: test, suite: kickside_security}
     source: file://http_output_native_test.lua
     method: run
-    modules: [funcs, uuid, channel, time, sql, registry]
+    modules: [funcs, uuid, sql, registry]
     imports:
       test: wippy.test:test
       probe: app:http_output_native_fixture
       scopes: kickside.security.persist:scope_store
-      reconcile: kickside.security:trigger_reconcile
 
   - name: delegation_composition_probe
     kind: function.lua
@@ -759,12 +648,9 @@ entries:
     method: run
     modules: [registry, security, funcs, uuid]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       source_scope: app:source_scope
       test: wippy.test:test
       scopes: kickside.security.persist:scope_store
-      projection: kickside.security.service:scope_projection
   - name: delegation_composition_admin
     kind: security.policy
     policy:
@@ -796,44 +682,6 @@ entries:
       actions: registry.apply
       resources: app:different_execution_delegation
       effect: allow
-
-  - name: policy_binding_continuity_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_security
-      group: KickSide Security
-    source: file://policy_binding_continuity_test.lua
-    method: run
-    modules: [registry, security]
-    imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
-      scope_store: kickside.security.persist:scope_store
-      scope_projection: kickside.security.service:scope_projection
-      source_scope: app:source_scope
-      test: wippy.test:test
-      security_consts: kickside.security:security_consts
-      canonical_json: kickside.contract:canonical_json
-  - name: legacy_policy_binding_continuity_test
-    kind: function.lua
-    meta:
-      type: test
-      suite: kickside_security
-      group: KickSide Security
-    source: file://legacy_policy_binding_continuity_test.lua
-    method: run
-    modules: [registry, security]
-    imports:
-      policy_groups: kickside.security.service:policy_groups
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
-      scope_store: kickside.security.persist:scope_store
-      scope_projection: kickside.security.service:scope_projection
-      source_scope: app:source_scope
-      test: wippy.test:test
-      security_consts: kickside.security:security_consts
-      canonical_json: kickside.contract:canonical_json
 
   - name: policy_coverage_test
     kind: function.lua
@@ -889,54 +737,11 @@ entries:
     method: run
     imports:
       group_resolver: kickside.security.runtime:groups
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
-      projection: kickside.security.service:scope_projection
       test: wippy.test:test
       registry_fixture: app:security_dependency_fixture
       configured: app:database_config_probe
       security_consts: kickside.security:security_consts
       scopes: kickside.security.persist:scope_store
-
-  - name: trigger_request_probe
-    kind: library.lua
-    source: file://trigger_request_source.lua
-    modules: [channel, time]
-    imports:
-      funcs: app:security_dependency_fixture
-      security_consts: kickside.security:security_consts
-  - name: trigger_request_failure_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_security}
-    source: file://trigger_request_failure_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      funcs_fixture: app:security_dependency_fixture
-      trigger: app:trigger_request_probe
-
-  - name: projection_registry_probe
-    kind: library.lua
-    source: file://projection_source.lua
-    modules: [logger, funcs]
-    imports:
-      group_sets: kickside.security.persist:group_sets
-      policy_groups: kickside.security.service:policy_groups
-      scope_key: kickside.security.projection:scope_key
-      group_resolver: kickside.security.runtime:groups
-      registry: app:security_dependency_fixture
-      security_consts: kickside.security:security_consts
-      scope_store: kickside.security.persist:scope_store
-      policy_composition: kickside.security:policy_composition
-  - name: projection_registry_failure_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_security}
-    source: file://projection_registry_failure_test.lua
-    method: run
-    imports:
-      test: wippy.test:test
-      registry_fixture: app:security_dependency_fixture
-      projection: app:projection_registry_probe
 
   - name: member_catalog_caller
     kind: security.policy
@@ -952,8 +757,6 @@ entries:
     method: run
     modules: [funcs, security, registry]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
-      scope_writer: app:registry_fixture
       test: wippy.test:test
       scope_store: kickside.security.persist:scope_store
       scope_catalog: kickside.security.api:scope_catalog
@@ -965,17 +768,6 @@ entries:
       group_resolver: kickside.security.runtime:groups
       scope_store: kickside.security.persist:scope_store
       execution_identity: kickside.execution:execution_identity
-
-  - name: native_scope_compatibility_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_security}
-    source: file://native_scope_compatibility_test.lua
-    method: run
-    modules: [security, channel, time]
-    imports:
-      test: wippy.test:test
-      scope_writer: app:registry_fixture
-      source_scope: app:source_scope
 
   - name: source_scope_decisions_test
     kind: function.lua
@@ -1017,8 +809,6 @@ entries:
     modules: [funcs, security, registry, sql]
     imports:
       test: wippy.test:test
-      scope_writer: app:registry_fixture
-      trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       source_scope: app:source_scope
 
@@ -1029,29 +819,71 @@ entries:
       resources: app:db
       effect: allow
 
-  - name: staged_scope_api_test
-    kind: function.lua
-    meta: {type: test, suite: kickside_security}
-    source: file://staged_scope_api_test.lua
-    method: run
-    modules: [registry, funcs, security, sql, channel, time]
-    imports:
-      test: wippy.test:test
-      scope_writer: app:registry_fixture
-      scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
-      group_sets: kickside.security.persist:group_sets
-      group_resolver: kickside.security.runtime:groups
-
   - name: access_model_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}
     source: file://access_model_test.lua
     method: run
-    modules: [funcs, security, registry]
+    modules: [funcs, security, registry, store]
     imports:
       test: wippy.test:test
-      scope_writer: app:registry_fixture
-      trigger_reconcile: kickside.security:trigger_reconcile
       scope_store: kickside.security.persist:scope_store
       execution_identity: kickside.execution:execution_identity
+
+  - name: role_entries_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://role_entries_test.lua
+    method: run
+    modules: [funcs, security, registry, time, process, channel]
+    imports:
+      test: wippy.test:test
+      registry_fixture: app:registry_fixture
+      scope_loop: kickside.security.service:scope_loop
+      security_consts: kickside.security:security_consts
+      role_entries: kickside.security.service:role_entries
+      scope_store: kickside.security.persist:scope_store
+      trigger_reconcile: kickside.security:trigger_reconcile
+      execution_identity: kickside.execution:execution_identity
+
+  - name: re_conflict_source
+    kind: library.lua
+    source: file://re_conflict_source.lua
+  - name: re_conflict_probe
+    kind: function.lua
+    source: file://re_pass_source.lua
+    method: run
+    imports:
+      role_entries: app:re_conflict_source
+  - name: re_caller
+    kind: security.policy
+    policy: {actions: funcs.call, resources: "kickside.security.service:reconcile_request", effect: allow}
+  - name: re_no_registry_write
+    kind: security.policy
+    policy: {actions: [registry.apply, registry.apply_version], resources: "*", effect: deny}
+
+  # Declares only a composed group, the way Mail up to 0.1.9 does.
+  - name: re_consumer_probe
+    kind: function.lua
+    source: file://re_consumer_probe.lua
+    method: run
+    modules: [security]
+    security:
+      groups: [app:re_consumer]
+
+  - name: scope_service_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://scope_service_test.lua
+    method: run
+    modules: [channel, registry, time]
+    imports:
+      test: wippy.test:test
+      scope_loop: kickside.security.service:scope_loop
+      security_consts: kickside.security:security_consts
+
+  - name: call_probe
+    kind: function.lua
+    source: file://call_probe.lua
+    method: run
+    modules: [funcs]

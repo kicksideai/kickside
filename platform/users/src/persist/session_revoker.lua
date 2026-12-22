@@ -23,7 +23,6 @@ function M.run(request)
     if request.group_ids ~= nil then
         result, err = session_index.invalidate_groups(request.group_ids, {
             allow_only = request.allow_only == true, preserve_sessions = request.preserve_sessions == true,
-            previous_group_rules = request.previous_group_rules,
         })
     elseif user_id ~= "" then
         result, err = session_index.invalidate_user(user_id)

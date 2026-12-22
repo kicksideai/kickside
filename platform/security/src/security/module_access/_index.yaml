@@ -35,6 +35,11 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.security.service:clear_deleted_scope
 - name: module_runtime
   kind: security.policy
   meta:
@@ -64,3 +69,8 @@ entries:
     - funcs.call
     - funcs.security
     effect: allow
+    conditions:
+    - field: resource
+      operator: nin
+      value:
+      - kickside.security.service:clear_deleted_scope

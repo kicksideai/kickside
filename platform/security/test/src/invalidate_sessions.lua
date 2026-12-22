@@ -8,10 +8,10 @@ local function record(request, operation)
     local record_delay = records:get("record_delay")
     if record_delay then time.sleep(record_delay) end
     local calls = records:get("calls") or {}
-    local scope = source_scope.resolve(request.group_ids[1])
+    local scope = request.group_ids and source_scope.resolve(request.group_ids[1])
     local decision = scope and scope:evaluate(security.new_actor("probe", {}), "access", "app:module.endpoint") or "undefined"
     calls[#calls + 1] = {reason = request.reason, operation = operation, groups = request.group_ids, decision = decision, allow_only = request.allow_only,
-        preserve_sessions = request.preserve_sessions, previous_group_rules = request.previous_group_rules}
+        preserve_sessions = request.preserve_sessions, deleted_group_ids = request.deleted_group_ids}
     records:set("calls", calls)
     local fail_at = records:get("fail_at")
     local delay = records:get("delay")

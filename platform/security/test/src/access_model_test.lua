@@ -5,10 +5,9 @@ local test = require("test")
 local registry = require("registry")
 local funcs = require("funcs")
 local security = require("security")
-local writer = require("scope_writer")
-local trigger = require("trigger_reconcile")
 local store = require("scope_store")
 local execution = require("execution_identity")
+local storage = require("store")
 
 local RESOURCES = {"a", "b", "c", "d", "e", "f", "g", "leak"}
 local CUSTOM = "kickside.security.scopes:am_custom"
@@ -57,22 +56,18 @@ end
 
 local function run()
     test.describe("role-based access model", function()
-        local projector, original
+        local original
         test.before_all(function()
             original = assert(registry.current_version())
-            projector = writer.start_projector()
             local changes = assert(registry.snapshot()):changes()
             fixtures(changes)
             assert(changes:apply())
             assert(store.upsert({slug = "am_custom", policies = {"app:am_extra_b"}}))
             assert(store.upsert({slug = "am_overlay", target = "app:am_builtin", policies = {"app:am_added_d"}}))
             assert(store.upsert({slug = "am_internal", internal = true, policies = {"app:am_extra_b"}}))
-            assert(trigger.trigger())
         end)
         test.after_all(function()
             for _, slug in ipairs({"am_custom", "am_overlay", "am_internal"}) do assert(store.delete(slug)) end
-            assert(trigger.trigger())
-            writer.stop_projector(projector)
             assert(registry.apply_version(original))
         end)
 
@@ -95,16 +90,20 @@ local function run()
         end)
 
         test.it("applies a permission removed from or added to a role on the next request", function()
+            local version = assert(registry.current_version()):id()
             assert(store.upsert({slug = "am_overlay", target = "app:am_builtin", policies = {}}))
             test.eq(granted({"app:am_composed"}), "a,c")
             assert(store.upsert({slug = "am_overlay", target = "app:am_builtin", policies = {"app:am_extra_b"}}))
             test.eq(granted({"app:am_builtin"}), "a,b")
             assert(store.upsert({slug = "am_overlay", target = "app:am_builtin", policies = {"app:am_added_d"}}))
             test.eq(granted({"app:am_builtin"}), "a,d,e")
+            assert(store.upsert({slug = "am_transient", policies = {"app:am_extra_b"}}))
+            test.eq(granted({"kickside.security.scopes:am_transient"}), "b")
+            test.is_true(assert(store.delete("am_transient")))
+            test.eq(assert(registry.current_version()):id(), version, "a role row is in force without a registry write")
         end)
 
-        test.it("grants nothing from generated entries an older version left", function()
-            writer.stop_projector(projector)
+        test.it("grants nothing from generated entries", function()
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = "kickside.security.scopes.bindings:am_leftover", kind = "security.policy",
                 meta = {private = true, managed_by = "kickside.security.scopes", scope_projection_policy = "app:am_extra_b"},
@@ -124,8 +123,46 @@ local function run()
             changes:delete("kickside.security.scopes.bindings:am_leftover")
             changes:delete("kickside.security.scopes.metadata:am_leftover")
             assert(changes:apply())
-            projector = writer.start_projector()
             if not ok then error(failure) end
+        end)
+
+        test.it("keeps every published policy id an installation may hold in a stored role", function()
+            for _, id in ipairs({"projection_transport", "reconcile_request_access", "scope_projection_trust",
+                "group_set_registry_read", "group_set_db"}) do
+                test.eq(assert(registry.get("kickside.security.service:" .. id)).kind, "security.policy", id)
+            end
+        end)
+
+        test.it("removes a deleted custom role's assignments, also on a repeated delete", function()
+            local records = assert(storage.get("app:invalidation_records"))
+            records:set("calls", {})
+            for _, key in ipairs({"fail_at", "delay", "record_delay"}) do records:delete(key) end
+            records:release()
+            local function cleared()
+                local read = assert(storage.get("app:invalidation_records"))
+                local out = {}
+                for _, call in ipairs(read:get("calls") or {}) do
+                    if call.deleted_group_ids then out[#out + 1] = call.deleted_group_ids[1] end
+                end
+                read:release()
+                return table.concat(out, ",")
+            end
+            local clear = "kickside.security.service:clear_deleted_scope"
+            local member = assert(security.new_scope({assert(security.policy("kickside.security.security:module_access"))}))
+            local _, refused = funcs.new():with_actor(assert(security.new_actor("member"))):with_scope(member)
+                :call("app:call_probe", {target = clear, arg = "am_deleted"})
+            test.is_true(errors.is(refused, errors.PERMISSION_DENIED), tostring(refused))
+            test.eq(cleared(), "")
+            local _, exists = funcs.call(clear, "am_custom")
+            test.is_true(errors.is(exists, errors.CONFLICT), tostring(exists))
+            local _, invalid = funcs.call(clear, "bad slug")
+            test.is_true(errors.is(invalid, errors.INVALID), tostring(invalid))
+            test.eq(cleared(), "")
+            assert(store.upsert({slug = "am_deleted", policies = {"app:am_extra_b"}}))
+            test.is_true(assert(store.delete("am_deleted")))
+            assert(funcs.call(clear, "am_deleted"))
+            assert(funcs.call(clear, "am_deleted"))
+            test.eq(cleared(), "kickside.security.scopes:am_deleted,kickside.security.scopes:am_deleted")
         end)
 
         test.it("classifies a membership change as a removal or an addition", function()

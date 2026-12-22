@@ -11,10 +11,8 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [time]
     imports:
       test: wippy.test:test
-      security_consts: kickside.security:security_consts
       trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: generated_password_test
@@ -43,6 +41,7 @@ entries:
       policies: [app:test_runtime]
     modules: [registry, crypto, security, sql, funcs]
     imports:
+      trigger_reconcile: kickside.security:trigger_reconcile
       test: wippy.test:test
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
@@ -50,26 +49,6 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
-
-  - name: token_continuity_coverage_test
-    kind: function.lua
-    meta: {type: test, suite: users}
-    source: file://token_continuity_test.lua
-    method: run_coverage
-    security:
-      actor: {id: app:test_runner}
-      policies: [app:test_runtime]
-    modules: [registry, crypto, security, sql, funcs]
-    imports:
-      test: wippy.test:test
-      user_repo: kickside.users.persist:user_repo
-      user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
-      user_groups_repo: kickside.users.persist:user_groups_repo
-      session: kickside.users:session
-      session_index: kickside.users.persist:session_index
-      execution_identity: kickside.execution:execution_identity
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: token_continuity_operation_test
     kind: function.lua
@@ -779,8 +758,8 @@ entries:
     modules: [logger]
     imports:
       user_consts: kickside.users:consts
-      session_index: kickside.users:delegation_fencing_failure
-      user_groups_repo: kickside.users.persist:user_groups_repo
+      session_index: kickside.users.persist:session_index
+      user_groups_repo: kickside.users:delegation_fencing_failure
   - name: delegation_fencing_native_test
     kind: function.lua
     meta: {type: test, suite: users}

@@ -2,55 +2,12 @@ local test = require("test")
 local funcs = require("funcs")
 local uuid = require("uuid")
 local scopes = require("scopes")
-local reconcile = require("reconcile")
 local probe = require("probe")
-local channel = require("channel")
-local time = require("time")
 local sql = require("sql")
 local registry = require("registry")
 
-local spawned: string?
-
-local function start_projector()
-    local pid, err = process.spawn_monitored("kickside.security.service:scope_projection_proc", "app:processes", {})
-    test.is_nil(err)
-    if type(pid) ~= "string" then error("projector pid is required") end
-    spawned = pid
-    local replies = process.listen("native.output.ready")
-    local sent, send_err = process.send(pid, "reconcile", {reply_pid = process.pid(), reply_topic = "native.output.ready"})
-    test.is_nil(send_err)
-    test.is_true(sent)
-    local timer = time.after("5s")
-    local selected = channel.select({replies:case_receive(), timer:case_receive()})
-    process.unlisten(replies)
-    test.is_false(selected.channel == timer, "projector becomes ready before output tests")
-    test.is_true(selected.value.success)
-end
-
-local function stop_projector()
-    if not spawned then return end
-    local pid = spawned
-    local canceled, err = process.cancel(pid)
-    test.is_nil(err)
-    test.is_true(canceled)
-    local events = process.events()
-    local timer = time.after("5s")
-    while true do
-        local selected = channel.select({events:case_receive(), timer:case_receive()})
-        test.is_false(selected.channel == timer, "owned projector stops after output tests")
-        local event = selected.value
-        if event.kind == process.event.EXIT and event.from == pid then
-            test.is_nil(event.result.error)
-            break
-        end
-    end
-    spawned = nil
-end
-
 local function define_tests()
     test.describe("native Security HTTP output errors", function()
-        test.before_each(start_projector)
-        test.after_each(stop_projector)
         test.it("does not replay committed scope writes after a retryable output failure", function()
             local suffix = uuid.v7():gsub("-", "")
             local slug = "native_output_" .. suffix
@@ -99,7 +56,6 @@ local function define_tests()
             test.is_nil(select(2, db:execute("DROP TABLE " .. effects)))
             db:release()
             test.is_true(assert(scopes.delete(slug)))
-            test.not_nil(assert(reconcile.trigger({slug = slug})))
             if not ok then error(failure) end
         end)
         for _, handler in ipairs({"list_scopes", "list_policies", "save_scope", "delete_scope"}) do
@@ -141,8 +97,7 @@ local function define_tests()
                             end
                         end)
                         test.is_true(assert(scopes.delete(slug)))
-                        test.not_nil(assert(reconcile.trigger({slug = slug})))
-                        if not ok then error(failure) end
+                                    if not ok then error(failure) end
                     end)
                 end
             end

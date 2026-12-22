@@ -103,7 +103,7 @@ entries:
   - name: errors
     kind: library.lua
     source: file://errors.lua
-    modules: [http]
+    modules: [http, logger]
     imports:
       error_envelope: kickside.contract:error_envelope
       committed_error: kickside.contract:committed_error
@@ -194,9 +194,9 @@ entries:
     security:
       policies: [kickside.security.service:reconcile_request_access]
     imports:
+      trigger_reconcile: kickside.security:trigger_reconcile
       api_errors: kickside.security.api:errors
       scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: save_scope.endpoint
     kind: http.endpoint
@@ -211,13 +211,13 @@ entries:
       comment: Remove a DB custom scope by slug (DELETE /security/scopes).
     source: file://delete_scope.lua
     method: handler
-    modules: [http, security]
+    modules: [http, security, funcs]
     security:
       policies: [kickside.security.service:reconcile_request_access]
     imports:
+      trigger_reconcile: kickside.security:trigger_reconcile
       api_errors: kickside.security.api:errors
       scope_store: kickside.security.persist:scope_store
-      trigger_reconcile: kickside.security:trigger_reconcile
 
   - name: delete_scope.endpoint
     kind: http.endpoint

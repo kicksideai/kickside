@@ -4,23 +4,16 @@ local registry = require("registry")
 local sql = require("sql")
 local funcs = require("funcs")
 local security = require("security")
-local writer = require("scope_writer")
-local trigger = require("trigger_reconcile")
 local store = require("scope_store")
 local source_scope = require("source_scope")
 local function run()
     test.describe("Security-owned live resolver boundary", function()
-        local projector
         local slug = "resolver_boundary"
         test.before_all(function()
-            projector = writer.start_projector()
             assert(store.upsert({slug = slug, policies = {"app:module_access"}}))
-            assert(trigger.trigger())
         end)
         test.after_all(function()
             assert(store.delete(slug))
-            assert(trigger.trigger())
-            writer.stop_projector(projector)
         end)
         test.it("resolves live selections without lending Security's database authority to its caller", function()
             local scope = assert(security.new_scope({assert(security.policy("app:resolver_boundary_calls"))}))
@@ -36,7 +29,6 @@ local function run()
                 local original = assert(registry.current_version())
                 local group = "app:resolver_source_group"
                 local declaration = "app:resolver_source_composition"
-                if not projected then writer.stop_projector(projector) end
                 local changes = assert(registry.snapshot()):changes()
                 changes:create({id = declaration, kind = "registry.entry",
                     meta = {type = "kickside.security.group_composition"},
@@ -47,8 +39,6 @@ local function run()
                 end
                 assert(changes:apply())
                 if projected then
-                    assert(trigger.trigger())
-                    writer.stop_projector(projector)
                 end
                 local ok, failure = pcall(function()
                     if projected then
@@ -71,7 +61,6 @@ local function run()
                     test.eq(scope:evaluate(actor, "read", "app:source_record"), projected and "allow" or "undefined")
                 end)
                 test.is_true(assert(registry.apply_version(original)))
-                projector = writer.start_projector()
                 if not ok then error(failure) end
             end)
         end
@@ -86,8 +75,6 @@ local function run()
             changes:create({id = "app:resolver_removed_native", kind = "security.policy", data = {
                 groups = {group}, policy = {actions = "read", resources = "app:source_record", effect = "allow"}}})
             assert(changes:apply())
-            assert(trigger.trigger())
-            writer.stop_projector(projector)
             local ok, failure = pcall(function()
                 local actor = assert(security.new_actor("removed-source-member"))
                 local before = assert(source_scope.resolve(group))
@@ -100,7 +87,6 @@ local function run()
                 test.eq(after:evaluate(actor, "read", "app:source_record"), "allow")
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         test.it("drops deleted composition inherited grants while retaining native source grants before projection", function()
@@ -116,8 +102,6 @@ local function run()
             changes:create({id = "app:resolver_removed_inherited_native", kind = "security.policy", data = {
                 groups = {group}, policy = {actions = "read", resources = "app:source_record", effect = "allow"}}})
             assert(changes:apply())
-            assert(trigger.trigger())
-            writer.stop_projector(projector)
             local ok, failure = pcall(function()
                 local actor = assert(security.new_actor("removed-source-member"))
                 local before = assert(source_scope.resolve(group))
@@ -130,7 +114,6 @@ local function run()
                 test.eq(after:evaluate(actor, "read", "app:source_record"), "allow")
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         for _, kind in ipairs({"native", "composition", "referenced composition", "catalog composition"}) do
@@ -138,7 +121,6 @@ local function run()
                 test.it("rejects retired " .. kind .. " groups before reconciliation: " .. tostring(projected), function()
                     local original = assert(registry.current_version())
                     local group, declaration = "app:retired_resolver_group", "app:retired_resolver_source"
-                    if not projected then writer.stop_projector(projector) end
                     local changes = assert(registry.snapshot()):changes()
                     if kind == "native" then
                         changes:create({id = declaration, kind = "security.policy", data = {
@@ -152,8 +134,6 @@ local function run()
                     end
                     assert(changes:apply())
                     if projected then
-                        assert(trigger.trigger())
-                        writer.stop_projector(projector)
                     end
                     local ok, failure = pcall(function()
                         test.not_nil(assert(source_scope.resolve(group)))
@@ -169,14 +149,12 @@ local function run()
                         test.eq(assert(registry.current_version()):id(), version)
                     end)
                     test.is_true(assert(registry.apply_version(original)))
-                    projector = writer.start_projector()
                     if not ok then error(failure) end
                 end)
             end
         end
         test.it("resolves relative native groups in their policy namespace and rejects them after retirement", function()
             local original = assert(registry.current_version())
-            writer.stop_projector(projector)
             local changes = assert(registry.snapshot()):changes()
             for _, namespace in ipairs({"app.relative_first", "app.relative_other"}) do
                 changes:create({id = namespace .. ":grant", kind = "security.policy", data = {
@@ -190,9 +168,6 @@ local function run()
                 test.eq(native:evaluate(actor, "read", "app.relative_first:record"), "allow")
                 for _, projected in ipairs({false, true}) do
                     if projected then
-                        projector = writer.start_projector()
-                        assert(trigger.trigger())
-                        writer.stop_projector(projector)
                     end
                     local scope = assert(source_scope.resolve(group))
                     test.eq(scope:evaluate(actor, "read", "app.relative_first:record"), "allow")
@@ -208,12 +183,10 @@ local function run()
                 test.eq(other:evaluate(actor, "read", "app.relative_other:record"), "allow")
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         test.it("resolves Runtime expression groups with Runtime's exact group spelling", function()
             local original = assert(registry.current_version())
-            writer.stop_projector(projector)
             local relative_policy = "app.resolver_expression:relative"
             local qualified_policy = "app.resolver_expression:qualified"
             local relative_group = "app.resolver_expression:members"
@@ -251,7 +224,6 @@ local function run()
                 test.is_true(errors.is(retired_err, errors.NOT_FOUND), tostring(retired_err))
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         test.it("keeps an expression source after its projected rule composition is removed", function()
@@ -259,7 +231,6 @@ local function run()
             local group = "app:resolver_expression_composed"
             local expression = "app:resolver_expression_composed_expression"
             local declaration = "app:resolver_expression_composed_declaration"
-            writer.stop_projector(projector)
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = expression, kind = "security.policy.expr", data = {
                 groups = {group}, policy = {actions = "read", resources = "app:expression_composed", expression = "true", effect = "allow"}}})
@@ -267,9 +238,6 @@ local function run()
                 meta = {type = "kickside.security.group_composition"},
                 data = {group_id = group, policies = {"app:module_access"}}})
             assert(changes:apply())
-            projector = writer.start_projector()
-            assert(trigger.trigger())
-            writer.stop_projector(projector)
             local ok, failure = pcall(function()
                 local actor = assert(security.new_actor("expression-composed-member"))
                 local before = assert(source_scope.resolve(group))
@@ -288,12 +256,10 @@ local function run()
                 test.is_true(expression_found)
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         test.it("reads only what the requested groups reach", function()
             local original = assert(registry.current_version())
-            writer.stop_projector(projector)
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = "app.resolver_reach:requested", kind = "security.policy",
                 data = {groups = {"members"}, policy = {actions = "read", resources = "app:reach", effect = "allow"}}})
@@ -312,12 +278,10 @@ local function run()
                 test.not_nil(unrelated_err, "a composition stays validated when a request reaches it")
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
 
         test.it("keeps a pending registry plan valid while resolving live authority", function()
-            writer.stop_projector(projector)
             local original = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = "app:resolver_read_marker", kind = "registry.entry", data = {}})
@@ -327,7 +291,6 @@ local function run()
                 assert(changes:apply())
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
         test.it("resolves selected policy IDs when the caller cannot inspect their declarations", function()
@@ -354,7 +317,6 @@ local function run()
             if not ok then error(failure) end
         end)
         test.it("reads Security's independently configured database while the caller keeps only its own database", function()
-            writer.stop_projector(projector)
             local original = assert(registry.current_version())
             local ok, failure = pcall(function()
                 local changes = assert(registry.snapshot()):changes()
@@ -388,7 +350,6 @@ local function run()
                 test.eq(#result.selected.policy_ids, 1)
             end)
             test.is_true(assert(registry.apply_version(original)))
-            projector = writer.start_projector()
             if not ok then error(failure) end
         end)
 

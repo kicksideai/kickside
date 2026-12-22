@@ -1,6 +1,7 @@
 local http = require("http")
 local error_envelope = require("error_envelope")
 local committed_error = require("committed_error")
+local logger = require("logger"):named("kickside.security.api")
 
 local M = {}
 type Map = { [string]: any }
@@ -52,6 +53,22 @@ function M.respond(res: any, status: number, payload: Map, committed: boolean?):
     local write_err = res:write_json(payload)
     if write_err then return nil, output_failure(write_err, "HTTP response JSON failed", committed) end
     return nil, nil
+end
+
+local REASONS = {[errors.INVALID] = true, [errors.PERMISSION_DENIED] = true, [errors.NOT_FOUND] = true}
+
+-- write_failure answers a role change that did not complete. The sentence says
+-- whether the change is stored; the cause stays in the log.
+function M.write_failure(res: any, err: error, stored: string?): (nil, error?)
+    local kind = err:kind()
+    local text
+    if stored then text = stored
+    elseif REASONS[kind] then text = "The role was not changed: " .. err:message()
+    elseif kind == errors.CONFLICT then
+        text = "The role was not changed, because somebody else changed it at the same moment. Reload the page and try again."
+    else text = "The role was not changed, because it could not be stored. Try again." end
+    if not REASONS[kind] then logger:error("role change failed", {error = err, stored = stored ~= nil}) end
+    return M.write(res, stored and http.STATUS.INTERNAL_ERROR or http.STATUS.BAD_REQUEST, err, {error = text, message = text}, stored ~= nil)
 end
 
 function M.write(res: any, status: number, err: error, extra: Map?, committed: boolean?): (nil, error?)

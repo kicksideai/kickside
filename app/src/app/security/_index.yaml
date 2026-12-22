@@ -20,7 +20,6 @@ entries:
       test: wippy.test:test
       policy_coverage: kickside.security:policy_coverage
       execution_identity: kickside.execution:execution_identity
-      scope_projection: kickside.security.service:scope_projection
 
   - name: system_actor_probe
     kind: function.lua
@@ -67,7 +66,7 @@ entries:
       - funcs
     imports:
       test: wippy.test:test
-      scope_projection: kickside.security.service:scope_projection
+      execution_identity: kickside.execution:execution_identity
 
   # The application declares Administrator; the Security package supplies the
   # canonical Member role. Signed-in session policies are not account roles.
@@ -347,8 +346,7 @@ entries:
       suite: app_security
     source: file://user_endpoint_policy_test.lua
     method: run
-    modules: [registry, security]
+    modules: [registry, security, funcs]
     imports:
       test: wippy.test:test
-      scope_projection: kickside.security.service:scope_projection
       execution_identity: kickside.execution:execution_identity

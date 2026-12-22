@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
-local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local funcs = require("funcs")
 local http_client = require("http_client")
@@ -45,7 +44,6 @@ end
 
 -- The scope projection applies its own registry commits; a snapshot is taken after it has settled.
 local function bind(addr)
-    test.not_nil((trigger_reconcile.trigger()))
     local entry = assert(registry.get(LISTENER))
     local changes = assert(registry.snapshot()):changes()
     entry.data.addr = addr

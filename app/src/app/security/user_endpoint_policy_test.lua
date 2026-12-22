@@ -2,7 +2,18 @@ local test = require("test")
 local registry = require("registry")
 local security = require("security")
 local execution = require("execution_identity")
-local projection = require("scope_projection")
+local funcs = require("funcs")
+
+-- resolved(groups, extra) builds the scope the Security resolver grants groups,
+-- the same one sessions and credentials use.
+local function resolved(groups, extra)
+    local granted, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = groups})
+    if err then return nil, err end
+    local ids = {}
+    for _, id in ipairs(granted.policy_ids) do ids[#ids + 1] = id end
+    for _, id in ipairs(extra or {}) do ids[#ids + 1] = id end
+    return execution.scope_from_groups(granted.groups, ids)
+end
 
 local function decision(group, action, id)
     if group == "app.security:stranger" then
@@ -10,9 +21,9 @@ local function decision(group, action, id)
     end
     local scope, err
     if group == "app.security:members" then
-        scope, err = execution.scope_from_groups({"app.security:user", group})
+        scope, err = resolved({"app.security:user", group})
     else
-        scope, err = security.named_scope(group)
+        scope, err = resolved({group})
     end
     test.is_nil(err, group)
     return scope:evaluate(security.new_actor("endpoint-policy-test", {}), action, id, nil)
@@ -26,7 +37,6 @@ end
 
 local function define_tests()
     test.describe("Composed member HTTP endpoints", function()
-        test.before_all(function() test.not_nil((projection.reconcile())) end)
         test.it("allows the canonical usage tracker without registry mutation or unrelated functions", function()
             for _, id in ipairs({"wippy.usage:usage_tracker_binding", "wippy.usage:usage_tracker",
                 "wippy.usage:token_usage_repo", "wippy.usage:target_db"}) do

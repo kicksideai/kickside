@@ -110,17 +110,28 @@ local function define_tests(register)
             test.is_true(current.delegation_generation > account.delegation_generation)
             test.eq(payload(token), before)
         end)
-        for _, operation in ipairs({"explicit_fence", "published_fence", "omitted_flag", "false_flag"}) do
+        test.it("fences delegations by group for a published Security release and keeps the session", function()
+            local token = mint(false)
+            local before = payload(token)
+            local account = assert(user_groups_repo.get_user_with_groups(uid))
+            local result, err = funcs.call("kickside.users.persist:delegation_fencer", {group_ids = {GROUP}, allow_only = false,
+                previous_group_rules = {}, reason = "group policy composition changes"})
+            test.is_nil(err, tostring(err)); test.is_true(result.success)
+            local current = assert(user_groups_repo.get_user_with_groups(uid))
+            test.is_true(current.delegation_generation > account.delegation_generation)
+            test.eq(current.auth_generation, account.auth_generation)
+            test.eq(payload(token), before)
+        end)
+        for _, operation in ipairs({"published_fence", "omitted_flag", "false_flag"}) do
             test.it("retains session and delegation semantics at " .. operation, function()
                 local token = mint(false)
                 local before = payload(token)
                 local account = assert(user_groups_repo.get_user_with_groups(uid))
-                local fencing = operation == "explicit_fence" or operation == "published_fence"
+                local fencing = operation == "published_fence"
                 local request = {group_ids = {GROUP}}
                 if operation == "published_fence" then request.preserve_sessions = true end
                 if operation == "false_flag" then request.preserve_sessions = false end
-                local result, err = funcs.call(operation == "explicit_fence"
-                    and "kickside.users.persist:delegation_fencer" or "kickside.users.persist:session_revoker", request)
+                local result, err = funcs.call("kickside.users.persist:session_revoker", request)
                 test.is_nil(err, tostring(err)); test.is_true(result.success)
                 local current = assert(user_groups_repo.get_user_with_groups(uid))
                 test.is_true(current.delegation_generation > account.delegation_generation)
@@ -135,80 +146,9 @@ local function define_tests(register)
         end
         end
 
-        local function coverage_cases()
-        for _, legacy in ipairs({false, true}) do
-            for _, conditional in ipairs({false, true}) do
-                test.it("retains delegated epochs under unchanged covering authority: " .. tostring(legacy) .. "/" .. tostring(conditional), function()
-                    covering_group(conditional and "smoke.excluded" or nil)
-                    local token = mint(legacy)
-                    local before = payload(token)
-                    local account = assert(user_groups_repo.get_user_with_groups(uid))
-                    test.not_nil((trigger_reconcile.trigger()))
-                    local changes = projection_changes()
-                    changes:delete(fixture_id("app:continuity_removed"))
-                    test.is_nil(select(2, changes:apply()))
-                    local result, err = funcs.call("kickside.users.persist:delegation_fencer", {
-                        group_ids = {GROUP}, allow_only = false,
-                        previous_group_rules = {[GROUP] = {
-                            {actions = "smoke.continuity", resources = fixture_id("app:continuity_retained"), effect = "allow"},
-                            {actions = "smoke.continuity", resources = fixture_id("app:continuity_removed"), effect = "allow"},
-                        }},
-                        reason = "group policy composition changes",
-                    })
-                    test.is_nil(err, tostring(err)); test.is_true(result.success)
-                    test.eq(result.revoked, 0)
-                    local current = assert(user_groups_repo.get_user_with_groups(uid))
-                    test.eq(current.auth_generation, account.auth_generation)
-                    test.eq(payload(token), before)
-                    local s = store()
-                    local actor, scope, validate_err = s:validate(token)
-                    s:close()
-                    test.is_nil(validate_err, tostring(validate_err))
-                    test.eq(actor:id(), uid)
-                    test.eq(scope:evaluate(actor, "smoke.continuity", fixture_id("app:continuity_removed")), "allow")
-                    test.eq(current.delegation_generation, account.delegation_generation,
-                        "group-policy reduction revokes an unchanged principal ceiling")
-                end)
-            end
-        end
-        for _, proof in ipairs({"lost_excluded_action", "missing_previous_rules", "missing_previous_rules_allow_only", "malformed_previous_rules"}) do
-            test.it("fences a conditional cover with " .. proof, function()
-                covering_group("smoke.excluded")
-                test.not_nil((trigger_reconcile.trigger()))
-                local changes = projection_changes()
-                changes:create({id = fixture_id("app:continuity_excluded"), kind = "security.policy", data = {
-                    groups = {GROUP}, policy = {actions = "smoke.excluded", resources = fixture_id("app:continuity_excluded"), effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
-                local token = mint(false)
-                local account = assert(user_groups_repo.get_user_with_groups(uid))
-                local s = store()
-                local actor, scope = s:validate(token)
-                test.eq(scope:evaluate(actor, "smoke.excluded", fixture_id("app:continuity_excluded")), "allow")
-                s:close()
-                test.not_nil((trigger_reconcile.trigger()))
-                changes = projection_changes()
-                changes:delete(fixture_id("app:continuity_excluded"))
-                test.is_nil(select(2, changes:apply()))
-                local result, err = funcs.call("kickside.users.persist:delegation_fencer", {
-                    group_ids = {GROUP}, allow_only = proof == "missing_previous_rules_allow_only",
-                    previous_group_rules = proof == "lost_excluded_action" and {[GROUP] = {
-                        {actions = "smoke.excluded", resources = fixture_id("app:continuity_excluded"), effect = "allow"},
-                    }} or (proof == "malformed_previous_rules" and {[GROUP] = "unavailable"} or nil),
-                })
-                test.is_nil(err, tostring(err)); test.is_true(result.success)
-                local current = assert(user_groups_repo.get_user_with_groups(uid))
-                test.is_true(current.delegation_generation > account.delegation_generation)
-                s = store()
-                actor, scope = s:validate(token)
-                test.is_true(scope:evaluate(actor, "smoke.excluded", fixture_id("app:continuity_excluded")) ~= "allow")
-                s:close()
-            end)
-        end
-        end
-
         local function fencing_cases()
         for _, boundary in ipairs({"excluded_action", "new_deny", "explicit_revoke"}) do
-            test.it("retains revocation through a covering group at " .. boundary, function()
+            test.it("refuses a removed grant on the next request through a covering group at " .. boundary, function()
                 covering_group(boundary == "excluded_action" and "smoke.continuity" or nil)
                 local token = mint(false)
                 local account = assert(user_groups_repo.get_user_with_groups(uid))
@@ -220,18 +160,15 @@ local function define_tests(register)
                         groups = {GROUP}, policy = {actions = "smoke.continuity", resources = fixture_id("app:continuity_retained"), effect = "deny"}}})
                 end
                 test.is_nil(select(2, changes:apply()))
-                local result, err = funcs.call(boundary == "explicit_revoke" and "kickside.users.persist:session_revoker" or "kickside.users.persist:delegation_fencer", {
-                    group_ids = {GROUP}, allow_only = false,
-                    reason = "group policy composition changes",
-                })
-                test.is_nil(err, tostring(err)); test.is_true(result.success)
-                local current = assert(user_groups_repo.get_user_with_groups(uid))
-                test.is_true(current.delegation_generation > account.delegation_generation)
                 if boundary == "explicit_revoke" then
+                    local result, err = funcs.call("kickside.users.persist:session_revoker", {
+                        group_ids = {GROUP}, allow_only = false, reason = "group policy composition changes",
+                    })
+                    test.is_nil(err, tostring(err)); test.is_true(result.success)
+                    test.is_true(assert(user_groups_repo.get_user_with_groups(uid)).delegation_generation > account.delegation_generation)
                     test.eq(result.revoked, 1)
                     denied(token)
                 else
-                    test.eq(result.revoked, 0)
                     local s = store()
                     local actor, scope, validate_err = s:validate(token)
                     s:close()
@@ -243,31 +180,6 @@ local function define_tests(register)
             end)
         end
         for _, legacy in ipairs({false, true}) do
-            test.it(legacy and "preserves unindexed credentials through group delegation fences"
-                or "preserves indexed credentials through group delegation fences", function()
-                local token = mint(legacy)
-                local before = payload(token)
-                local account = assert(user_groups_repo.get_user_with_groups(uid))
-                for _, allow_only in ipairs({true, false}) do
-                    local result, err = funcs.call("kickside.users.persist:delegation_fencer", {
-                        group_ids = {GROUP}, allow_only = allow_only,
-                        reason = "group policy composition changes",
-                    })
-                    test.is_nil(err, tostring(err)); test.is_true(result.success)
-                    test.eq(result.revoked, 0)
-                    test.eq(payload(token), before)
-                    local current = assert(user_groups_repo.get_user_with_groups(uid))
-                    test.eq(current.auth_generation, account.auth_generation)
-                    test.is_true(current.delegation_generation > account.delegation_generation)
-                    account = current
-                    local s = store()
-                    local actor, scope, validate_err = s:validate(token)
-                    s:close()
-                    test.is_nil(validate_err, tostring(validate_err))
-                    test.eq(actor:id(), uid)
-                    test.eq(scope:evaluate(actor, "smoke.continuity", fixture_id("app:continuity_retained")), "allow")
-                end
-            end)
             test.it(legacy and "resolves an existing policy-ID token with absent login metadata without rewrite"
                 or "resolves saved session policies through current groups after rename removal and addition", function()
                 local token = mint(legacy)
@@ -406,7 +318,7 @@ local function define_tests(register)
             test.eq(frame.scope:evaluate(frame.actor, "smoke.continuity", fixture_id("app:continuity_added")), "deny")
         end)
         end
-        register(continuity_cases, fencing_cases, operation_cases, coverage_cases)
+        register(continuity_cases, fencing_cases, operation_cases)
     end)
 end
 
@@ -414,5 +326,4 @@ return {
     run = test.run_cases(function() define_tests(function(continuity) continuity() end) end),
     run_fencing = test.run_cases(function() define_tests(function(_, fencing) fencing() end) end),
     run_operations = test.run_cases(function() define_tests(function(_, _, operations) operations() end) end),
-    run_coverage = test.run_cases(function() define_tests(function(_, _, _, coverage) coverage() end) end),
 }

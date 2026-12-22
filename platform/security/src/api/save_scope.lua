@@ -1,8 +1,8 @@
 -- POST /security/scopes — create or update a DB-backed custom scope. Body:
 -- { slug, label?, description?, policies: [policy_id...], internal?, enabled? }.
--- Writes the DB row (authoritative), then signals the scope projection service to
--- project it into a security.scope registry entry. Admin-only via firewall and an
--- explicit endpoint access check.
+-- Writes the DB row; the next request resolves the role from it. It answers after
+-- a pass over the registry entries published modules read. Admin-only via
+-- firewall and an explicit endpoint access check.
 
 local http = require("http")
 local api_errors = require("api_errors")
@@ -69,15 +69,11 @@ local function handler()
     local actor_id = actor:id()
     local row, err, committed = store.upsert(dto, actor_id)
     if err then
-        return api_errors.write(res, http.STATUS.BAD_REQUEST, err, nil, committed)
+        return api_errors.write_failure(res, err,
+            committed and "The role is saved, but it could not be read back. Reload the page to see it." or nil)
     end
 
-    local _, reconcile_err = trigger_reconcile.trigger({ slug = (row :: any).slug })
-    if reconcile_err then
-        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(reconcile_err, "scope saved but projection failed") :: error), {scope = row}, true)
-    end
-
+    trigger_reconcile.after_write()
     return api_errors.respond(res, http.STATUS.OK, { success = true, scope = row }, true)
 end
 

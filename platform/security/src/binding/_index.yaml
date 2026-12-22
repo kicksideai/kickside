@@ -6,6 +6,7 @@ entries:
     kind: function.lua
     meta:
       private: true
+      comment: Registers a person's group set as a named scope. Called by Users 0.2.8 at sign-in; retire it when no published version calls it.
     source: file://materialize_group_set.lua
     method: materialize
     security:
@@ -13,19 +14,19 @@ entries:
       - kickside.security.service:reconcile_request_access
       - kickside.security.service:group_set_registry_read
       - kickside.security.service:group_set_db
-    modules:
-    - security
+    modules: [security]
     imports:
       error_envelope: kickside.contract:error_envelope
+      group_sets: kickside.security.persist:group_sets
+      groups: kickside.security.runtime:groups
       trigger_reconcile: kickside.security:trigger_reconcile
-      scope_projection: kickside.security.service:scope_projection
   - name: registry_observer
     kind: function.lua
     meta:
       type: registry.observer
       priority: 10
       private: true
-      comment: Waits for the scope projection after Keeper applies a registry changeset, so a module install returns with its permissions in force.
+      comment: Waits until the generated role entries follow a registry change Keeper made.
     source: file://registry_observer.lua
     method: run
     security:
@@ -40,13 +41,17 @@ entries:
       phase: before_apply
       kinds: [security.policy, security.scope, registry.entry]
       private: true
-      comment: Plans the scope projection for a registry changeset before Keeper applies it, so module policies are in force in the same registry version as the module endpoints.
+      comment: Plans the generated role entries for a registry changeset, so they land in the registry version that installs a module.
     source: file://registry_before_apply.lua
     method: run
     security:
-      policies: [kickside.security.service:reconcile_request_access]
+      policies:
+      - kickside.security.service:group_set_registry_read
+      - kickside.security.service:group_set_db
+    modules: [registry]
     imports:
-      trigger_reconcile: kickside.security:trigger_reconcile
+      changeset_view: kickside.security.service:changeset_view
+      role_entries: kickside.security.service:role_entries
 
   - name: list_scopes_func
     kind: function.lua

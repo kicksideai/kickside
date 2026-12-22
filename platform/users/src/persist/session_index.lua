@@ -267,23 +267,19 @@ function M.invalidate_user(user_id)
     return result, nil
 end
 
--- Explicit session invalidation keeps its existing allow-only contract. Custom
--- scope writes use fence_groups directly and always advance authority epochs.
-local function authority_unchanged(tx, user_id, changed, options)
+-- Explicit session invalidation keeps its allow-only contract: a member whose
+-- remaining groups still cover the invalidated groups keeps their sessions.
+local function authority_unchanged(tx, user_id, changed)
     local memberships, read_err = sql.builder.select("group_id"):from("app_user_groups")
         :where("user_id = ?", user_id):run_with(tx):query()
     if read_err then return nil, read_err end
-    local before, after, previous = {}, {}, {}
-    local history = type(options.previous_group_rules) == "table" and options.previous_group_rules or {}
+    local before, after = {}, {}
     for _, membership in ipairs(memberships or {}) do
         local group = membership.group_id
         before[#before + 1] = group
-        if options.fence_delegations then
-            after[#after + 1] = group
-            if changed[group] then previous[group] = type(history[group]) == "table" and history[group] or false end
-        elseif not changed[group] then after[#after + 1] = group end
+        if not changed[group] then after[#after + 1] = group end
     end
-    local change, change_err = policy_coverage.member_change(before, after, previous)
+    local change, change_err = policy_coverage.member_change(before, after)
     if change_err then return nil, change_err end
     return not change.reduced, nil
 end
@@ -329,7 +325,7 @@ local function mutate_groups(group_ids, options, mutation)
     for _, user in ipairs(users) do
         local unchanged, unchanged_err = false, nil
         if options and options.check_coverage == true then
-            unchanged, unchanged_err = authority_unchanged(tx, user.user_id, filter.seen, options)
+            unchanged, unchanged_err = authority_unchanged(tx, user.user_id, filter.seen)
         end
         if unchanged_err then return rollback_and_release(db, tx, unchanged_err) end
         if not unchanged then
@@ -348,16 +344,14 @@ local function mutate_groups(group_ids, options, mutation)
 end
 
 function M.invalidate_groups(group_ids, options)
-    if options and options.preserve_sessions == true then return M.fence_groups(group_ids, options) end
-    return mutate_groups(group_ids, {check_coverage = options and options.allow_only == true,
-        previous_group_rules = options and options.previous_group_rules}, function(tx, user_id)
+    if options and options.preserve_sessions == true then return M.fence_groups(group_ids) end
+    return mutate_groups(group_ids, {check_coverage = options and options.allow_only == true}, function(tx, user_id)
         return M.invalidate_user_in(tx, user_id, {revoke_delegations = true})
     end)
 end
 
-function M.fence_groups(group_ids, options)
-    return mutate_groups(group_ids, {check_coverage = options and options.previous_group_rules ~= nil,
-        fence_delegations = true, previous_group_rules = options and options.previous_group_rules}, function(tx, user_id)
+function M.fence_groups(group_ids)
+    return mutate_groups(group_ids, {}, function(tx, user_id)
         local fenced, err = invalidate_delegations_in(tx, user_id)
         if not fenced then return nil, err end
         return {revoked = 0}, nil
