@@ -306,5 +306,45 @@ return {run = test.run_cases(function()
             local _, release_err = db:release()
             test.is_nil(release_err)
         end)
+        test.it("reads bounded current-row windows without a temporary sort", function()
+            local db = assert(sql.get("app:db"))
+            local ok, body_err = pcall(function()
+                local is_sqlite = db:type() == sql.type.SQLITE
+                local insert = [[WITH RECURSIVE n(x) AS (
+                    SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000
+                )
+                INSERT INTO kickside_components (component_id,impl_id,private_context,secrets_revision)
+                SELECT '00000000-0000-4000-8000-' || LPAD(CAST(x AS TEXT), 12, '0'), 'app:plan_kind', '{}', 'current' FROM n]]
+                if is_sqlite then
+                    insert = [[WITH RECURSIVE n(x) AS (
+                        SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000
+                    )
+                    INSERT INTO kickside_components (component_id,impl_id,private_context,secrets_revision)
+                    SELECT printf('00000000-0000-4000-8000-%012d', x), 'app:plan_kind', '{}', 'current' FROM n]]
+                end
+                test.is_nil(select(2, db:execute(insert)))
+                local query = [[SELECT component_id,secrets_revision FROM kickside_components
+                    WHERE impl_id=$1 AND component_id <= $2 AND component_id > $3 ORDER BY component_id LIMIT $4]]
+                local upper = "00000000-0000-4000-8000-000000001000"
+                local cursor = "00000000-0000-4000-8000-000000000500"
+                local params = {"app:plan_kind", upper, cursor, 51}
+                if is_sqlite then
+                    local plan, plan_err = db:query("EXPLAIN QUERY PLAN " .. query, params)
+                    test.is_nil(plan_err)
+                    for _, step in ipairs(plan) do
+                        local detail = tostring(step.detail or "")
+                        test.is_nil(detail:find("TEMP B-TREE", 1, true), detail)
+                    end
+                end
+                local rows, rows_err = db:query(query, params)
+                test.is_nil(rows_err)
+                test.eq(#rows, 51)
+                test.eq(tostring(rows[1].component_id), "00000000-0000-4000-8000-000000000501")
+                test.eq(tostring(rows[51].component_id), "00000000-0000-4000-8000-000000000551")
+            end)
+            test.is_nil(select(2, db:execute("DELETE FROM kickside_components WHERE impl_id='app:plan_kind'")))
+            test.is_nil(select(2, db:release()))
+            if not ok then error(body_err, 0) end
+        end)
     end)
 end)}
