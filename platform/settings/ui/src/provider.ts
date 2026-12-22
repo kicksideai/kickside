@@ -8,7 +8,7 @@ import stylesText from './styles.css?inline'
 
 // kickside-settings-provider — the shared, config-driven provider settings card.
 // One element reused by every connection/tool provider block: its block passes a
-// `config = { namespace, title?, icon?, help? }` (WcMount forwards it as a JSON
+// `config = { namespace, title?, icon?, help?, steps? }` (WcMount forwards it as a JSON
 // `config` attribute) and it renders that namespace's declared settings as a
 // tidy, purpose-built card. It carries no provider knowledge, so all providers
 // share it. A distinct bundle (provider.js) from the Settings shell, mounted by
