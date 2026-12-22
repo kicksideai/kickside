@@ -41,15 +41,22 @@ function M.run(dependencies: any?)
     if subscribe_err or not subscription then
         return exit_retryable("scope service registry subscription failed: " .. tostring(subscribe_err), subscribe_err)
     end
-    local failed, failed_err = events.subscribe(consts.ROLE_ENTRIES_EVENTS, consts.PASS_FAILED)
-    if failed_err or not failed then
+    local failures, listen_err = process.listen(consts.PASS_FAILED)
+    if listen_err or not failures then
         subscription:close()
-        return exit_retryable("scope service write subscription failed: " .. tostring(failed_err), failed_err)
+        return exit_retryable("scope service cannot listen for failed passes: " .. tostring(listen_err), listen_err)
     end
-    local events_ch, commits, failures = process.events(), subscription:channel(), failed:channel()
+    local events_ch, commits = process.events(), subscription:channel()
     local function close(): ()
         subscription:close()
-        failed:close()
+        process.unlisten(failures)
+    end
+    -- The name precedes the boot pass: a write that does not find it is covered
+    -- by that pass.
+    local registered, register_err = process.registry.register(consts.ROLE_ENTRIES_SERVICE, nil, process.registry.LOCAL)
+    if register_err or not registered then
+        close()
+        return exit_retryable("scope service name registration failed: " .. tostring(register_err), register_err)
     end
     local ready, ready_err = migrations_ready()
     if ready_err or not ready then

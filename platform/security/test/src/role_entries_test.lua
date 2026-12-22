@@ -8,9 +8,10 @@ local registry = require("registry")
 local funcs = require("funcs")
 local security = require("security")
 local time = require("time")
-local events = require("events")
+local process = require("process")
 local channel = require("channel")
 local consts = require("security_consts")
+local scope_loop = require("scope_loop")
 local store = require("scope_store")
 local role_entries = require("role_entries")
 local writer = require("registry_fixture")
@@ -57,6 +58,17 @@ end
 local function save(slug, policies, target)
     assert(store.upsert({slug = slug, policies = policies, target = target}))
     test.is_true(assert(trigger_reconcile.trigger()))
+end
+
+-- The case takes the place of the scope service and receives its messages.
+local function as_service(): any
+    assert(process.registry.register(consts.ROLE_ENTRIES_SERVICE, nil, process.registry.LOCAL))
+    return assert(process.listen(consts.PASS_FAILED))
+end
+
+local function leave_service(messages: any): ()
+    process.unlisten(messages)
+    process.registry.unregister(consts.ROLE_ENTRIES_SERVICE, process.registry.LOCAL)
 end
 
 local function run()
@@ -225,16 +237,64 @@ local function run()
                     data = {group_id = "app:re_builtin", groups = {"app:re_composed"}}})
             end)
             assert(store.upsert({slug = "re_custom", policies = {"app:re_d"}}))
-            local repeats = assert(events.subscribe(consts.ROLE_ENTRIES_EVENTS, consts.PASS_FAILED))
+            local repeats = as_service()
             local ready, err = trigger_reconcile.trigger()
-            local told = channel.select({repeats:channel():case_receive(), time.after("5s"):case_receive()})
-            repeats:close()
-            test.is_true(told.channel ~= nil and told.value ~= nil and told.value.kind == consts.PASS_FAILED, "the service is told to repeat the pass")
+            local told = channel.select({repeats:case_receive(), time.after("5s"):case_receive()})
+            leave_service(repeats)
+            test.is_true(told.channel == repeats, "the service is told to repeat the pass")
             test.is_nil(ready)
             test.contains(tostring(err), "group composition cycle")
             test.eq(resolved(NS .. ":re_custom"), "d")
             apply(function(changes) changes:delete("app:re_cycle") end)
             assert(trigger_reconcile.trigger())
+            test.eq((named(NS .. ":re_custom")), "d")
+        end)
+
+        test.it("tells the service about every failed pass", function()
+            save("re_custom", {"app:re_b"})
+            apply(function(changes)
+                changes:create({id = "app:re_cycle", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_builtin", groups = {"app:re_composed"}}})
+            end)
+            local repeats = as_service()
+            local failed, told = 0, 0
+            for _ = 1, 40 do
+                local _, err = trigger_reconcile.trigger()
+                if err then failed = failed + 1 end
+            end
+            local quiet = time.after("3s")
+            while true do
+                local got = channel.select({repeats:case_receive(), quiet:case_receive()})
+                if got.channel == quiet then break end
+                told = told + 1
+            end
+            leave_service(repeats)
+            apply(function(changes) changes:delete("app:re_cycle") end)
+            assert(trigger_reconcile.trigger())
+            test.eq(failed, 40)
+            test.eq(told, 40)
+        end)
+
+        test.it("includes a change whose pass failed while the service was away in the pass of its next start", function()
+            save("re_custom", {"app:re_b"})
+            apply(function(changes)
+                changes:create({id = "app:re_cycle", kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:re_builtin", groups = {"app:re_composed"}}})
+            end)
+            assert(store.upsert({slug = "re_custom", policies = {"app:re_d"}}))
+            test.is_nil((process.registry.lookup(consts.ROLE_ENTRIES_SERVICE, process.registry.LOCAL)))
+            local ready, err = trigger_reconcile.trigger()
+            test.is_nil(ready)
+            test.contains(tostring(err), "group composition cycle")
+            apply(function(changes) changes:delete("app:re_cycle") end)
+            test.eq((named(NS .. ":re_custom")), "b")
+            local stop = channel.new(1)
+            stop:send({kind = process.event.CANCEL})
+            local _, run_err = scope_loop.run({migrations_ready = function() return true, nil end,
+                process = {event = process.event, registry = process.registry, listen = process.listen, unlisten = process.unlisten,
+                    set_options = function() return true, nil end, events = function() return stop end}})
+            process.registry.unregister(consts.ROLE_ENTRIES_SERVICE, process.registry.LOCAL)
+            test.is_nil(run_err)
             test.eq((named(NS .. ":re_custom")), "d")
         end)
 

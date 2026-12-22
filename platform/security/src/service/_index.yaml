@@ -23,7 +23,7 @@ entries:
       comment: Runs one pass over the generated role entries for a role or delegation write and for Keeper.
     source: file://reconcile_request.lua
     method: run
-    modules: [funcs, security, events]
+    modules: [funcs, security, process]
     imports:
       security_consts: kickside.security:security_consts
     security:

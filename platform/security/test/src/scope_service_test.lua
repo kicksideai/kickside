@@ -6,7 +6,6 @@ local test = require("test")
 local loop = require("scope_loop")
 local channel = require("channel")
 local registry = require("registry")
-local events = require("events")
 local time = require("time")
 local consts = require("security_consts")
 
@@ -17,6 +16,10 @@ local function fake(...)
     local fake_process = {event = {CANCEL = "cancel", OUTDATED = "outdated"}}
     function fake_process.set_options(options) calls.options = options; return true, nil end
     function fake_process.events() return queue end
+    calls.failures = channel.new(4)
+    fake_process.registry = {LOCAL = 0, register = function(name) calls.name = name; return true, nil end}
+    function fake_process.listen(topic) calls.topic = topic; return calls.failures, nil end
+    function fake_process.unlisten() return true, nil end
     function fake_process.upgrade() calls.upgraded = calls.upgraded + 1; return "upgraded" end
     return {process = fake_process, migrations_ready = function() return true, nil end, project = function()
         calls.passes = calls.passes + 1
@@ -69,7 +72,9 @@ return {run = test.run_cases(function()
                 if calls.passes > 0 then break end
                 time.sleep("20ms")
             end
-            assert(events.send(consts.ROLE_ENTRIES_EVENTS, consts.PASS_FAILED, "/"))
+            test.eq(calls.name, consts.ROLE_ENTRIES_SERVICE)
+            test.eq(calls.topic, consts.PASS_FAILED)
+            calls.failures:send(true)
             local result = channel.select({ended:case_receive(), time.after("5s"):case_receive()})
             test.is_true(result.channel == ended, "the service ends after the repeated pass")
             test.eq(calls.passes, 2)
