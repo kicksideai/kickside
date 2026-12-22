@@ -64,16 +64,22 @@ const icon = computed(() => cfg.value?.icon || 'tabler:plug-connected')
 const help = computed(() => cfg.value?.help || '')
 
 const CALLBACK = '{callback}'
-const callback = computed(() =>
-  `${String(api.defaults?.baseURL || window.location.origin).replace(/\/$/, '')}/api/public/oauth/callback`)
+const callback = ref('')
 const steps = computed(() => (Array.isArray(cfg.value?.steps) ? cfg.value!.steps! : [])
   .map(step => ({ text: step.replace(CALLBACK, '').trim(), callback: step.includes(CALLBACK) })))
 const copied = ref(false)
+
+async function loadCallback() {
+  if (!steps.value.some(step => step.callback)) return
+  const { data } = await api.get('/api/v1/oauth/providers/discover')
+  callback.value = data?.callback_url || ''
+}
 
 async function copyCallback() {
   try {
     await navigator.clipboard.writeText(callback.value)
     copied.value = true
+    setTimeout(() => { copied.value = false }, 1400)
   } catch {
     error.value = 'Copying is blocked here. Select the address and copy it.'
   }
@@ -163,6 +169,7 @@ async function load() {
     settings.value = Array.isArray(data.settings) ? (data.settings as Setting[]) : []
     draft.value = {}
     for (const s of settings.value) seed(s, s.value_type === 'secret' ? '' : s.value)
+    await loadCallback()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -251,8 +258,9 @@ onMounted(load)
             <li v-for="step in steps" :key="step.text">
               {{ step.text }}
               <span v-if="step.callback" class="pv-callback">
-                <code>{{ callback }}</code>
-                <Button type="button" severity="secondary" outlined size="small" :label="copied ? 'Copied' : 'Copy'"
+                <span v-if="!callback">Set PUBLIC_API_URL for this app first. The address is built from it.</span>
+                <code v-if="callback">{{ callback }}</code>
+                <Button v-if="callback" type="button" severity="secondary" outlined size="small" :label="copied ? 'Copied' : 'Copy'"
                   aria-label="Copy the callback address" @click="copyCallback" />
               </span>
             </li>
