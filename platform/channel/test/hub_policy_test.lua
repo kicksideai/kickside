@@ -158,7 +158,8 @@ local function drive_boot(migrations_err: any): any
     local trace = {}
     local events = {}
     events.case_receive = function() return events end
-    local inbox = { case_receive = function() return inbox end }
+    local inbox = {}
+    inbox.case_receive = function() return inbox end
     local fixture = real_hub.new({
         process = {
             registry = { register = function() trace[#trace + 1] = "register"; return true, nil end },

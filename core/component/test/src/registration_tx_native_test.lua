@@ -45,7 +45,7 @@ return {run = test.run_cases(function()
                         fixture.reset("create", primary)
                         if cleanup == "rollback" then fixture.rollback_source = source else fixture.release_source = source end
                         if cleanup == "both" then fixture.rollback_source = primary end
-                        local result = invoke(); native(result, source, stage == "commit" or stage == "release" or stage == "notify")
+                        local result = invoke(); native(result, source, false)
                         local cause = result.details.operation_error
                         test.eq(cause.kind, primary:kind()); test.is_false(cause.retryable)
                         test.eq(cause.details.code, "registration_primary"); test.eq(cause.details.nested.marker, "primary")
