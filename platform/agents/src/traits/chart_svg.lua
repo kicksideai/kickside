@@ -296,7 +296,7 @@ local function name_values(parts, chart, points, zero)
     end
 end
 
-local function draw_lines(parts, chart, scale, center)
+local function draw_lines(parts, chart, scale: (number) -> number, center: (number) -> number)
     local radius = #chart.labels > 24 and 1.5 or 3.5
     for _, entry in ipairs(chart.series) do
         local points = {}
@@ -324,7 +324,7 @@ local function draw_lines(parts, chart, scale, center)
     end
 end
 
-local function draw_columns(parts, chart, scale, center, band, direct)
+local function draw_columns(parts, chart, scale: (number) -> number, center: (number) -> number, band: number, direct)
     local count = #chart.series
     local group = math.min(band * (count > 1 and 0.8 or 0.62), 14 * count)
     local slot = group / count
@@ -365,8 +365,8 @@ local function draw_plot(parts, chart, top)
     end
     local ceiling = top + 24
     local floor = ceiling + PLOT
-    local function scale(value) return floor - (value - low) / (high - low) * PLOT end
-    local function center(position)
+    local function scale(value: number): number return floor - (value - low) / (high - low) * PLOT end
+    local function center(position: number): number
         return left + band * (position - ((bars or count == 1) and 0.5 or 1))
     end
 

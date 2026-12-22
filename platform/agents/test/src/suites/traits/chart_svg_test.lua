@@ -31,12 +31,13 @@ local function define_tests()
 
         test.it("places the last value of a line beside its point, the highest above and the lowest below", function()
             local drawn = chart_svg.render({ kind = "line", units = "%", labels = { "Jan", "Feb", "Mar", "Apr" }, series = { { name = "Change", values = { 4, -5, 7, 1 } } } }, "Change")
-            local function y_of(index)
+            local function y_of(index: number): number
                 local position = 0
                 for y in drawn.svg:gmatch('<circle cx="[^"]*" cy="([%d%.]+)"') do
                     position = position + 1
-                    if position == index then return tonumber(y) end
+                    if position == index then return assert(tonumber(y)) end
                 end
+                error("the line has no point " .. index)
             end
             local function text_y(value) return tonumber(drawn.svg:match('y="([%d%.]+)"[^>]*>' .. value:gsub("%p", "%%%0") .. "</text>")) end
             test.eq(text_y("7%"), y_of(3) - 10)
