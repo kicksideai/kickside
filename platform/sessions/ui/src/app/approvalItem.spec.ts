@@ -23,6 +23,7 @@ describe('tool approval item request', () => {
       conversation: 'Quarterly invoices',
       note: 'Mail leaves the workspace and cannot be recalled.',
       expiresAt: Date.parse('2026-12-20T15:15:00Z'),
+      values: [],
     })
   })
 

@@ -18,7 +18,7 @@ export interface ApprovalItemProps {
 }
 
 // The tool approval an assistant waits for, read in the order a person decides:
-// what will happen, who asks and where, how long is left, and what the author
+// what will happen, every value of the call, who asks and where, how long is left, and what the author
 // says about it, while it waits. The Inbox header names the tool. After a decision or the end
 // of the wait, the clock gives way to the outcome.
 const props = useProps<ApprovalItemProps>()
@@ -58,6 +58,14 @@ function openConversation(event: MouseEvent) {
 <template>
   <article class="kx-approval" :data-state="outcome ? 'ended' : 'waiting'">
     <p class="kx-approval-sentence" data-testid="approval-sentence">{{ headline }}</p>
+
+    <dl v-if="request.values.length" class="kx-approval-values" data-testid="approval-values">
+      <div v-for="value in request.values" :key="value.key" class="kx-approval-value" :class="{ 'is-text': value.text }">
+        <dt>{{ value.label }}</dt>
+        <dd v-if="value.text" class="kx-approval-text" tabindex="0" role="region" :aria-label="value.label">{{ value.text }}</dd>
+        <dd v-else><span v-for="(line, index) in value.lines" :key="index">{{ line }}</span></dd>
+      </div>
+    </dl>
 
     <dl v-if="request.agent || link" class="kx-approval-facts">
       <div v-if="request.agent" class="kx-approval-fact">

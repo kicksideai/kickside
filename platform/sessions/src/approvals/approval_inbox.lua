@@ -13,14 +13,14 @@ local logger = require("logger"):named("kickside.sessions.approval_inbox")
 --
 -- Events (wippy/session README, "Nobody is there to approve"):
 --   { event = "requested", session_id, approval_id, intent_digest, revision,
---     expires_at, agent_id, display }  -> { delivered = true | false }
+--     expires_at, agent_id, display, arguments }  -> { delivered = true | false }
 --   { event = "settled", session_id, approval_id, state } -> closes the item
 --     as resolved (never approved) with the state as its outcome; the session
 --     sends it when the request settled by expiry, Stop, steering, a decision
 --     in a chat window, or an approval the run then did not carry out.
 --
--- Call values (the sentence, who asks, the conversation title) travel only as
--- metadata strings, which the item renderer shows as text; the Markdown body
+-- Call values (the sentence, every argument in full, who asks, the conversation
+-- title) travel only as metadata, which the item renderer shows as text; the Markdown body
 -- carries the author's note and the conversation link.
 local M = {}
 
@@ -81,6 +81,7 @@ function M.item(input: any, conversation: string?): any
             tool = tool,
             summary = sentence,
             note = note,
+            arguments = input.arguments,
             conversation = conversation,
             link = link,
         },

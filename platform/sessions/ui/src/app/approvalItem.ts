@@ -11,7 +11,16 @@ export interface ApprovalRequest {
   agent: string
   conversation: string
   note: string
+  values: ApprovalValue[]
   expiresAt: number | null
+}
+
+/** One argument of the call: short values on lines, a long or structured one as a text to scroll. */
+export interface ApprovalValue {
+  key: string
+  label: string
+  lines: string[]
+  text: string
 }
 
 export interface ApprovalOutcome {
@@ -45,6 +54,47 @@ export function parseMeta(raw: string | undefined): Record<string, unknown> {
   }
 }
 
+const LONG_TEXT = 160
+
+function label(name: string, given: string): string {
+  if (given && given !== name) return given
+  const words = name.replace(/[_-]+/g, ' ').trim()
+  return words ? words[0].toUpperCase() + words.slice(1) : name
+}
+
+function plain(value: unknown): string {
+  if (value === undefined || value === null || value === '') return 'None'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  return String(value)
+}
+
+const isLong = (value: string) => value.length > LONG_TEXT || value.includes('\n')
+
+// Nested values read as indented lines; a string keeps its own text, line breaks included.
+function outline(value: unknown, indent = ''): string {
+  if (value === null || typeof value !== 'object') return indent + plain(value).replaceAll('\n', `\n${indent}`)
+  const members = Array.isArray(value)
+    ? value.map((member, index) => [`${index + 1}`, member] as const)
+    : Object.entries(value)
+  if (!members.length) return `${indent}None`
+  return members.map(([key, member]) => {
+    const nested = member !== null && typeof member === 'object'
+    if (nested || (typeof member === 'string' && member.includes('\n'))) return `${indent}${key}:\n${outline(member, `${indent}  `)}`
+    return `${indent}${key}: ${plain(member)}`
+  }).join('\n')
+}
+
+function readValue(entry: unknown, index: number): ApprovalValue {
+  const { name, label: given, value } = record(entry)
+  const base = { key: `${index}:${text(name)}`, label: label(text(name), text(given)) }
+  const members = Array.isArray(value) ? value : [value]
+  const lines = members.length ? members.map(plain) : ['None']
+  if (members.some(member => member !== null && typeof member === 'object') || lines.some(isLong)) {
+    return { ...base, lines: [], text: outline(value) }
+  }
+  return { ...base, lines, text: '' }
+}
+
 export function readRequest(meta: Record<string, unknown>): ApprovalRequest {
   const expires = Date.parse(text(meta.expires_at))
   return {
@@ -54,6 +104,7 @@ export function readRequest(meta: Record<string, unknown>): ApprovalRequest {
     agent: text(meta.agent),
     conversation: text(meta.conversation),
     note: text(meta.note),
+    values: Array.isArray(meta.arguments) ? meta.arguments.map(readValue) : [],
     expiresAt: Number.isFinite(expires) ? expires : null,
   }
 }
