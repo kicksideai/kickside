@@ -343,6 +343,111 @@ def precheck(**changes):
             **changes}
 
 
+class ExactSelectionTests(RepositoryFixture):
+    select = MatrixTests.select
+    assert_modules = MatrixTests.assert_modules
+
+    def change(self, path, content='changed'):
+        self.base = self.commit_if_dirty()
+        self.write(path, content)
+        self.commit()
+
+    def commit_if_dirty(self):
+        return self.commit() if self.git('status', '--porcelain') else self.git('rev-parse', 'HEAD')
+
+    def test_a_changed_test_file_runs_its_own_module_only(self):
+        for path in ('core/base/test/a_test.lua', 'core/base/test/src/_index.yaml',
+                     'core/base/ui/src/app/Picker.spec.ts', 'core/base/ui/vitest.config.ts',
+                     'core/base/ui/vitest.control.config.ts'):
+            with self.subTest(path=path):
+                self.change(path, 'entries: []')
+                self.assert_modules(['core/base'])
+
+    def test_a_test_folder_another_module_reads_keeps_that_module_and_its_dependents(self):
+        self.write('core/base/test/fixtures/reply.json', '{}')
+        self.write('platform/other/ui/src/reply.test.ts', "import r from '../../../../core/base/test/fixtures/reply.json'")
+        self.dependency('platform/leaf', 'other')
+        self.change('core/base/test/fixtures/reply.json', '{"a": 1}')
+        self.assert_modules(['core/base', 'platform/other', 'platform/leaf'])
+
+    def test_a_read_of_the_whole_test_folder_counts(self):
+        self.write('platform/other/test/run.sh', 'cp -r ../../../core/base/test/fixtures .')
+        self.change('core/base/test/fixtures/new.json', '{}')
+        self.assert_modules(['core/base', 'platform/other'])
+
+    def test_a_row_command_that_runs_another_modules_test_counts(self):
+        for row in self.matrix['include']:
+            if row['module'] == 'platform/other':
+                row['commands'] = 'node core/base/test/check.mjs'
+        self.write('.github/module-matrix.json', json.dumps(self.matrix))
+        self.change('core/base/test/check.mjs')
+        self.assert_modules(['core/base', 'platform/other'])
+
+    def test_a_source_import_of_a_folder_does_not_read_the_specs_beside_the_source(self):
+        self.write('platform/other/ui/tsconfig.json', '{"paths": ["../../../core/base/ui/src"]}')
+        self.change('core/base/ui/src/app/Picker.spec.ts')
+        self.assert_modules(['core/base'])
+
+    def test_unresolved_platform_packages_add_no_consumer(self):
+        self.write('platform/other/src/_index.yaml', yaml.safe_dump({
+            'entries': [{'kind': 'ns.dependency', 'component': 'wippy/bootloader'}]}))
+        self.change('core/base/source.lua')
+        self.assert_modules(self.paths[:3])
+
+    def kit(self, section='dependencies'):
+        self.write('core/base/package/package.json', json.dumps({'name': '@example/kit'}))
+        self.write('platform/other/ui/package.json',
+                   json.dumps({'name': '@example/other-ui', section: {'@example/kit': '1.0.0'}}))
+        self.write('build-inputs/wippy.lock', yaml.safe_dump({'modules': [{'name': 'example/base'}]}))
+
+    def test_a_package_selects_the_modules_whose_package_json_takes_it(self):
+        for section in ('dependencies', 'devDependencies', 'peerDependencies'):
+            with self.subTest(section=section):
+                self.kit(section)
+                self.change('core/base/source.lua', section)
+                self.assert_modules(self.paths)
+
+    def test_a_declaration_outside_the_modules_does_not_widen_a_taken_package(self):
+        self.kit()
+        self.write('platform/middle/src/_index.yaml', 'entries: []')
+        self.change('core/base/package/kit.css')
+        self.assert_modules(['core/base', 'platform/other'])
+
+    def test_a_declaration_outside_the_modules_selects_everything_without_a_taker(self):
+        self.write('build-inputs/wippy.lock', yaml.safe_dump({'modules': [{'name': 'example/other'}]}))
+        self.change('platform/other/source.lua')
+        self.assert_modules(self.paths)
+
+    def test_the_lock_of_the_build_inputs_itself_selects_everything(self):
+        self.kit()
+        self.change('build-inputs/wippy.lock', 'modules: []')
+        self.assert_modules(self.paths)
+
+    def draft(self):
+        return select_matrix(self.root, 'pull_request', {'pull_request': {
+            'draft': True, 'base': {'sha': self.base}, 'head': {'sha': self.git('rev-parse', 'HEAD'), 'ref': 'f'}}})
+
+    def test_a_draft_runs_the_changed_modules_only(self):
+        self.change('core/base/source.lua')
+        self.assertEqual({row['module'] for row in self.draft()['include']}, {'core/base'})
+        self.assert_modules(self.paths[:3])
+
+    def test_a_draft_leaves_the_full_matrix_of_a_shared_path_to_the_ready_run(self):
+        self.change('.github/workflows/ci.yml', 'name: CI')
+        self.assertEqual(self.draft(), {'include': []})
+        self.assert_modules(self.paths)
+
+    def test_a_draft_runs_a_module_whose_matrix_row_changed(self):
+        self.matrix['include'][0]['commands'] = 'test core/base again'
+        self.change('.github/module-matrix.json', json.dumps(self.matrix))
+        self.assertEqual({row['module'] for row in self.draft()['include']}, {'core/base'})
+
+    def test_marking_a_pull_request_ready_starts_a_run(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        self.assertEqual(set(workflow['on']['pull_request']['types']),
+                         {'opened', 'synchronize', 'reopened', 'ready_for_review'})
+
+
 class PrecheckTests(unittest.TestCase):
     """Rows leave the matrix only on the word of our own app about this very commit."""
     def passed(self, *runs):

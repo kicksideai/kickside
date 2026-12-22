@@ -30,6 +30,62 @@ def test_source(path):
             or any(part in ('test', 'tests', '__tests__') for part in parts[:-1]))
 
 
+def test_file(path):
+    """Whether a path inside a module is a test, wherever it lies."""
+    return test_source(path) or re.search(r'(\.(spec|test)\.(ts|tsx|js|mjs)|(^|/)vitest(\.\w+)?\.config\.\w+)$', path) is not None
+
+
+def readings(path, modules):
+    """The names under which another module reads a test file: itself and, for one in a test folder, every folder down to that one."""
+    module = owner(path, modules)
+    parts = path[len(module) + 1:].split('/')
+    folder = next((index for index, part in enumerate(parts) if part.startswith('test') and index == 0
+                   or part in ('test', 'tests', '__tests__')), len(parts) - 1)
+    names = {'/'.join([module, *parts[:end]]) for end in range(folder + 1, len(parts) + 1)}
+    return names | {os.path.splitext(path)[0]}
+
+
+def test_readers(repository, modules, matrix, paths):
+    """The modules that read any of these test files of another module, by a relative path, a link or a row command."""
+    wanted = {name: owner(path, modules) for path in paths for name in readings(path, modules)}
+    readers = set()
+    if not wanted:
+        return readers
+    for path in git_paths(repository, 'ls-files', '-z'):
+        module = owner(path, modules)
+        source = repository / path
+        if not module or not source.exists():
+            continue
+        if source.is_symlink():
+            references = [os.readlink(source)]
+        elif source.is_file():
+            try:
+                references = re.findall(r'(?:\.\./)+[\w.@/-]*[\w@-]', source.read_text())
+            except UnicodeDecodeError:
+                continue
+        else:
+            continue
+        for reference in references:
+            target = Path(os.path.normpath(source.parent / reference))
+            if target.is_relative_to(repository):
+                name = target.relative_to(repository).as_posix()
+                if wanted.get(name, module) != module:
+                    readers.add(module)
+    for row in matrix['include']:
+        for name, module in wanted.items():
+            if row['module'] != module and re.search(r'(?<![\w./-])' + re.escape(name) + r'(?![\w-])', row['commands']):
+                readers.add(row['module'])
+    return readers
+
+
+def package_manifests(repository, modules):
+    """The module of every package.json inside a module, with its content."""
+    for path in git_paths(repository, 'ls-files', '-z'):
+        module = owner(path, modules)
+        if module and Path(path).name == 'package.json':
+            yield module, path, json.loads((repository / path).read_text())
+
+
 MATRIX = '.github/module-matrix.json'
 
 
@@ -63,6 +119,17 @@ def dependency_graph(repository, modules):
     harness_consumers = {module: set() for module in modules}
     external = {module: set() for module in [*modules, None]}
     resolved = {module: set() for module in [*modules, None]}
+    manifests = list(package_manifests(repository, modules))
+    packages = {manifest['name']: module for module, _, manifest in manifests if 'name' in manifest}
+    # A module that takes another module's package builds from it.
+    taken = set()
+    for module, path, manifest in manifests:
+        for section in ('dependencies', 'devDependencies', 'peerDependencies'):
+            for name in manifest.get(section, {}):
+                dependency = packages.get(name)
+                if dependency and dependency != module:
+                    taken.add(dependency)
+                    (harness_consumers if test_source(path[len(module) + 1:]) else consumers)[dependency].add(module)
     for path in git_paths(repository, 'ls-files', '-z'):
         source = repository / path
         module = owner(path, modules)
@@ -106,8 +173,12 @@ def dependency_graph(repository, modules):
         for dependency in dependencies:
             # A declaration outside a module belongs to shared infrastructure.
             (harness_consumers if harness else consumers)[dependency].add(module)
+    # What a taken package is declared for outside the modules, its takers cover.
+    for dependency in taken:
+        consumers[dependency].discard(None)
     for module in external:
-        if external[module] - resolved[module]:
+        # The wippy packages come from the Hub and take nothing from this repository.
+        if any(not component.startswith('wippy/') for component in external[module] - resolved[module]):
             # Without a resolved closure, any local module can feed the external chain.
             for dependency in modules:
                 consumers[dependency].add(module)
@@ -120,22 +191,33 @@ def select_matrix(repository, event_name, event):
     if event_name != 'pull_request' or event['pull_request']['head']['ref'].startswith('release-please--'):
         return matrix
     pull_request = event['pull_request']
+    # A draft is checked in its own modules; the run that marking it ready starts is the full one.
+    draft = pull_request.get('draft')
     changed = git_paths(repository, 'diff', '--name-only', '-z', '--no-renames',
                         pull_request['base']['sha'] + '...' + pull_request['head']['sha'], '--')
     modules = sorted({row['module'] for row in matrix['include']})
     # A matrix row only runs the commands of its own module, so a row change selects that module and no consumer.
     rows = MATRIX in changed
     changed = [path for path in changed if path != MATRIX]
-    selected = {owner(path, modules) for path in changed}
-    if None in selected:
+    if not draft and None in {owner(path, modules) for path in changed}:
         return matrix
+    changed = [path for path in changed if owner(path, modules)]
     matrix_modules = set()
     if rows:
         base = subprocess.check_output(['git', 'merge-base', pull_request['base']['sha'],
                                         pull_request['head']['sha']], cwd=repository, text=True).strip()
         matrix_modules = changed_matrix_modules(repository, base, pull_request['head']['sha'])
         if matrix_modules is None:
-            return matrix
+            if not draft:
+                return matrix
+            matrix_modules = set()
+    if draft:
+        selected = {owner(path, modules) for path in changed} | matrix_modules
+        return {'include': [row for row in matrix['include'] if row['module'] in selected]}
+    # A test file is read by its own module alone, unless another one reads it; that one counts as changed.
+    tests = [path for path in changed if test_file(path[len(owner(path, modules)) + 1:])]
+    selected = {owner(path, modules) for path in changed if path not in tests}
+    selected |= test_readers(repository, modules, matrix, tests)
     consumers, harness_consumers = dependency_graph(repository, modules)
     pending = list(selected)
     while pending:
@@ -147,6 +229,7 @@ def select_matrix(repository, event_name, event):
                 pending.append(consumer)
     for module in list(selected):
         selected.update(harness_consumers[module])
+    selected.update(owner(path, modules) for path in tests)
     selected.update(matrix_modules)
     return {'include': [row for row in matrix['include'] if row['module'] in selected]}
 
