@@ -47,9 +47,11 @@ return { run = test.run_cases(function()
 
         test.it("shows the event's item within seconds and lets the long jobs go on", function()
             local env = h.setup("round_inbox")
-            local installed = env.caller:call(MANAGE_TOOL, { action = "install",
+            local installed, install_err = env.caller:call(MANAGE_TOOL, { action = "install",
                 type = "kickside.automation.round.fixture:event_kind",
                 input = { thread_id = env.thread_id, start = "all", sink_port = "kickside.inbox.sink:inbox_item" } })
+            test.is_nil(install_err, tostring(install_err))
+            test.not_nil(installed)
             test.is_true(installed.success, tostring(installed.error))
 
             scope = uuid.v7()
