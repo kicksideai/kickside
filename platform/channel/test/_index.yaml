@@ -553,6 +553,10 @@ entries:
     kind: library.lua
     source: file://session_service_stub.lua
 
+  - name: session_contexts_stub
+    kind: library.lua
+    source: file://session_contexts_stub.lua
+
   - name: cleanup_conversation
     kind: function.lua
     source: file://src_link/binding/cleanup_conversation_func.lua
@@ -603,6 +607,8 @@ entries:
       component: app:component_fixture
       session_consts: app:session_consts_stub
       session_service: app:session_service_stub
+      session_reader: app:session_contexts_stub
+      session_writer: app:session_contexts_stub
       reply_sender: app:reply_sender_stub
       reply_policy: app:reply_policy
       attachment_ingest: app:attachment_ingest_stub

@@ -2,6 +2,7 @@ local test = require("test")
 local bridge_support = require("bridge_support")
 local test_state = require("test_state")
 local session_service = require("session_service")
+local session_contexts = require("session_contexts")
 
 local function inbound(overrides)
     local args = {
@@ -100,6 +101,45 @@ local function define_tests()
             test.is_nil(assert(session_service.last_ensure, "session ensure fixture was not called").meta.provider)
             bridge_support.ensure_session("session-4", "thread-1", { session_kind = "CHANNEL" }, "installer-1", string.rep("a", 65))
             test.is_nil(assert(session_service.last_ensure, "session ensure fixture was not called").meta.provider)
+        end)
+    end)
+
+    test.describe("channel bridge agent instructions", function()
+        local start = { session_kind = "CHANNEL", system_prompt = "Keep it terse.", context = "Support desk" }
+        local function ensure(route_start)
+            return bridge_support.ensure_session("session-1", "thread-1", route_start, "installer-1", "discord")
+        end
+        test.before_each(function() session_contexts.reset() end)
+
+        test.it("stores the instructions in the session context of the agent", function()
+            local created, err = ensure(start)
+            test.is_nil(err)
+            test.is_true(created)
+            test.eq(#session_contexts.rows, 1)
+            test.eq(session_contexts.rows[1].session_id, "session-1")
+            test.eq(session_contexts.rows[1].type, "Channel responder instructions")
+            test.eq(session_contexts.rows[1].text, "Keep it terse.\n\nContext:\nSupport desk")
+        end)
+
+        test.it("stores them once when a conversation starts again", function()
+            ensure(start)
+            ensure(start)
+            test.eq(#session_contexts.rows, 1)
+        end)
+
+        test.it("stores nothing when no instructions are configured", function()
+            ensure({ session_kind = "CHANNEL" })
+            test.eq(#session_contexts.rows, 0)
+        end)
+
+        test.it("reports a failed write and stores the instructions on the next start", function()
+            session_contexts.write_error = "database unavailable"
+            local created, err = ensure(start)
+            test.is_nil(created)
+            test.contains(tostring(err), "database unavailable")
+            session_contexts.write_error = nil
+            ensure(start)
+            test.eq(#session_contexts.rows, 1)
         end)
     end)
 

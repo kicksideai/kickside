@@ -9,6 +9,7 @@ type Options = {
     resolve_error: any?,
     spawn_error: any?,
     send_error: any?,
+    start: any?,
 }
 
 -- drive runs one bridge over scripted selects and returns what its collaborators
@@ -19,7 +20,7 @@ type Options = {
 local function drive(options: Options)
     local inbox, events, idle = {}, {}, {}
     for _, ch in ipairs({ inbox, events, idle }) do ch.case_receive = function() return ch end end
-    local seen = { replies = {}, proofs = {}, hub = {}, dispatched = 0, resolved = 0, reply_events = {}, cancelled = {}, sent = {} }
+    local seen = { replies = {}, proofs = {}, hub = {}, dispatched = 0, resolved = 0, reply_events = {}, cancelled = {}, sent = {}, texts = {} }
     local step = 0
     local unconfirmed: string? = nil
     local function message(topic, payload)
@@ -75,7 +76,8 @@ local function drive(options: Options)
                 if options.spawn_error then return nil, options.spawn_error end
                 return "session-pid", nil
             end,
-            send_session_message = function(_, _, _, _, request_id)
+            send_session_message = function(_, text, _, _, request_id)
+                seen.texts[#seen.texts + 1] = text
                 seen.dispatched = seen.dispatched + 1
                 unconfirmed = request_id
                 return options.send_error == nil, options.send_error
@@ -102,7 +104,7 @@ local function drive(options: Options)
     })
     local _, run_err = pcall(fixture.main, { route = {
         key = "discord:conn-1:dm-1", session_id = "session-1", _turn_ref = { owner_id = "channel.turn", record_id = "turn-1", generation = 1 },
-        start = { agent_id = "agent-1" }, inbound = { text = "hello" }, reply_proof = "proof-1", thread = { role = options.role or "dm" },
+        start = options.start or { agent_id = "agent-1" }, inbound = { text = "hello" }, reply_proof = "proof-1", thread = { role = options.role or "dm" },
         reply = { component_id = "conn-1", resource_id = "dm-1" },
     }, state = options.state })
     seen.error = run_err
@@ -121,6 +123,17 @@ local function hub_kinds(seen): { [string]: boolean }
 end
 
 local function define_tests()
+    test.describe("conversation turn text", function()
+        test.it("sends the session only what the person wrote", function()
+            local seen = drive({ script = { IDLE, { message = "again", proof = "proof-2" }, IDLE },
+                start = { agent_id = "agent-1", system_prompt = "Keep it terse.", context = "Support desk" } })
+            test.is_nil(seen.error)
+            test.eq(#seen.texts, 2)
+            test.eq(seen.texts[1], "hello")
+            test.eq(seen.texts[2], "again")
+        end)
+    end)
+
     test.describe("conversation agent failures", function()
         test.it("records the turn and tells the sender when the agent cannot be resolved", function()
             local seen = drive({ script = {}, resolve_error = "No models found for class: fast" })

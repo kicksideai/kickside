@@ -51,6 +51,7 @@ entries:
       bridge_support: app:bridge_support
       test_state: app:test_state
       session_service: app:session_service_stub
+      session_contexts: app:session_contexts_stub
 
   - name: receive_fixture
     kind: library.lua
