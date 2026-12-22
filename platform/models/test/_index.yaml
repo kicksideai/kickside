@@ -424,6 +424,7 @@ entries:
     meta:
       type: test
     source: file://models_class_candidates_test.lua
+    modules: [contract]
     method: run
     imports:
       test: wippy.test:test
@@ -553,6 +554,7 @@ entries:
       common: kickside.models.discovery:common
       discovery: kickside.models.discovery:model_discovery
       card_test: app:card_test_source
+      card_test_catalog: app:card_test_catalog
       fake_http: app:card_save_fake_http
       llm_fixture: app:card_test_llm
 
