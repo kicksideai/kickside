@@ -403,6 +403,7 @@ entries:
     method: process
     imports:
       jobs: kickside.core.jobs:jobs
+      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
 
   - name: packed_storage_test
     kind: function.lua
@@ -433,6 +434,28 @@ entries:
     pipeline:
       - func: app:failing_stage
         title: Failing Test Stage
+
+  - name: types.two_stages
+    kind: registry.entry
+    meta:
+      type: upload.type
+      title: Two Stage Test File
+      comment: Test-only upload type whose second stage writes the text.
+    type_key: two_stages
+    priority: -100
+    mime_types:
+      - application/x-kickside-two-stages-test
+    extensions:
+      - twostages
+    pipeline:
+      - func: app:failing_stage
+        title: Reporting Test Stage
+        options:
+          step: report
+      - func: app:failing_stage
+        title: Writing Test Stage
+        options:
+          step: write
 
   - name: failing_stage.universal
     kind: registry.entry
