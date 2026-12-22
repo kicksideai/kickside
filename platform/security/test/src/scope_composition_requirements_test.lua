@@ -5,6 +5,7 @@ local security = require("security")
 local store = require("scope_store")
 local projection = require("scope_projection")
 local source_scope = require("source_scope")
+local scope_writer = require("scope_writer")
 local consts = require("security_consts")
 
 local MEMBERS = "kickside.security.groups:members"
@@ -20,8 +21,17 @@ end
 
 local function define_tests()
     test.describe("scope composition respects security.scope requirements", function()
+        local projector: any = nil
         local original_version: any = nil
         local created_slugs: { string } = {}
+
+        test.before_all(function()
+            projector = scope_writer.start_projector()
+        end)
+
+        test.after_all(function()
+            scope_writer.stop_projector(projector)
+        end)
 
         local function create_entries(entries: { any })
             apply_changes(function(changes)

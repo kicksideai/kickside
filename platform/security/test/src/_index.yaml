@@ -375,6 +375,7 @@ entries:
       - security
     imports:
       source_scope: app:source_scope
+      scope_writer: app:registry_fixture
       test: wippy.test:test
       scope_store: kickside.security.persist:scope_store
       scope_projection: kickside.security.service:scope_projection
