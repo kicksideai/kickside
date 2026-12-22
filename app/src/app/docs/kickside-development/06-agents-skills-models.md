@@ -350,12 +350,6 @@ identifier-only. Declared text is cut to one bounded line
   isolated (opaque origin, no token) and mounts no component tag except
   `wippy-form`; Session refuses to store tag and package artifacts there
   (`isolation_required`). Diagrams and math have no path in such a chat yet.
-- Outside tool-approval chats, HTML and Markdown in the side panel run with the
-  person's token: model-written script there can act as the person. Isolating
-  all agent content (facade `tool_approval` `isolateAgentContent: "all"`) is
-  waiting for the Web Host to mount application-trusted component tags in
-  isolated contexts (EE2-3132); until then it would switch off diagrams, math
-  and the workflow state view.
 
 The tool returns `_control.artifacts` with canonical
 `display_type: standalone|inline`; `type` is reserved for the persisted artifact
