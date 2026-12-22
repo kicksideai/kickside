@@ -539,9 +539,12 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                     else general_busy = general_busy + 1 end
                 end
                 -- Awaited jobs beyond their reserved slots run in general ones.
+                -- So do jobs of a type that became dedicated while more of them
+                -- ran than the class has slots; the awaited slots stay free.
                 local awaited_slots = (policy :: any).worker_awaited_slots
-                general_busy = general_busy + math.max(0, awaited_busy - awaited_slots)
                 local general = pool.general_slots(policy :: table, dbtype) or 0
+                general_busy = general_busy + math.max(0, awaited_busy - awaited_slots)
+                    + math.max(0, dedicated_busy - general)
                 general_capacity = math.max(0, general - general_busy)
                 dedicated_capacity = #classes.dedicated > 0 and math.max(0, general - dedicated_busy) or 0
                 dedicated_types = classes.dedicated

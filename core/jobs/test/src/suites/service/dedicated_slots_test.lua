@@ -9,10 +9,12 @@ local registry = require("registry")
 local process = require("process")
 local channel = require("channel")
 local jobs = require("jobs")
+local config = require("config")
 
 local AWAITED = "app:awaited_job_probe"
 local ORDINARY = "app:awaiting_job_probe"
 local DEDICATED = "app:dedicated_awaiting_job_probe"
+local RECLASSIFIED = "app:reclassified_awaiting_job_probe"
 local LONG_JOBS = 10
 
 local function query(statement: string, params: table): table[]
@@ -64,12 +66,13 @@ local function define_tests()
         local original: any = nil
         local pool: string? = nil
         local held: { string } = {}
-        local function register_dedicated(): ()
+        local function register(job_type: string, class: string): ()
             local probe = assert(registry.get(ORDINARY))
+            local entry = { id = job_type, kind = probe.kind, data = probe.data,
+                meta = { type = "test_helper", job_class = class,
+                    comment = "A job that holds its worker until the job it names is done." } }
             local changes = assert(registry.snapshot()):changes()
-            changes:create({ id = DEDICATED, kind = probe.kind, data = probe.data,
-                meta = { type = "test_helper", job_class = "dedicated",
-                    comment = "A dedicated job that holds its worker until the job it names is done." } })
+            if registry.get(job_type) then changes:update(entry) else changes:create(entry) end
             assert(changes:apply())
         end
         test.before_all(function() original = assert(registry.current_version()) end)
@@ -113,13 +116,54 @@ local function define_tests()
             local done = start(1)
             local release = "release-" .. uuid.v7()
             local holders = hold(ORDINARY, 1, release)
-            register_dedicated()
+            register(DEDICATED, "dedicated")
             local short = "short-" .. uuid.v7()
             enqueue(short, DEDICATED, { awaited_owner = done, wait_ms = 1000 })
             test.is_true(wait_until(function(): boolean return count(short, "done") == 1 end, 5000),
                 "the dedicated job starts beside a busy general slot")
             enqueue(release, AWAITED, {})
             test.is_true(wait_until(function(): boolean return count(holders, "done") == LONG_JOBS end, 15000))
+        end)
+
+        test.it("keeps running jobs and the slots of every class when their type becomes dedicated", function()
+            local slots = 2
+            local policy = assert(config.policy())
+            local reserved = math.floor(tonumber(policy.worker_awaited_slots) or 0) :: integer
+            register(RECLASSIFIED, "awaited")
+            local done = start(slots)
+            local release = "release-" .. uuid.v7()
+            local holders = hold(RECLASSIFIED, slots + reserved, release)
+            local function runs(): { [string]: string }
+                local out: { [string]: string } = {}
+                for _, row in ipairs(query("SELECT id, execution_seq FROM kickside_job"
+                        .. " WHERE owner_kind='test' AND owner_id=$1 AND status='running'", { holders })) do
+                    out[tostring(row.id)] = tostring(row.execution_seq)
+                end
+                return out
+            end
+            local before = runs()
+
+            register(RECLASSIFIED, "dedicated")
+            local short = "short-" .. uuid.v7()
+            for _ = 1, 2 * slots do enqueue(short, ORDINARY, { awaited_owner = done, wait_ms = 1000 }) end
+            test.is_true(wait_until(function(): boolean return count(short, "done") == 2 * slots end, 5000),
+                "ordinary jobs start beside the reclassified ones, done=" .. tostring(count(short, "done")))
+            local after = runs()
+            for id, run in pairs(before) do test.eq(after[id], run, "a running job keeps its run") end
+            test.eq(count(holders, "running"), slots + reserved, "no further job of the type starts above its slots")
+
+            -- The running jobs above the class's slots occupy ordinary ones, so with the
+            -- rest of those held as well the job all of them wait on still runs.
+            local others = hold(ORDINARY, slots - reserved, release)
+            enqueue(release, AWAITED, {})
+            test.is_true(wait_until(function(): boolean
+                return count(holders, "done") == LONG_JOBS and count(others, "done") == LONG_JOBS
+            end, 20000), "every job finishes")
+
+            -- Each class has exactly its own slots afterwards.
+            local next_release = "release-" .. uuid.v7()
+            hold(RECLASSIFIED, slots, next_release)
+            hold(ORDINARY, slots, next_release)
         end)
 
         for _, slots in ipairs({ 1, 2, 4 }) do

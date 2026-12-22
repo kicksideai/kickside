@@ -883,6 +883,7 @@ entries:
     imports:
       test: wippy.test:test
       jobs: kickside.core.jobs:jobs
+      config: kickside.core.jobs:config
 
   - name: worker_pool_claim_test
     kind: function.lua
