@@ -42,13 +42,20 @@ RUN meta=$(curl --proto '=https' --tlsv1.2 -fsSL --retry 3 "$WIPPY_HUB_URL/api/v
     && test "$actual" = "$expected" \
     && chmod +x /usr/local/bin/wippy
 
+FROM docker.io/node:22-bookworm-slim AS app-check
+WORKDIR /app
+COPY app/package.json app/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts --no-audit --no-fund
+COPY app/ ./
+RUN node scripts/check-dependency-pins.mjs --app-dir . && touch /dependency-pins.ok
+
 FROM docker.io/ubuntu:24.04 AS app-validate
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates python3 python3-yaml \
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=wippy-dl /usr/local/bin/wippy /usr/local/bin/wippy
+COPY --from=app-check /dependency-pins.ok /dependency-pins.ok
 WORKDIR /app
 COPY app/ ./
-RUN python3 scripts/check_dependency_pins.py --app-dir .
 FROM app-validate AS app-install
 # The kickside/* hub modules are private: wippy install authenticates with a
 # hub token passed as a BuildKit secret (never written to a layer; login and
