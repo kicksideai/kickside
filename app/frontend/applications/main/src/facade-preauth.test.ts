@@ -68,7 +68,10 @@ async function navigateWithoutToken(entry: string, stored: string | null = null)
   }
   await runInNewContext(shell!, context)
   expect(getItem).toHaveBeenCalledExactlyOnceWith('@wippy_token_info')
-  expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/public/facade/config')
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(
+    '/api/public/facade/config',
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  )
   expect(createElement).not.toHaveBeenCalled()
   return { errors, location }
 }
