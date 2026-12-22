@@ -160,7 +160,7 @@ async function mountWc() {
 // body references it, so agent prose renders formatted rather than as raw text.
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {}); void mountWc() })
 onUnmounted(unmountWc)
-watch(() => [props.tag, props.item.id], () => { wcFailed.value = false; void mountWc() })
+watch([() => props.tag, () => props.item.id], () => { wcFailed.value = false; void mountWc() })
 watch(() => [props.item.content, props.item.metadata, props.item.status, props.item.action, props.item.resolved_at], () => {
   if (mountedEl) describeItem(mountedEl)
 })

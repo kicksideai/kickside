@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import declarations from '../../../src/_index.yaml?raw'
 import InboxItem from './InboxItem.vue'
+
+vi.mock('@wippy-fe/proxy', () => ({ loadByTagName: async () => {} }))
 
 function decisionItem(overrides: Record<string, unknown> = {}) {
   return {
@@ -345,5 +347,46 @@ describe('InboxItem declared built-in actions', () => {
     const w = mount(InboxItem, { props: { item: item('custom'), actions: ['done', 'snooze'] } })
     expect(w.findAll('[data-testid="inbox-action"]').map(button => button.text())).toEqual(['Done', 'Snooze'])
     w.unmount()
+  })
+})
+
+describe('InboxItem component body', () => {
+  const TAG = 'kx-test-item-body'
+  const item = (overrides: Record<string, unknown> = {}) => ({
+    id: 'item-1', item_type: 'tool_approval', title: 'Approve: Send email', content: '', priority: 'high', status: 'pending', metadata: {}, ...overrides,
+  })
+  async function open() {
+    if (!customElements.get(TAG)) customElements.define(TAG, class extends HTMLElement {})
+    const w = mount(InboxItem, { props: { item: item(), tag: TAG } })
+    await flushPromises()
+    expect(w.find(TAG).exists()).toBe(true)
+    return w
+  }
+
+  it('keeps the open component when the same item is read again', async () => {
+    const w = await open()
+    const body = w.find(TAG).element
+    await w.setProps({ item: item() })
+    await flushPromises()
+    expect(w.find(TAG).element).toBe(body)
+  })
+
+  it('tells the open component how the item ended', async () => {
+    const w = await open()
+    const body = w.find(TAG).element
+    await w.setProps({ item: item({ status: 'approved', action: 'approve' }) })
+    await flushPromises()
+    expect(w.find(TAG).element).toBe(body)
+    expect(body.getAttribute('data-status')).toBe('approved')
+    expect(body.getAttribute('data-action')).toBe('approve')
+  })
+
+  it('opens a component of its own for another item', async () => {
+    const w = await open()
+    const body = w.find(TAG).element
+    await w.setProps({ item: item({ id: 'item-2' }) })
+    await flushPromises()
+    expect(w.find(TAG).element).not.toBe(body)
+    expect(w.find(TAG).attributes('item-id')).toBe('item-2')
   })
 })
