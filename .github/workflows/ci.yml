@@ -346,6 +346,8 @@ jobs:
         make -C app release-check VERSION="$version" WIPPY_BIN=wippy
     - name: Test the built shell's vendored modules
       run: node --test app/scripts/check-shell-vendor.test.mjs
+    - name: Start the application from its lock
+      run: node app/scripts/start-from-lock.mjs
     - name: Test application surface navigation
       run: npm test --prefix app/frontend/applications/main
   app-release-assets-fork:
