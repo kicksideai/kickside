@@ -56,8 +56,8 @@ async function navigateWithoutToken(entry: string, stored: string | null = null)
   const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ login_path: '/login', env: {} }) }))
   const createElement = vi.fn()
   const context = {
-    window: { location },
-    document: { getElementById: () => ({}), createElement },
+    window: { location, addEventListener: vi.fn(), removeEventListener: vi.fn() },
+    document: { getElementById: () => ({}), createElement, addEventListener: vi.fn(), removeEventListener: vi.fn() },
     localStorage: { getItem },
     fetch,
     console: { error: (...args: unknown[]) => errors.push(args) },
