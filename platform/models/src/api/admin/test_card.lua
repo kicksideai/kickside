@@ -62,7 +62,7 @@ local function handler()
     local card, resolve_err = model_catalog.resolve(data.name)
     if not card then
         res:set_status(http.STATUS.NOT_FOUND)
-        res:write_json({ success = false, error = resolve_err or "model not found" })
+        res:write_json({ success = false, error = resolve_err and tostring(resolve_err) or "model not found" })
         return
     end
     if has(card.capabilities, "embed") and not has(card.capabilities, "generate") then
