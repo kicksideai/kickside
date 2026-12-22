@@ -106,7 +106,7 @@ export function useConnectionPresentation({ providers, connections, search, conf
     return `expires in ${Math.floor(seconds / 86400)}d`
   }
 
-  function statusDetail(connection: Connection): string {
+  function statusParts(connection: Connection): string[] {
     const parts = []
     const provider = providerForConnection(connection)
     if (provider) parts.push(providerLabel(provider))
@@ -118,7 +118,7 @@ export function useConnectionPresentation({ providers, connections, search, conf
       const count = optionalScopeCount(connection)
       if (count > 0) parts.push(`${count} permission${count === 1 ? '' : 's'}`)
     }
-    return parts.join(' · ')
+    return parts
   }
 
   function connectionDescription(connection: Connection): string {
@@ -148,7 +148,8 @@ export function useConnectionPresentation({ providers, connections, search, conf
   }
 
   function asSentence(text: string): string {
-    return /[.!?]$/.test(text) ? text : `${text}.`
+    const sentence = text.charAt(0).toUpperCase() + text.slice(1)
+    return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`
   }
 
   function reconnectHint(connection: Connection, readOnly = 'Ask the connection owner to reconnect.'): string {
@@ -171,6 +172,6 @@ export function useConnectionPresentation({ providers, connections, search, conf
     providerKey, providerLabel, providerIcon, connIcon, providerForConnection, canReconnect,
     grantedScopeSet, defaultScopeSet, availableScopeValues, hasOptionalProviderScopes,
     hasSignInOnlyScopes, connectionState, statusClass, statusLabel, expiryText,
-    statusDetail, connectionDescription, filteredProviders, filteredConnections,
+    statusParts, connectionDescription, filteredProviders, filteredConnections,
   }
 }

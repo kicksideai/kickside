@@ -36,7 +36,7 @@ const search = ref('')
 const presentation = useConnectionPresentation({ providers, connections, search, confirmId })
 const {
   providerKey, providerLabel, providerIcon, connIcon, canReconnect, statusClass, statusLabel,
-  statusDetail, connectionDescription, filteredProviders, filteredConnections,
+  statusParts, connectionDescription, filteredProviders, filteredConnections,
 } = presentation
 const connectionsTotal = ref(0)
 const connectionsHasMore = ref(false)
@@ -45,7 +45,7 @@ const PAGE_SIZE = 100
 // Picker dialog state.
 const pickerOpen = ref(false)
 const pickerProvider = ref<string | undefined>(undefined)
-const pickerReauth = ref<{ componentId: string; name?: string } | undefined>(undefined)
+const pickerReauth = ref<{ componentId: string; name?: string; scopes?: string[] } | undefined>(undefined)
 
 // Connections are components, so sharing uses the same component access popup as
 // Skills, Knowledge, and Agents.
@@ -208,7 +208,7 @@ function syncComponentSubscriptions() {
   }
 }
 
-function openPicker(provider?: string, reauth?: { componentId: string; name?: string }) {
+function openPicker(provider?: string, reauth?: { componentId: string; name?: string; scopes?: string[] }) {
   pickerProvider.value = provider
   pickerReauth.value = reauth
   pickerOpen.value = true
@@ -255,7 +255,7 @@ function reconnect(c: Connection) {
     return
   }
   openPicker(c.provider, c.oauth || provider?.create_ui_id
-    ? { componentId: c.component_id, name: c.name }
+    ? { componentId: c.component_id, name: c.name, scopes: c.scopes_granted }
     : undefined)
 }
 function onConnected() {
@@ -357,7 +357,7 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
               <div class="lc-status" :class="`state-${statusClass(c)}`">
                 <span class="dot" />
                 <span class="lc-primary">{{ statusLabel(c) }}</span>
-                <span v-if="statusDetail(c)" v-cut-title class="lc-secondary kx-cut">· {{ statusDetail(c) }}</span>
+                <span v-for="part in statusParts(c)" :key="part" v-cut-title class="lc-secondary kx-cut">· {{ part }}</span>
               </div>
             </div>
           </div>

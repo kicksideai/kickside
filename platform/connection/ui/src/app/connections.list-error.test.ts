@@ -68,6 +68,7 @@ it.each([
 it.each([
   { reason: 'Your password changed (FIX1).', detail: 'Your password changed (FIX1). Reconnect to restore access.' },
   { reason: 'Token refresh failed: HTTP 400', detail: 'Token refresh failed: HTTP 400. Reconnect to restore access.' },
+  { reason: 'no refresh token', detail: 'No refresh token. Reconnect to restore access.' },
   { reason: '', detail: 'This connection must be reauthorized. Reconnect to restore access.' },
 ])('names the reason "$reason" once and one action', async ({ reason, detail }) => {
   serve([{ success: true, connections: [{
@@ -80,7 +81,13 @@ it.each([
   wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
   await flushPromises()
   expect(wrapper.get('.lc-desc').text()).toBe(detail)
-  expect(wrapper.get('.lc-secondary').text()).toBe('· Fixture service · 2 permissions')
+  expect(wrapper.findAll('.lc-secondary').map(part => part.text())).toEqual(['· Fixture service', '· 2 permissions'])
+  vi.stubGlobal('open', vi.fn(() => null))
+  await wrapper.get('button[aria-label="Reconnect Fixture connection"]').trigger('click')
+  await flushPromises()
+  const boxes = [...document.body.querySelectorAll<HTMLInputElement>('.kx-scope input')]
+  expect(boxes.map(box => box.checked)).toEqual([true, true])
+  vi.unstubAllGlobals()
 })
 
 it('reports a failed first read as the load error, not as an empty list', async () => {

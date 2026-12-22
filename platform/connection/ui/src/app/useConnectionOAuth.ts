@@ -46,22 +46,6 @@ export function useConnectionOAuth({ provider, reauth, open, connName, selectedS
     }
   }
 
-  async function loadGrantedScopes(selectedProvider: Provider, componentId: string) {
-    const providerKey = key(selectedProvider)
-    if (!providerKey) return
-    try {
-      const { data } = await api.get(`/api/v1/connections?provider=${encodeURIComponent(providerKey)}&limit=100`)
-      const rows = (data?.connections ?? []) as ConnectionSummary[]
-      const row = rows.find(r => r.component_id === componentId)
-      const granted = row?.scopes_granted ?? []
-      if (granted.length) {
-        const next = new Set(selectedScopes.value)
-        for (const scope of granted) next.add(scope)
-        selectedScopes.value = next
-      }
-    } catch { /* fall back to defaults */ }
-  }
-
   function closePopup(target: Window | null) {
     if (!target) return
     try { target.close() } catch { /* cross-origin windows can reject access */ }
@@ -277,5 +261,5 @@ export function useConnectionOAuth({ provider, reauth, open, connName, selectedS
     resetOAuthAttempt()
   }
 
-  return { connecting, connectError, pendingAuthUrl, loadGrantedScopes, resetOAuthAttempt, doConnect, openBlockedPopup, dispose }
+  return { connecting, connectError, pendingAuthUrl, resetOAuthAttempt, doConnect, openBlockedPopup, dispose }
 }
