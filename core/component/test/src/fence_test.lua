@@ -328,6 +328,33 @@ local function define_tests()
             if not ok then error(failure) end
         end)
 
+        test.it("reaps the thread of a released owner and leaves the others to the regular pass", function()
+            local released, other = uuid.v4(), uuid.v4()
+            local db = assert(sql.get(DB))
+            for _, id in ipairs({ released, other }) do
+                local _, err = db:execute("INSERT INTO kickside_component_thread_reap (component_id,created_at,last_attempt_at) VALUES ($1,$2,$2)",
+                    { id, "2026-01-01T00:00:00Z" })
+                test.is_nil(err, tostring(err))
+            end
+            local function pending(id: string): boolean
+                local rows, err = db:query("SELECT component_id FROM kickside_component_thread_reap WHERE component_id=$1", { id })
+                test.is_nil(err, tostring(err))
+                return #rows == 1
+            end
+            local result, call_err = funcs.new():call("kickside.component:retention", {
+                change = { kind = "lease_released", job_id = uuid.v4(), owner_locator = { kind = "component", id = released } } })
+            test.is_nil(call_err, tostring(call_err))
+            test.is_true(result.success, tostring(result.error))
+            test.eq(result.deleted, 1)
+            test.is_false(pending(released))
+            test.is_true(pending(other), "a released job addresses its own owner")
+            result, call_err = funcs.new():call("kickside.component:retention", {})
+            test.is_nil(call_err, tostring(call_err))
+            test.is_true(result.success, tostring(result.error))
+            test.is_false(pending(other))
+            db:release()
+        end)
+
         for _, mode in ipairs({ "destination_retirement", "other_operation", "eligibility", "lease_release", "unclassified" }) do
             test.it("keeps non-progress cleanup blocked without continuation: " .. mode, function()
                 local result, create_err = service():register({ impl_id = "app:deletable_blocked_binding",

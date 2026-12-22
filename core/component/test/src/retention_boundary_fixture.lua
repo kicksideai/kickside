@@ -4,6 +4,7 @@ function M.reset(stage, source)
     M.migration_calls, M.migration_continue = 0, false
     M.invalid, M.warning = 0, nil
     M.pending_calls, M.reap_calls, M.audit_calls = 0, 0, 0
+    M.reap_owner = nil
     M.pending_continue,M.reap_continue,M.audit_continue,M.audit_deadline = true,true,false,nil
 end
 function M.pending(limit, owner)
@@ -11,8 +12,8 @@ function M.pending(limit, owner)
     if M.stage == "pending" then return nil, M.source end
     return 2, nil, M.pending_continue, {{code = "pending_blocker"}}
 end
-function M.reap()
-    M.reap_calls = M.reap_calls + 1
+function M.reap(_limit, owner)
+    M.reap_calls = M.reap_calls + 1; M.reap_owner = owner
     if M.stage == "reap" then return nil, M.source end
     return 3, nil, M.reap_continue, {{code = "reap_blocker"}}
 end

@@ -350,6 +350,18 @@ local function define_tests()
             test.eq(sessions.deleted[1], "old")
         end)
 
+        test.it("leaves a due archive to the regular tick when a job is released", function()
+            archive("released-archive", "released-current", -120)
+            local result = tick.run({ change = { kind = "lease_released", job_id = "job",
+                owner_locator = { kind = "automation", id = "slot" } } })
+            test.is_true(result.success, tostring(result.error))
+            test.eq(result.deleted, 0)
+            test.eq(count("kickside_channel_session_archives", "old_session_id", "released-archive"), 1)
+            result = tick.run()
+            test.is_true(result.success, tostring(result.error))
+            test.eq(count("kickside_channel_session_archives", "old_session_id", "released-archive"), 0)
+        end)
+
         test.it("runs idle mapping retirement on the shared retention tick", function()
             insert([[INSERT INTO kickside_channel_sessions (provider,external_id,session_id,updated_at)
                 VALUES ('discord','idle','idle-session',$1)]], { stamp(-40) })
