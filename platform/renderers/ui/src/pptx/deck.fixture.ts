@@ -13,6 +13,8 @@ const frame = (tag: 'a' | 'p', x: number, y: number, cx: number, cy: number) =>
 const paragraph = (text: string) => `<a:p><a:r><a:rPr sz="2000" b="1"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>${escapeXml(text)}</a:t></a:r></a:p>`
 const cell = (text: string) => `<a:tc><a:txBody><a:bodyPr/>${paragraph(text)}</a:txBody><a:tcPr><a:solidFill><a:srgbClr val="EEF2FF"/></a:solidFill></a:tcPr></a:tc>`
 
+const plainCell = (text: string) => `<a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>${escapeXml(text)}</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>`
+
 /** A one-slide .pptx with text, a list, a table, a bar chart, a picture, an arrow and theme colours. */
 export function buildDeck(): ArrayBuffer {
   const slide = `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></p:bgPr></p:bg><p:spTree>
@@ -22,7 +24,7 @@ export function buildDeck(): ArrayBuffer {
       <a:p><a:pPr lvl="1"><a:buChar char="-"/></a:pPr><a:r><a:t>Second step</a:t></a:r></a:p></p:txBody></p:sp>
     <p:cxnSp><p:nvCxnSpPr><p:cNvPr id="4" name="Arrow"/><p:nvPr/></p:nvCxnSpPr><p:spPr>${frame('a', 457200, 2100000, 2000000, 300000)}<a:prstGeom prst="straightConnector1"/><a:ln w="19050"><a:solidFill><a:schemeClr val="accent2"/></a:solidFill><a:tailEnd type="triangle"/></a:ln></p:spPr></p:cxnSp>
     <p:pic><p:nvPicPr><p:cNvPr id="5" name="Picture"/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/></p:blipFill><p:spPr>${frame('a', 457200, 2600000, 900000, 900000)}</p:spPr></p:pic>
-    <p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="6" name="Table"/><p:nvPr/></p:nvGraphicFramePr>${frame('p', 457200, 3700000, 3600000, 900000)}<a:graphic><a:graphicData><a:tbl><a:tblPr firstRow="1"/><a:tblGrid><a:gridCol w="1800000"/><a:gridCol w="1800000"/></a:tblGrid><a:tr h="450000">${cell('Region')}${cell('Total')}</a:tr><a:tr h="450000">${cell('North')}${cell('42')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>
+    <p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="6" name="Table"/><p:nvPr/></p:nvGraphicFramePr>${frame('p', 457200, 3700000, 3600000, 900000)}<a:graphic><a:graphicData><a:tbl><a:tblPr firstRow="1"/><a:tblGrid><a:gridCol w="1800000"/><a:gridCol w="1800000"/></a:tblGrid><a:tr h="450000">${cell('Region')}${cell('Total')}</a:tr><a:tr h="450000">${cell('North')}${plainCell('42')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>
     <p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="7" name="Chart"/><p:nvPr/></p:nvGraphicFramePr>${frame('p', 4400000, 1000000, 4200000, 3600000)}<a:graphic><a:graphicData><c:chart r:id="rId3"/></a:graphicData></a:graphic></p:graphicFrame>
   </p:spTree></p:cSld></p:sld>`
   const points = (values: string[]) => values.map((value, index) => `<c:pt idx="${index}"><c:v>${value}</c:v></c:pt>`).join('')
