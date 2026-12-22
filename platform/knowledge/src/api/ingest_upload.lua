@@ -289,11 +289,7 @@ function ingest_impl(kb_id: any, upload_id: any, file: any, seen: { [string]: bo
         local engine, engine_err = engines.by_impl(comp.impl_id)
         if engine_err then return nil, engine_err end
         if not engine or not engine.accepts_files then
-            if content == "" then
-                return nil, typed(errors.INVALID, "primary upload artifact is empty")
-            end
-            return nil, typed(errors.INVALID,
-                "cannot ingest " .. tostring(content_type) .. " as document content: no text was extracted from this upload")
+            return nil, typed(errors.INVALID, primary.missing_text_reason or "This file has no text to add.")
         end
         content = nil
     end
