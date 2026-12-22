@@ -135,7 +135,7 @@ jobs:
     name: Full module set
     needs: select-modules
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
+    runs-on: ${{ (startsWith(github.ref_name, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'release') && github.event.pull_request.head.repo.full_name == github.repository) && 'kickside-k3s-release' || 'kickside-k3s' }}
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 5
