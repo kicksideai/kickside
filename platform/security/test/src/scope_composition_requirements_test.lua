@@ -11,40 +11,38 @@ local MEMBERS = "kickside.security.groups:members"
 
 local function apply_changes(mutate: (any) -> ())
     local snap, snap_err = registry.snapshot()
-    test.is_nil(snap_err)
+    test.is_nil(snap_err, tostring(snap_err))
     local changes = assert(snap):changes()
     mutate(changes)
     local _, apply_err = changes:apply()
-    test.is_nil(apply_err)
+    test.is_nil(apply_err, tostring(apply_err))
 end
 
 local function define_tests()
     test.describe("scope composition respects security.scope requirements", function()
-        local created_ids: { string } = {}
+        local original_version: any = nil
         local created_slugs: { string } = {}
 
         local function create_entries(entries: { any })
             apply_changes(function(changes)
                 for _, entry in ipairs(entries) do
                     changes:create(entry)
-                    created_ids[#created_ids + 1] = tostring(entry.id)
                 end
             end)
         end
+
+        test.before_each(function()
+            original_version = assert(registry.current_version())
+        end)
 
         test.after_each(function()
             for _, slug in ipairs(created_slugs) do
                 store.delete(slug)
             end
             created_slugs = {}
-            if #created_ids > 0 then
-                local to_delete = created_ids
-                created_ids = {}
-                apply_changes(function(changes)
-                    for _, id in ipairs(to_delete) do
-                        changes:delete(id)
-                    end
-                end)
+            if original_version ~= nil then
+                test.is_true(assert(registry.apply_version(original_version)))
+                original_version = nil
                 projection.reconcile()
             end
         end)
@@ -124,7 +122,6 @@ local function define_tests()
                         includes = { "app:req_inc_runtime", "app:req_inc_endpoint_access", "app:req_inc_helper" },
                     },
                     data = {
-                        groups = {},
                         policy = { actions = "registry.get", resources = "req.inc:meta", effect = "allow" },
                     },
                 },
@@ -133,7 +130,6 @@ local function define_tests()
                     kind = "security.policy",
                     meta = { private = true },
                     data = {
-                        groups = {},
                         policy = { actions = "funcs.call", resources = "req.inc:fn", effect = "allow" },
                     },
                 },
@@ -151,7 +147,6 @@ local function define_tests()
                     kind = "security.policy",
                     meta = { private = true, includes = { "app:req_inc_nested_endpoint" } },
                     data = {
-                        groups = {},
                         policy = { actions = "registry.find", resources = "req.inc:helper", effect = "allow" },
                     },
                 },
@@ -207,7 +202,6 @@ local function define_tests()
                     kind = "security.policy",
                     meta = { intent = "module_access", includes = { "app:req_plan_endpoint_access" } },
                     data = {
-                        groups = {},
                         policy = { actions = "registry.get", resources = "req.plan:meta", effect = "allow" },
                     },
                 },
@@ -294,7 +288,6 @@ local function define_tests()
                     kind = "security.policy",
                     meta = { intent = "module_access", includes = { "app:req_default_endpoint" } },
                     data = {
-                        groups = {},
                         policy = { actions = "registry.get", resources = "req.default:meta", effect = "allow" },
                     },
                 },
@@ -379,7 +372,6 @@ local function define_tests()
                     kind = "security.policy",
                     meta = { intent = "module_access", includes = { "app:req_static_runtime" } },
                     data = {
-                        groups = {},
                         policy = { actions = "registry.get", resources = "req.static:meta", effect = "allow" },
                     },
                 },
