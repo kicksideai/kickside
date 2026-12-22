@@ -31,7 +31,9 @@ function M.resolve(args: any): any
     if policies_err then return nil, policies_err end
     local scope_policy_ids: { string } = {}
     for _, row in ipairs(policies or {}) do scope_policy_ids[#scope_policy_ids + 1] = row.policy_id end
-    if rows[1] and rows[1].error_kind ~= "scope" then
+    local scopes: { [string]: string } = { scope = "app:effect_revoked_scope", deleted_group = "app:deleted_group" }
+    local selected = rows[1] and scopes[rows[1].error_kind] or nil
+    if rows[1] and not selected then
         return nil, errors.new({kind=errors.PERMISSION_DENIED, retryable=false,
             message="recorded authority is revoked", details={error_kind=rows[1].error_kind}})
     end
@@ -39,7 +41,7 @@ function M.resolve(args: any): any
         principal = { kind = principal.kind, id = principal.id },
         actor_id = execution_identity.actor_key(principal),
         groups = { "automation_test" },
-        scope_name = rows[1] and rows[1].error_kind == "scope" and "app:effect_revoked_scope" or "wippy.security:process",
+        scope_name = selected or "wippy.security:process",
         scope_groups = #scope_policy_ids > 0 and { "wippy.security:process" } or nil,
         scope_policy_ids = #scope_policy_ids > 0 and scope_policy_ids or nil,
         meta = { user_id = principal.kind == "user" and principal.id or nil, status = "active",

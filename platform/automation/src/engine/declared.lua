@@ -187,6 +187,12 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return finalized, nil, false
     end
 
+    -- A denial, or a fault of the account the command runs as, waits for a person.
+    local function refuses_authority(failure: Map): boolean
+        return failure.kind == errors.PERMISSION_DENIED
+            or (dependencies.round_outcome :: any).error_kind(failure) == "subject"
+    end
+
     -- defer(pending, failure) keeps the command { automation_id, request_id,
     -- generation, digest } pending with the classified failure, its attempt
     -- count and its next attempt. A command another attempt already finished
@@ -209,7 +215,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local recorded_failure: Map = {}
             for key, value in pairs(failure) do recorded_failure[key] = value end
             recorded_failure.attempts = attempts
-            if failure.kind == errors.PERMISSION_DENIED and failure.retriable ~= true then
+            if refuses_authority(failure) and failure.retriable ~= true then
                 recorded_failure.state = "blocked_authority"
             end
             local err = command.defer_tx(tx, pending.automation_id, pending.request_id, pending.generation, pending.digest,
@@ -281,7 +287,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- it pending for recovery (CONTRACTS §4 one classification rule).
             local classified = (dependencies.failure_classification :: any).classify(write_err)
             local holds_targets = false
-            if not CREATES_DRIVES[tostring(p.kind)] and classified.kind == errors.PERMISSION_DENIED then
+            if not CREATES_DRIVES[tostring(p.kind)] and refuses_authority(classified) then
                 local op, op_err = with_automation_db(function(db: any): (any?, any)
                     return command.read_op(db, p.automation_id, p.request_id)
                 end)
