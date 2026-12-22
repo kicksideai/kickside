@@ -65,6 +65,8 @@ function M.normalize(args: any, opts: any?): (any?, string?)
     inbound.text = type(args.text) == "string" and args.text or ""
     inbound.attachments = type(args.attachments) == "table" and args.attachments or {}
     inbound.trace_context = type(args.trace_context) == "table" and args.trace_context or nil
+    -- Absent when the transport cannot tell whether a message names the bot.
+    if type(args.addressed) == "boolean" then inbound.addressed = args.addressed end
 
     if inbound.provider == "" then return nil, "provider is required" end
     if inbound.external_message_id == "" then return nil, "external_message_id is required for reply admission" end
@@ -397,6 +399,16 @@ function M.receive(args: any): any
             error = "no responder covers this channel" }
     end
     local owner_id = (matched :: any).component_id :: string
+    if (matched :: any).response_policy.mode == "addressed" then
+        if inbound.addressed == false then
+            return { accepted = false, status = "ignored", reason = "not_addressed" }
+        end
+        if inbound.addressed == nil then
+            return finish({ accepted = false, status = "error",
+                error = provider .. " does not report whether a message addresses the bot" },
+                owner_id, "addressing_unsupported")
+        end
+    end
     local receipt, receipt_err = component.get_identity_receipt((matched :: any).component_id)
     if receipt_err or not receipt then
         return finish({ accepted = false, status = "error", error = receipt_err or "identity unavailable" }, owner_id, "execution_identity_unavailable")

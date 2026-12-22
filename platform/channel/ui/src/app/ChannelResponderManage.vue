@@ -120,9 +120,10 @@ const context = ref('')
 const rotateAfterIdle = ref(true)
 const idleMinutes = ref(120)
 const runtimeIdleMinutes = ref(10)
-const responseMode = ref<'immediate' | 'lazy'>('immediate')
+const responseMode = ref<'immediate' | 'addressed' | 'lazy'>('immediate')
 const responseModeOptions = [
   { label: 'Immediate', value: 'immediate' },
+  { label: 'Only when addressed', value: 'addressed' },
   { label: 'Lazy', value: 'lazy' },
 ]
 const lazyWaitSeconds = ref(8)
@@ -212,7 +213,8 @@ function seed(state: ResponderState, publicState: Record<string, unknown>) {
   rotateAfterIdle.value = state.session_policy?.rotate_after_idle !== false
   idleMinutes.value = Math.max(1, Math.min(43200, Number(state.session_policy?.idle_seconds || 7200) / 60))
   runtimeIdleMinutes.value = Math.max(1, Math.min(1440, Number(state.session_policy?.runtime_idle_seconds || 600) / 60))
-  responseMode.value = state.response_policy?.mode === 'lazy' ? 'lazy' : 'immediate'
+  const mode = state.response_policy?.mode
+  responseMode.value = mode === 'lazy' || mode === 'addressed' ? mode : 'immediate'
   lazyWaitSeconds.value = Math.max(1, Math.min(120, Math.floor(Number(state.response_policy?.wait_seconds) || 8)))
   lazyAssessorModel.value = String(state.response_policy?.assessor_model || 'class:fast')
   lazyPrompt.value = String(state.response_policy?.prompt || 'Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter.')

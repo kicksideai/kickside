@@ -346,7 +346,7 @@ entries:
         description: Accept one normalized inbound channel message. The responder resolves which installed automation covers channel_id, runs its agent as the selected principal, and replies through the connection.
         input_schemas:
           - definition: |
-              { "type": "object", "properties": { "provider": { "type": "string" }, "reply_component_id": { "type": "string" }, "reply_resource_id": { "type": "string" }, "channel_id": { "type": "string" }, "external_user_id": { "type": "string" }, "external_username": { "type": "string" }, "external_display_name": { "type": "string" }, "external_message_id": { "type": "string" }, "text": { "type": "string" }, "attachments": { "type": "array" }, "trace_context": { "type": "object" } }, "required": ["provider", "reply_component_id", "channel_id"] }
+              { "type": "object", "properties": { "provider": { "type": "string" }, "reply_component_id": { "type": "string" }, "reply_resource_id": { "type": "string" }, "channel_id": { "type": "string" }, "external_user_id": { "type": "string" }, "external_username": { "type": "string" }, "external_display_name": { "type": "string" }, "external_message_id": { "type": "string" }, "text": { "type": "string" }, "attachments": { "type": "array" }, "trace_context": { "type": "object" }, "addressed": { "type": "boolean" } }, "required": ["provider", "reply_component_id", "channel_id"] }
             format: application/schema+json
         output_schemas:
           - definition: |

@@ -304,7 +304,7 @@ entries:
             title: Response policy
             additionalProperties: false
             properties:
-              mode: { type: string, title: Response mode, enum: [immediate, lazy], default: immediate }
+              mode: { type: string, title: Response mode, enum: [immediate, lazy, addressed], default: immediate }
               wait_seconds: { type: integer, title: Quiet window seconds, minimum: 1, maximum: 120, default: 8 }
               assessor_model: { type: string, title: Assessment model, default: class:fast }
               prompt: { type: string, title: Lazy response prompt }

@@ -100,7 +100,9 @@ local function normalize_response_policy(value: any): (Map?, string?)
     local raw = value or {}
     local mode = raw.mode
     if mode == nil then mode = "immediate" end
-    if mode ~= "lazy" and mode ~= "immediate" then return nil, "response_policy mode must be immediate or lazy" end
+    if mode ~= "lazy" and mode ~= "immediate" and mode ~= "addressed" then
+        return nil, "response_policy mode must be immediate, lazy or addressed"
+    end
     local out: Map = { mode = mode }
     if mode == "lazy" then
         local wait = raw.wait_seconds

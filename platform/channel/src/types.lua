@@ -18,6 +18,7 @@ type Envelope = {
     text: string,
     attachments: { any }?,
     trace_context: any?,
+    addressed: boolean?,
 }
 
 type ExecutionRef = {

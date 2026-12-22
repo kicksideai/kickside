@@ -70,9 +70,10 @@ const context = ref('')
 const rotateAfterIdle = ref(true)
 const idleMinutes = ref(120)
 const runtimeIdleMinutes = ref(10)
-const responseMode = ref<'immediate' | 'lazy'>('immediate')
+const responseMode = ref<'immediate' | 'addressed' | 'lazy'>('immediate')
 const responseModeOptions = [
   { label: 'Immediate', value: 'immediate' },
+  { label: 'Only when addressed', value: 'addressed' },
   { label: 'Lazy', value: 'lazy' },
 ]
 const lazyWaitSeconds = ref(8)
