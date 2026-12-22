@@ -28,6 +28,19 @@ entries:
   meta:
     server: app:gateway
   prefix: /api
+- name: dep.kickside.inbox
+  kind: ns.dependency
+  version: '*'
+  component: kickside/inbox
+  parameters:
+  - {name: kickside.inbox:api_router, value: app:api}
+  - {name: kickside.inbox:ui_server, value: app:gateway}
+- name: dep.kickside.blocks
+  kind: ns.dependency
+  version: '*'
+  component: kickside/blocks
+  parameters:
+  - {name: kickside.blocks:process_host, value: app:processes}
 - name: dep.test
   kind: ns.dependency
   component: wippy/test
