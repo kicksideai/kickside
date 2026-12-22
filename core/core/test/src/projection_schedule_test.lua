@@ -1,11 +1,13 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- A cursor stored without a schedule takes the installed one; every other
--- difference between a stored and an installed declaration is refused.
+-- The installed module decides when a stored projection runs: start-up applies its
+-- waiting times and a write keeps the stored ones. A difference in what the
+-- projection reads or how it computes is refused.
 local fixture = require("fixture")
 local json = require("json")
 local lifecycle = require("lifecycle")
 local projections = require("projections")
 local provision = require("provision")
+local registry = require("registry")
 local security = require("security")
 local sql = require("sql")
 local test = require("test")
@@ -70,7 +72,7 @@ local function same(actual, expected, path)
 end
 
 -- One start-up pass over every component; returns the refusal of the given one.
-local function start_up(f, component_id)
+local function start_up(f, component_id, observe)
     local opener = assert(security.new_actor("system:lifecycle", {system = true, groups = {"system", "lifecycle"}}))
     local continuation, refusal
     repeat
@@ -78,6 +80,7 @@ local function start_up(f, component_id)
         assert(summary and not err, tostring(err))
         for _, skipped in ipairs(summary.skipped) do
             if skipped.component_id == component_id then refusal = skipped end
+            if observe then observe(skipped) end
         end
         continuation = summary.continuation
     until not continuation
@@ -116,44 +119,71 @@ return {run = test.run_cases(function()
             return id
         end
 
-        -- A paused cursor with a position and a continuation, stored without a schedule.
-        local function unscheduled()
+        -- A paused cursor with a position and a continuation, stored with another schedule.
+        local function scheduled(idle, maximum)
             local id = component()
             assert(f.run_as(f.owner, "append_event", {thread_id = id, event = {type = "app:threads_cv_trigger", body = {}}}))
             local facts, schedule = stored(id)
             same(schedule, {15000, 60000}, "schedule")
             in_db(function(db)
-                assert(db:execute([[UPDATE kickside_projection_cursor SET debounce_idle_ms=0,debounce_max_ms=0,
-                    status='paused',last_seq=1,continuation='page-2',updated_at=created_at WHERE id=$1]], {facts.cursor.id}))
+                assert(db:execute([[UPDATE kickside_projection_cursor SET debounce_idle_ms=$1,debounce_max_ms=$2,
+                    status='paused',last_seq=1,continuation='page-2',updated_at=created_at WHERE id=$3]],
+                    {idle, maximum, facts.cursor.id}))
             end)
             return id
         end
 
-        for _, path in ipairs({"start-up", "first write"}) do
-            test.it("takes the declared schedule at " .. path .. " and keeps everything else", function()
-                local id = unscheduled()
+        for _, other in ipairs({{0, 0}, {0, 60000}, {15000, 30000}, {10000, 60000}}) do
+            local name = other[1] .. "/" .. other[2]
+            test.it("replaces a stored schedule of " .. name .. " at start-up and keeps everything else", function()
+                local id = scheduled(other[1], other[2])
                 local before = stored(id)
-                local function run()
-                    if path == "start-up" then
-                        local refusal = start_up(f, id)
-                        test.is_nil(refusal, refusal and refusal.reason)
-                    else
-                        local _, err = ensure(id)
-                        test.is_nil(err)
-                    end
-                end
-                run()
+                local refusal = start_up(f, id)
+                test.is_nil(refusal, refusal and refusal.reason)
                 local after, schedule, touched = stored(id)
                 same(schedule, {15000, 60000}, "schedule")
                 same(after, before, "stored")
 
-                run()
+                test.is_nil(start_up(f, id))
                 local again, repeated, touched_again = stored(id)
                 same(repeated, {15000, 60000}, "schedule")
                 same(again, before, "stored")
                 test.eq(touched_again, touched)
             end)
+
+            test.it("accepts a write on a stored schedule of " .. name .. " and leaves it", function()
+                local id = scheduled(other[1], other[2])
+                local before, _, touched = stored(id)
+                local _, err = ensure(id)
+                test.is_nil(err)
+                local after, schedule, touched_after = stored(id)
+                same(schedule, other, "schedule")
+                same(after, before, "stored")
+                test.eq(touched_after, touched)
+            end)
         end
+
+        test.it("keeps the schedule of a newer server while an older one writes", function()
+            local id = component()
+            local function install(idle)
+                local entry = assert(registry.get(IMPL))
+                entry.meta.projections[1].debounce_idle_ms = idle
+                local changes = assert(registry.snapshot()):changes()
+                changes:update(entry)
+                test.is_nil(select(2, changes:apply()))
+            end
+            install(10000)
+            local refusal = start_up(f, id)
+            install(15000)
+            test.is_nil(refusal, refusal and refusal.reason)
+            local before, newer = stored(id)
+            same(newer, {10000, 60000}, "schedule")
+            local _, err = ensure(id)
+            test.is_nil(err)
+            local after, schedule = stored(id)
+            same(schedule, {10000, 60000}, "schedule")
+            same(after, before, "stored")
+        end)
 
         test.it("takes the declared schedule of a component's own lifecycle projection", function()
             local id = component()
@@ -166,40 +196,33 @@ return {run = test.run_cases(function()
             same(after, before, "stored")
         end)
 
-        for _, other in ipairs({{0, 60000}, {15000, 30000}, {15, 30}}) do
-            test.it("refuses a stored schedule of " .. other[1] .. "/" .. other[2], function()
-                local id = component()
-                set_schedule(id, other[1], other[2])
+        local differences = {
+            worker = function(body) body.meta.worker_ref = "func://app:another_worker" end,
+            input = function(body) body.meta.worker_input_mode = "cursor_only" end,
+            filter = function(body) body.events = {input = {{type = "app:threads_ws_trigger"}}} end,
+            settings = function(body) body.worker_config = {language = "en"} end,
+        }
+        for name, change in pairs(differences) do
+            test.it("refuses another " .. name .. " and keeps the stored schedule", function()
+                local id = scheduled(10000, 60000)
+                local facts = stored(id)
+                local body = facts.projection.body
+                if type(body) == "string" then body = assert(json.decode(body)) end
+                change(body)
+                in_db(function(db)
+                    assert(db:execute("UPDATE kickside_projection SET body=$1 WHERE id=$2",
+                        {assert(json.encode(body)), facts.projection.id}))
+                end)
                 local before = stored(id)
                 test.eq(assert(start_up(f, id)).error.details.code, REFUSED)
                 local ensured, err = ensure(id)
                 test.is_nil(ensured)
                 test.contains(tostring(err), "has a different stored declaration")
                 local after, schedule = stored(id)
-                same(schedule, other, "schedule")
+                same(schedule, {10000, 60000}, "schedule")
                 same(after, before, "stored")
             end)
         end
-
-        test.it("refuses another difference on a cursor without a schedule", function()
-            local id = unscheduled()
-            local facts = stored(id)
-            local body = facts.projection.body
-            if type(body) == "string" then body = assert(json.decode(body)) end
-            body.worker_config = {language = "en"}
-            in_db(function(db)
-                assert(db:execute("UPDATE kickside_projection SET body=$1 WHERE id=$2",
-                    {assert(json.encode(body)), facts.projection.id}))
-            end)
-            local before = stored(id)
-            test.eq(assert(start_up(f, id)).error.details.code, REFUSED)
-            local ensured, err = ensure(id)
-            test.is_nil(ensured)
-            test.contains(tostring(err), "has a different stored declaration")
-            local after, schedule = stored(id)
-            same(schedule, {0, 0}, "schedule")
-            same(after, before, "stored")
-        end)
 
         -- A cursor without a schedule that still runs the worker the installed one replaces.
         local function predecessor(kind, descriptor)
@@ -229,7 +252,7 @@ return {run = test.run_cases(function()
             test.eq(touched_after, touched)
         end)
 
-        test.it("hands an unscheduled cursor to a compatible worker with the declared schedule", function()
+        test.it("hands a cursor to a compatible worker with the declared schedule", function()
             local id = predecessor("app:schedule_transition_kind", "app:schedule_transition_descriptor")
             assert(f.run_as(f.owner, "pause_projection", {thread_id = id, kind = KIND}))
             local before = stored(id)
@@ -247,20 +270,29 @@ return {run = test.run_cases(function()
             same(after.job, before.job, "job")
         end)
 
-        test.it("refuses the declaration without a schedule once a second one has scheduled their cursor", function()
+        test.it("reports two declarations that disagree on their cursor's schedule and leaves it", function()
             local immediate, delayed = "app:schedule_shared_immediate", "app:schedule_shared_delayed"
             local id = component("app:schedule_shared_kind", immediate)
-            local _, unset = stored(id)
-            same(unset, {0, 0}, "schedule")
-            assert(ensure(id, delayed))
-            local ensured, err = ensure(id, immediate)
-            test.is_nil(ensured)
-            test.contains(tostring(err), "has a different stored declaration")
-            local refusal = assert(start_up(f, id))
-            test.eq(refusal.error.details.code, REFUSED)
-            test.eq(refusal.impl_id, immediate)
-            local _, schedule = stored(id)
-            same(schedule, {15000, 60000}, "schedule")
+            set_schedule(id, 5000, 30000)
+            local before, _, touched = stored(id)
+            local reports = {}
+            local refusal = start_up(f, id, function(skipped)
+                if skipped.error.details and skipped.error.details.code == "projection_schedule_disagreement" then
+                    reports[#reports + 1] = skipped
+                end
+            end)
+            test.is_nil(refusal, refusal and refusal.reason)
+            test.eq(#reports, 1)
+            test.contains(reports[1].reason, immediate)
+            test.contains(reports[1].reason, delayed)
+            for _, impl in ipairs({immediate, delayed}) do
+                local _, err = ensure(id, impl)
+                test.is_nil(err)
+            end
+            local after, schedule, touched_after = stored(id)
+            same(schedule, {5000, 30000}, "schedule")
+            same(after, before, "stored")
+            test.eq(touched_after, touched)
         end)
     end)
 end)}

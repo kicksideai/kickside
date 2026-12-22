@@ -241,6 +241,37 @@ end
 
 local OWNER_PAGE = 256
 
+-- Installed declarations that address one cursor have to agree on its schedule.
+-- Start-up reports the ones that differ and leaves their cursors as stored.
+local function mark_disagreements(kinds: table)
+    local first: { [string]: table } = {}
+    for _, kind in ipairs(kinds) do
+        for _, decl in ipairs(kind.declarations) do
+            local address = table.concat({kind.owner_impl, decl.own and "lifecycle" or "thread", decl.kind,
+                decl.projection_key, decl.cursor_key}, "\0")
+            local other = first[address]
+            if not other then
+                first[address] = {impl_id = kind.impl_id, idle = decl.idle, maximum = decl.maximum, declarations = {decl}}
+            else
+                other.declarations[#other.declarations + 1] = decl
+                if other.idle ~= decl.idle or other.maximum ~= decl.maximum then
+                    other.disagrees = true
+                    kind.disagreements[#kind.disagreements + 1] = errors.new({kind = errors.CONFLICT, retryable = false,
+                        message = "projection " .. decl.kind .. "/" .. decl.projection_key .. " cursor " .. decl.cursor_key
+                            .. " has a different waiting time in " .. other.impl_id .. " and " .. kind.impl_id,
+                        details = {code = "projection_schedule_disagreement", projection_kind = decl.kind,
+                            projection_key = decl.projection_key, cursor_key = decl.cursor_key, other_impl_id = other.impl_id}})
+                end
+            end
+        end
+    end
+    for _, address in pairs(first) do
+        if address.disagrees then
+            for _, decl in ipairs(address.declarations) do decl.disagrees = true end
+        end
+    end
+end
+
 local function current_kinds(): table
     local kinds = {}
     for _, kind in ipairs(autoinit.declared_kinds()) do
@@ -270,10 +301,11 @@ local function current_kinds(): table
         end
         if primary or lifecycle then
             kinds[#kinds + 1] = {impl_id = kind.impl_id, owner_impl = owner_impl, class = kind.class,
-                primary = primary, lifecycle = lifecycle, declarations = declarations, invalid = invalid}
+                primary = primary, lifecycle = lifecycle, declarations = declarations, invalid = invalid, disagreements = {}}
         end
     end
     table.sort(kinds, function(a, b) return a.impl_id < b.impl_id end)
+    mark_disagreements(kinds)
     return kinds
 end
 
@@ -305,7 +337,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
     end
     local states = {}
     for _, row in ipairs(owners) do
-        states[tostring(row.component_id)] = {thread_missing = {}, lifecycle_missing = {}, transitions = {}, refusals = {}}
+        states[tostring(row.component_id)] = {thread_missing = {}, lifecycle_missing = {}, transitions = {}, schedules = {}, refusals = {}}
     end
     if kind.primary then
         local query = "SELECT owners.component_id,t.id AS thread_id" .. (kind.class and
@@ -331,10 +363,10 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
         local fields = proj_register.declaration_fields_sql(dialect, "p.body") .. " AS declaration_body"
         local declaration = dialect == sql.type.POSTGRES and "p.declaration_body" or fields
         local query = "SELECT owners.component_id,p.id AS projection_id,p.thread_id," .. declaration .. ","
-            .. "c.id AS cursor_id,c.debounce_idle_ms,c.debounce_max_ms,j.id AS job_id" .. from
+            .. "c.id AS cursor_id,c.generation,c.debounce_idle_ms,c.debounce_max_ms,j.id AS job_id" .. from
             .. probe("p", "kickside_projection", "id,thread_id," .. fields,
                 "p.thread_id=" .. source .. " AND p.kind=" .. param(decl.kind) .. " AND p.projection_key=" .. param(decl.projection_key))
-            .. probe("c", "kickside_projection_cursor", "id,thread_id,debounce_idle_ms,debounce_max_ms,job_id",
+            .. probe("c", "kickside_projection_cursor", "id,thread_id,generation,debounce_idle_ms,debounce_max_ms,job_id",
                 "c.projection_id=p.id AND c.cursor_key=" .. param(decl.cursor_key))
             .. probe("j", "kickside_job", "id", "j.id=c.job_id")
         local rows, err = db:query(query, args)
@@ -346,14 +378,12 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
             local state = states[tostring(row.component_id)]
             if decl.own or state.has_primary then
                 local refusal: error? = nil
-                local transition, unscheduled = false, false
+                local transition = false
                 if row.cursor_id then
                     local stored, body_err = persisted_json.decode_table(row.declaration_body, "kickside_projection.body")
                     refusal = body_err
-                    local accepted, takes_schedule = proj_register.schedule_accepts(row, decl.idle, decl.maximum)
-                    unscheduled = takes_schedule
-                    if not refusal and (not proj_register.declaration_matches(stored, decl.body) or not accepted) then
-                        if not decl.own and accepted and row.job_id then
+                    if not refusal and not proj_register.declaration_matches(stored, decl.body) then
+                        if not decl.own and row.job_id then
                             if not predecessor_checked then
                                 local _
                                 predecessor, _, predecessor_err = proj_register.transition_predecessor(decl.body)
@@ -366,12 +396,17 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                                 decl.kind, decl.projection_key, decl.cursor_key)
                         end
                     end
+                    local scheduled = tonumber(row.debounce_idle_ms) == decl.idle and tonumber(row.debounce_max_ms) == decl.maximum
+                    if not refusal and not scheduled and not decl.disagrees then
+                        state.schedules[#state.schedules + 1] = {cursor_id = row.cursor_id, generation = row.generation,
+                            idle = decl.idle, maximum = decl.maximum}
+                    end
                 end
                 if refusal then
                     state.refusals[#state.refusals + 1] = refusal
                 elseif transition then
                     state.transitions[tostring(decl.index)] = true
-                elseif row.job_id == nil or unscheduled then
+                elseif row.job_id == nil then
                     if decl.own then
                         state.lifecycle_missing[#state.lifecycle_missing + 1] = decl.raw
                     else
@@ -547,16 +582,26 @@ function M.converge(opener_actor: any, opener_scope: any, continuation: table?):
                 skip(nil, kind.impl_id, kind.invalid)
                 positions[kind.impl_id] = false
             elseif #owners > 0 then
+                if not after then
+                    for _, disagreement in ipairs(kind.disagreements) do skip(nil, kind.impl_id, disagreement) end
+                end
                 local states, scan_err = inspect_page(db, tostring(dialect), kind, owners)
                 if scan_err then return finish(errors.wrap(scan_err, "converge: declaration scan failed")) end
                 for _, owner in ipairs(owners) do
                     local id = tostring(owner.component_id)
                     local state = states[id]
                     local transition = next(state.transitions) ~= nil
-                    if state.thread or transition or #state.lifecycle_missing > 0 or #state.refusals > 0 then
+                    if state.thread or transition or #state.schedules > 0 or #state.lifecycle_missing > 0 or #state.refusals > 0 then
                         summary.checked = summary.checked + 1
                         local failed = #state.refusals > 0
                         for _, refusal in ipairs(state.refusals) do skip(id, kind.impl_id, refusal) end
+                        for _, cursor in ipairs(state.schedules) do
+                            local err = proj_register.apply_schedule(db, cursor, cursor.idle, cursor.maximum)
+                            if err then
+                                failed = true
+                                skip(id, kind.impl_id, err)
+                            end
+                        end
                         if state.thread then
                             local err = repair_thread(kind, state, id)
                             if err then
