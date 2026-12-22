@@ -1,6 +1,6 @@
-import { B as D, A as _, g as K, b as L, f as k, d as V, n as q, E as X } from "./wc-runtime-D-UdhneU.js";
+import { B as _, A as D, g as K, b as L, f as k, d as V, n as q, E as X } from "./wc-runtime-D-UdhneU.js";
 import { s as Z, a as j } from "./artifactPresentation-Dh1vHZDS.js";
-import { openBlock as s, createElementBlock as x, mergeProps as l, renderSlot as g, createTextVNode as G, toDisplayString as U, resolveComponent as F, resolveDirective as H, withDirectives as J, createBlock as I, resolveDynamicComponent as Q, withCtx as W, createCommentVNode as $, normalizeClass as O, ref as C, onBeforeUnmount as Y } from "vue";
+import { openBlock as s, createElementBlock as x, mergeProps as l, renderSlot as g, createTextVNode as G, toDisplayString as U, resolveComponent as F, resolveDirective as H, withDirectives as J, createBlock as $, resolveDynamicComponent as Q, withCtx as W, createCommentVNode as B, normalizeClass as O, ref as C, onBeforeUnmount as Y } from "vue";
 var tt = `
     .p-badge {
         display: inline-flex;
@@ -81,7 +81,7 @@ var tt = `
     var o = n.props, r = n.instance;
     return ["p-badge p-component", {
       "p-badge-circle": K(o.value) && String(o.value).length === 1,
-      "p-badge-dot": _(o.value) && !r.$slots.default,
+      "p-badge-dot": D(o.value) && !r.$slots.default,
       "p-badge-sm": o.size === "small",
       "p-badge-lg": o.size === "large",
       "p-badge-xl": o.size === "xlarge",
@@ -93,7 +93,7 @@ var tt = `
       "p-badge-contrast": o.severity === "contrast"
     }];
   }
-}, ot = D.extend({
+}, ot = _.extend({
   name: "badge",
   style: tt,
   classes: nt
@@ -861,7 +861,7 @@ var bt = {
     return ["p-button-icon", u({}, "p-button-icon-".concat(o.iconPos), o.label)];
   },
   label: "p-button-label"
-}, st = D.extend({
+}, st = _.extend({
   name: "button",
   style: ut,
   classes: bt
@@ -1034,7 +1034,7 @@ var ht = {
       };
     },
     hasFluid: function() {
-      return _(this.fluid) ? !!this.$pcFluid : this.fluid;
+      return D(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
       return k(a(a(a(a(a(a(a(a(a(a({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
@@ -1060,7 +1060,7 @@ function mt(t, n, o, r, e, d) {
     key: 1,
     class: O(t.cx("root")),
     a11yAttrs: d.a11yAttrs
-  }) : J((s(), I(Q(t.as), l({
+  }) : J((s(), $(Q(t.as), l({
     key: 0,
     class: t.cx("root"),
     "data-p": d.dataP
@@ -1074,7 +1074,7 @@ function mt(t, n, o, r, e, d) {
           return [t.loadingIcon ? (s(), x("span", l({
             key: 0,
             class: [t.cx("loadingIcon"), t.cx("icon"), t.loadingIcon]
-          }, t.ptm("loadingIcon")), null, 16)) : (s(), I(c, l({
+          }, t.ptm("loadingIcon")), null, 16)) : (s(), $(c, l({
             key: 1,
             class: [t.cx("loadingIcon"), t.cx("icon")],
             spin: ""
@@ -1087,20 +1087,20 @@ function mt(t, n, o, r, e, d) {
             key: 0,
             class: [t.cx("icon"), t.icon, t.iconClass],
             "data-p": d.dataIconP
-          }, t.ptm("icon")), null, 16, vt)) : $("", !0)];
+          }, t.ptm("icon")), null, 16, vt)) : B("", !0)];
         }), t.label ? (s(), x("span", l({
           key: 2,
           class: t.cx("label")
         }, t.ptm("label"), {
           "data-p": d.dataLabelP
-        }), U(t.label), 17, yt)) : $("", !0), t.badge ? (s(), I(i, {
+        }), U(t.label), 17, yt)) : B("", !0), t.badge ? (s(), $(i, {
           key: 3,
           value: t.badge,
           class: O(t.badgeClass),
           severity: t.badgeSeverity,
           unstyled: t.unstyled,
           pt: t.ptm("pcBadge")
-        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : $("", !0)];
+        }, null, 8, ["value", "class", "severity", "unstyled", "pt"])) : B("", !0)];
       })];
     }),
     _: 3
@@ -1113,21 +1113,21 @@ const It = () => q(), $t = () => X(), kt = {
   kind: "kind",
   agent: "current_agent",
   model: "current_model"
-}, B = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d{1,9}))?(?:Z|[+-]\d{2}:\d{2})$/;
-function A(t) {
+}, A = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.(\d{1,9}))?(?:Z|[+-]\d{2}:\d{2})$/;
+function N(t) {
   return typeof t == "object" && t !== null && !Array.isArray(t);
 }
-function S(t) {
-  if (!(!A(t) || typeof t.topic != "string" || !A(t.data)))
+function P(t) {
+  if (!(!N(t) || typeof t.topic != "string" || !N(t.data)))
     return { topic: t.topic, parts: t.topic.split(":"), data: t.data };
 }
-function P(t) {
+function z(t) {
   if (!(typeof t != "string" || !t || /[\s\u0000-\u001F\u007F]/.test(t)))
     return t;
 }
 function w(t) {
   try {
-    return P(decodeURIComponent(t));
+    return z(decodeURIComponent(t));
   } catch {
     return;
   }
@@ -1135,42 +1135,42 @@ function w(t) {
 function y(t, n) {
   return t === void 0 || t === n;
 }
-function N(t) {
+function T(t) {
   return typeof t == "string" ? Date.parse(t) : typeof t != "number" || !Number.isFinite(t) ? NaN : Math.abs(t) < 1e11 ? t * 1e3 : t;
 }
 function xt(t) {
   if (t === "" || t === null) return "";
-  if (typeof t == "string" && B.test(t) && Number.isFinite(Date.parse(t))) return t;
+  if (typeof t == "string" && A.test(t) && Number.isFinite(Date.parse(t))) return t;
   if (typeof t == "number") {
-    const n = new Date(N(t));
+    const n = new Date(T(t));
     if (Number.isFinite(n.getTime())) return n.toISOString();
   }
 }
 function wt(t) {
-  return A(t) && (t.favorite === void 0 || typeof t.favorite == "boolean");
+  return N(t) && (t.favorite === void 0 || typeof t.favorite == "boolean");
 }
 function Bt(t) {
-  const n = S(t);
+  const n = P(t);
   if (!n || n.parts.length !== 2 || n.parts[0] !== "session" || n.data.type !== "update")
     return null;
   const o = w(n.parts[1]), { data: r } = n;
   if (!o || !y(r.session_id, o)) return null;
   const e = {};
-  for (const [m, z] of Object.entries(kt)) {
+  for (const [m, I] of Object.entries(kt)) {
     const p = r[m];
-    (typeof p == "string" || p === null) && (e[z] = p ?? "");
+    (typeof p == "string" || p === null) && (e[I] = p ?? "");
   }
   const d = xt(r.last_message_date);
   d !== void 0 && (e.last_message_date = d), wt(r.public_meta) && (e.public_meta = r.public_meta);
-  const c = r.deleted === !0, i = P(r.artifact_added), b = r.refresh === !0;
+  const c = r.deleted === !0, i = z(r.artifact_added), b = r.refresh === !0;
   return !c && !i && !b && Object.keys(e).length === 0 ? null : { sessionId: o, patch: e, deleted: c, ...i && { artifactId: i }, ...b && { refresh: !0 } };
 }
 function At(t) {
-  const n = S(t);
-  if (n?.topic === "session.opened") return P(n.data.session_id);
+  const n = P(t);
+  if (n?.topic === "session.opened") return z(n.data.session_id);
 }
 function Nt(t) {
-  const n = S(t);
+  const n = P(t);
   if (!n || n.parts.length !== 4 || n.parts[0] !== "session" || n.parts[2] !== "message") return;
   const { data: o } = n;
   if (o.type !== "received" && o.type !== "content") return;
@@ -1179,29 +1179,29 @@ function Nt(t) {
     return r;
 }
 function Tt(t) {
-  const n = S(t);
+  const n = P(t);
   if (!n || n.parts.length !== 2 || n.parts[0] !== "artifact") return null;
   const o = w(n.parts[1]), { data: r } = n;
   if (!o || !y(r.artifact_id, o) || !y(r.uuid, o)) return null;
-  const e = P(r.session_id);
+  const e = z(r.session_id);
   return { artifactId: o, deleted: r.deleted === !0, ...e && { sessionId: e } };
 }
-function T(t, n) {
+function S(t, n) {
   return t > n ? -1 : t < n ? 1 : 0;
 }
 function R(t, n) {
-  const o = N(t), r = N(n);
+  const o = T(t), r = T(n);
   if (!Number.isFinite(o)) return Number.isFinite(r) ? 1 : 0;
   if (!Number.isFinite(r)) return -1;
-  if (o !== r) return T(o, r);
-  const e = (typeof t == "string" ? B.exec(t)?.[1] : void 0) ?? "", d = (typeof n == "string" ? B.exec(n)?.[1] : void 0) ?? "";
-  return T(e.padEnd(9, "0").slice(3), d.padEnd(9, "0").slice(3));
+  if (o !== r) return S(o, r);
+  const e = (typeof t == "string" ? A.exec(t)?.[1] : void 0) ?? "", d = (typeof n == "string" ? A.exec(n)?.[1] : void 0) ?? "";
+  return S(e.padEnd(9, "0").slice(3), d.padEnd(9, "0").slice(3));
 }
 function jt(t, n) {
-  return R(t.created_at, n.created_at) || T(j(t), j(n));
+  return R(t.created_at, n.created_at) || S(j(t), j(n));
 }
 function Ft(t, n) {
-  return R(t.last_message_date, n.last_message_date);
+  return R(t.last_message_date, n.last_message_date) || S(t.session_id, n.session_id);
 }
 function Ot(t, n) {
   const o = C(!1), r = C(!1);
@@ -1229,7 +1229,7 @@ function Ot(t, n) {
       }
     }
   }
-  function z() {
+  function I() {
     return d = !0, m();
   }
   function p() {
@@ -1237,7 +1237,7 @@ function Ot(t, n) {
   }
   return Y(() => {
     i = !0, clearTimeout(e);
-  }), { refreshing: o, syncing: r, refresh: z, queueUpdates: p };
+  }), { refreshing: o, syncing: r, refresh: I, queueUpdates: p };
 }
 export {
   Ot as a,
@@ -1251,4 +1251,4 @@ export {
   ht as s,
   $t as u
 };
-//# sourceMappingURL=useInventoryRefresh-DU_o_JEV.js.map
+//# sourceMappingURL=useInventoryRefresh-DVE8kTS7.js.map

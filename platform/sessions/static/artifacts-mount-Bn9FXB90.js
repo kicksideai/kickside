@@ -1,7 +1,7 @@
 import { l as ee, P as te } from "./wc-runtime-D-UdhneU.js";
 import { defineComponent as se, ref as p, computed as ae, onMounted as ie, onBeforeUnmount as le, openBlock as n, createElementBlock as r, createElementVNode as s, createVNode as o, unref as a, withDirectives as H, vModelText as ne, createCommentVNode as I, vModelSelect as oe, withCtx as U, normalizeClass as V, toDisplayString as x, createTextVNode as re, Fragment as ce, renderList as de, createBlock as W } from "vue";
 import { Icon as c } from "@iconify/vue";
-import { u as ue, a as pe, r as ve, b as fe, s as L, c as D } from "./useInventoryRefresh-DU_o_JEV.js";
+import { u as ue, a as pe, r as ve, b as fe, s as L, c as D } from "./useInventoryRefresh-DVE8kTS7.js";
 import { on as R } from "@wippy-fe/proxy";
 import { u as he } from "./useSessionsApi-BIuCYu5K.js";
 import { a as k, b as X } from "./artifactPresentation-Dh1vHZDS.js";
@@ -345,4 +345,4 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
 export {
   Ke as mountConfig
 };
-//# sourceMappingURL=artifacts-mount-CAnP6Vr4.js.map
+//# sourceMappingURL=artifacts-mount-Bn9FXB90.js.map
