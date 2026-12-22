@@ -196,6 +196,17 @@ entries:
     default: true
     methods:
       resolve: app:scope_resolver_stub
+- name: users_fixture_migration
+  kind: function.lua
+  meta:
+    type: migration
+    target_db: app:db
+    timestamp: '2020-01-01T00:00:00Z'
+    depends_on: [ns:wippy.migration]
+  source: file://users_fixture_migration.lua
+  imports:
+    migration: wippy.migration:migration
+  method: migrate
 - name: direct_identity_set
   kind: function.lua
   meta:
