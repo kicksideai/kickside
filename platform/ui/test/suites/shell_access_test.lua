@@ -49,7 +49,7 @@ local function define_tests()
                 for _, item in ipairs(listed.items) do
                     if item.path == "/system" then system = item end
                 end
-                test.not_nil(system)
+                if grant_tab then test.not_nil(system) else test.is_nil(system) end
 
                 local entries, err = caller:call("kickside.ui:shell_access_probe")
                 test.is_nil(err)

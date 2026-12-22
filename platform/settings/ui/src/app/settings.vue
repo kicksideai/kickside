@@ -116,11 +116,11 @@ useHostVisibilityRefresh(load)
     <div v-if="loading" class="ks-loading">Loading…</div>
     <div v-else-if="!blocks.length" class="ks-empty">No settings declared.</div>
 
-    <div v-else class="ks-shell">
+    <div v-else class="ks-shell kx-settings-shell">
       <SettingsRail label="Settings sections" :value="showingAll ? allSettings.value : selectedKey"
         :groups="sections" :leading-item="allSettings" @update:value="select" />
 
-      <section class="ks-pane" :class="{ 'ks-pane-flush': !showingAll && selected && selected.component_tag }">
+      <section class="ks-pane kx-settings-pane" :class="{ 'ks-pane-flush': !showingAll && selected && selected.component_tag }">
         <template v-if="showingAll">
           <header class="ks-pane-head"><h1>All settings</h1></header>
           <SettingsForm key="all-settings-table" namespace="" all :blocks="blocks" />

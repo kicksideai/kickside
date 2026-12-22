@@ -34,7 +34,7 @@
 
 @media (max-width: 640px) {
   .kx-settings-rail {
-    flex: 0 0 auto; max-height: 40%; flex-direction: row; flex-wrap: wrap; gap: 6px;
+    flex: 0 0 auto; overflow: visible; flex-direction: row; flex-wrap: wrap; gap: 6px;
     border-right: none; border-bottom: 1px solid var(--p-content-border-color);
   }
   .kx-settings-rail-section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -46,6 +46,16 @@
   .kx-settings-rail:not(.kx-settings-rail-framed) .kx-settings-rail-section {
     display: flex; flex: 0 0 100%;
   }
+  /* One scroll area on a phone: the settings shell scrolls, the rail and its content pane match their content height. */
+  .kx-settings-shell:has(> .kx-settings-rail-standalone > .kx-settings-rail, > .kx-rail.kx-settings-list-rail) {
+    display: block; overflow-x: hidden; overflow-y: auto;
+  }
+  .kx-settings-shell:has(> .kx-settings-rail-standalone > .kx-settings-rail, > .kx-rail.kx-settings-list-rail) > :is(.kx-main, .kx-settings-pane),
+  .kx-settings-shell:has(> .kx-settings-rail-standalone > .kx-settings-rail, > .kx-rail.kx-settings-list-rail) > .kx-main > .kx-main-scroll {
+    height: auto; overflow: visible;
+  }
+  .kx-settings-shell > .kx-rail.kx-settings-list-rail { max-height: none; }
+  .kx-settings-shell > .kx-rail.kx-settings-list-rail > .kx-rail-body { overflow: visible; }
 }
 
 
