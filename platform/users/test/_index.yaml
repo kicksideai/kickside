@@ -233,6 +233,15 @@ entries:
       web_server: kickside.users:web_server
       web_server_check: kickside.users:web_server_check
 
+  - name: instance_lock_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://instance_lock_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+
   - name: bootstrap_password_log_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}
