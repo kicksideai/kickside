@@ -64,7 +64,7 @@ async function scrollToEnd() {
   await flushPromises()
 }
 async function publish(topic: string, id: string, data: Record<string, unknown>) {
-  listeners.get(topic)!({ topic: `session:${id}`, data })
+  listeners.get(topic)!({ topic: topic.replace('*', id), data })
   await vi.runAllTimersAsync()
   await flushPromises()
 }
@@ -170,6 +170,15 @@ describe('Older chats', () => {
     answer(late)
     await flushPromises()
     expect(titles(wrapper)).toEqual(server.slice(0, 199).map(row => row.title))
+  })
+
+  it('orders chats with the same date by id, the highest first, as the server does', async () => {
+    const at = '2026-11-30T00:00:00Z'
+    server = ['chat-c', 'chat-b', 'chat-a'].map(id => ({ ...chat(1), session_id: id, title: id, last_message_date: at }))
+    const wrapper = await open()
+    server.splice(1, 0, { ...server[0], session_id: 'chat-bb', title: 'chat-bb' })
+    await publish('session.opened', 'chat-bb', { session_id: 'chat-bb' })
+    expect(titles(wrapper)).toEqual(['chat-c', 'chat-bb', 'chat-b', 'chat-a'])
   })
 
   it('shows why older chats did not load and tries again at the next visit to the end', async () => {

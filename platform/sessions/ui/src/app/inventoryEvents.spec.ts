@@ -143,7 +143,7 @@ function artifact(id: string, timestamp?: string, updatedAt?: string): ArtifactS
 }
 
 describe('inventory order', () => {
-  it('keeps exact session date fractions and leaves ties in server order', () => {
+  it('keeps exact session date fractions and orders ties by ID as the server does', () => {
     const second = '2026-11-19T10:01:00'
     const rows = [
       session('tie-a', second + '.000000010Z'),
@@ -153,7 +153,7 @@ describe('inventory order', () => {
       session('oldest', second + 'Z'),
     ]
     expect(rows.sort(compareSessionsNewest).map(row => row.session_id))
-      .toEqual(['tie-a', 'tie-b', 'older', 'oldest', 'missing'])
+      .toEqual(['tie-b', 'tie-a', 'older', 'oldest', 'missing'])
   })
 
   it('orders artifacts by creation then ID even if an old artifact has changed', () => {

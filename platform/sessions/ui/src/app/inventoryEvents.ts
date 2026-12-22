@@ -155,5 +155,5 @@ export function compareArtifactsNewest(a: ArtifactSummary, b: ArtifactSummary): 
 }
 
 export function compareSessionsNewest(a: Session, b: Session): number {
-  return compareDatesNewest(a.last_message_date, b.last_message_date)
+  return compareDatesNewest(a.last_message_date, b.last_message_date) || compareDescending(a.session_id, b.session_id)
 }
