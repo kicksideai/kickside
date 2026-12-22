@@ -33,7 +33,7 @@ local function main(run_id: string, starter: string?): number
         end
     end)
 
-    local registered, register_err = process.registry.register(launch.NAME)
+    local registered, register_err = process.registry.register(launch.NAME, nil, process.registry.CONSISTENT)
     -- The starter answers once a worker holds the name: this one, or the one already running.
     if starter then process.send(starter, launch.STARTED, run_id) end
     if not registered and errors.is(register_err, errors.ALREADY_EXISTS) then return 0 end

@@ -41,7 +41,7 @@ end
 
 -- active says whether a worker holds the run name.
 function M.active(): boolean
-    return process.registry.lookup(M.NAME) ~= nil
+    return process.registry.lookup(M.NAME, process.registry.CONSISTENT) ~= nil
 end
 
 return M
