@@ -46,6 +46,12 @@ describe('InboxItem review closed without an answer', () => {
     const w = closed({ closing_note: reason }, { status: 'pending' })
     expect(w.text()).not.toContain(reason)
   })
+
+  it('shows the decision and no reason on an answered review', () => {
+    const w = closed({ closing_note: reason }, { status: 'approved', action: 'approve' })
+    expect(w.find('[data-testid="decision-outcome"]').text()).toContain('Approve refund')
+    expect(w.text()).not.toContain(reason)
+  })
 })
 
 describe('InboxItem flow_decision rendering', () => {
