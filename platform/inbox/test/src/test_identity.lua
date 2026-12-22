@@ -1,3 +1,4 @@
+local sql = require("sql")
 local user_repo = require("user_repo")
 local user_groups_repo = require("user_groups_repo")
 
@@ -36,6 +37,18 @@ function M.ensure_user(user_id: string): ()
     if assign_err or not assigned then
         error("could not assign Inbox test user " .. user_id .. " to " .. EXECUTION_SCOPE .. ": " .. tostring(assign_err))
     end
+end
+
+function M.ensure_bot(bot_id: string): ()
+    M.ensure_user(bot_id)
+    local db, db_err = sql.get("app:db")
+    if db_err or not db then error("could not open app:db for bot fixture: " .. tostring(db_err)) end
+    local _, exec_err = db:execute(
+        "INSERT INTO app_user_bot_accounts (user_id, created_by, created_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING",
+        { bot_id, "inbox-test-admin", "2026-01-01T00:00:00Z" }
+    )
+    db:release()
+    if exec_err then error("could not mark bot account " .. bot_id .. ": " .. tostring(exec_err)) end
 end
 
 return M

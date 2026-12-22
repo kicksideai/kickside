@@ -13,6 +13,7 @@ type Map = { [string]: any }
 
 local ARM_ID = "kickside.inbox:arm_decision"
 local READ_PROBE_ID = "app:inbox_read_probe"
+local CATCHUP_PROBE_ID = "app:inbox_catchup_probe"
 local SINK_ID = "kickside.inbox.sink:inbox_write"
 
 local function args(assignee: string?, signal_id: string?): Map
@@ -410,6 +411,83 @@ local function define_tests()
             local assigned, read_err = read_as("reviewer", "workflow-decision:df-1:foreign-with-write")
             test.is_nil(read_err)
             test.is_nil(assigned)
+        end)
+
+        test.it("routes a delegated bot run review to the human authorizer instead of the bot inbox", function()
+            local human = "bot-authorizer-human"
+            local bot = "delegated-review-bot"
+            local key = "bot-routed-review"
+            local expected_id = "workflow-decision:df-1:" .. key
+            test_identity.ensure_user(human)
+            test_identity.ensure_bot(bot)
+            provision_inbox(human)
+            provision_inbox(bot)
+
+            local policy = assert(security.policy("app:user"))
+            local scope = assert(security.new_scope({ policy }))
+            local bot_actor = assert(security.new_actor(bot, {
+                security_groups = { "app:user" },
+                execution_identity = {
+                    version = 2,
+                    principal = { kind = "user", id = bot },
+                    authorized_by = { kind = "user", id = human },
+                    captured_at = "2026-01-01T00:00:00Z",
+                },
+            }))
+            local bot_exec = funcs.new():with_actor(bot_actor):with_scope(scope)
+            local first, first_err = bot_exec:call(ARM_ID, args(nil, key))
+            test.is_nil(first_err, tostring(first_err))
+            test.not_nil(first)
+            test.eq((first :: Map).id, expected_id)
+
+            local _, catchup_human_err = scoped_executor(human):call(CATCHUP_PROBE_ID, {})
+            test.is_nil(catchup_human_err, tostring(catchup_human_err))
+            local human_item, human_err = read_as(human, expected_id)
+            test.is_nil(human_err, tostring(human_err))
+            test.not_nil(human_item)
+            test.eq(((human_item :: Map).metadata :: Map).assignee, human)
+
+            local _, catchup_bot_err = scoped_executor(bot):call(CATCHUP_PROBE_ID, {})
+            test.is_nil(catchup_bot_err, tostring(catchup_bot_err))
+            local bot_item, bot_err = read_as(bot, expected_id)
+            test.is_nil(bot_err, tostring(bot_err))
+            test.is_nil(bot_item)
+
+            -- Re-arming the same signal under the bot is idempotent against the human's Inbox.
+            local second, second_err = bot_exec:call(ARM_ID, args(nil, key))
+            test.is_nil(second_err, tostring(second_err))
+            test.eq((second :: Map).id, expected_id)
+        end)
+
+        test.it("refuses a bot run review without a human authorizer instead of parking in the bot inbox", function()
+            local bot = "unauthored-review-bot"
+            local other_bot = "second-review-bot"
+            test_identity.ensure_bot(bot)
+            test_identity.ensure_bot(other_bot)
+            provision_inbox(bot)
+
+            local policy = assert(security.policy("app:user"))
+            local scope = assert(security.new_scope({ policy }))
+
+            local bare_actor = assert(security.new_actor(bot, { security_groups = { "app:user" } }))
+            local res1, err1 = funcs.new():with_actor(bare_actor):with_scope(scope):call(ARM_ID, args(nil, "bot-no-authorizer"))
+            test.is_nil(res1)
+            test.contains(tostring(err1), "human reviewer")
+            test.is_nil(select(1, read_as(bot, "workflow-decision:df-1:bot-no-authorizer")))
+
+            local bot_auth_actor = assert(security.new_actor(bot, {
+                security_groups = { "app:user" },
+                execution_identity = {
+                    version = 2,
+                    principal = { kind = "user", id = bot },
+                    authorized_by = { kind = "user", id = other_bot },
+                    captured_at = "2026-01-01T00:00:00Z",
+                },
+            }))
+            local res2, err2 = funcs.new():with_actor(bot_auth_actor):with_scope(scope):call(ARM_ID, args(nil, "bot-by-bot"))
+            test.is_nil(res2)
+            test.contains(tostring(err2), "human reviewer")
+            test.is_nil(select(1, read_as(bot, "workflow-decision:df-1:bot-by-bot")))
         end)
 
         test.it("validates the private create contract before persistence", function()

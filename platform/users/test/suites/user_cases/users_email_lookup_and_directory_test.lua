@@ -219,9 +219,10 @@ local function define_tests()
         end)
 
         test.describe("directory exists (swappable seam for share grantee checks)", function()
-            test.it("returns exists=true for a real user", function()
+            test.it("returns exists=true and bot=false for a real user", function()
                 local r = directory.exists({ type = "user", id = TEST_USER_ID })
                 test.is_true(r.exists)
+                test.is_false(r.bot)
             end)
 
             test.it("returns exists=false for a phantom user", function()

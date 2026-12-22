@@ -179,7 +179,7 @@ entries:
             format: application/schema+json
         output_schemas:
           - definition: |
-              { "type": "object", "properties": { "exists": { "type": "boolean" } }, "required": ["exists"] }
+              { "type": "object", "properties": { "exists": { "type": "boolean" }, "bot": { "type": "boolean" } }, "required": ["exists"] }
             format: application/schema+json
       - name: groups
         description: |
