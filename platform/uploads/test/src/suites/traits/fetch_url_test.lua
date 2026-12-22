@@ -181,6 +181,23 @@ local function define_tests()
             end)
         end
 
+        for _, code in ipairs({"transcriber_missing", "transcriber_unavailable"}) do
+            test.it("returns completed audio without text for " .. code, function()
+                base_deps(function(deps)
+                    deps.http.get = function()
+                        return {status_code = 200, headers = {["content-type"] = "audio/wav"}, body = "RIFF"}, nil
+                    end
+                    deps.read_model.get_for_actor = function()
+                        return {status = "completed", mime_type = "audio/wav", meta = {asr_error = code}}
+                    end
+                end)
+                local result = handler.handle({url = "https://example.com/call.wav", wait = true})
+                test.eq(result.status, "completed")
+                test.eq(result.content_type, "audio/wav")
+                test.is_nil(result.markdown)
+            end)
+        end
+
         test.it("wait returns the complete extracted markdown and every derived artifact", function()
             local long_markdown = string.rep("Extracted paragraph line.\n", 1000)
             local artifact_rows = {}
