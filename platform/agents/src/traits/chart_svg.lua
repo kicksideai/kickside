@@ -363,7 +363,7 @@ local function draw_plot(parts, chart, top)
         right = math.min(right, 100 - math.max(2, text_share(cut(chart.labels[count], CUT), 10) / 2))
         band = (right - left) / (count - 1)
     end
-    local ceiling = top + 22
+    local ceiling = top + 24
     local floor = ceiling + PLOT
     local function scale(value) return floor - (value - low) / (high - low) * PLOT end
     local function center(position)
