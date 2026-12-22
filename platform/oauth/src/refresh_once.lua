@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- One token refresh at a time per connection. The process that holds the
 -- connection's name refreshes; the name is free again when that process ends,
 -- for any reason, and its monitors hear of it.

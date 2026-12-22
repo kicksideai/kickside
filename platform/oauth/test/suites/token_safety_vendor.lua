@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- A vendor that rotates its refresh token on every use and revokes the grant
 -- when an earlier token returns.
 local http = require("http")
