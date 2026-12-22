@@ -68,6 +68,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-sidebar .kx-body { flex: 1 1 60%; min-height: 0; padding: 8px; gap: 8px; overflow-y: auto; }
 .kx-side-section-title { padding: 3px 6px 5px; color: var(--p-text-muted-color); font-size: 11px; font-weight: 650; }
 .kx-sidebar .kx-list { border-top: 0; }
+.kx-older { flex: none; min-height: 20px; padding: 0 6px; color: var(--p-text-muted-color); font-size: 11px; line-height: 20px; }
 .kx-sidebar .kx-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 2px 4px; border-radius: 8px; border-bottom: 0; }
 .kx-sidebar .kx-row:hover, .kx-sidebar .kx-row-active { background: color-mix(in srgb, var(--p-primary-color) 11%, transparent); }
 .kx-sidebar .kx-name { font-size: 13px; }
