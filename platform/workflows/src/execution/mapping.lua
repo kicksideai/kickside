@@ -24,7 +24,10 @@ local MODES: { [string]: boolean } = {
 
 local function copy_tree(v: any): any
     if type(v) ~= "table" then return v end
-    local out: Map = next(v) == nil and json.encode(v) == "{}" and table.create(0, 1) or {}
+    local out: Map = {}
+    if next(v) == nil then
+        out = json.encode(v) == "{}" and table.create(0, 1) or table.create(1, 0)
+    end
     for k, item in pairs(v :: Map) do out[k] = copy_tree(item) end
     return out
 end

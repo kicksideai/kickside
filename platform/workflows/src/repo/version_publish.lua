@@ -43,14 +43,19 @@ local function insert_version(tx: any, params: { any }): any?
     return nil
 end
 
+local function array_field(value: any): { any }
+    if type(value) == "table" and next(value :: Map) ~= nil then return value :: { any } end
+    return table.create(1, 0)
+end
+
 -- The document is the full canvas snapshot (nodes/edges/notes/params/layout) so a
 -- version is a faithful, diffable record; the compiler reads nodes/edges/params.
 local function build_document(state: any): Map
     local s = type(state) == "table" and (state :: Map) or {}
     return {
-        nodes = type(s.nodes) == "table" and s.nodes or {},
-        edges = type(s.edges) == "table" and s.edges or {},
-        notes = type(s.notes) == "table" and s.notes or {},
+        nodes = array_field(s.nodes),
+        edges = array_field(s.edges),
+        notes = array_field(s.notes),
         layout = type(s.layout) == "table" and s.layout or {},
         params = type(s.params) == "table" and s.params or {},
     }

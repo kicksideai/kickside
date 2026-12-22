@@ -57,6 +57,13 @@ function M.get_interface(flow_ref: any): (Map?, error?)
     return copy_tree(iface) :: Map, nil
 end
 
+local function normalize_empty_array(value: any): any
+    if type(value) == "table" and next(value :: Map) == nil then
+        return table.create(1, 0)
+    end
+    return value
+end
+
 -- export(flow_ref) -> one Flow source artifact. It is not a Block
 -- declaration and carries no executable or compiled commands.
 function M.export(flow_ref: any): (Map?, error?)
@@ -72,12 +79,20 @@ function M.export(flow_ref: any): (Map?, error?)
         version = tonumber(source.version) or 0,
         -- Live Flows are already concrete. Package-only refs remain solely in the
         -- registry declaration and never leak into the stored document.
-        refs = {},
+        refs = table.create(1, 0),
         document = document,
     })
     if artifact_err then return nil, artifact_err end
     if not artifact then return nil, errors.new({ kind = errors.INTERNAL, message = "Flow artifact build returned no artifact" }) end
-    return artifact :: Map, nil
+    local out = artifact :: Map
+    out.refs = normalize_empty_array(out.refs)
+    if type(out.document) == "table" then
+        local doc = out.document :: Map
+        doc.nodes = normalize_empty_array(doc.nodes)
+        doc.edges = normalize_empty_array(doc.edges)
+        if doc.notes ~= nil then doc.notes = normalize_empty_array(doc.notes) end
+    end
+    return out, nil
 end
 
 return M

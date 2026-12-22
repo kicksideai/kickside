@@ -20,7 +20,7 @@ local encoded_size = workflow_state.encoded_size
 -- ─── snapshot ────────────────────────────────────────────────────────────
 
 local function ordered(map: any, order: any): { any }
-    local out: { any } = {}
+    local out: { any } = table.create(1, 0)
     local seen: { [string]: boolean } = {}
     if type(order) == "table" then
         for _, id in ipairs(order :: { any }) do
