@@ -125,8 +125,8 @@ describe('Sessions live updates', () => {
     await applyUpdates()
 
     expect(wrapper.findAll('.kx-row').map(row => row.text())).toEqual([
-      expect.stringContaining('Existing session'),
       expect.stringContaining('New session'),
+      expect.stringContaining('Existing session'),
     ])
     expect(api.session.mock.calls).toEqual([['session-b']])
     expect(api.list).toHaveBeenCalledTimes(1)
