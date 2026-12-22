@@ -6,6 +6,7 @@ import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import { api as proxyApi, loadByTagName } from '@wippy-fe/proxy'
 import IconField from '@kickside/ui-kit/IconField.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import type { ConfigValue, ConfigOption, EngineConfigField, EngineConfigSchema, Engine, EmbeddingModel } from './kbDialogTypes'
 
@@ -347,7 +348,7 @@ function isEngineMissing(msg: string): boolean {
         <span class="kx-modal-head-icon"><Icon :icon="form.icon || selectedEngine?.icon || 'tabler:books'" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ isEdit ? 'Edit knowledge base' : 'New knowledge base' }}</span>
-          <span class="kx-modal-head-sub">{{ form.description.trim() || 'A collection your agents search and reason over.' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ form.description.trim() || 'A collection your agents search and reason over.' }}</span>
         </span>
       </template>
 
@@ -395,7 +396,7 @@ function isEngineMissing(msg: string): boolean {
                   <span class="kx-cat-ico"><Icon :icon="t.icon || 'tabler:database'" aria-hidden="true" /></span>
                   <span class="kx-cat-text">
                     <span class="kx-cat-name">{{ t.label }}</span>
-                    <span class="kx-cat-desc">{{ t.description }}</span>
+                    <span v-cut-title class="kx-cat-desc">{{ t.description }}</span>
                   </span>
                   <Icon icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
                 </button>

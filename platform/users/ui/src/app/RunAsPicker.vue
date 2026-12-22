@@ -6,8 +6,8 @@ import type { PickerItem } from '@widgets/app/ports'
 
 interface Candidate { kind: 'user'; id: string; label: string }
 interface Page { success: boolean; me: Candidate; candidates: Candidate[]; next_cursor?: string; error?: string }
-const props = withDefaults(defineProps<{ value?: string; componentId?: string; disabled?: boolean }>(), {
-  value: '', componentId: '', disabled: false,
+const props = withDefaults(defineProps<{ value?: string; componentId?: string; disabled?: boolean; defaultMe?: boolean }>(), {
+  value: '', componentId: '', disabled: false, defaultMe: false,
 })
 const emit = defineEmits<{
   (e: 'change', selection: { principal: { kind: 'user'; id: string }; label: string }): void
@@ -21,9 +21,8 @@ const items = computed<PickerItem[]>(() => [
   ...(me.value ? [{ id: me.value.id, title: 'Me', icon: 'tabler:user', group: 'Accounts' }] : []),
   ...candidates.value.map(row => ({ id: row.id, title: row.label, subtitle: 'Bot account', icon: 'tabler:robot', group: 'Accounts' })),
 ])
-const selectedId = computed(() => props.value || me.value?.id || '')
 
-async function read(requestedQuery: string, append = false) {
+async function read(requestedQuery: string, append = false, initial = false) {
   const version = ++sequence
   const requestedCursor = append ? cursor.value : ''
   query.value = requestedQuery
@@ -39,6 +38,9 @@ async function read(requestedQuery: string, append = false) {
     me.value = data.me
     candidates.value = [...new Map([...(append ? candidates.value : []), ...data.candidates].map(row => [row.id, row])).values()]
     cursor.value = data.next_cursor || ''
+    if (initial && props.defaultMe && !props.value && !props.disabled) {
+      emit('change', { principal: { kind: 'user', id: data.me.id }, label: data.me.label })
+    }
     emit('load')
   } catch (cause) {
     if (version !== sequence) return
@@ -52,12 +54,12 @@ function choose(id: string) {
   if (!row || props.disabled || loading.value) return
   emit('change', { principal: { kind: 'user', id: row.id }, label: row.label })
 }
-watch(() => props.componentId, () => { void read('') }, { immediate: true })
+watch(() => props.componentId, () => { void read('', false, true) }, { immediate: true })
 onBeforeUnmount(() => { sequence += 1 })
 </script>
 
 <template>
-  <PickerSelect :items="items" :model-value="selectedId" :placeholder="value ? 'Selection unavailable' : 'Me'"
+  <PickerSelect :items="items" :model-value="value" :placeholder="value ? 'Selection unavailable' : 'Select account'"
     aria-label="Run as" :disabled="disabled" remote :loading="loading" :error="error" :more="!!cursor"
     @update:model-value="choose" @search="read" @more="read(query, true)" />
 </template>

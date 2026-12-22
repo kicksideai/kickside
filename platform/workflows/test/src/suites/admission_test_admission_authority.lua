@@ -115,14 +115,14 @@ local function define_tests()
             local dataflow_id = dataflow_of(run_id)
             engine[dataflow_id] = { status = "pending" }
             local observed, activated = 0, 0
-            local get_status, start = cli.get_status, cli.start
+            local get_status, activate = cli.get_status, cli.activate
             function cli:get_status(id: string): (any?, any?)
                 if id == dataflow_id then observed = observed + 1 end
                 return get_status(self, id)
             end
-            function cli:start(id: string, options: any): (any?, any?)
+            function cli:activate(id: string, options: any): (any?, any?)
                 if id == dataflow_id then activated = activated + 1 end
-                return start(self, id, options)
+                return activate(self, id, options)
             end
             exec("UPDATE workflow_runs SET execution_identity_json=NULL, completion_check_at=$1 WHERE run_id=$2",
                 { admission.now(), run_id })

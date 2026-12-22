@@ -1,9 +1,13 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-head.css";
 @import "@kickside/ui-kit/kx-modal-head.css";
 @import "@kickside/ui-kit/kx-state.css";
+@import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-catalog.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -39,7 +43,7 @@ wippy-loading, wippy-error { height: 100%; }
   --rds: color-mix(in srgb, var(--p-danger-500) 12%, transparent);
   --am: var(--p-warn-500);
   --ams: color-mix(in srgb, var(--p-warn-500) 16%, transparent);
-  --amb: var(--p-warn-700, var(--p-warn-600));
+  --amb: var(--kx-ink-warn);
   --r8: 8px;
   --r-card: 14px;
   --font-h: inherit;
@@ -51,19 +55,6 @@ wippy-loading, wippy-error { height: 100%; }
 }
 /* Canonical .kx- header + search, shared with every other kickside page. */
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--t3); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 30px; font: inherit; font-size: 13px;
-  color: var(--t1); background: var(--s1); border: 1px solid var(--b1); border-radius: var(--r8); transition: border-color .15s;
-}.kx-search-input::placeholder { color: var(--t3); }
-.kx-search-input::-webkit-search-cancel-button { display: none; }
-.kx-search-clear {
-  position: absolute; right: 6px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 6px; background: transparent; color: var(--t3); cursor: pointer;
-}
-.kx-search-clear:hover { background: var(--s2); color: var(--t1); }
-.kx-search-clear svg { width: 13px; height: 13px; }
 
 .block-head { margin-bottom: 10px; }
 .lt-section-header { margin: 0; font-size: 12px; line-height: 1.3; font-weight: 750; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
@@ -74,15 +65,15 @@ wippy-loading, wippy-error { height: 100%; }
 .lt-empty-hero svg { width: 28px; height: 28px; }
 /* The empty-state hero is not a Tag, so it keeps a class named for the state it
    is reporting; the colour is the theme's severity ramp, not a KickSide tone. */
-.lt-empty-hero.is-success { background: var(--gns); color: var(--gnb); }
+.lt-empty-hero.is-success { background: var(--gns); color: var(--kx-ink-success); }
 .lt-empty-hero.is-info { background: var(--acs); color: var(--ac); }
-.lt-empty-hero.is-danger { background: var(--rds); color: var(--rd); }
+.lt-empty-hero.is-danger { background: var(--rds); color: var(--kx-ink-danger); }
 .e-title { font-size: 15px; font-weight: 750; color: var(--t1); }
 .e-sub { margin-top: 4px; font-size: 13px; color: var(--t3); }
 .msg.err {
   display: flex; align-items: center; gap: 8px;
   padding: 9px 12px; border-radius: 10px; font-size: 13px;
-  background: var(--rds); color: var(--rd);
+  background: var(--rds); color: var(--kx-ink-danger);
 }
 .msg.err svg { width: 16px; height: 16px; flex: none; }
 .lt-label { font-size: 12.5px; font-weight: 650; color: var(--t1); }
@@ -135,10 +126,10 @@ wippy-loading, wippy-error { height: 100%; }
 .lc-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .lc-ico {
   width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-  background: var(--gns); color: var(--gnb); border: 1px solid color-mix(in srgb, var(--gn), transparent 70%);
+  background: var(--gns); color: var(--kx-ink-success); border: 1px solid color-mix(in srgb, var(--gn), transparent 70%);
 }
 .live-card.state-warn .lc-ico { background: var(--ams); color: var(--amb); border-color: color-mix(in srgb, var(--am), transparent 70%); }
-.live-card.state-bad .lc-ico { background: var(--rds); color: var(--rd); border-color: color-mix(in srgb, var(--rd), transparent 70%); }
+.live-card.state-bad .lc-ico { background: var(--rds); color: var(--kx-ink-danger); border-color: color-mix(in srgb, var(--rd), transparent 70%); }
 .live-card.state-muted .lc-ico { background: var(--s2); color: var(--t3); border-color: var(--b1); }
 .lc-ico svg { width: 20px; height: 20px; }
 .lc-top-r { display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity .15s; }
@@ -148,21 +139,21 @@ wippy-loading, wippy-error { height: 100%; }
   background: var(--s2); border: 1px solid var(--b1); color: var(--t2); transition: background .15s, color .15s, border-color .15s;
 }
 .lc-add:hover { background: var(--acs); color: var(--ac); border-color: var(--ac); }
-.lc-add.lc-danger:hover, .lc-add.lc-danger.armed { background: var(--rds); color: var(--rd); border-color: color-mix(in srgb, var(--rd) 35%, transparent); }
+.lc-add.lc-danger:hover, .lc-add.lc-danger.armed { background: var(--rds); color: var(--kx-ink-danger); border-color: color-mix(in srgb, var(--rd) 35%, transparent); }
 .lc-add.lc-danger.armed { opacity: 1; }
 .lc-add svg { width: 15px; height: 15px; }
-.lc-name { font-family: var(--font-h); font-size: 15px; font-weight: 700; color: var(--t1); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-name { font-family: var(--font-h); font-size: 15px; font-weight: 700; color: var(--t1); letter-spacing: 0; }
 .lc-desc { font-size: 12px; color: var(--t2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lc-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--t2); min-width: 0; }
 .lc-status .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--gn); animation: lt-pulse 2.4s ease-in-out infinite; }
 .lc-status.state-warn .dot { background: var(--am); }
 .lc-status.state-bad .dot { background: var(--rd); }
 .lc-status.state-muted .dot { background: var(--t4); animation: none; }
-.lc-primary { color: var(--gnb); font-weight: 600; }
+.lc-primary { color: var(--kx-ink-success); font-weight: 600; }
 .lc-status.state-warn .lc-primary { color: var(--amb); }
-.lc-status.state-bad .lc-primary { color: var(--rd); }
+.lc-status.state-bad .lc-primary { color: var(--kx-ink-danger); }
 .lc-status.state-muted .lc-primary { color: var(--t3); }
-.lc-secondary { color: var(--t3); text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lc-secondary { color: var(--t3); text-transform: none; }
 .list-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin-top: 12px; color: var(--t3); font-size: 12px; flex-wrap: wrap;
@@ -178,8 +169,8 @@ wippy-loading, wippy-error { height: 100%; }
 .setup-ico svg { width: 20px; height: 20px; }
 .setup-card:hover .setup-ico { background: var(--acs); color: var(--ac); }
 .setup-text { min-width: 0; }
-.setup-name { font-family: var(--font-h); font-size: 14px; font-weight: 700; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.setup-desc { font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setup-name { font-family: var(--font-h); font-size: 14px; font-weight: 700; color: var(--t1); }
+.setup-desc { font-size: 12px; color: var(--t3); }
 .setup-arrow { width: 16px; height: 16px; color: var(--t4); transition: color .15s, transform .15s; }
 .setup-card:hover .setup-arrow { color: var(--ac); transform: translateX(2px); }
 
@@ -204,18 +195,18 @@ wippy-loading, wippy-error { height: 100%; }
   background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
 }
 .connpick-meta.state-connected {
-  color: var(--p-success-600);
+  color: var(--kx-ink-success);
   background: color-mix(in srgb, var(--p-success-500) 12%, transparent);
 }
 .connpick-meta.state-expired,
 .connpick-meta.state-needs_reauth {
-  color: var(--p-danger-600);
+  color: var(--kx-ink-danger);
   background: color-mix(in srgb, var(--p-danger-500) 12%, transparent);
 }
 .connpick-hint,
 .connpick-error { margin: 0; font-size: 12px; }
 .connpick-hint { color: var(--p-text-muted-color); }
-.connpick-error { color: var(--p-danger-600); }
+.connpick-error { color: var(--kx-ink-danger); }
 
 /* ── Two-pane connect dialog (matches the knowledge / automations popup) ──
    Left pane: searchable provider catalog. Right pane: the selected provider's
@@ -263,7 +254,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-cat-ico svg { width: 18px; height: 18px; }
 .kx-cat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .kx-cat-name { font-size: 13px; font-weight: 600; }
-.kx-cat-desc { font-size: 11.5px; line-height: 1.4; color: var(--p-text-muted-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--p-primary-color); }
 .kx-cat-empty { font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 2px; }
 
@@ -283,7 +273,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-engine-host > * { display: block; width: 100%; }
 .kx-engine-state { position: absolute; inset: 0; justify-content: center; }
 .kx-engine-error { display: flex; min-height: 120px; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 20px; text-align: center; color: var(--p-danger-500); font-size: 12.5px; }
+  padding: 20px; text-align: center; color: var(--kx-ink-danger); font-size: 12.5px; }
 .kx-engine-error button { height: 32px; padding: 0 13px; border: 1px solid var(--p-content-border-color); border-radius: 8px;
   background: var(--p-content-background); color: var(--p-text-color); font: inherit; font-weight: 600; cursor: pointer; }
 .kx-cfg-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 180px;
@@ -316,7 +306,7 @@ wippy-loading, wippy-error { height: 100%; }
 .oc:has(> .oc-loading) { min-height: 434px; }
 .oc-error {
   display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 10px;
-  background: var(--rds); color: var(--rd); font-size: 12.5px;
+  background: var(--rds); color: var(--kx-ink-danger); font-size: 12.5px;
 }
 .oc-error > svg { width: 22px; height: 22px; flex: none; }
 .oc-error-body { flex: 1; min-width: 0; }
@@ -359,7 +349,7 @@ wippy-loading, wippy-error { height: 100%; }
 .oc-tile-name { font-size: 13px; font-weight: 600; color: var(--t1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .oc-tile-auth { font-size: 11px; color: var(--t3); }
 .oc-tile-add { width: 16px; height: 16px; flex: none; color: var(--t3); }
-.oc-tile.done .oc-tile-add { color: var(--gn); }
+.oc-tile.done .oc-tile-add { color: var(--kx-ink-success); }
 .oc-empty { font-size: 13px; color: var(--t3); padding: 8px 0; }
 
 .oc-foot { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--p-content-border-color); }

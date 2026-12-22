@@ -32,3 +32,16 @@ entries:
     providers:
       - id: app.models:fixture-provider
         provider_model: fixture-embed
+
+  - name: fixture-embed-unknown-dims
+    kind: registry.entry
+    meta:
+      type: llm.model
+      name: app.models:fixture-embed-unknown-dims
+      title: Embedding fixture model without dimensions
+      capabilities: [embed]
+      class: [embed]
+      priority: 7
+    providers:
+      - id: app.models:fixture-provider
+        provider_model: fixture-embed-unknown-dims

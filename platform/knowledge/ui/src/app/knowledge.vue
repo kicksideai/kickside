@@ -12,6 +12,7 @@ import KnowledgeStats from './KnowledgeStats.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import KxButton from '@kickside/ui-kit/KxButton.vue'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
@@ -247,10 +248,10 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           <p class="kx-head-sub">Knowledge bases your agents search and reason over.</p>
         </div>
         <div class="kx-head-actions">
-          <span v-if="catalogLoaded" class="kx-count">{{ kbs.length }} knowledge base{{ kbs.length !== 1 ? 's' : '' }}</span>
-          <div class="kx-search">
+          <span v-if="catalogLoaded" class="kx-count-muted">{{ kbs.length }} knowledge base{{ kbs.length !== 1 ? 's' : '' }}</span>
+          <div class="kx-search kx-search-bar">
             <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
-            <input v-model="query" class="kx-search-input" type="text" placeholder="Search knowledge bases…" />
+            <input v-model="query" class="kx-search-input" type="text" placeholder="Search" aria-label="Search knowledge bases" />
           </div>
           <Button v-if="kbs.length" type="button" data-testid="knowledge-create" label="New knowledge base" @click="openCreate">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
@@ -338,7 +339,7 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
     <template v-else>
       <div class="kx-bar">
         <div class="kx-bar-l">
-          <button class="kx-back" @click="backDetail()"><Icon icon="tabler:arrow-left" aria-hidden="true" /> Back</button>
+          <KxButton class="kx-back" variant="ghost" small icon="tabler:arrow-left" @click="backDetail()">Back</KxButton>
           <h1 class="kx-title" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
           <span v-if="readOnly(detail)" class="kx-sub">Read only</span>
           <Tag v-if="detail.badge" :severity="badgeSeverity(detail.badge.tone)" class="kx-pill kx-tag-caps">

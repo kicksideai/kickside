@@ -4,6 +4,7 @@
 -- them is covered by the integration harness.
 
 local test = require("test")
+local registry = require("registry")
 local funcs = require("funcs")
 local security = require("security")
 local master_ns = require("master_ns")
@@ -383,6 +384,19 @@ local function define_tests()
             local manager = capability_ids(result)[FILE_MANAGER]
             test.not_nil(manager)
             test.contains(manager.description, "activate it directly")
+        end)
+
+        test.it("guides discovery of recurring schedules in master and curator descriptions", function()
+            local master = registry.get(MASTER)
+            test.not_nil(master)
+            local prompt = string.lower(tostring((master :: any).data.prompt or ""))
+            test.contains(prompt, "every minute")
+            test.contains(prompt, "recurring")
+
+            local curator_tool = registry.get(TOOL_FUNC)
+            test.not_nil(curator_tool)
+            local description = string.lower(tostring((curator_tool :: any).meta.llm_description or ""))
+            test.contains(description, "schedules")
         end)
     end)
 

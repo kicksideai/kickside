@@ -78,6 +78,18 @@ jobs:
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
+    - name: Check text colours
+      uses: kicksideai/.github/actions/text-inks@5c3b49d229150362a256b2f885eb4b2757f05ef0
+      with:
+        sources: |
+          :(glob)platform/*/ui/src/**
+          platform/ui-kit/package
+        page-sources: |
+          app/frontend/applications/main/src
+          app/facade-src
+          app/templates/plugin/ui/src
+          app/src/app/login
+        aliases: '@widgets/=platform/widgets/ui/src/'
     - name: Select module gates
       id: select
       env:
@@ -239,9 +251,17 @@ jobs:
         version: 0.3.77a
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
-      run: node --test app/scripts/check-app-bundle.test.mjs
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
       run: python3 -m unittest discover -s tests -p 'test_release_*.py'
+    - name: Lint documentation test harness
+      run: |
+        set -euo pipefail
+        cd app/test/documentation
+        mkdir -p .wippy
+        wippy update
+        wippy install
+        wippy lint
     - name: Build, validate and pack the application frontend
       run: |
         set -euo pipefail

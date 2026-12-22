@@ -20,7 +20,7 @@ def git_paths(repository, *arguments):
 
 
 def owner(path, modules):
-    return next((module for module in modules if path.startswith(module + '/')), None)
+    return max((module for module in modules if path.startswith(module + '/')), key=len, default=None)
 
 
 def test_source(path):

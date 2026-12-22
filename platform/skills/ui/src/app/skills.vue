@@ -334,7 +334,7 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
         <p class="kx-head-sub">Reusable procedures your agents discover, follow, and refine.</p>
       </div>
       <div class="kx-head-actions">
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search skills…" aria-label="Search skills" />
         </div>
@@ -381,10 +381,10 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
             <div class="kx-card-id">
               <button type="button" class="kx-card-name kx-card-open" :title="s.name || '(untitled)'" :aria-label="`Open ${s.name || 'skill'}`" :disabled="!!s.deleting_at" @click="openEdit(s)">{{ s.name || '(untitled)' }}</button>
               <div class="kx-card-meta">
-                <span v-if="s.version" class="kx-chip kx-tag-sm kx-ver">v{{ s.version }}</span>
-                <span v-if="s.file_count" class="kx-chip kx-tag-sm kx-files-badge" :title="`${s.file_count} bundled file${s.file_count === 1 ? '' : 's'}`"><Icon icon="tabler:paperclip" aria-hidden="true" /> {{ s.file_count }}</span>
-                <span v-if="s.agent_id" class="kx-chip kx-tag-sm kx-scope"><Icon icon="tabler:robot" aria-hidden="true" /> agent</span>
-                <span v-if="s.status && s.status !== 'active'" class="kx-chip kx-tag-sm kx-status">{{ skillStatusLabel(s.status) }}</span>
+                <span v-if="s.version" class="kx-tag-sm kx-ver">v{{ s.version }}</span>
+                <span v-if="s.file_count" class="kx-tag-sm kx-files-badge" :title="`${s.file_count} bundled file${s.file_count === 1 ? '' : 's'}`"><Icon icon="tabler:paperclip" aria-hidden="true" /> {{ s.file_count }}</span>
+                <span v-if="s.agent_id" class="kx-tag-sm kx-scope"><Icon icon="tabler:robot" aria-hidden="true" /> agent</span>
+                <span v-if="s.status && s.status !== 'active'" class="kx-tag-sm kx-status">{{ skillStatusLabel(s.status) }}</span>
               </div>
             </div>
             <div class="kx-card-actions">
@@ -416,7 +416,7 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
           <span class="kx-modal-head-title">{{ editing ? 'Refine skill' : 'New skill' }}</span>
           <span class="kx-modal-head-sub">{{ form.description.trim() || 'A reusable procedure your agents discover and follow.' }}</span>
         </span>
-        <span v-if="editing?.version" class="kx-chip kx-tag-sm kx-ver">v{{ editing.version }}</span>
+        <span v-if="editing?.version" class="kx-tag-sm kx-ver">v{{ editing.version }}</span>
       </template>
 
       <div class="kx-edit-cols">
@@ -473,7 +473,7 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
                   class="kx-ver-row" :class="previewVersion === v.version && 'kx-ver-row-on'"
                   @click="previewAt(v.version)"
                 >
-                  <span class="kx-chip kx-tag-sm kx-ver">v{{ v.version }}</span>
+                  <span class="kx-tag-sm kx-ver">v{{ v.version }}</span>
                   <span class="kx-ver-when">{{ relTime(v.created_at) }}</span>
                   <span v-if="v.file_count" class="kx-ver-files"><Icon icon="tabler:paperclip" aria-hidden="true" /> {{ v.file_count }}</span>
                 </button>

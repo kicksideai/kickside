@@ -20,6 +20,7 @@ local upload_types = require("types")
 local pipeline_lib = require("pipeline_lib")
 local jobs = require("jobs")
 local process_worker = require("process_worker")
+local metadata_sanitizer = require("metadata_sanitizer")
 
 local log = logger:named("upload_lib")
 
@@ -44,7 +45,7 @@ function upload_lib.delivery_url(upload_id: string, options: any?): (string?, an
     local token, token_err = upload_tokens.pack_read({upload_id = upload_id,
         audience = options and options.audience, expires_in = options and options.expires_in})
     if not token then return nil, token_err end
-    return upload_response.raw_path(upload_id) .. "?token=" .. token, nil
+    return upload_response.token_raw_path(upload_id) .. "?token=" .. token, nil
 end
 
 local function failure(message: string, kind: string, error_kind: string, retryable: boolean?): error
@@ -219,6 +220,7 @@ local function invoke_on_delete(upload, owner_teardown: boolean): error?
             end
             if type(result) ~= "table" or result.success ~= true then
                 local reported = type(result) == "table" and result.error or nil
+                if type(reported) == "userdata" then return reported :: error end
                 local suffix = reported and ": " .. tostring(reported) or ""
                 return failure("upload delete stage " .. tostring(i) .. " reported no success" .. suffix,
                     errors.UNAVAILABLE, "infrastructure", true)
@@ -414,12 +416,13 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
             if remove_err then lookup_err = tostring(lookup_err) .. "; " .. tostring(remove_err) end
             return nil, typed(lookup_err, errors.UNAVAILABLE, "infrastructure", "Failed to find existing upload: ")
         end
-        if existing and existing.storage_state == "failed" then
-            local _, release_err = upload_record_repo.release_content_hash(existing.uuid)
+        if existing and (existing.storage_state == "failed"
+            or (existing.storage_state == "completed" and metadata_sanitizer.awaits_transcriber(existing.metadata))) then
+            local _, release_err = upload_record_repo.release_content_hash(existing.uuid, existing.storage_state)
             if release_err then
                 local remove_err = remove_storage_path(storage, storage_path, upload_uuid)
                 if remove_err then release_err = tostring(release_err) .. "; " .. tostring(remove_err) end
-                return nil, typed(release_err, errors.UNAVAILABLE, "infrastructure", "Failed to release failed upload: ")
+                return nil, typed(release_err, errors.UNAVAILABLE, "infrastructure", "Failed to release earlier upload: ")
             end
             existing = nil
         end

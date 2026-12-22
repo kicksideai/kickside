@@ -192,7 +192,7 @@ local function define_tests()
                         return nil, cause
                     end,
                 }
-                local current, err = engine_api.run(cli,
+                local current, err = engine_api.activate(cli,
                     { dataflow_id = "uncreated-flow", admission_state = "unadmitted" },
                     { commands = {}, options = {} })
                 test.is_nil(current)
@@ -210,7 +210,7 @@ local function define_tests()
                 end,
                 create_workflow = function() return "created-flow", nil end,
             }
-            local current, err = engine_api.run(cli,
+            local current, err = engine_api.activate(cli,
                 { dataflow_id = "created-flow", admission_state = "unadmitted" },
                 { commands = {}, options = {} })
             test.is_nil(current)
@@ -230,7 +230,7 @@ local function define_tests()
                     return nil, "creation acknowledgement unavailable"
                 end,
             }
-            local current, err = engine_api.run(cli,
+            local current, err = engine_api.activate(cli,
                 { dataflow_id = "committed-flow", admission_state = "unadmitted" },
                 { commands = {}, options = {} })
             test.is_nil(err)
@@ -702,12 +702,12 @@ local function define_admission_tests()
             local starts = 0
             local observer = {
                 get_status = function() return "pending", nil end,
-                start = function(_, flow_id, options)
+                activate = function(_, flow_id, options)
                     starts = starts + 1
-                    return cli:start(flow_id, options)
+                    return cli:activate(flow_id, options)
                 end,
             }
-            local current, err = engine_api.run(observer, read_row(row.run_id), payload)
+            local current, err = engine_api.activate(observer, read_row(row.run_id), payload)
             test.is_nil(err)
             test.eq(current.status, "running")
             test.eq(starts, 0)
@@ -717,6 +717,49 @@ local function define_admission_tests()
             test.is_nil(tick_err)
             test.eq(tick.failures, 0, tostring(tick.last_error))
             test.eq(terminal_events(row.run_id), 1)
+        end)
+
+        for _, wait in ipairs({ true, false }) do
+            test.it("a run whose admission is not recorded still finishes, " .. (wait and "sync" or "async"), function()
+                local id, version = published()
+                local row, payload = reserve(id, version, { count = 43 }, nil, nil, true)
+                local cli, client_err = client.new()
+                test.is_nil(client_err)
+                local current, err, activation = engine_api.activate(cli, row, payload)
+                test.is_nil(err)
+                test.eq(current.status, "running")
+                local attempts = 0
+                local recorded, record_err, _, execution = engine_api.settle(cli, row, current, activation, function()
+                    attempts = attempts + 1
+                    return nil, "record unavailable"
+                end, wait)
+                test.is_nil(recorded)
+                test.eq(record_err, "record unavailable")
+                test.is_nil(execution)
+                test.eq(attempts, 1)
+                test.eq(wait_terminal(cli, row.dataflow_id), "completed")
+                local stored = read_row(row.run_id)
+                for _ = 1, 200 do
+                    if stored.status == "completed" then break end
+                    time.sleep(10 * time.MILLISECOND)
+                    stored = read_row(row.run_id)
+                end
+                test.eq(stored.status, "completed")
+                test.eq(stored.admission_state, "admitted")
+            end)
+        end
+
+        test.it("records admission once for repeated running observations", function()
+            local id, version = published()
+            local row = reserve(id, version, { count = 47 })
+            local first, first_err = admission.merge(row, { status = "running" })
+            test.is_nil(first_err)
+            test.is_true(first.admitted)
+            test.is_true(first.changed)
+            local second, second_err = admission.merge(row, { status = "running" })
+            test.is_nil(second_err)
+            test.is_true(second.admitted)
+            test.is_false(second.changed)
         end)
 
         test.it("concurrent same-key retries retain one native run and one result per node", function()

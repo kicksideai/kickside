@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/kicksideai/kickside/compare/first-run-v0.1.8...first-run-v0.1.9) (2026-12-21)
+
+
+### Bug Fixes
+
+* **first-run:** First Run is no longer offered in the module catalog ([#1410](https://github.com/kicksideai/kickside/issues/1410)) ([8319b05](https://github.com/kicksideai/kickside/commit/8319b05c0f19abdbbaadb5b140d9d50f21ee1f77))
+
 ## [0.1.8](https://github.com/kicksideai/kickside/compare/first-run-v0.1.7...first-run-v0.1.8) (2026-12-21)
 
 

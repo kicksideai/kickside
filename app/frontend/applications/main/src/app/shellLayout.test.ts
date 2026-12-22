@@ -35,7 +35,8 @@ describe('buildShellLayout navigation width', () => {
 describe('buildShellLayout breakpoints', () => {
   it('declares a layout for every breakpoint the host knows, so no width falls back to a derived layout', () => {
     const layout = buildShellLayout(options, components)
-    for (const name of Object.keys(layout.breakpoints)) {
+    expect(layout.breakpoints).toBeDefined()
+    for (const name of Object.keys(layout.breakpoints!)) {
       expect(layout.layouts[name], `layouts.${name}`).toBeDefined()
     }
     expect(layout.breakpoints).toHaveProperty('sm')

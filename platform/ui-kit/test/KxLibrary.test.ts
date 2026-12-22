@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import PrimeVue from 'primevue/config'
 import EmptyState from '../package/EmptyState.vue'
 import KxChip from '../package/KxChip.vue'
@@ -9,6 +9,7 @@ import KxConfirm from '../package/KxConfirm.vue'
 import KxCountPill from '../package/KxCountPill.vue'
 import KxDrawer from '../package/KxDrawer.vue'
 import KxNote from '../package/KxNote.vue'
+import KxOverlay from '../package/KxOverlay.vue'
 import KxPanel from '../package/KxPanel.vue'
 import KxRailItem from '../package/KxRailItem.vue'
 import KxTabs from '../package/KxTabs.vue'
@@ -81,6 +82,40 @@ describe('KxConfirm', () => {
     await view.setProps({ open: false })
     await nextTick()
     expect(sibling.inert).toBe(false)
+    view.unmount()
+  })
+})
+
+describe('KxOverlay', () => {
+  it('takes focus itself, so keys pressed after a click on plain text reach it', async () => {
+    const view = mount(KxOverlay, { props: { open: true, kind: 'dialog' }, slots: { default: '<p>Text</p>' }, attachTo: host(), global })
+    await nextTick(); await nextTick()
+    const mask = view.get('.kx-modal-mask')
+    expect(mask.attributes('tabindex')).toBe('-1')
+    expect(document.activeElement).toBe(mask.element)
+    view.unmount()
+  })
+
+  it('moves Shift+Tab from the overlay itself to the last control', async () => {
+    const view = mount(KxConfirm, { props: { open: true, title: 'Delete' }, attachTo: host(), global })
+    await nextTick(); await nextTick()
+    const mask = view.get('.kx-modal-mask')
+    ;(mask.element as HTMLElement).focus()
+    await mask.trigger('keydown', { key: 'Tab', shiftKey: true })
+    const buttons = view.findAll('button')
+    expect(document.activeElement).toBe(buttons[buttons.length - 1]!.element)
+    view.unmount()
+  })
+
+  it('leaves Escape and Tab in a nested overlay to that overlay', async () => {
+    const view = mount(KxOverlay, {
+      props: { open: true, kind: 'drawer' },
+      slots: { default: () => h(KxOverlay, { open: true, kind: 'dialog', dismissible: false }, () => h('button', 'Inner')) },
+      attachTo: host(), global,
+    })
+    await nextTick(); await nextTick()
+    await view.get('.kx-modal-mask').trigger('keydown', { key: 'Escape' })
+    expect(view.emitted('close')).toBeUndefined()
     view.unmount()
   })
 })

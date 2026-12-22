@@ -2,7 +2,7 @@ import { u as x, W as C } from "./wc-runtime-soyJW63L.js";
 import { defineComponent as b, ref as a, onMounted as k, watch as w, onBeforeUnmount as U, openBlock as i, createElementBlock as l, createVNode as d, unref as m, createElementVNode as c, toDisplayString as E, createCommentVNode as L } from "vue";
 import { Icon as f } from "@iconify/vue";
 import { api as N, define as R } from "@wippy-fe/proxy";
-import { s as T } from "./styles-HTuIrRec.js";
+import { s as T } from "./styles-CfqCa6g7.js";
 const V = { class: "docxv" }, W = {
   key: 0,
   class: "rv-state"
@@ -20,7 +20,7 @@ const V = { class: "docxv" }, W = {
         n.value = !0;
         try {
           const [{ defaultOptions: r, renderAsync: y }, { documentLinkFactory: g }] = await Promise.all([
-            import("./docx-preview-CMyzyHb_.js"),
+            import("./docx-preview-CHwi9G0n.js"),
             import("./links-7T67xoOU.js")
           ]), { data: _ } = await N.get(s, { responseType: "blob" });
           await y(_, e, void 0, {

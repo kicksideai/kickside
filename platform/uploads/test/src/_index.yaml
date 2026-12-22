@@ -208,6 +208,7 @@ entries:
       upload_tokens: kickside.uploads.persist:upload_tokens
       types: kickside.uploads:types
       http_errors: kickside.contract:http_errors
+      upload_mime: kickside.uploads:uploads_mime
 
   - name: shared_upload_access_test
     kind: function.lua
@@ -1070,6 +1071,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       jobs: kickside.core.jobs:jobs
       process_worker: kickside.uploads.service:process_worker
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
       upload_response: app:signed_upload_response
       upload_tokens: kickside.uploads.persist:upload_tokens
 

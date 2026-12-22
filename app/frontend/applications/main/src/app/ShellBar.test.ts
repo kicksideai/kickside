@@ -16,8 +16,8 @@ function mountBar(title: string) {
 }
 
 describe('ShellBar', () => {
-  it('names the current page beside the menu button, with the full name as its tooltip', () => {
-    const name = mountBar('Connections').get('.shell-bar-title')
+  it('is the heading of the current page beside the menu button, with the full name as its tooltip', () => {
+    const name = mountBar('Connections').get('h1')
     expect(name.text()).toBe('Connections')
     expect(name.attributes('title')).toBe('Connections')
   })

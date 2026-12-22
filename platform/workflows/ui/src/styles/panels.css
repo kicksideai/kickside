@@ -100,8 +100,8 @@ wc-model-picker { display: block; width: 100%; }
 .wf-callpick-schema span { max-width: 50%; }
 .wf-callpick-compat { display: inline-flex; align-items: center; justify-content: center; color: var(--wf-muted); }
 .wf-callpick-compat svg { width: 16px; height: 16px; }
-.wf-callpick-compat.is-ok { color: var(--p-success-500); }
-.wf-callpick-compat.is-error { color: var(--p-warn-500); }
+.wf-callpick-compat.is-ok { color: var(--kx-ink-success); }
+.wf-callpick-compat.is-error { color: var(--kx-ink-warn); }
 
 /* ── Canvas context menu ──────────────────────────────────────────────── */
 .wf-ctx-backdrop { position: fixed; inset: 0; z-index: 60; }

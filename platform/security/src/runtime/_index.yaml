@@ -8,14 +8,12 @@ entries:
     modules: [registry]
     imports:
       scope_store: kickside.security.persist:scope_store
-      group_sets: kickside.security.persist:group_sets
       security_consts: kickside.security:security_consts
-      scope_key: kickside.security.projection:scope_key
       policy_composition: kickside.security:policy_composition
   - name: resolve_groups
     kind: function.lua
     meta:
-      comment: Resolve group IDs into native groups and live selected policy IDs without exposing Security persistence.
+      comment: Resolve group IDs into the policy IDs they grant (declarations and stored roles) without exposing Security persistence.
     source: file://resolve_groups.lua
     method: resolve
     security:
@@ -44,4 +42,11 @@ entries:
         - custom
         - security
         - kickside.security.runtime:read_groups
+      effect: allow
+  - name: resolve_groups_call
+    kind: security.policy
+    meta: {private: true, service_only: true, comment: Lets the role catalog read role permissions through the resolver.}
+    policy:
+      actions: funcs.call
+      resources: kickside.security.runtime:resolve_groups
       effect: allow

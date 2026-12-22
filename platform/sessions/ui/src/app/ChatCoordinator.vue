@@ -133,6 +133,7 @@ const sessionsApi = useSessionsApi()
  */
 let hasAgent = false
 let agentCheck: Promise<void> | null = null
+let ready = false
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -312,8 +313,8 @@ function reportStart(screen: StartScreenRequest, state: 'accepted' | 'finished' 
   bus?.send(screen.target, CHAT_START_RESULT, { id: screen.id, state, error })
 }
 
-/** Tells every chat start screen that requests are accepted, and whether one is in flight. */
-function announce(ready = true) {
+/** Tells every chat start screen whether requests are accepted and whether one is in flight. */
+function announce() {
   bus?.broadcast(CHAT_START_STATE, { ready, pending: ready && pending !== null })
 }
 
@@ -630,6 +631,7 @@ onMounted(() => {
   checkAgents()
   syncDrawerDraft(layout)
   stops.push(bus.subscribe(onLayoutEvent))
+  ready = true
   announce()
   stops.push(manager.on('change', sync))
   stops.push(manager.on('breakpoint', onBreakpoint))
@@ -643,11 +645,13 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stops.forEach(stop => stop())
   stops.length = 0
-  announce(false)
+  ready = false
   drawerObserver?.disconnect()
   drawerDraft?.dispose()
+  const hadPending = pending !== null
   cancelPending()
-  restoreChatTabs()
+  if (!hadPending) announce()
+  if (hasAgent) restoreChatTabs()
 })
 </script>
 

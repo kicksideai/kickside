@@ -257,6 +257,12 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 .p-button:not(:disabled):hover { transform: translateY(-1px); }
 .p-button:not(:disabled):active { transform: translateY(0); }
 
+/* Raw .p-button elements omit .p-component, which is the selector the theme dims. */
+.p-button:disabled {
+  opacity: var(--p-disabled-opacity);
+  cursor: default;
+}
+
 .p-button.p-component.p-button-sm {
   font-size: var(--p-button-sm-font-size);
   padding: var(--p-button-sm-padding-y) var(--p-button-sm-padding-x);
@@ -457,14 +463,14 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 @media (prefers-color-scheme: dark) {
   :root:not(.w-theme-light) .p-tag-warn,
   :host(:not(.w-theme-light)) .p-tag-warn {
-    color: var(--p-warn-400, var(--p-warn-500));
+    color: var(--p-warn-700);
     background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
   }
 }
 
 :root.w-theme-dark .p-tag-warn,
 :host(.w-theme-dark) .p-tag-warn {
-  color: var(--p-warn-400, var(--p-warn-500));
+  color: var(--p-warn-700);
   background: color-mix(in srgb, var(--p-warn-500) 22%, transparent);
 }
 
@@ -487,6 +493,24 @@ body { font-family: 'Inter', system-ui, sans-serif; }
  */
 .p-tag-success {
   color: var(--p-success-800);
+}
+
+/* Tag: the plain (primary) look, ink lifted in dark.
+ *
+ * The theme paints it with `-300` ink on a 15% `-500` wash. The dark primary
+ * ramp is mirrored (`-300` is its dark end), so the ink lands at 2.1:1 on the
+ * wash; `-700` is the light end of that ramp.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not(.w-theme-light) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast),
+  :host(:not(.w-theme-light)) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast) {
+    color: var(--p-primary-700);
+  }
+}
+
+:root.w-theme-dark .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast),
+:host(.w-theme-dark) .p-tag:not(.p-tag-success, .p-tag-info, .p-tag-warn, .p-tag-danger, .p-tag-secondary, .p-tag-contrast) {
+  color: var(--p-primary-700);
 }
 
 /* --- custom/60-tooltip.css --- */
@@ -515,8 +539,9 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 }
 
 /* --- custom/85-toggleswitch.css --- */
-.p-toggleswitch-input {
-  z-index: auto;
+/* Confines PrimeVue's input z-index to the switch stacking context so menus and dialogs stay above it. */
+.p-toggleswitch {
+  isolation: isolate;
 }
 
 /* --- custom/90-chat-prose.css --- */
@@ -568,6 +593,8 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   }
   & hr { margin-block: 1em; border: 0; border-block-start: 1px solid var(--chat-prose-line); }
   & img { max-inline-size: 100%; block-size: auto; }
+  /* A drawing with a size of its own scales down to the message; the viewBox keeps its proportions. */
+  & svg[viewBox][width] { max-inline-size: 100%; block-size: auto; }
 
   /* Inline code. The Host inverts it in dark; here it takes the theme's text colour. */
   & :not(pre) > code {

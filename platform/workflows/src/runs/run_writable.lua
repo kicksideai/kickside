@@ -259,10 +259,10 @@ function M.write(request: any): any
     end
     local payload, payload_err = selected_admission.creation_payload(row)
     if payload_err or not payload then return pending(payload_err or "run creation payload unavailable") end
-    local current, engine_err = engine_api.run(cli, row, payload)
-    if engine_err or not current then return pending(engine_err or "dataflow start pending") end
-    local merged, merge_err = selected_admission.merge(row, current)
-    if merge_err or not merged then return pending(merge_err or "admission commit pending") end
+    local merged, admit_err = engine_api.run(cli, row, payload, function(current: any): (any?, any?)
+        return selected_admission.merge(row, current)
+    end)
+    if admit_err or not merged then return pending(admit_err or "admission commit pending") end
     if not merged.admitted then return pending("admission pending") end
     return receipt(row, reservation.existing == true, include_started_at)
 end

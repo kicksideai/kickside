@@ -21,11 +21,13 @@ async function fit() {
   await nextTick()
   const chips = Array.from(el.querySelectorAll<HTMLElement>('[data-chip]'))
   const room = el.clientWidth
+  // The line starts at its first chip; offsetLeft alone counts from the nearest positioned ancestor.
+  const end = (chip: HTMLElement) => chip.offsetLeft + chip.offsetWidth - chips[0].offsetLeft
   let count = chips.length
-  if (chips.length && chips[chips.length - 1].offsetLeft + chips[chips.length - 1].offsetWidth > room) {
+  if (chips.length && end(chips[chips.length - 1]) > room) {
     count = 0
     for (const chip of chips) {
-      if (chip.offsetLeft + chip.offsetWidth > room - MORE_ROOM) break
+      if (end(chip) > room - MORE_ROOM) break
       count++
     }
   }

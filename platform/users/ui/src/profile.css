@@ -1,3 +1,4 @@
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -11,7 +12,7 @@
 :host *, :host *::before, :host *::after { box-sizing: border-box; }
 
 .kxp-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 16px; color: var(--p-text-muted-color); font-size: 13px; }
-.kxp-state-err { color: var(--p-danger-600, var(--p-danger-500)); }
+.kxp-state-err { color: var(--kx-ink-danger); }
 
 .kxp-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 
@@ -51,7 +52,7 @@
 
 .kxp-err {
   padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
-  background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500));
+  background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger);
 }
 
 .kxp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }

@@ -223,6 +223,8 @@ entries:
     targets:
       - entry: kickside.uploads:ui_static
         path: .meta.server
+      - entry: kickside.uploads.api:token_router
+        path: .meta.server
 
   - name: ui_fs
     kind: fs.directory
@@ -489,6 +491,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       jobs: kickside.core.jobs:jobs
       process_worker: kickside.uploads.service:process_worker
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
 
   - name: delete_owned
     kind: function.lua

@@ -364,11 +364,9 @@ end
 local function observe(client_instance: any, row: any): (any?, any?)
     local payload, payload_err = selected_admission.creation_payload(row)
     if payload_err or not payload then return nil, payload_err end
-    local current, engine_err = engine_api.run(client_instance, row, payload)
-    if engine_err or not current then return nil, engine_err end
-    local merged, merge_err = selected_admission.merge(row, current, tostring(row.completion_check_token))
-    if merge_err then return nil, merge_err end
-    return merged, nil
+    return engine_api.run(client_instance, row, payload, function(current: any): (any?, any?)
+        return selected_admission.merge(row, current, tostring(row.completion_check_token))
+    end)
 end
 
 -- The claimed token fences each row action across the publisher and run frames.

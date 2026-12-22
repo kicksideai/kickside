@@ -1,6 +1,7 @@
 local test = require("test")
 local uuid = require("uuid")
 local uuid_v4 = uuid.v4
+local sql = require("sql")
 local json = require("json")
 local funcs = require("funcs")
 local security = require("security")
@@ -45,11 +46,114 @@ local launch = sc.launch
 local output_for = sc.output_for
 local nodes_by_def = sc.nodes_by_def
 local wait_terminal = sc.wait_terminal
+local call_as = sc.call_as
+
+-- The run row once the engine works on one of its steps.
+local function wait_for_working_step(workflow_id: string): Map?
+    for _ = 1, 60 do
+        local db = sql.get("app:db")
+        local found, read_err = (db :: any):query(
+            "SELECT run_id, dataflow_id, status FROM workflow_runs WHERE workflow_id = $1", { workflow_id })
+        local working: any, nodes_err: any = nil, nil
+        if found and found[1] then
+            working, nodes_err = (db :: any):query(
+                "SELECT node_id FROM dataflow_nodes WHERE dataflow_id = $1 AND status = 'running'",
+                { found[1].dataflow_id })
+        end
+        ;(db :: any):release()
+        test.is_nil(read_err)
+        test.is_nil(nodes_err)
+        if working and working[1] then return found[1] end
+        time.sleep("20ms")
+    end
+    return nil
+end
+
 local function define_tests()
     test.describe("Workflow compiler live dataflow execution: branches, Awaits and items", function()
 
 
 
+
+        test.it("shows a synchronous run and its steps while the first step works", function()
+            local id = wid()
+            apply_and_publish(id, { fn("slow", { ref = "app:engine_slow_linear" }) }, {})
+
+            local done = channel.new(1)
+            coroutine.spawn(function()
+                local launched, launch_err = call_as("engine-live-test", {
+                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync",
+                })
+                done:send({ launched = launched, err = launch_err })
+            end)
+
+            local row = wait_for_working_step(id)
+            local engine_running = row ~= nil
+            row = row or {}
+            local run, run_err = runs.get_run(id, row.run_id)
+            local headers, headers_err = runs.run_node_headers(id, row.run_id)
+
+            local finished = done:receive() :: Map
+            test.is_nil(finished.err)
+            local result = ((finished.launched :: Map).result) :: Map
+            test.eq(result.status, "completed")
+            test.eq((((result.data :: Map).result) :: Map).text, "slow")
+
+            test.is_true(engine_running, "the step does not start")
+            test.is_nil(run_err)
+            test.is_nil(headers_err)
+            test.eq((run :: Map).status, "running")
+            test.eq(#(headers :: { any }), 1)
+            test.eq(((headers :: { Map })[1]).def_node_id, "slow")
+        end)
+
+        for op, status in pairs({ cancel = "cancelled", terminate = "terminated" }) do
+            test.it("a " .. status .. " run answers its waiting caller and starts no further step", function()
+                local id = wid()
+                apply_and_publish(id, {
+                    fn("slow", { ref = "app:engine_slow_linear" }),
+                    fn("after", { ref = "app:engine_linear" }),
+                }, { e("next", "slow", "after") })
+
+                local done = channel.new(1)
+                coroutine.spawn(function()
+                    local launched, launch_err = call_as("engine-live-test", {
+                        op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync",
+                    })
+                    done:send({ launched = launched, err = launch_err })
+                end)
+                local row = wait_for_working_step(id) or {}
+                local stopped, stop_err = call_as("engine-live-test", { op = op, dataflow_id = row.dataflow_id })
+                local answered = channel.select({ done:case_receive(), time.after("10s"):case_receive() })
+                test.eq(answered.channel, done)
+                test.is_nil(stop_err)
+                test.eq((stopped :: Map).success, true, tostring((stopped :: Map).error))
+
+                local finished = answered.value :: Map
+                test.is_nil(finished.err)
+                test.eq((finished.launched :: Map).success, true, tostring((finished.launched :: Map).error))
+                local result = (finished.launched :: Map).result :: Map
+                test.eq(result.success, false)
+                test.eq(result.pending, false)
+                test.eq(result.status, status)
+
+                -- The slow step works for two seconds; a step after it would start by now.
+                time.sleep("2500ms")
+                local run, run_err = runs.get_run(id, row.run_id)
+                test.is_nil(run_err)
+                test.eq((run :: Map).status, status)
+                local after = nodes_by_def(tostring(row.dataflow_id)).after
+                test.is_true(after == nil or (after :: Map).status == "pending" or (after :: Map).status == "cancelled",
+                    "the step after the stop has status " .. tostring(after and (after :: Map).status))
+                local db = sql.get("app:db")
+                local results, results_err = (db :: any):query(
+                    "SELECT node_id FROM dataflow_data WHERE dataflow_id = $1 AND type = 'node.result'",
+                    { row.dataflow_id })
+                ;(db :: any):release()
+                test.is_nil(results_err)
+                test.eq(#results, 0)
+            end)
+        end
 
         test.it("runs a for_each body and emits an ordered result array", function()
             local id = wid()
@@ -327,6 +431,143 @@ local function define_tests()
             local reason = ((nodes_by_def(dataflow_id).fail :: Map).metadata :: Map).error :: Map
             test.eq(tostring(reason.code), "FUNCTION_EXECUTION_FAILED")
             test.contains(tostring(reason.message), "intentional item failure: bluebird")
+        end)
+
+        test.it("fails the run with the block error reason when an unrouted role error port fires", function()
+            local owner = "run-code-unrouted-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Run Code unrouted failure",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "code" },
+                    { id = "ok", source_id = "code", source_port = "result", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { fail = true, kind = "timeout", message = "Code execution exceeds the 5-second limit." },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+            local tool_res = invoked.result :: Map
+            test.not_nil(tool_res)
+            test.is_false(tool_res.success)
+            test.contains(tostring(tool_res.error), "timeout")
+            test.contains(tostring(tool_res.error), "Code execution exceeds the 5-second limit.")
+            test.not_nil(tool_res.run_id)
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.run_id), tostring(tool_res.run_id))
+            test.eq(tostring(row.status), "failed")
+            test.contains(tostring(row.error), "timeout")
+            test.contains(tostring(row.error), "Code execution exceeds the 5-second limit.")
+        end)
+
+        test.it("follows a connected role error branch and completes the run", function()
+            local owner = "run-code-routed-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Run Code routed failure",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+                    { id = "recover", kind = "block", ref = "app:block.engine_compose_brief", title = "Recover", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "code" },
+                    { id = "ok", source_id = "code", source_port = "result", target_id = "finish" },
+                    { id = "err", source_id = "code", source_port = "error", target_id = "recover" },
+                    { id = "done", source_id = "recover", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { fail = true, kind = "invalid", message = "bad script" },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.status), "completed")
+        end)
+
+        test.it("fails a single-block workflow with no Finish boundary when its role error port fires", function()
+            local id = wid()
+            apply_and_publish(id, {
+                { id = "code", kind = "block", ref = "app:block.engine_run_code", title = "Run Code", config = {} },
+            }, {})
+
+            local launched, c = launch(id, { fail = true, kind = "timeout", message = "Code execution exceeds the 5-second limit." })
+            local dataflow_id = tostring((launched :: Map).dataflow_id or "")
+            local run_id = tostring((launched :: Map).run_id or "")
+            test.eq(wait_terminal(c, dataflow_id), consts.STATUS.COMPLETED_FAILURE)
+
+            local run = sc.wait_run_terminal(id, run_id)
+            test.eq(tostring(run.status), types.RUN_STATUS.FAILED)
+            test.contains(tostring(run.error), "timeout")
+            test.contains(tostring(run.error), "Code execution exceeds the 5-second limit.")
+        end)
+
+        test.it("completes the run when an ordinary conditional port like Reject is unconnected", function()
+            local owner = "review-reject-unrouted-" .. uuid_v4()
+            local created = select(1, call_as(owner, {
+                op = "workflow_create_and_publish",
+                title = "Review reject unrouted",
+                nodes = {
+                    { id = "start", kind = "start", title = "Start", config = {
+                        input_schema = { type = "object", additionalProperties = true },
+                    } },
+                    { id = "review", kind = "block", ref = "app:block.engine_review_outcome", title = "Review", config = {} },
+                    { id = "finish", kind = "finish", title = "Finish", config = {
+                        output_schema = { type = "object", additionalProperties = true },
+                    } },
+                },
+                edges = {
+                    { id = "e0", source_id = "start", target_id = "review" },
+                    { id = "approved", source_id = "review", source_port = "then", target_id = "finish" },
+                },
+            })) :: Map
+            test.is_true(created.success, tostring(created.error))
+            local wf_id = tostring(created.workflow_id or "")
+
+            local invoked = select(1, call_as(owner, {
+                op = "workflow_traits_invoke",
+                workflow_id = wf_id,
+                input = { approve = false },
+            })) :: Map
+            test.is_true(invoked.success, tostring(invoked.error))
+
+            local list, list_err = runs.list_runs(wf_id)
+            test.is_nil(list_err)
+            local row = (list :: { Map })[1]
+            test.not_nil(row)
+            test.eq(tostring(row.status), "completed")
         end)
     end)
 end

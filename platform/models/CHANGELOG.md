@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.114](https://github.com/kicksideai/kickside/compare/models-v0.1.113...models-v0.1.114) (2026-12-21)
+
+
+### Bug Fixes
+
+* **models:** a model call retries a brief provider outage ([#1390](https://github.com/kicksideai/kickside/issues/1390)) ([8ab9013](https://github.com/kicksideai/kickside/commit/8ab90139e65f74ef8751529024cf22898cc5ca44))
+* **users, security, models, ui-kit:** cut text carries its full text; a model's chips stay on one line ([#1403](https://github.com/kicksideai/kickside/issues/1403)) ([b308acc](https://github.com/kicksideai/kickside/commit/b308accfe9f0ccc7b9ff2f44bbdaa3ab5fe05e41))
+
 ## [0.1.113](https://github.com/kicksideai/kickside/compare/models-v0.1.112...models-v0.1.113) (2026-12-21)
 
 

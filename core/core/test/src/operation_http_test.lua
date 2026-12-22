@@ -97,6 +97,10 @@ return {run = test.run_cases(function()
                 fixture.reset("", nil, nil); local result = invoke(route); test.is_true(result.body.success)
                 test.eq(result.status, route == "register" and 201 or 200); test.eq(fixture.releases, 1); test.eq(fixture.effects, mutations[route] and 1 or 0)
                 if route == "register" then test.eq(result.body.kind, "guard") else test.is_nil(result.body.kind) end
+                if route == "remove" then
+                    test.eq(result.body.removed.projection_id, "projection")
+                    test.eq(result.body.removed.removed_cursors, 1)
+                end
                 test.is_nil(result.body.retryable); test.is_nil(result.body.details)
             end)
             for _, stage in ipairs({"missing_release", "false_release"}) do

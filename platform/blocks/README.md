@@ -148,7 +148,7 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 | Requirement | Declared default |
 | --- | --- |
-| [`kickside.blocks:process_host`](src/_index.yaml) | Host supplies the value |
+| [`kickside.blocks:process_host`](src/_index.yaml) | `app:processes` |
 
 ## Links
 

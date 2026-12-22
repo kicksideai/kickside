@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.126](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.125...knowledge-v0.1.126) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.1.125](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.124...knowledge-v0.1.125) (2026-12-17)
 
 

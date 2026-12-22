@@ -4,6 +4,19 @@ namespace: kickside.core.jobs.policy.settings
 # Editable Jobs policy values. Settings stores only administrator overrides;
 # a value without one comes from the Jobs policy entry and its host assignments.
 entries:
+- name: block
+  kind: registry.entry
+  meta:
+    type: kickside.settings:block
+    comment: Lists the Jobs values as one entry of the Settings page.
+  key: kickside.core.jobs
+  title: Background jobs
+  icon: tabler:stack-2
+  group: Application
+  order: 110
+  namespace: kickside.core.jobs
+  config:
+    description: Workers, time limits and retries of the work KickSide does in the background.
 - name: worker_count_postgres
   kind: registry.entry
   meta:

@@ -238,10 +238,11 @@ function M.resolve_aggregate(params: any): (string?, any?, string?)
     local id, identity_err = aggregate_identity(params.source_id, params.aggregate_key)
     if identity_err then return nil, identity_err end
     local key = type(params.idempotency_key) == "string" and params.idempotency_key ~= "" and params.idempotency_key or uuid.v4()
+    local patch = type(params.metadata) == "table" and next(params.metadata) ~= nil and params.metadata or nil
     local body = { id = id, source_id = params.source_id, aggregate_key = params.aggregate_key,
-        status = inbox_types.STATUS.RESOLVED, delivery_key = key, resolved_at = os.time() }
+        status = inbox_types.STATUS.RESOLVED, delivery_key = key, resolved_at = os.time(), metadata = patch }
     local claimed, claim_err = M.claim_delivery(key, "resolve", id, {
-        source_id = params.source_id, aggregate_key = params.aggregate_key,
+        source_id = params.source_id, aggregate_key = params.aggregate_key, metadata = patch,
     })
     if not claimed then return nil, claim_err end
     local _, err = append(EV.VERSION, body, "delivery:" .. key, params.trace_context)
@@ -316,10 +317,37 @@ function M.create(params: any, deps: any?): (string?, any?, string?)
     return id, nil, "updated"
 end
 
+-- Waits for the actor's inbox projection to cover a committed write token
+-- before the given RFC3339 deadline.
+function M.await_projection(token: string, deadline: string): (boolean, any?)
+    if type(token) ~= "string" or token == "" then
+        return false, errors.new({ message = "Inbox projection write token is required", kind = errors.INTERNAL })
+    end
+    local thread_id = M.current_component_id()
+    if not thread_id then
+        return false, errors.new({ message = "Inbox thread id is unavailable", kind = errors.INTERNAL })
+    end
+    local threads, open_err = open_threads()
+    if open_err or not threads then
+        return false, open_err or errors.new({ message = "threads contract unavailable", kind = errors.UNAVAILABLE, retryable = true })
+    end
+    local coverage, wait_err = threads:await_projection({
+        thread_id = thread_id,
+        kind = PROJECTION_KIND,
+        token = token,
+        deadline = deadline,
+    })
+    if wait_err then return false, wait_err end
+    if type(coverage) ~= "table" or type((coverage :: any).covered) ~= "boolean" then
+        return false, errors.new({ message = "Inbox projection wait returns no coverage proof", kind = errors.INTERNAL })
+    end
+    return (coverage :: any).covered == true, nil
+end
+
 -- Private terminal commit seam used only by inbox_resolve after declaration
 -- validation and callbacks succeed. Keeping this off the writer facade prevents
 -- module callers from bypassing the canonical resolution orchestration.
-function M._commit_resolution(id: string, status: string, meta: any?): (boolean, string?, any?)
+function M._commit_resolution(id: string, status: string, meta: any?): (boolean, any?, any?, string?)
     if type(id) ~= "string" or id == "" then return false, "item id is required", nil end
     if type(status) ~= "string" or status == "" then return false, "resolution status is required", nil end
     local action = type(meta) == "table" and type((meta :: any).action) == "string"
@@ -357,16 +385,36 @@ function M._commit_resolution(id: string, status: string, meta: any?): (boolean,
     if type(meta) == "table" and type((meta :: any).form) == "table" then
         (body :: any).form = (meta :: any).form
     end
-    local res, err = append(EV.RESOLVED,
-        body,
-        resolution_id,
-        trace_context)
+    local thread_id = M.component_id_for_owner(owner)
+    if not thread_id then
+        return false, errors.new({ message = "inbox thread id is unavailable", kind = errors.INTERNAL }), nil
+    end
+    local threads, open_err = open_threads()
+    if open_err or not threads then
+        return false, open_err or errors.new({ message = "threads contract unavailable", kind = errors.UNAVAILABLE, retryable = true }), nil
+    end
+    local res, err = threads:append_event({
+        thread_id = thread_id,
+        event = {
+            type = EV.RESOLVED,
+            role = "user",
+            body = body,
+            trace_context = trace_context,
+            external = {
+                external_source = M.EXTERNAL_SOURCE,
+                external_id = resolution_id,
+                external_version = "1",
+            },
+        },
+    })
     if err then return false, err, nil end
     -- external-id unique constraint: a duplicate means another resolve already won.
     if type(res) == "table" and tonumber(res.inserted) == 0 then
         return false, inbox_types.ERROR.ALREADY_RESOLVED, nil
     end
-    return true, nil, body
+    local write_token: string? = type(res) == "table" and type((res :: any).token) == "string"
+        and (res :: any).token ~= "" and (res :: any).token or nil
+    return true, nil, body, write_token
 end
 
 -- projected_item reads one item of the actor's inbox as the projection stores

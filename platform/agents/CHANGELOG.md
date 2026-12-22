@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.38](https://github.com/kicksideai/kickside/compare/agents-v0.2.37...agents-v0.2.38) (2026-12-21)
+
+
+### Bug Fixes
+
+* **agents:** a saved agent that is gone answers a typed not-found error ([#1388](https://github.com/kicksideai/kickside/issues/1388)) ([8c1e048](https://github.com/kicksideai/kickside/commit/8c1e0486bf28dbe58ab10361a96606a1b830ef21))
+* **agents:** creation readiness answers whether a person can create an agent that answers now ([#1375](https://github.com/kicksideai/kickside/issues/1375)) ([6a21694](https://github.com/kicksideai/kickside/commit/6a216948610a6ef181214d75ef0d4a9361967ec3))
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.2.37](https://github.com/kicksideai/kickside/compare/agents-v0.2.36...agents-v0.2.37) (2026-12-21)
 
 

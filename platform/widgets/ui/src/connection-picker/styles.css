@@ -41,5 +41,7 @@
 .cn-opt-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .cn-opt-meta { font-size: 11px; color: var(--p-text-muted-color); flex-shrink: 0; }
 
-/* #empty slot. */
+/* #empty and #footer slots. */
 .cn-empty { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--p-text-muted-color); }
+.cn-empty-error { color: var(--p-text-color); }
+.cn-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 6px; }

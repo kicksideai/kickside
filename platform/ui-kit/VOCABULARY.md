@@ -123,6 +123,7 @@ Import this **first**; the other sheets read from it.
 | Overlays | `--kx-overlay-hover`, `--kx-overlay-subtle` |
 | Borders | `--kx-border-strong`, `--kx-border-stronger` |
 | Text | `--kx-text-faint`, `--kx-text-fainter` |
+| Severity text | `--kx-ink-danger`, `-warn`, `-success`, `-info`, `-help` |
 | Washes | `--kx-wash-primary`, `-success`, `-info`, `-warn`, `-danger`, `-help` |
 | Type | `--kx-font-heading`, `--kx-font-body` |
 | Shape | `--kx-radius-4/6/8/10/14/16`, `--kx-radius-tag`, `--kx-control-height` |
@@ -134,8 +135,16 @@ is transparent, so it works on a card as well as the page. Row hover wants an
 overlay; a sunken well on the page wants a surface.
 
 **Washes** are a 12% tint of a severity for the fill behind a badge or banner.
-Pair one with `--p-<severity>-700` for the text on it. The severity itself
+Pair one with `--kx-ink-<severity>` for the text on it. The severity itself
 always comes from the theme, never from here.
+
+**Severity text** is `--kx-ink-<severity>`, on a wash, a card or the page. It is
+the app's own severity colour mixed towards black in light and towards white in
+dark, so it follows an app that restyles its severities and reads at 4.5:1 for
+any colour the app picks. The theme's own steps are fills, borders and graphics;
+as text they are too faint in one scheme or the other. The app's own pages take
+`--p-<severity>-700`: the app owns those values, and it is built with the kit of an
+earlier release. CI's "Check text colours" refuses the rest.
 
 **What is deliberately NOT here.** Anything the theme already publishes. There
 is no `--kx-text-color`, no `--kx-border-color`, no `--kx-primary`. Read

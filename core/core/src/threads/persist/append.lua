@@ -359,7 +359,7 @@ function append.append_events_tx(tx: sql.Transaction, thread_id: string, events:
     end
     if thread.deleting_at ~= nil then
         return nil, (errors.new({ message = "thread deletion is in progress", kind = errors.CONFLICT,
-            retryable = false }) :: error)
+            retryable = false, details = { reason = "thread_deleting" } }) :: error)
     end
     local head = int_of(thread.event_count)
     local max_pruned = int_of(thread.max_pruned_seq)

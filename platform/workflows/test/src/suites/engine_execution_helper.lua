@@ -94,6 +94,28 @@ function M.item_or_fail(input: any): (Map?, string?)
     return M.item(input), nil
 end
 
+function M.run_code_outcome(input: any): Map
+    local src = copy_map(block_input(input))
+    if src.fail == true then
+        return {
+            ok = false,
+            error = {
+                kind = tostring(src.kind or "timeout"),
+                message = tostring(src.message or "Code execution exceeds the 5-second limit."),
+            },
+        }
+    end
+    return { ok = true, result = src }
+end
+
+function M.review_outcome(input: any): Map
+    local src = copy_map(block_input(input))
+    return {
+        outcome = src.approve == true and "approve" or "reject",
+        form = {},
+    }
+end
+
 function M.lane_guard(input: any): Map
     local src = copy_map(block_input(input))
     return {

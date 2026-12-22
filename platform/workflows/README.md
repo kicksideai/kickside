@@ -188,6 +188,13 @@ tool that asks for approval is refused in it. The refusal needs a `wippy/dataflo
 the guard; an older one stores it and runs the tool. Runs started by a person, a schedule or
 an event carry no guard.
 
+`RunFlow` (`kickside.workflows.agent:flow_run_tool`) omits `meta.public` to stay
+out of tool discovery while leaving `meta.private` unset, so tool approval asks
+under `require = "all"` and runs without prompting when unmarked under
+`require = "marked"`. Its chat row displays its title (`Run Workflow`),
+description, and arguments. Calling it without a valid, authorized published
+`flow_ref` fails actor-scoped catalog and Start-schema validation before execution.
+
 ### Host requirements
 
 Bind these exact requirement IDs through the module’s dependency declaration
@@ -213,6 +220,15 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 [KickSide Community License 1.0](LICENSE). Vendored dependencies retain their own licenses.
 
 Synchronous execution results and run detail responses expose optional `error_details` from Dataflow alongside the existing error message. Run detail reads these diagnostics from its existing engine snapshot and applies the same secret redaction. Stored run rows and routed Error output shapes remain unchanged.
+
+When a block step leaves a conditional output port unconnected (including a leaf
+step in a workflow with no Finish boundary), the port's declaration decides how
+the run ends. A port declaring
+`role: error` terminates the run as `failed` (with `discriminator: error` and
+the optional `error_transform` expression applied to `output` so the run error
+carries the block's code and message). Any other unrouted conditional port (for
+example Review's Reject branch) ends the run as `completed` with the step result.
+Blocks that omit `role: error` keep their existing behavior until they declare it.
 
 ## Retry policies and execution timeouts
 

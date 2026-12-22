@@ -1,7 +1,7 @@
 organization: kickside
 module: users
 type: plugin
-description: KickSide users — auth, token storage, user/group persistence, directory lookup, per-user profile field store, admin API, and admin web component.
+description: "Add people, set their roles and manage their accounts."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

@@ -250,7 +250,7 @@
         border: 1px solid
           color-mix(in srgb, var(--p-danger-500) 30%, transparent);
         border-radius: 8px;
-        color: var(--p-danger-500);
+        color: var(--p-danger-700);
         font-size: 13px;
       }
 

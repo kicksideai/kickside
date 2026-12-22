@@ -194,7 +194,8 @@ class PublicHarnessTests(unittest.TestCase):
         # Module jobs lint the namespaces their own tree declares through the module's lint
         # target; the application job keeps the one lint of the full graph.
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
-        full_graph = {'app', 'platform/ui-kit'}
+        # The plugin template is an application of its own; its Makefile goes to people without this repository's scripts.
+        full_graph = {'app', 'platform/ui-kit', 'app/templates/plugin'}
         scoped_lint = re.compile(r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) \$\$\(python3 \.\./\.\./\.\./scripts/lint_namespaces\.py \.\.\)$')
         for row in jobs:
             module = row['module']

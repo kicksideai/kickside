@@ -4,11 +4,13 @@ import { useRouter, useRoute } from 'vue-router'
 import { LayoutManager, LayoutManagerView } from '@wippy-fe/layout'
 import { useApi, useHost, useWippy } from '../composables/useWippy'
 import { useSurfaces } from '../composables/useSurfaces'
+import { connectionLost, watchConnection } from '../composables/useConnection'
 import { normalizePath } from '../router/path'
 import { createRefreshLadder } from '../composables/useRefreshLadder'
 import CommandPalette from './CommandPalette.vue'
 import SplashHost from './SplashHost.vue'
 import AppNavigation from './AppNavigation.vue'
+import ConnectionNotice from './ConnectionNotice.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
 import ShellBar from './ShellBar.vue'
 import { SHELL_BAR_KEY } from './shellBar'
@@ -47,8 +49,13 @@ useHostLinks(host, router)
 const chat = useChatController()
 const drafts = useInlineChatDrafts(host)
 // The host retires this page behind Keeper or Git and brings it back. The surfaces
-// and System refresh their data on that return (hostReturn.ts).
-provideHostReturn(handler => instance.on('@visibility', handler))
+// and System refresh their data on that return (hostReturn.ts), and when KickSide
+// answers again after it stopped.
+provideHostReturn(handler => {
+  const offVisibility = instance.on('@visibility', handler)
+  const offConnection = watch(connectionLost, lost => handler(!lost))
+  return () => { offVisibility?.(); offConnection() }
+})
 const portalsReady = ref(false)
 const mobileNavOpen = ref(false)
 const mobileSessionsOpen = ref(false)
@@ -71,7 +78,7 @@ const panelComponents = {
 }
 const {
   renderableCategories, navItems, layout, newChat, home, splash, splashError, splashSaving,
-  loaded, error: navError, loadNav, reloadNav, dismissSplash, advanceSplash,
+  loaded, error: navError, loadNav, reloadNav, dismissSplash, withdrawSplash, advanceSplash,
 } = useSurfaces()
 
 const sessionWorkspace = useSessionWorkspace({
@@ -288,6 +295,11 @@ const unsubHubChanged = instance.on('keeper.hub', (msg: unknown) => {
   if (HUB_REFRESH_EVENTS.has(eventName(msg))) refreshFromHubLifecycle()
 })
 
+// Events sent while the host's socket was down are lost, so its return refreshes
+// the shell as a change of the registry does.
+const unsubReconnect = instance.on('@reconnect', refreshShellRegistryState)
+const stopWatchingConnection = watchConnection(api, reloadNav)
+
 // A path the host owns, such as a module page, opens through the host; the
 // rest are this app's routes.
 function navigate(path: string) {
@@ -343,6 +355,8 @@ onUnmounted(() => {
   unsubNavigate?.()
   unsubNavChanged?.()
   unsubHubChanged?.()
+  unsubReconnect?.()
+  stopWatchingConnection()
 })
 </script>
 
@@ -353,12 +367,15 @@ onUnmounted(() => {
     :splash="splash"
     :dismiss-error="splashError"
     :dismissing="splashSaving"
+    :aside="connectionLost"
     @done="advanceSplash"
     @dismiss="dismissSplash"
+    @withdraw="withdrawSplash"
     @navigate="completeSplashNavigation"
   />
   <div class="managed-app-shell h-full" :class="rail.animating.value && 'managed-app-shell--rail-motion'" @kickside-chat-open="handleChatOpen" @new-chat="newSessionChat">
-    <LayoutManagerView :manager="layoutManager" />
+    <ConnectionNotice v-if="connectionLost" />
+    <div class="managed-app-layout"><LayoutManagerView :manager="layoutManager" /></div>
     <Teleport v-if="portalsReady" :to="`#${NAV_TARGET}`">
     <AppNavigation
       :layout="layout"
@@ -439,6 +456,8 @@ onUnmounted(() => {
 }
 .managed-app-shell {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   max-height: 100dvh;
   overflow: clip;
@@ -460,6 +479,11 @@ onUnmounted(() => {
   .managed-app-shell--rail-motion :deep(.wippy-layout-panel-mount) {
     transition: left 160ms ease-out, width 160ms ease-out;
   }
+}
+/* The layout keeps its height rules; the notice above takes its own row. */
+.managed-app-layout {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .managed-surface {
   overflow: hidden;

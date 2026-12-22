@@ -5,9 +5,11 @@ TYPE   := plugin
 VIS    := public
 EMBED  := --embed ui_fs
 
-.PHONY: build dev publish lint test
+.PHONY: build dev publish lint test test-ui
 build:
 	$(MAKE) -C ../.. build MOD=$(MODULE)
+test-ui:
+	$(MAKE) -C ../.. test MOD=$(MODULE)
 dev:
 	cd ui && npm run dev
 lint:

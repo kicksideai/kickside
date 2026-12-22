@@ -64,12 +64,13 @@ end
 -- run launcher / callers can re-derive the frozen artifact deterministically.
 function M.compile_document(document: any, workflow_id: string, version: number, opts: any?): (Map?, error?)
     local o = type(opts) == "table" and (opts :: Map) or {}
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return nil, catalog_err end
     return compiler.compile(document, {
         workflow_id = workflow_id,
         version = version,
         blocks = catalog,
+        invalid_blocks = invalid_blocks,
     })
 end
 
@@ -77,9 +78,9 @@ end
 -- same rule; there is no version marker or bypass path.
 function M.validate_published_config_requirements(document: any): ({ Map }?, error?)
     local doc = type(document) == "table" and (document :: Map) or {}
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return nil, catalog_err end
-    return compiler.validate_config_requirements(doc, catalog), nil
+    return compiler.validate_config_requirements(doc, catalog, invalid_blocks), nil
 end
 
 -- compile_working(workflow_id) folds the current unpublished definition read model and
@@ -142,12 +143,13 @@ function M.publish(workflow_id: any, actor: any, expected_head: integer?): (Map?
     if type(prev_rows) == "table" and prev_rows[1] then prev = tonumber((prev_rows[1] :: any).v) or 0 end
     local candidate = prev + 1
 
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return abort(nil, catalog_err) end
     local compiled = select(1, compiler.compile(document, {
         workflow_id = workflow_id,
         version = candidate,
         blocks = catalog,
+        invalid_blocks = invalid_blocks,
     }))
     if not compiled or (compiled :: Map).ok ~= true then
         return abort({ ok = false, errors = (compiled :: Map) and (compiled :: Map).errors or {} }, nil)

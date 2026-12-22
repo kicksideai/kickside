@@ -72,8 +72,8 @@ entries:
     component: kickside/execution
 
   - name: dep.wippy.dataflow
-    # Native bounded retries and execution timeouts require Dataflow 0.7.33.
-    version: '>=0.7.40'
+    # Runs record admission between activate and wait, which Dataflow 0.7.49 provides.
+    version: '>=0.7.49'
     kind: ns.dependency
     meta:
       comment: Production Workflow compilation and runs directly create and execute Dataflow graphs.

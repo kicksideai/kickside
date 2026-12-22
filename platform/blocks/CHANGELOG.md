@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.50](https://github.com/kicksideai/kickside/compare/blocks-v0.1.49...blocks-v0.1.50) (2026-12-21)
+
+
+### Features
+
+* **inbox:** an item that ends elsewhere stays open and says how; producers close items with a note; defaults for router, server and process host ([#1397](https://github.com/kicksideai/kickside/issues/1397)) ([f20c8fc](https://github.com/kicksideai/kickside/commit/f20c8fc6dc23218f15c556765c0b4d15fbc1530b))
+* **workflows:** a wait says whether a person ends it, and where ([#1422](https://github.com/kicksideai/kickside/issues/1422)) ([bebeb55](https://github.com/kicksideai/kickside/commit/bebeb55c0a731f362727cba8c512202523a47a71))
+
+
+### Bug Fixes
+
+* **blocks:** one invalid block declaration no longer empties the catalog ([#1406](https://github.com/kicksideai/kickside/issues/1406)) ([a695cfc](https://github.com/kicksideai/kickside/commit/a695cfc0f022f7e244ac3d161ceabc8395496c4e))
+* **workflows:** a run ends as failed when an unconnected error exit was taken ([#1405](https://github.com/kicksideai/kickside/issues/1405)) ([e3323a2](https://github.com/kicksideai/kickside/commit/e3323a28224e922dfeddcec6b17a8ca36d500aea))
+* **workflows:** report the true engine status from the Run Workflow tool ([#1417](https://github.com/kicksideai/kickside/issues/1417)) ([e6f31ca](https://github.com/kicksideai/kickside/commit/e6f31ca73657ffd2307521fe1c5fccf842495935))
+
 ## [0.1.49](https://github.com/kicksideai/kickside/compare/blocks-v0.1.48...blocks-v0.1.49) (2026-12-16)
 
 
