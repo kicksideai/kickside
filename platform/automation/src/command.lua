@@ -27,6 +27,7 @@ local sql = require("sql")
 local json = require("json")
 local drive = require("drive")
 local round_abandon = require("round_abandon")
+local round_outcome = require("round_outcome")
 local row_limit = require("row_limit")
 
 local command = {}
@@ -408,7 +409,7 @@ function command.supersede_tx(tx: sql.Transaction, request: any, pending_request
         if req.require_authority_failure then
             local failure, failure_err = decode(row.last_error_json, "last_error_json")
             if failure_err then return nil, failure_err end
-            if type(failure) ~= "table" or failure.kind ~= errors.PERMISSION_DENIED or failure.retriable == true then
+            if type(failure) ~= "table" or not round_outcome.refuses_authority(failure) then
                 return nil, conflict("pending command has no permanent authority failure", command.REASON.PENDING,
                     { pending_request_id = row.pending_request_id, retry_after = row.next_attempt_at })
             end

@@ -37,6 +37,7 @@ entries:
       row_limit: kickside.automation:row_limit
       drive: kickside.automation:drive
       round_abandon: kickside.automation:round_abandon
+      round_outcome: kickside.automation:round_outcome
 
   - name: binding_validation
     kind: library.lua

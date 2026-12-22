@@ -41,6 +41,13 @@ function M.error_kind(failure: Map, error_kind: string?): string?
         or (type(failure.details) == "table" and failure.details.error_kind or nil)
 end
 
+-- refuses_authority(failure) -> whether a failure waits for a person: a lasting
+-- denial, or a lasting fault of the account the work runs as.
+function M.refuses_authority(failure: Map): boolean
+    return failure.retriable ~= true
+        and (failure.kind == errors.PERMISSION_DENIED or M.error_kind(failure) == "subject")
+end
+
 -- failure_phase(failure, error_kind) -> the drive phase a failure leaves and
 -- whether it parks: deterministic declaration, access and identity failures
 -- block the drive; everything else degrades it.
