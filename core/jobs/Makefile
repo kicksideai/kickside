@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: publish lint test
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/jobs-test.XXXXXXXX.sqlite")" || exit $$?; \
 	trap 'rm -f "$$database" "$$database-wal" "$$database-shm"' EXIT; \

@@ -24,6 +24,6 @@ test-backend:
 	cd test && wippy test $(WIPPY_TEST_ARGS)
 lint: lint-backend
 lint-backend:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)

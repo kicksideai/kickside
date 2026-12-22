@@ -7,7 +7,7 @@ VIS    := public
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test-schemas:
 	node --test ../../scripts/data-contract-docs.test.mjs
 test: test-schemas

@@ -1,18 +1,30 @@
-"""Exercise the actual Lua cleanup and materialization failure paths with stubs.
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+/* Exercise the actual Lua cleanup and materialization failure paths with stubs. */
 
-Run with python3 and a Lua interpreter available on PATH. Native Wippy proof
-is still needed for process, registry and SQL integration.
-"""
-from pathlib import Path
-import subprocess
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-source = (Path(__file__).with_name('src') / 'scope_reconcile_handoff_test.lua').read_text()
-segment = source[source.index('local spawned:'):source.index('\nlocal function execute(')]
-segment = segment.replace('local spawned: { any } = {}', 'local spawned = {}')
-segment = segment.replace('local pending_restore: any = nil', 'local pending_restore = nil')
-segment = segment.replace('local function spawn(): string', 'local function spawn()')
-segment = segment.replace('(): ()', '()')
-script = '''
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+
+function extractHelper(source) {
+  const start = source.indexOf('local spawned:')
+  const end = source.indexOf('\nlocal function execute(')
+  return source
+    .slice(start, end)
+    .replace('local spawned: { any } = {}', 'local spawned = {}')
+    .replace('local pending_restore: any = nil', 'local pending_restore = nil')
+    .replace('local function spawn(): string', 'local function spawn()')
+    .replaceAll('(): ()', '()')
+}
+
+test('cleanup checks pass', () => {
+  const source = fs.readFileSync(path.join(HERE, 'src', 'scope_reconcile_handoff_test.lua'), 'utf8')
+  const segment = extractHelper(source)
+  const script = `
 local process = {event = {EXIT = "exit"}}
 local events, timer = {}, {}
 local queue = {}
@@ -25,40 +37,33 @@ local time = {after = function() return timer end}
 local channel = {select = function() return table.remove(queue, 1) or {channel = timer} end}
 local registry = {apply_version = function(original) restores = restores + 1; return true, nil end}
 local REPLY_TIMEOUT, PROJECTOR = "5s", "projector"
-''' + segment + '''
+${segment}
 local function reset() spawned = {}; pending_restore = nil; queue = {}; cancel_ok = true; cancel_error = nil; calls = 0; restores = 0 end
 local function exit(pid, err) queue[#queue + 1] = {channel = events, value = {kind = "exit", from = pid, result = {error = err}}} end
 local function has(text, expected) assert(string.find(tostring(text), expected, 1, true), tostring(text)) end
--- A completed manual stop must not be cancelled again by after_each.
 reset(); spawned = {"p"}; exit("p"); stop_spawned(); after_each(); assert(calls == 1 and #spawned == 0)
--- A projector that died before cancellation is removed only after EXIT, but
--- its abnormal exit and the original assertion both remain visible.
 reset(); spawned = {"p"}; cancel_ok = false; cancel_error = "process not found"; exit("p", "projector crashed")
 pending_restore = {original = {}, ok = false, failure = "original assertion"}
 local ok, err = pcall(finish_registry_case); assert(not ok); has(err, "original assertion"); has(err, "process not found"); has(err, "projector crashed"); assert(restores == 1 and #spawned == 0 and pending_restore == nil); after_each(); assert(calls == 1)
--- A live or unknown writer blocks restore and keeps the original failure on retry.
 reset(); spawned = {"p"}; pending_restore = {original = {}, ok = false, failure = "original assertion"}
 ok, err = pcall(finish_registry_case); assert(not ok and restores == 0 and #spawned == 1); has(err, "original assertion"); has(err, "exit not observed")
 exit("p"); ok, err = pcall(after_each); assert(not ok); has(err, "original assertion"); assert(restores == 1 and #spawned == 0 and pending_restore == nil)
--- One failed stop does not skip another owned process.
 reset(); spawned = {"p", "q"}; exit("q"); exit("p", "unexpected"); ok, err = pcall(stop_spawned); assert(not ok); has(err, "unexpected"); assert(calls == 2 and #spawned == 0)
 print("cleanup checks passed")
-'''
-subprocess.run(['lua', '-'], input=script, text=True, check=True)
+`
+  const result = spawnSync('lua', ['-'], { input: script, encoding: 'utf8' })
+  assert.ifError(result.error)
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
+  assert.ok(result.stdout.includes('cleanup checks passed'))
+})
 
-from pathlib import Path
-import subprocess
-
-source = (Path(__file__).with_name('src') / 'scope_reconcile_handoff_test.lua').read_text()
-helper = source[source.index('local spawned:'):source.index('\nlocal function execute(')]
-helper = helper.replace('local spawned: { any } = {}', 'local spawned = {}')
-helper = helper.replace('local pending_restore: any = nil', 'local pending_restore = nil')
-helper = helper.replace('local function spawn(): string', 'local function spawn()')
-helper = helper.replace('(): ()', '()')
-start = source.index('        test.it("retains native reconciliation causes')
-end = source.index('        test.it("returns schema reconciliation errors', start)
-case = source[start:end]
-script = '''
+test('materialization failure-path checks pass', () => {
+  const source = fs.readFileSync(path.join(HERE, 'src', 'scope_reconcile_handoff_test.lua'), 'utf8')
+  const helper = extractHelper(source)
+  const start = source.indexOf('        test.it("retains native reconciliation causes')
+  const end = source.indexOf('        test.it("returns schema reconciliation errors', start)
+  const testCase = source.slice(start, end)
+  const script = `
 local fail_at, restores, releases, deletes, inserted, current_pid, delete_once, trigger_calls
 local test = {}
 function test.it(name, fn) test.case = fn end
@@ -103,7 +108,7 @@ end
 function db:release() releases = releases + 1; if fail_at == "release" and releases == 1 then return nil, "release failure" end; return true, nil end
 local sql = {get = function() return db end}
 function request() if fail_at == "request" then return nil, "request failure" end; return {success = true}, nil end
-''' + helper + case + '''
+${helper}${testCase}
 local function run_failure(which)
   fail_at = which; restores = 0; releases = 0; deletes = 0; inserted = false; current_pid = nil; delete_once = false; trigger_calls = 0
   spawned = {}; pending_restore = nil
@@ -124,5 +129,9 @@ local function run_failure(which)
 end
 for _, phase in ipairs({"apply", "spawn", "request", "trigger", "seed", "delete", "release"}) do run_failure(phase) end
 print("materialization failure-path checks passed")
-'''
-subprocess.run(['lua', '-'], input=script, text=True, check=True)
+`
+  const result = spawnSync('lua', ['-'], { input: script, encoding: 'utf8' })
+  assert.ifError(result.error)
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
+  assert.ok(result.stdout.includes('materialization failure-path checks passed'))
+})
