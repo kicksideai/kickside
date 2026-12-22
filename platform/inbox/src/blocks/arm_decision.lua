@@ -4,8 +4,10 @@ local files = require("inbox_files")
 local expr = require("expr")
 local security = require("security")
 local contract = require("contract")
+local time = require("time")
 local inbox_writer = require("inbox_writer")
 local inbox_reader = require("inbox_reader")
+local execution_identity = require("execution_identity")
 
 local M = {}
 
@@ -141,15 +143,30 @@ local function directory_instance(): (any?, string?)
     return instance, nil
 end
 
-local function require_runner(owner: string): string?
-    local directory, directory_err = directory_instance()
-    if not directory then return directory_err end
-    local result, exists_err = directory:exists({ type = "user", id = owner })
-    if exists_err then return "could not validate the Flow runner: " .. tostring(exists_err) end
-    if type(result) ~= "table" or (result :: Map).exists ~= true then
-        return "Inbox review requires a Flow runner with an account"
+local function authorizer_user_id(): string
+    local actor = security.actor()
+    if not actor then return "" end
+    local meta = actor:meta()
+    local identity = type(meta) == "table" and type((meta :: Map).execution_identity) == "table"
+        and ((meta :: Map).execution_identity :: Map) or nil
+    local authorizer = identity and type(identity.authorized_by) == "table"
+        and (identity.authorized_by :: Map) or nil
+    if authorizer and str(authorizer.kind) == "user" then
+        return str(authorizer.id)
     end
-    return nil
+    return ""
+end
+
+local function lookup_account(directory: any, user_id: string): (Map?, string?)
+    local result, exists_err = directory:exists({ type = "user", id = user_id })
+    if exists_err then return nil, "could not validate the Flow runner: " .. tostring(exists_err) end
+    if type(result) ~= "table" then
+        return { exists = false, bot = false }, nil
+    end
+    return {
+        exists = (result :: Map).exists == true,
+        bot = (result :: Map).bot == true,
+    }, nil
 end
 
 function M.preview_decision(args: any): (Map?, string?)
@@ -180,13 +197,44 @@ function M.arm_decision(args: any): (any?, string?)
     if owner == "" then return nil, "Inbox review requires an authenticated Flow runner" end
     local config = type(a.config) == "table" and (a.config :: Map) or {}
     local saved_assignee = config.assignee
+    local directory, directory_err = directory_instance()
+    if not directory then return nil, directory_err end
+    local runner, runner_err = lookup_account(directory, owner)
+    if runner_err or not runner then return nil, runner_err end
+
+    if runner.bot == true then
+        local reviewer = authorizer_user_id()
+        if reviewer == "" or reviewer == owner then
+            return nil, "Inbox review requires a human reviewer; a bot account cannot decide its own review"
+        end
+        local reviewer_account, reviewer_err = lookup_account(directory, reviewer)
+        if reviewer_err or not reviewer_account then return nil, reviewer_err end
+        if not reviewer_account.exists or reviewer_account.bot == true then
+            return nil, "Inbox review requires a human reviewer; a bot account cannot decide its own review"
+        end
+        if saved_assignee ~= nil and saved_assignee ~= "" and saved_assignee ~= reviewer then
+            return nil, "Inbox reviews go to the Flow runner. Open the review step and choose Use Flow runner to remove the saved assignee."
+        end
+        local params, params_err = decision_params(a, reviewer)
+        if not params then return nil, params_err end
+        local reviewer_identity = {
+            version = 2,
+            principal = { kind = "user", id = reviewer },
+            authorized_by = { kind = "user", id = reviewer },
+            captured_at = time.now():utc():format(time.RFC3339),
+        }
+        return execution_identity.run_as(reviewer_identity, "kickside.inbox:create_decision",
+            { params = params }, { deferred_owner = "kickside.inbox:arm_decision" })
+    end
+
     if saved_assignee ~= nil and saved_assignee ~= "" and saved_assignee ~= owner then
         return nil, "Inbox reviews go to the Flow runner. Open the review step and choose Use Flow runner to remove the saved assignee."
     end
     local params, params_err = decision_params(a, owner)
     if not params then return nil, params_err end
-    local runner_err = require_runner(owner)
-    if runner_err then return nil, runner_err end
+    if not runner.exists then
+        return nil, "Inbox review requires a Flow runner with an account"
+    end
     return M.create_decision({ params = params })
 end
 

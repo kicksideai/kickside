@@ -189,6 +189,7 @@ entries:
     meta:
       comment: Creates real users-module identities for Inbox tests that exercise live per-user projections.
     source: file://test_identity.lua
+    modules: [sql]
     imports:
       user_repo: kickside.users.persist:user_repo
       user_groups_repo: kickside.users.persist:user_groups_repo

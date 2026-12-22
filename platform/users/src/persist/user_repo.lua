@@ -196,7 +196,8 @@ function user_repo.get(identifier)
     end
 
     local user, err = find_user(db, identifier, normalized, {
-        "user_id", "email", "full_name", "password_hash", "status", "auth_generation", "created_at", "updated_at", support.DELEGATION_COLUMN
+        "user_id", "email", "full_name", "password_hash", "status", "auth_generation", "created_at", "updated_at",
+        support.DELEGATION_COLUMN, support.BOT_ACCOUNT_PREDICATE .. " AS bot_account",
     })
 
     db:release()
@@ -219,7 +220,8 @@ function user_repo.get_in(db, identifier)
     end
     local normalized = type(identifier) == "string" and identifier:lower() or identifier
     local user, err = find_user(db, identifier, normalized, {
-        "user_id", "email", "full_name", "password_hash", "status", "auth_generation", "created_at", "updated_at", support.DELEGATION_COLUMN
+        "user_id", "email", "full_name", "password_hash", "status", "auth_generation", "created_at", "updated_at",
+        support.DELEGATION_COLUMN, support.BOT_ACCOUNT_PREDICATE .. " AS bot_account",
     })
     if err then return nil, err end
     if not user then return nil, consts.new_error(consts.ERROR_CODE.USER_NOT_FOUND) end

@@ -174,13 +174,22 @@ local function define_tests()
                 test.eq(arm_scope:evaluate(actor, check[1], check[2]), "undefined", check[1] .. " " .. check[2])
             end
 
+            local bot_policy_ids = {
+                "kickside.inbox.security:review_bot_deliver",
+                "kickside.inbox.security:review_bot_resolver_get",
+                "kickside.inbox.security:review_bot_resolver_open",
+                "kickside.inbox.security:review_bot_resolver_call",
+                "kickside.inbox.security:review_bot_frame",
+            }
             local arm = registry.get("kickside.inbox:arm_decision")
             test.not_nil(arm)
             for _, policy_id in ipairs(policy_ids) do test.is_true(has_policy(arm, policy_id), policy_id) end
+            for _, policy_id in ipairs(bot_policy_ids) do test.is_true(has_policy(arm, policy_id), policy_id) end
             for _, id in ipairs({ "kickside.inbox:create_decision", "kickside.inbox:preview_decision" }) do
                 local entry = registry.get(id)
                 test.not_nil(entry, id)
                 for _, policy_id in ipairs(policy_ids) do test.is_false(has_policy(entry, policy_id), id .. " " .. policy_id) end
+                for _, policy_id in ipairs(bot_policy_ids) do test.is_false(has_policy(entry, policy_id), id .. " " .. policy_id) end
             end
 
             local caller = composed_scope("kickside.inbox.security:module_access")
@@ -188,6 +197,9 @@ local function define_tests()
                 { "contract.get", "kickside.contract:directory" },
                 { "contract.open", "kickside.users.directory:directory_binding" },
                 { "contract.call", "exists" },
+                { "kickside.execution.defer", "kickside.inbox:arm_decision" },
+                { "contract.get", "kickside.contract:scope_resolver" },
+                { "contract.open", "kickside.users:scope_resolver_binding" },
             }) do
                 test.eq(caller:evaluate(actor, check[1], check[2]), "undefined", check[1] .. " " .. check[2])
             end

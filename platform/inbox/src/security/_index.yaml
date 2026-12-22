@@ -80,6 +80,64 @@ entries:
       actions: contract.call
       effect: allow
 
+  # When a delegated bot account reaches an Inbox review, arm_decision delivers
+  # the card into the authorizing human's Inbox via execution_identity.run_as.
+  # These grants remain private to arm_decision only.
+  - name: review_bot_deliver
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Review-arm-only deferred identity authorization for bot-run review delivery.
+    policy:
+      resources: kickside.inbox:arm_decision
+      actions: kickside.execution.defer
+      effect: allow
+
+  - name: review_bot_resolver_get
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Review-arm-only scope resolver contract lookup for bot-run review delivery.
+    policy:
+      resources: kickside.contract:scope_resolver
+      actions: contract.get
+      effect: allow
+
+  - name: review_bot_resolver_open
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Review-arm-only scope resolver binding open for bot-run review delivery.
+    policy:
+      resources: kickside.users:scope_resolver_binding
+      actions: contract.open
+      effect: allow
+
+  - name: review_bot_resolver_call
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Review-arm-only scope resolver call for bot-run review delivery.
+    policy:
+      resources: resolve
+      actions: contract.call
+      effect: allow
+
+  - name: review_bot_frame
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Review-arm-only security frame binding for bot-run review delivery.
+    policy:
+      resources: security
+      actions: [contract.security, funcs.security]
+      effect: allow
+
   - name: projection_public_meta
     kind: security.policy
     policy:

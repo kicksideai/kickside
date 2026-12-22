@@ -146,6 +146,52 @@ local function run()
             test.is_nil(observed.target)
         end)
 
+        test.it("authorizes the human authorizer recorded on a delegated bot flow when no explicit assignee is set", function()
+            local observed: Map = {}
+            installed(observed)
+            handler._security = {
+                actor = function(): any return actor("human-authorizer") end,
+                scope = function(): any return { name = "review-scope" } end,
+            }
+            review_signal._dataflow_repo = {
+                get = function(): any
+                    return {
+                        actor_id = "delegated-bot",
+                        actor_context = {
+                            kind = "dataflow.execution_frame",
+                            version = 1,
+                            actor_meta = {
+                                execution_identity = {
+                                    version = 2,
+                                    principal = { kind = "user", id = "delegated-bot" },
+                                    authorized_by = { kind = "user", id = "human-authorizer" },
+                                },
+                            },
+                        },
+                    }, nil
+                end,
+                get_nodes_for_dataflow = function(): any
+                    return {{ node_id = "review-1", type = "kickside.blocks:await", config = { arm_id = "kickside.inbox:arm_decision", block_config = {} } }}, nil
+                end,
+            }
+            local result, err = handler.resume({ item = item(), action = "approve", form = { reason = "approved" } })
+            test.is_nil(err, tostring(err))
+            test.eq((result :: Map).ok, true)
+            test.eq(observed.target, "kickside.blocks:resume")
+
+            -- An unrelated user is still denied on the same delegated bot flow.
+            observed.target = nil
+            handler._security = {
+                actor = function(): any return actor("stranger-user") end,
+                scope = function(): any return { name = "review-scope" } end,
+            }
+            local denied, denied_err = handler.resume({ item = item(), action = "approve" })
+            reset()
+            test.is_nil(denied)
+            test.contains(tostring(denied_err), "review signal access denied")
+            test.is_nil(observed.target)
+        end)
+
         test.it("rejects non-decision actions before invoking Blocks", function()
             local calls = 0
             review_signal._dataflow_repo = {
