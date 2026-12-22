@@ -306,7 +306,7 @@ entries:
     security:
       actor: {id: app:test_runner}
       policies: [app:test_runtime]
-    modules: [env, funcs, http_client, registry, sql]
+    modules: [env, funcs, http_client, json, registry, sql]
     imports:
       test: wippy.test:test
       http_address: wippy.test:http_address

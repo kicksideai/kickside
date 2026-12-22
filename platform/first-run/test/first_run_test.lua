@@ -4,6 +4,7 @@ local trigger_reconcile = require("trigger_reconcile")
 local env = require("env")
 local funcs = require("funcs")
 local http_client = require("http_client")
+local json = require("json")
 local registry = require("registry")
 local sql = require("sql")
 local http_address = require("http_address")
@@ -248,6 +249,16 @@ return {run = test.run_cases(function()
             test.eq(row().state, "sealed")
             test.is_nil(row().claim)
             check_redirects_home()
+            local login = assert(http_client.post(base() .. "/api/public/user/token", {
+                headers = {["Content-Type"] = "application/json"},
+                body = json.encode({
+                    email = ADMIN_ENV["kickside.users.env:default_admin_email"],
+                    password = ADMIN_ENV["kickside.users.env:default_admin_password"],
+                }),
+                timeout = "10s",
+            }))
+            test.eq(login.status_code, 200, login.body)
+            test.is_true(json.decode(login.body).security.is_admin)
         end)
 
         test.it("writes the startup banner for every state without changing the bootstrap row", function()
