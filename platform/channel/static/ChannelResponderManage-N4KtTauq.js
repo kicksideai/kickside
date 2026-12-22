@@ -1,4 +1,4 @@
-import { openBlock as i, createElementBlock as u, mergeProps as S, renderSlot as F, createTextVNode as v, toDisplayString as g, resolveComponent as q, resolveDirective as Rt, withDirectives as w, createBlock as st, resolveDynamicComponent as Et, withCtx as Ft, createCommentVNode as f, normalizeClass as mt, defineComponent as qt, computed as T, ref as s, onMounted as Dt, watch as Jt, withModifiers as ct, createElementVNode as r, createVNode as x, unref as E, Fragment as y, vModelText as B, renderList as Kt, vModelCheckbox as Wt } from "vue";
+import { openBlock as i, createElementBlock as s, mergeProps as S, renderSlot as F, createTextVNode as v, toDisplayString as g, resolveComponent as q, resolveDirective as Rt, withDirectives as w, createBlock as st, resolveDynamicComponent as Et, withCtx as Ft, createCommentVNode as f, normalizeClass as mt, defineComponent as qt, computed as O, ref as c, onMounted as Dt, watch as Jt, withModifiers as ct, createElementVNode as r, createVNode as x, unref as E, Fragment as y, vModelText as B, renderList as Kt, vModelCheckbox as Wt } from "vue";
 import { Icon as kt } from "@iconify/vue";
 import { B as St, b as zt, s as Qt, c as Pt, f as et, R as Gt, u as Ht, a as Xt } from "./wc-runtime-Vcu3yWjv.js";
 import { a as Yt, s as Zt, _ as tn, e as xt } from "./errMsg-CvO2LMV5.js";
@@ -163,7 +163,7 @@ var $t = {
   }
 }, dn = ["data-p"];
 function un(n, e, a, l, rt, h) {
-  return i(), u("span", S({
+  return i(), s("span", S({
     class: n.cx("root"),
     "data-p": h.dataP
   }, n.ptmi("root")), [F(n.$slots, "default", {}, function() {
@@ -1073,7 +1073,7 @@ function kn(n, e, a, l, rt, h) {
           key: 0,
           class: [n.cx("loadingIcon"), n.cx("icon")]
         }, n.ptm("loadingIcon")), function() {
-          return [n.loadingIcon ? (i(), u("span", S({
+          return [n.loadingIcon ? (i(), s("span", S({
             key: 0,
             class: [n.cx("loadingIcon"), n.cx("icon"), n.loadingIcon]
           }, n.ptm("loadingIcon")), null, 16)) : (i(), st(C, S({
@@ -1085,12 +1085,12 @@ function kn(n, e, a, l, rt, h) {
           key: 1,
           class: [n.cx("icon")]
         }, n.ptm("icon")), function() {
-          return [n.icon ? (i(), u("span", S({
+          return [n.icon ? (i(), s("span", S({
             key: 0,
             class: [n.cx("icon"), n.icon, n.iconClass],
             "data-p": h.dataIconP
           }, n.ptm("icon")), null, 16, yn)) : f("", !0)];
-        }), n.label ? (i(), u("span", S({
+        }), n.label ? (i(), s("span", S({
           key: 2,
           class: n.cx("label")
         }, n.ptm("label"), {
@@ -1122,7 +1122,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
 }, jn = {
   key: 0,
   class: "kx-adv-body"
-}, Tn = { class: "kx-field" }, On = {
+}, On = { class: "kx-field" }, Tn = {
   key: 0,
   class: "kx-field"
 }, Un = {
@@ -1144,13 +1144,13 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
       return (o.title || "").trim() || "Unknown capability";
     }
     async function a(o, t) {
-      const c = t ? { parent_id: t } : {}, { data: b } = await ot.post(`/api/v1/connections/${encodeURIComponent(o)}/discover_resources`, c);
+      const u = t ? { parent_id: t } : {}, { data: b } = await ot.post(`/api/v1/connections/${encodeURIComponent(o)}/discover_resources`, u);
       return Array.isArray(b?.items) ? b.items : [];
     }
-    async function l(o, t, c) {
-      for (const b of c)
+    async function l(o, t, u) {
+      for (const b of u)
         if (String(b.id ?? "") === t) return String(b.label || "").trim() || null;
-      for (const b of c) {
+      for (const b of u) {
         const $ = String(b.id ?? "");
         if (!$ || b.selectable === !0 || b.drillable !== !0) continue;
         const d = await l(o, t, await a(o, $));
@@ -1166,15 +1166,15 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
         return null;
       }
     }
-    const h = Ht(), C = Xt(), A = T(() => {
+    const h = Ht(), C = Xt(), A = O(() => {
       const o = [h.value.config, h.value.value];
       for (const t of o) {
         if (t && typeof t == "object" && typeof t.id == "string")
           return String(t.id);
         if (typeof t == "string")
           try {
-            const c = JSON.parse(t);
-            if (c && typeof c.id == "string") return c.id;
+            const u = JSON.parse(t);
+            if (u && typeof u.id == "string") return u.id;
           } catch {
           }
       }
@@ -1188,13 +1188,14 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
       const o = at().automation;
       return o && typeof o == "object" && !Array.isArray(o) ? o : {};
     }
-    const O = s(!0), W = s(!1), z = s(""), U = s(""), lt = s(""), _ = s(""), dt = s(""), it = s(""), Q = s(!1), G = T(() => lt.value || it.value), M = s(""), ut = s(""), gt = s(!1), k = s([]), P = s({}), H = s([]), N = s(""), I = s(!0), X = s(120), j = s(10), V = s("immediate"), At = [
+    const T = c(!0), W = c(!1), z = c(""), U = c(""), lt = c(""), _ = c(""), dt = c(""), it = c(""), Q = c(!1), G = O(() => lt.value || it.value), M = c(""), ut = c(""), gt = c(!1), k = c([]), P = c({}), H = c([]), N = c(""), I = c(!0), X = c(120), j = c(10), V = c("immediate"), At = [
       { label: "Immediate", value: "immediate" },
+      { label: "Only when addressed", value: "addressed" },
       { label: "Lazy", value: "lazy" }
-    ], Y = s(8), Z = s("class:fast"), tt = s("Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), nt = s(""), L = s(!1), _t = T(() => H.value.filter((o) => !!o.web_component && k.value.includes(o.id))), R = T(() => V.value === "lazy"), vt = T(() => U.value.trim() ? M.value ? "" : "An agent is required." : "Name is required."), ft = T(() => !vt.value);
+    ], Y = c(8), Z = c("class:fast"), tt = c("Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), nt = c(""), L = c(!1), _t = O(() => H.value.filter((o) => !!o.web_component && k.value.includes(o.id))), R = O(() => V.value === "lazy"), vt = O(() => U.value.trim() ? M.value ? "" : "An agent is required." : "Name is required."), ft = O(() => !vt.value);
     function It(o) {
-      const t = o.detail, c = t && Array.isArray(t.selected) ? t.selected.map(String) : [], b = t && Array.isArray(t.labels) ? t.labels.map(String) : [];
-      M.value = c[0] || "", ut.value = (b[0] || "").trim();
+      const t = o.detail, u = t && Array.isArray(t.selected) ? t.selected.map(String) : [], b = t && Array.isArray(t.labels) ? t.labels.map(String) : [];
+      M.value = u[0] || "", ut.value = (b[0] || "").trim();
     }
     async function ht(o) {
       if (!o.length) {
@@ -1209,11 +1210,11 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
       }
     }
     function Bt(o) {
-      const t = o.detail, c = t && Array.isArray(t.selected) ? t.selected.map(String) : [];
-      k.value = c;
+      const t = o.detail, u = t && Array.isArray(t.selected) ? t.selected.map(String) : [];
+      k.value = u;
       const b = {};
-      for (const $ of c) $ in P.value && (b[$] = P.value[$]);
-      P.value = b, ht(c);
+      for (const $ of u) $ in P.value && (b[$] = P.value[$]);
+      P.value = b, ht(u);
     }
     function Mt(o, t) {
       P.value = { ...P.value, [o]: t };
@@ -1221,8 +1222,8 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
     function Nt() {
       const o = {};
       for (const t of k.value) {
-        const c = P.value[t];
-        c && typeof c == "object" && (o[t] = c);
+        const u = P.value[t];
+        u && typeof u == "object" && (o[t] = u);
       }
       return o;
     }
@@ -1236,25 +1237,27 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
         }
       }
     }
-    function Tt(o, t) {
-      U.value = String(o.title || Ct().title || ""), lt.value = String(o.channel_name || t.channel || ""), _.value = String(o.channel_id || ""), dt.value = String(o.connection_id || ""), it.value = "", jt(), M.value = String(o.agent_id || ""), ut.value = String(o.agent_name || t.agent || ""), gt.value = o.paused === !0, k.value = Array.isArray(o.traits) ? o.traits.map(String) : [], P.value = o.trait_contexts && typeof o.trait_contexts == "object" ? o.trait_contexts : {}, N.value = String(o.context || ""), I.value = o.session_policy?.rotate_after_idle !== !1, X.value = Math.max(1, Math.min(43200, Number(o.session_policy?.idle_seconds || 7200) / 60)), j.value = Math.max(1, Math.min(1440, Number(o.session_policy?.runtime_idle_seconds || 600) / 60)), V.value = o.response_policy?.mode === "lazy" ? "lazy" : "immediate", Y.value = Math.max(1, Math.min(120, Math.floor(Number(o.response_policy?.wait_seconds) || 8))), Z.value = String(o.response_policy?.assessor_model || "class:fast"), tt.value = String(o.response_policy?.prompt || "Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), nt.value = String(o.system_prompt || ""), L.value = !1, ht(k.value);
+    function Ot(o, t) {
+      U.value = String(o.title || Ct().title || ""), lt.value = String(o.channel_name || t.channel || ""), _.value = String(o.channel_id || ""), dt.value = String(o.connection_id || ""), it.value = "", jt(), M.value = String(o.agent_id || ""), ut.value = String(o.agent_name || t.agent || ""), gt.value = o.paused === !0, k.value = Array.isArray(o.traits) ? o.traits.map(String) : [], P.value = o.trait_contexts && typeof o.trait_contexts == "object" ? o.trait_contexts : {}, N.value = String(o.context || ""), I.value = o.session_policy?.rotate_after_idle !== !1, X.value = Math.max(1, Math.min(43200, Number(o.session_policy?.idle_seconds || 7200) / 60)), j.value = Math.max(1, Math.min(1440, Number(o.session_policy?.runtime_idle_seconds || 600) / 60));
+      const u = o.response_policy?.mode;
+      V.value = u === "lazy" || u === "addressed" ? u : "immediate", Y.value = Math.max(1, Math.min(120, Math.floor(Number(o.response_policy?.wait_seconds) || 8))), Z.value = String(o.response_policy?.assessor_model || "class:fast"), tt.value = String(o.response_policy?.prompt || "Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), nt.value = String(o.system_prompt || ""), L.value = !1, ht(k.value);
     }
     async function yt() {
       if (!A.value) {
-        z.value = "Automation id is required.", O.value = !1;
+        z.value = "Automation id is required.", T.value = !1;
         return;
       }
-      O.value = !0, z.value = "";
+      T.value = !0, z.value = "";
       try {
-        const { data: o } = await ot.post(`/api/v1/automations/${encodeURIComponent(A.value)}/actions/read_config`, {}), t = o?.result?.state || {}, c = o?.result?.public_state || {};
-        Tt(t, c);
+        const { data: o } = await ot.post(`/api/v1/automations/${encodeURIComponent(A.value)}/actions/read_config`, {}), t = o?.result?.state || {}, u = o?.result?.public_state || {};
+        Ot(t, u);
       } catch (o) {
         z.value = xt(o, "failed to load responder");
       } finally {
-        O.value = !1;
+        T.value = !1;
       }
     }
-    async function Ot() {
+    async function Tt() {
       if (!ft.value) {
         z.value = vt.value;
         return;
@@ -1303,10 +1306,10 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
       Z.value = String(o.detail || "class:fast");
     }
     return (o, t) => {
-      const c = q("wc-agent-picker"), b = q("wc-model-picker"), $ = q("wc-multiselect");
-      return i(), u("form", {
+      const u = q("wc-agent-picker"), b = q("wc-model-picker"), $ = q("wc-multiselect");
+      return i(), s("form", {
         class: "kx-cr",
-        onSubmit: ct(Ot, ["prevent"])
+        onSubmit: ct(Tt, ["prevent"])
       }, [
         r("div", xn, [
           r("span", wn, [
@@ -1318,23 +1321,23 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
           r("div", Sn, [
             t[13] || (t[13] = r("h2", null, "Channel responder", -1)),
             r("span", null, [
-              G.value ? (i(), u(y, { key: 0 }, [
+              G.value ? (i(), s(y, { key: 0 }, [
                 v(g(G.value), 1)
-              ], 64)) : Q.value ? (i(), u(y, { key: 1 }, [
+              ], 64)) : Q.value ? (i(), s(y, { key: 1 }, [
                 v("Resolving…")
-              ], 64)) : _.value ? (i(), u(y, { key: 2 }, [
+              ], 64)) : _.value ? (i(), s(y, { key: 2 }, [
                 t[12] || (t[12] = v("Unknown channel", -1)),
                 r("span", zn, g(_.value), 1)
-              ], 64)) : (i(), u(y, { key: 3 }, [
+              ], 64)) : (i(), s(y, { key: 3 }, [
                 v("Channel")
               ], 64)),
-              gt.value ? (i(), u(y, { key: 4 }, [
+              gt.value ? (i(), s(y, { key: 4 }, [
                 v(" · paused")
               ], 64)) : f("", !0)
             ])
           ])
         ]),
-        O.value ? (i(), u("div", Pn, "Loading responder settings…")) : (i(), u(y, { key: 1 }, [
+        T.value ? (i(), s("div", Pn, "Loading responder settings…")) : (i(), s(y, { key: 1 }, [
           r("label", $n, [
             t[14] || (t[14] = r("span", { class: "kx-field-lbl" }, "Name", -1)),
             w(r("input", {
@@ -1349,21 +1352,21 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
           r("label", Cn, [
             t[16] || (t[16] = r("span", { class: "kx-field-lbl" }, "Channel", -1)),
             r("div", An, [
-              G.value ? (i(), u(y, { key: 0 }, [
+              G.value ? (i(), s(y, { key: 0 }, [
                 v(g(G.value), 1)
-              ], 64)) : Q.value ? (i(), u(y, { key: 1 }, [
+              ], 64)) : Q.value ? (i(), s(y, { key: 1 }, [
                 v("Resolving…")
-              ], 64)) : _.value ? (i(), u(y, { key: 2 }, [
+              ], 64)) : _.value ? (i(), s(y, { key: 2 }, [
                 t[15] || (t[15] = v("Unknown channel", -1)),
                 r("span", _n, g(_.value), 1)
-              ], 64)) : (i(), u(y, { key: 3 }, [
+              ], 64)) : (i(), s(y, { key: 3 }, [
                 v("Channel")
               ], 64))
             ])
           ]),
           r("div", In, [
             t[17] || (t[17] = r("span", { class: "kx-field-lbl" }, "Agent", -1)),
-            x(c, {
+            x(u, {
               placeholder: "Pick an agent…",
               multi: "false",
               selected: M.value ? JSON.stringify([M.value]) : "[]",
@@ -1392,10 +1395,10 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
               t[19] || (t[19] = v(" Advanced ", -1)),
-              k.value.length || N.value.trim() || I.value || j.value !== 10 || R.value ? (i(), u("span", Nn, g(k.value.length) + g(N.value.trim() ? " + context" : "") + g(I.value ? " + chat cutoff" : "") + g(j.value !== 10 ? " + runtime idle" : "") + g(R.value ? " + lazy" : ""), 1)) : f("", !0)
+              k.value.length || N.value.trim() || I.value || j.value !== 10 || R.value ? (i(), s("span", Nn, g(k.value.length) + g(N.value.trim() ? " + context" : "") + g(I.value ? " + chat cutoff" : "") + g(j.value !== 10 ? " + runtime idle" : "") + g(R.value ? " + lazy" : ""), 1)) : f("", !0)
             ]),
-            L.value ? (i(), u("div", jn, [
-              r("div", Tn, [
+            L.value ? (i(), s("div", jn, [
+              r("div", On, [
                 t[20] || (t[20] = r("span", { class: "kx-field-lbl" }, "Response mode", -1)),
                 x(E(Zt), {
                   modelValue: V.value,
@@ -1407,7 +1410,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                   "aria-label": "Response mode"
                 }, null, 8, ["modelValue"])
               ]),
-              R.value ? (i(), u("label", On, [
+              R.value ? (i(), s("label", Tn, [
                 t[21] || (t[21] = r("span", { class: "kx-field-lbl" }, "Quiet window seconds", -1)),
                 w(r("input", {
                   "onUpdate:modelValue": t[4] || (t[4] = (d) => Y.value = d),
@@ -1425,7 +1428,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                   ]
                 ])
               ])) : f("", !0),
-              R.value ? (i(), u("div", Un, [
+              R.value ? (i(), s("div", Un, [
                 t[22] || (t[22] = r("span", { class: "kx-field-lbl" }, "Assessment model", -1)),
                 x(b, {
                   value: Z.value,
@@ -1433,7 +1436,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                   onSelect: Vt
                 }, null, 8, ["value"])
               ])) : f("", !0),
-              R.value ? (i(), u("label", Vn, [
+              R.value ? (i(), s("label", Vn, [
                 t[23] || (t[23] = r("span", { class: "kx-field-lbl" }, "Lazy response prompt", -1)),
                 w(r("textarea", {
                   "onUpdate:modelValue": t[5] || (t[5] = (d) => tt.value = d),
@@ -1456,13 +1459,13 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                   onChange: Bt
                 }, null, 8, ["selected"])
               ]),
-              (i(!0), u(y, null, Kt(_t.value, (d) => (i(), u("div", {
+              (i(!0), s(y, null, Kt(_t.value, (d) => (i(), s("div", {
                 key: d.id,
                 class: "kx-field kx-trait-cfg"
               }, [
                 r("span", Rn, [
                   v(g(e(d)), 1),
-                  d.title?.trim() ? f("", !0) : (i(), u("span", En, g(d.id), 1))
+                  d.title?.trim() ? f("", !0) : (i(), s("span", En, g(d.id), 1))
                 ]),
                 x(tn, {
                   tag: d.web_component || "",
@@ -1492,7 +1495,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
                 r("span", null, [
                   t[28] || (t[28] = r("strong", null, "Start a new chat after quiet time", -1)),
                   t[29] || (t[29] = r("small", null, "When the channel is quiet for the selected time, the next message starts a fresh chat history.", -1)),
-                  I.value ? (i(), u("span", {
+                  I.value ? (i(), s("span", {
                     key: 0,
                     class: "kx-inline-control",
                     onClick: t[10] || (t[10] = ct(() => {
@@ -1545,7 +1548,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
             ])) : f("", !0)
           ])
         ], 64)),
-        z.value ? (i(), u("div", Kn, g(z.value), 1)) : f("", !0),
+        z.value ? (i(), s("div", Kn, g(z.value), 1)) : f("", !0),
         r("div", Wn, [
           x(E(pt), {
             type: "button",
@@ -1558,7 +1561,7 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
             type: "submit",
             label: "Save",
             loading: W.value,
-            disabled: O.value || W.value || !ft.value
+            disabled: T.value || W.value || !ft.value
           }, null, 8, ["loading", "disabled"])
         ])
       ], 32);
@@ -1568,4 +1571,4 @@ const xn = { class: "kx-cr-head" }, wn = { class: "kx-cr-ico" }, Sn = { class: "
 export {
   Zn as default
 };
-//# sourceMappingURL=ChannelResponderManage-CEQ30pGi.js.map
+//# sourceMappingURL=ChannelResponderManage-N4KtTauq.js.map

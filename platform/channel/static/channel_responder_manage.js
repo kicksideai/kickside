@@ -17,7 +17,7 @@ class e extends n {
     };
   }
   static get vueConfig() {
-    return o(() => import("./ChannelResponderManage-CEQ30pGi.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading channel responder settings…", failed: "Could not load the channel responder settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return o(() => import("./ChannelResponderManage-N4KtTauq.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading channel responder settings…", failed: "Could not load the channel responder settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

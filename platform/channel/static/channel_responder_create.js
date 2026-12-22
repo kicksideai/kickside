@@ -50,6 +50,7 @@ const Ne = { class: "kx-cr-head" }, Ve = { class: "kx-cr-ico" }, Ie = { class: "
     Se(b, J, V);
     const E = a(!1), m = a([]), v = a({}), T = a([]), M = a(""), h = a(!0), L = a(120), A = a(10), U = a("immediate"), ee = [
       { label: "Immediate", value: "immediate" },
+      { label: "Only when addressed", value: "addressed" },
       { label: "Lazy", value: "lazy" }
     ], D = a(8), j = a("class:fast"), W = a("Only reply when the accumulated channel messages are relevant to the agent. Ignore noise, acknowledgements, and unrelated chatter."), te = y(() => T.value.filter((n) => !!n.web_component && m.value.includes(n.id))), S = y(() => U.value === "lazy"), F = y(() => N.value.trim() ? !_.value?.channel_id || !_.value?.connection_id ? "A channel is required." : C.value ? "" : "An agent is required." : "Name is required."), ne = y(() => !F.value);
     function le(n) {
