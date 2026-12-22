@@ -14,8 +14,8 @@ entries:
     meta:
       comment: Shared durable execution, nesting, parking, signaling, and recovery engine.
     component: wippy/dataflow
-    # Native bounded retries and execution timeouts require Dataflow 0.7.33.
-    version: '>=0.7.33'
+    # Native bounded retries (func and agent nodes) and execution timeouts require Dataflow 0.7.50.
+    version: '>=0.7.50'
 
   - name: dep.kickside.contract
     kind: ns.dependency

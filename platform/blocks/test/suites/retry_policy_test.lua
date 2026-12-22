@@ -97,17 +97,44 @@ local function define_tests()
                 test.contains(err, expected)
             end
         end)
-        test.it("rejects declarations and instance overrides for agent and wait executions", function()
-            for _, execution in ipairs({ { kind = "agent", agent_id = "example:agent" }, { kind = "wait" } }) do
-                for _, field in ipairs({ "retry_policy", "start_to_close_timeout", "schedule_to_close_timeout" }) do
-                    local value = field == "retry_policy" and {} or "1s"
-                    execution[field] = value
-                    test.contains(blocks.validate(declaration(execution)), "supported only on func nodes")
-                    execution[field] = nil
-                    local plan, err = lower.plan(declaration(execution), { [field] = value })
-                    test.is_nil(plan)
-                    test.contains(err, "supported only on func nodes")
-                end
+        test.it("accepts agent retry_policy and schedule_to_close_timeout and rejects unsupported agent fields", function()
+            local execution = { kind = "agent", agent_id = "example:agent",
+                retry_policy = { initial_interval = "20ms", maximum_attempts = 3 },
+                schedule_to_close_timeout = "5s" }
+            local entry = declaration(execution)
+            test.is_nil(blocks.validate(entry))
+            local plan, err = lower.plan(entry, { config = {} })
+            test.is_nil(err)
+            test.eq(plan.config.retry_policy.maximum_attempts, 3)
+            test.eq(plan.config.retry_policy.initial_interval, "20ms")
+            test.eq(plan.config.schedule_to_close_timeout, "5s")
+            local overridden, override_err = lower.plan(declaration({ kind = "agent", agent_id = "example:agent" }), {
+                retry_policy = { maximum_attempts = 4 }, schedule_to_close_timeout = "10s" })
+            test.is_nil(override_err)
+            test.eq(overridden.config.retry_policy.maximum_attempts, 4)
+            test.eq(overridden.config.schedule_to_close_timeout, "10s")
+            for _, invalid in ipairs({
+                { fields = { start_to_close_timeout = "1s" }, expected = "start_to_close_timeout is supported only on func nodes" },
+                { fields = { schedule_to_close_timeout = "1s" }, expected = "schedule_to_close_timeout requires retry_policy on agent nodes" },
+            }) do
+                local bad_exec = { kind = "agent", agent_id = "example:agent" }
+                for k, v in pairs(invalid.fields) do bad_exec[k] = v end
+                test.contains(blocks.validate(declaration(bad_exec)), invalid.expected)
+                local bad_plan, bad_err = lower.plan(declaration({ kind = "agent", agent_id = "example:agent" }), invalid.fields)
+                test.is_nil(bad_plan)
+                test.contains(bad_err, invalid.expected)
+            end
+        end)
+        test.it("rejects declarations and instance overrides for wait executions", function()
+            local execution = { kind = "wait" }
+            for _, field in ipairs({ "retry_policy", "start_to_close_timeout", "schedule_to_close_timeout" }) do
+                local value = field == "retry_policy" and {} or "1s"
+                execution[field] = value
+                test.contains(blocks.validate(declaration(execution)), "supported only on func nodes")
+                execution[field] = nil
+                local plan, err = lower.plan(declaration(execution), { [field] = value })
+                test.is_nil(plan)
+                test.contains(err, "supported only on func nodes")
             end
         end)
     end)
