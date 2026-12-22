@@ -300,6 +300,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return (desc :: Map?), err
     end
 
+    -- instance_field(config_schema) -> the key of the port's one instance selector:
+    -- its picker that is not a field editor.
+    local function instance_field(config_schema: any): string?
+        for key, field in pairs(type(config_schema) == "table" and (config_schema :: Map) or {}) do
+            local picker = type(field) == "table" and (field :: Map).role ~= "editor" and (field :: Map).picker or nil
+            if type(picker) == "string" and picker ~= "" and picker ~= "wc-schema-form" then return tostring(key) end
+        end
+        return nil
+    end
+
     -- source_thread(endpoint, thread_id) -> the thread an events source reads: the
     -- selected one, or the installing actor's one instance of a picker-less
     -- per-user source.
@@ -325,11 +335,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             end
             return thread_id, nil
         end
-        for _, field in pairs(type(endpoint.config_schema) == "table" and (endpoint.config_schema :: Map) or {}) do
-            local picker = type(field) == "table" and (field :: Map).role ~= "editor" and (field :: Map).picker or nil
-            if type(picker) == "string" and picker ~= "" and picker ~= "wc-schema-form" then
-                return nil, errors.new({kind = errors.INVALID, retryable = false, message = "the events source " .. tostring(endpoint.id) .. " requires a selected thread_id", details = {code = "source_instance_required", field = "trigger.config.thread_id"}})
-            end
+        if instance_field(endpoint.config_schema) then
+            return nil, errors.new({kind = errors.INVALID, retryable = false, message = "the events source " .. tostring(endpoint.id) .. " requires a selected thread_id", details = {code = "source_instance_required", field = "trigger.config.thread_id"}})
         end
         local resolved, err = M.component_id_for_actor(trim(endpoint.class))
         if err then return nil, (errors.wrap(err, "the events source " .. tostring(endpoint.id) .. " has no instance") :: error) end
@@ -386,9 +393,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local contract_id = "kickside.trigger:source_schema"
         if not binding_implements(binding, contract_id) then return desc.output_schema, nil end
         local selected = type(config) == "table" and (config :: Map) or {}
-        local component_id = trim(selected.thread_id)
+        local field = instance_field(desc.config_schema)
+        if not field then
+            return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                message = "source " .. port_id .. " publishes an instance schema and declares no instance picker",
+                details = { code = "source_selector_missing" } })
+        end
+        local component_id = trim(selected[field])
         if component_id == "" then
-            return nil, errors.new({ kind = errors.INVALID, message = "source schema requires selected thread_id", retryable = false })
+            return nil, errors.new({ kind = errors.INVALID, message = "source schema requires selected " .. field, retryable = false,
+                details = { code = "source_instance_required", field = "trigger.config." .. field } })
         end
         local definition, definition_err = (dependencies.contract :: any).get(contract_id)
         if definition_err or not definition then return nil, definition_err end

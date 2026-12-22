@@ -3,7 +3,9 @@ local harness = require("engine_harness")
 
 type Map = { [string]: any }
 
-local function engine_fixture(failure: string?): (any, Map)
+local FEED = { thread_id = { picker = "wc-component-picker" } }
+
+local function engine_fixture(failure: string?, config_schema: any): (any, Map)
     local opened: Map = {}
     local binding = { id = "fixture:source", kind = "contract.binding", meta = { class = { "fixture" } }, data = {
         contracts = { { contract = "kickside.trigger:source_schema", methods = { describe = "fixture:describe" } } } } }
@@ -11,7 +13,7 @@ local function engine_fixture(failure: string?): (any, Map)
         find = function(q: any): (any, any)
             if q[".kind"] == "contract.binding" then return { binding }, nil end
             return { { id = "fixture:events", meta = { type = "kickside.automation.port" }, data = {
-                binding = "fixture:source", event = "fixture:received" } } }, nil
+                binding = "fixture:source", event = "fixture:received", config_schema = config_schema } } }, nil
         end,
         get = function(id: string): (any, any)
             if id == "fixture:source" then return binding, nil end
@@ -37,7 +39,7 @@ end
 local function define_tests()
     test.describe("selected source payload schema", function()
         test.it("reads the selected instance instead of the generic event face", function()
-            local engine, opened = engine_fixture(nil)
+            local engine, opened = engine_fixture(nil, FEED)
             local schema, err = (engine :: any).source_schema("fixture:events", { thread_id = "selected-webhook" })
             test.is_nil(err, tostring(err))
             test.eq(schema.properties.email.type, "string")
@@ -45,13 +47,32 @@ local function define_tests()
             test.eq(opened.binding, "fixture:source")
         end)
         test.it("propagates a selected source schema failure", function()
-            local engine = engine_fixture("schema read refused")
+            local engine = engine_fixture("schema read refused", FEED)
             local schema, err = (engine :: any).source_schema("fixture:events", { thread_id = "selected-webhook" })
             test.is_nil(schema)
             test.contains(tostring(err), "schema read refused")
         end)
+        test.it("reads the instance from the picker that the source declares", function()
+            local engine, opened = engine_fixture(nil, {
+                board_id = { picker = "wc-component-picker", role = "primary" },
+                owner = { picker = "wc-user-picker", role = "editor" },
+            })
+            local schema, err = (engine :: any).source_schema("fixture:events", { board_id = "selected-board", owner = "somebody" })
+            test.is_nil(err, tostring(err))
+            test.eq(schema.properties.email.type, "string")
+            test.eq(opened.context.component_id, "selected-board")
+            local missing, missing_err = (engine :: any).source_schema("fixture:events", { thread_id = "selected-board" })
+            test.is_nil(missing)
+            test.contains(tostring(missing_err), "board_id")
+        end)
+        test.it("refuses an instance-schema source that declares no instance picker", function()
+            local engine = engine_fixture(nil, { title = { type = "string" } })
+            local schema, err = (engine :: any).source_schema("fixture:events", { thread_id = "selected-webhook" })
+            test.is_nil(schema)
+            test.eq((err :: any):details().code, "source_selector_missing")
+        end)
         test.it("refuses an instance-schema source without a selected instance", function()
-            local engine = engine_fixture(nil)
+            local engine = engine_fixture(nil, FEED)
             local schema, err = (engine :: any).source_schema("fixture:events", {})
             test.is_nil(schema)
             test.contains(tostring(err), "thread_id")
