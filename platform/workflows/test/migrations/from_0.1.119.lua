@@ -3,6 +3,7 @@
 -- from: 0.1.119
 -- covers: kickside.workflows.migrations:08_delete_admission_index kickside.workflows.migrations:09_automation_delete_admission_index
 -- with: kickside/automation@0.1.128 kickside/blocks@0.1.37 kickside/component@0.2.5 kickside/contract@0.2.4 kickside/core@0.2.6 kickside/execution@0.2.3 kickside/jobs@0.1.55
+local sql = require("sql")
 local test = require("test")
 
 local function execute(db, statement)
@@ -34,9 +35,9 @@ return {
         end
     end,
     upgraded = function(db)
-        local kind = tostring(db:type())
+        local is_pg = db:type() == sql.type.POSTGRES
         for _, idx_name in ipairs({ "idx_workflow_delete_blockers", "idx_automation_delete_blockers" }) do
-            local query = kind == "db.sql.postgres"
+            local query = is_pg
                 and "SELECT COUNT(*) AS n FROM pg_indexes WHERE schemaname=current_schema() AND tablename='workflow_runs' AND indexname='" .. idx_name .. "'"
                 or "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND tbl_name='workflow_runs' AND name='" .. idx_name .. "'"
             local rows, err = db:query(query)

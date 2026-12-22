@@ -3,6 +3,7 @@
 -- from: 0.2.6
 -- covers: kickside.core.migrations:12_blocked_projection_pins kickside.core.migrations:16_teardown_projection_index
 -- with: kickside/component@0.2.5 kickside/contract@0.2.4 kickside/execution@0.2.3 kickside/jobs@0.1.55
+local sql = require("sql")
 local test = require("test")
 
 local INVALID_THREAD = "00000000-0000-4000-8000-000000001200"
@@ -59,8 +60,7 @@ return {
         local active_pins, err = db:query("SELECT COUNT(*) AS n FROM kickside_retention_pin WHERE thread_id='" .. ACTIVE_THREAD .. "'")
         test.is_nil(err)
         test.eq(tonumber(active_pins[1].n), 0)
-        local kind = tostring(db:type())
-        local idx_query = kind == "db.sql.postgres"
+        local idx_query = db:type() == sql.type.POSTGRES
             and "SELECT COUNT(*) AS n FROM pg_indexes WHERE schemaname=current_schema() AND indexname='idx_projection_thread_id'"
             or "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='index' AND name='idx_projection_thread_id'"
         local idx, idx_err = db:query(idx_query)

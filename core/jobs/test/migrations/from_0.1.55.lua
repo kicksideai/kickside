@@ -2,7 +2,7 @@
 -- A queue with waiting, running and finished work keeps every job, run and cleanup receipt.
 -- from: 0.1.55
 -- covers: kickside.core.jobs.migrations:25_retention_order kickside.core.jobs.migrations:27_disabled_slots kickside.core.jobs.migrations:30_retention_by_type
--- with: kickside/execution@0.2.3
+-- with: kickside/execution@0.2.3 kickside/contract@0.2.4 kickside/component@0.2.5 kickside/core@0.2.6
 local test = require("test")
 
 local PENDING = "00000000-0000-4000-8000-000000000001"
