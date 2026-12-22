@@ -5,6 +5,7 @@ local logger = require("logger"):named("kickside.oauth.service.token_refresh")
 local security = require("security")
 local connection_manager = require("connection_manager")
 local refresh_schedule = require("refresh_schedule")
+local provider_errors = require("provider_errors")
 
 -- Constants
 local OAUTH_CONNECTOR_CONTRACT = "kickside.oauth:connector"
@@ -105,7 +106,8 @@ local function handle(request_dto)
             component_id = component_id,
             provider = provider_name
         })
-        local mark_err, stale = connection_manager.mark_needs_reauth(component_id, "no refresh token", generation)
+        local mark_err, stale = connection_manager.mark_needs_reauth(component_id,
+            provider_errors.reconnect_reason("no_refresh_token"), generation)
         if stale then return { success = true, stale = true } end
         if mark_err then
             return {
@@ -248,7 +250,8 @@ local function handle(request_dto)
         })
 
         if not is_retriable then
-            local mark_err, stale = connection_manager.mark_needs_reauth(component_id, error_msg, generation)
+            local mark_err, stale = connection_manager.mark_needs_reauth(component_id,
+                refresh_result.reauth_reason or error_msg, generation)
             if stale then return { success = true, stale = true } end
             if mark_err then
                 return {

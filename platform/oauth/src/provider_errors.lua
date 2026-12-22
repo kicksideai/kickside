@@ -51,6 +51,17 @@ function M.requires_reauth(status_code: number, provider_code: string?): boolean
         and PERSON_MUST_ACT[provider_code] == true
 end
 
+-- What the person reads at a connection that needs a reconnect, by code.
+-- no_refresh_token is ours: the service issued nothing to renew access with.
+local RECONNECT_REASONS = {
+    invalid_grant = "Access was withdrawn or has expired.",
+    no_refresh_token = "This service did not allow lasting access.",
+}
+
+function M.reconnect_reason(code: string?): string?
+    return code and RECONNECT_REASONS[code] or nil
+end
+
 -- The provider's declared text (oauth_error_texts: code -> text) for the first
 -- of its codes that stands as a whole word in the answer.
 function M.declared_text(texts: any, answer: any): string?

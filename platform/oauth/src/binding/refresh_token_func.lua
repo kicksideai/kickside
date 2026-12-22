@@ -123,9 +123,11 @@ local function handle(request_dto)
             provider_error = redact.value(provider_code),
             response_body_len = provider_errors.response_body_len(token_response)
         })
+        local declared = provider_errors.declared_text(error_texts, token_response.body)
         return {
             success = false,
-            error = provider_errors.declared_text(error_texts, token_response.body) or provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body)),
+            reauth_reason = declared or provider_errors.reconnect_reason(provider_code),
+            error = declared or provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_REFRESH_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body)),
             response_received = response_received,
             requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
         }
@@ -151,9 +153,11 @@ local function handle(request_dto)
                 error = redact.value(provider_code),
                 has_error_description = type(token_data.error_description) == "string" and token_data.error_description ~= ""
             })
+            local declared = provider_errors.declared_text(error_texts, token_response.body)
             return {
                 success = false,
-                error = provider_errors.declared_text(error_texts, token_response.body) or provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error)),
+                reauth_reason = declared or provider_errors.reconnect_reason(provider_code),
+                error = declared or provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error)),
                 response_received = response_received,
                 requires_reauth = provider_errors.requires_reauth(token_response.status_code, provider_code)
             }
