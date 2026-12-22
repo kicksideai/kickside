@@ -487,9 +487,9 @@ function upload_record_repo.mark_failed_for_retry(uuid, processing_max_execution
     return result.rows_affected > 0, nil
 end
 
--- A failed upload leaves content deduplication, so the same bytes can be uploaded
--- again as a new upload that is processed again.
-function upload_record_repo.release_content_hash(uuid)
+-- Takes an upload out of content deduplication, so the same bytes can be uploaded
+-- again as a new upload that is processed again. Applies while it is in the given state.
+function upload_record_repo.release_content_hash(uuid, storage_state: string)
     if not uuid or uuid == "" then
         return nil, "Upload ID is required"
     end
@@ -502,7 +502,7 @@ function upload_record_repo.release_content_hash(uuid)
     local result, exec_err = sql.builder.update("kickside_uploads")
         :set("content_sha256", sql.as.null())
         :set("updated_at", now_rfc3339())
-        :where("uuid = ? AND storage_state = ?", uuid, "failed")
+        :where("uuid = ? AND storage_state = ?", uuid, storage_state)
         :run_with(db)
         :exec()
 

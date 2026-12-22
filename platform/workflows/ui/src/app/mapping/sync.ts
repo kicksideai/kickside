@@ -331,6 +331,8 @@ export class SyncEngine {
   private pending = new Map<number, Command[]>()
   private nextEdit = 0
   private historySeq = 0
+  // Confirmed events that no /state answer covers yet.
+  private tail: WfEvent[] = []
 
   // Pending edits are an ordered projection over the sequenced server document.
   // Both HTTP and realtime fold into the same base; neither can replace an edit
@@ -359,15 +361,29 @@ export class SyncEngine {
     if (!this.pending.size) this.confirmed = null
   }
 
-  // Reset to a freshly fetched /state snapshot. Everything at or below head_seq is,
-  // by definition, already reflected.
+  // Reset to a fetched /state snapshot. It reflects everything at or below its
+  // head_seq; confirmed events and undo/redo cursors beyond that stay in the doc.
   reset(state: unknown): void {
+    const { canUndo, canRedo } = this.doc
     this.doc = docFromState(state)
+    if (this.doc.headSeq >= this.historySeq) this.historySeq = this.doc.headSeq
+    else Object.assign(this.doc, { canUndo, canRedo })
+    this.tail = this.tail.filter((ev) => ev.seq > this.doc.headSeq)
+    for (const ev of this.tail) {
+      applyEvent(this.doc, ev)
+      this.advanceHead(ev)
+    }
     this.lastAppliedSeq = this.doc.headSeq
     this.echoes = []
-    this.historySeq = this.doc.headSeq
     this.confirmed = this.pending.size ? this.doc : null
     this.projectPending()
+  }
+
+  // The server command/event mapping identifies definition edits. Publication and
+  // restore markers advance only the raw head and refresh version metadata.
+  private advanceHead(ev: WfEvent): void {
+    if (ev.seq > this.doc.headSeq) this.doc.headSeq = ev.seq
+    if (EDIT_EVENTS.has(ev.type) && ev.seq > this.doc.definitionEditSeq) this.doc.definitionEditSeq = ev.seq
   }
 
   // Record that the local user just committed a node to (x, y), so the matching
@@ -402,24 +418,20 @@ export class SyncEngine {
     let changed = false
     for (const ev of sorted) {
       if (ev.seq <= this.lastAppliedSeq) continue
+      this.tail.push(ev)
       if (ev.type === EVENT.LAYOUT_POSITION_SET) {
         const b = asRecord(ev.body)
         const id = String(b.node_id || '')
         if (id && this.matchEcho(id, num(b.x), num(b.y), now)) {
           if (this.confirmed) applyEvent(this.doc, ev)
           this.lastAppliedSeq = ev.seq
-          if (ev.seq > this.doc.headSeq) this.doc.headSeq = ev.seq
-          // A layout position is a definition edit — advance the edit head with it.
-          if (ev.seq > this.doc.definitionEditSeq) this.doc.definitionEditSeq = ev.seq
+          this.advanceHead(ev)
           continue
         }
       }
       const outcome = applyEvent(this.doc, ev)
       this.lastAppliedSeq = ev.seq
-      if (ev.seq > this.doc.headSeq) this.doc.headSeq = ev.seq
-      // The server command/event mapping identifies definition edits. Publication and
-      // restore markers advance only the raw head and refresh version metadata.
-      if (EDIT_EVENTS.has(ev.type) && ev.seq > this.doc.definitionEditSeq) this.doc.definitionEditSeq = ev.seq
+      this.advanceHead(ev)
       if (outcome.unknown || ev.type === EVENT.VERSION_PUBLISHED || ev.type === EVENT.VERSION_RESTORED) needsRefetch = true
       else if (outcome.changed) {
         applied.push(ev)

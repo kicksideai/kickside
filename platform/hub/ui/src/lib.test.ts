@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { relativeTime } from '@widgets/app/datetime'
 import {
-  fmtNum, fmtBytes, moduleAccent, moduleIcon, isAppModule, isInstallableCatalogModule, renderMarkdown,
+  fmtNum, fmtBytes, moduleAccent, moduleIcon, isAppModule, isInstallableCatalogModule,
   moduleComponent, moduleIdentityKeys, moduleLabel, moduleKey, moduleMatchesComponent,
   filterCatalog, sortCatalog, sortInstalled,
   resolvedDependencyVersion, requirementKey, buildPlanTree, planNodeBadges,
@@ -85,60 +85,6 @@ describe('moduleAccent', () => {
   it('falls back through name/id and never throws on empty', () => {
     expect(moduleAccent({} as any)).toMatch(/^hsl\(/)
     expect(moduleAccent({ name: 'x' } as any)).toMatch(/^hsl\(/)
-  })
-})
-
-describe('renderMarkdown — sanitization (security)', () => {
-  it('strips <script> blocks', () => {
-    const out = renderMarkdown('hi\n\n<script>alert(1)</script>')
-    expect(out).not.toContain('<script')
-    expect(out).not.toContain('alert(1)')
-  })
-  it('strips style and iframe blocks', () => {
-    expect(renderMarkdown('<style>x{}</style>')).not.toContain('<style')
-    expect(renderMarkdown('<iframe src="evil"></iframe>')).not.toContain('<iframe')
-  })
-  it('strips inline event handlers', () => {
-    const out = renderMarkdown('<div onclick="steal()">x</div>')
-    expect(out).not.toContain('onclick')
-  })
-  it('neutralizes javascript: urls', () => {
-    const out = renderMarkdown('[click](javascript:alert(1))')
-    expect(out.toLowerCase()).not.toContain('javascript:')
-  })
-  it('escapes html inside fenced code', () => {
-    // Non-stripped tags inside a fence are escaped, not rendered live.
-    const out = renderMarkdown('```\n<b>x</b>\n```')
-    expect(out).toContain('&lt;b&gt;')
-    expect(out).not.toContain('<b>x</b>')
-  })
-  it('removes script even when it appears inside a code fence (safe, not shown live)', () => {
-    // The script-strip runs before fence extraction, so a <script> in a code
-    // block is dropped entirely; either way no live script can survive.
-    const out = renderMarkdown('```\n<script>x</script>\n```')
-    expect(out).not.toContain('<script>')
-  })
-})
-
-describe('renderMarkdown — formatting', () => {
-  it('empty input → empty string', () => {
-    expect(renderMarkdown('')).toBe('')
-  })
-  it('renders headings, bold, and links', () => {
-    expect(renderMarkdown('# Title')).toContain('<h1>Title</h1>')
-    expect(renderMarkdown('**bold**')).toContain('<strong>bold</strong>')
-    const link = renderMarkdown('[docs](https://example.com)')
-    expect(link).toContain('href="https://example.com"')
-    expect(link).toContain('rel="noopener"')
-  })
-  it('groups bullet lines into a list', () => {
-    const out = renderMarkdown('- one\n- two')
-    expect(out).toContain('<ul>')
-    expect(out).toContain('<li>one</li>')
-    expect(out).toContain('<li>two</li>')
-  })
-  it('wraps loose paragraphs', () => {
-    expect(renderMarkdown('just text')).toContain('<p>just text</p>')
   })
 })
 

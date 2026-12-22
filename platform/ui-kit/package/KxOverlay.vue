@@ -3,7 +3,8 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 // Modal surface behaviour: inert background, Tab focus loop, Escape, focus return
-// to the invoker. Elements marked data-overlay-initial take focus first.
+// to the invoker. Elements marked data-overlay-initial take focus first. The overlay
+// is focusable itself: a click on plain text inside it keeps the keyboard here.
 const props = withDefaults(defineProps<{ open: boolean; kind: 'dialog' | 'drawer'; dismissible?: boolean }>(), { dismissible: true })
 const emit = defineEmits<{ (e: 'close'): void }>()
 const overlay = ref<HTMLElement | null>(null)
@@ -42,14 +43,20 @@ function focusable(): HTMLElement[] {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && props.dismissible) { event.preventDefault(); emit('close'); return }
-  if (event.key !== 'Tab') return
+  if (event.key !== 'Escape' && event.key !== 'Tab') return
+  // The topmost overlay owns these keys; an overlay it is nested in stays as it is.
+  event.stopPropagation()
+  if (event.key === 'Escape') {
+    if (props.dismissible) { event.preventDefault(); emit('close') }
+    return
+  }
   const controls = focusable()
   if (!controls.length) { event.preventDefault(); return }
   const active = overlay.value ? activeElement(overlay.value) : null
   const index = controls.indexOf(active || controls[0]!)
   event.preventDefault()
-  controls[(index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length]!.focus()
+  const next = event.shiftKey ? (index > 0 ? index : controls.length) - 1 : (index + 1) % controls.length
+  controls[next]!.focus()
 }
 
 async function activate(open: boolean): Promise<void> {
@@ -58,8 +65,8 @@ async function activate(open: boolean): Promise<void> {
     if (!overlay.value) return
     invoker = activeElement(overlay.value)
     inertBackground(overlay.value)
-    const initial = overlay.value.querySelector<HTMLElement>('[data-overlay-initial]') || focusable()[0]
-    initial?.focus()
+    const initial = overlay.value.querySelector<HTMLElement>('[data-overlay-initial]') || focusable()[0] || overlay.value
+    initial.focus()
     return
   }
   restoreBackground()
@@ -79,6 +86,7 @@ onBeforeUnmount(() => { restoreBackground(); invoker?.focus(); invoker = null })
       v-if="open"
       ref="overlay"
       :class="kind === 'drawer' ? 'kx-drawer-mask' : 'kx-modal-mask'"
+      tabindex="-1"
       @keydown="onKeydown"
       @click.self="dismissible && emit('close')"
     >

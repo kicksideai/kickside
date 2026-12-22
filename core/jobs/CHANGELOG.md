@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/jobs-v0.1.112...jobs-v0.1.113) (2026-12-22)
+
+
+### Bug Fixes
+
+* **jobs:** unregister pool singleton on drain timeout and log configured loop count at debug ([#1445](https://github.com/kicksideai/kickside/issues/1445)) ([b7c6778](https://github.com/kicksideai/kickside/commit/b7c6778738f481a16c65cbba27573ee660a05d6a))
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+
 ## [0.1.112](https://github.com/kicksideai/kickside/compare/jobs-v0.1.111...jobs-v0.1.112) (2026-12-21)
 
 

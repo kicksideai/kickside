@@ -103,8 +103,9 @@ local function actor_run(args: any): any
     local cli: any = {}
     function cli:get_status() return args.completed and "running" or "failed", nil end
     function cli:create_workflow(_commands: any, opts: any) return opts.dataflow_id, nil end
-    function cli:start(id: string) return id, nil end
-    function cli:execute() return {}, nil end
+    function cli:activate(id: string) return { dataflow_id = id, terminal = false, generation = 1 }, nil end
+    function cli:release() return true, nil end
+    function cli:wait() return {}, nil end
     function cli:output() return {}, nil end
     local run = writable.new({load_identity = function() return captured, nil end,
         client_new = function() return cli, nil end})

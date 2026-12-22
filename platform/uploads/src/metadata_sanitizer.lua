@@ -44,6 +44,8 @@ metadata_sanitizer.TRANSCRIPTION_ERROR_KEYS = { "ocr_error", "asr_error", "conve
 local TRANSCRIPTION_KEY_SET = { ocr_error = true, asr_error = true, conversion_error = true }
 local TRANSCRIPTION_CODES = {
     no_text_detected = true,
+    transcriber_missing = true,
+    transcriber_unavailable = true,
     too_large = true,
     transcript_too_large = true,
     transcription_failed = true,
@@ -53,6 +55,24 @@ local TRANSCRIPTION_CODES = {
     storage_read_failed = true,
     storage_pointer_missing = true,
 }
+
+local MISSING_TEXT_REASONS = {
+    transcriber_missing = "This audio has no text because no transcriber is installed. "
+        .. "An administrator can add one in System > Modules. Then upload the file again.",
+    transcriber_unavailable = "This audio has no text because the transcriber could not be started. "
+        .. "An administrator can check it in System > Modules. Then upload the file again.",
+}
+
+-- The sentence for a reader of an upload that has no text, or nil.
+function metadata_sanitizer.missing_text_reason(metadata): string?
+    if type(metadata) ~= "table" then return nil end
+    return MISSING_TEXT_REASONS[metadata.asr_error]
+end
+
+-- True when the upload has no text for want of a transcriber.
+function metadata_sanitizer.awaits_transcriber(metadata): boolean
+    return type(metadata) == "table" and MISSING_TEXT_REASONS[metadata.asr_error] ~= nil
+end
 
 function metadata_sanitizer.transcription_code(value)
     if value == nil or value == false or value == "" then return value end

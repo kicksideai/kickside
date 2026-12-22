@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.110](https://github.com/kicksideai/kickside/compare/kickside-v0.2.109...kickside-v0.2.110) (2026-12-22)
+
+
+### Bug Fixes
+
+* **hub,security,ui:** focus outlines follow the shared design ([#1443](https://github.com/kicksideai/kickside/issues/1443)) ([7119d3a](https://github.com/kicksideai/kickside/commit/7119d3a460eb6a2af3a84701b27692cc77e206d7))
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+* **workflows:** a synchronous run shows as running while its caller waits ([#1464](https://github.com/kicksideai/kickside/issues/1464)) ([6c59624](https://github.com/kicksideai/kickside/commit/6c596240aad8f1a402d9f51076b89d793e4651fd))
+
 ## [0.2.109](https://github.com/kicksideai/kickside/compare/kickside-v0.2.108...kickside-v0.2.109) (2026-12-21)
 
 

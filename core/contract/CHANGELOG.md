@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.19](https://github.com/kicksideai/kickside/compare/contract-v0.3.18...contract-v0.3.19) (2026-12-22)
+
+
+### Bug Fixes
+
+* **uploads,knowledge:** audio without a transcriber is kept and says why it has no text ([#1461](https://github.com/kicksideai/kickside/issues/1461)) ([193bd43](https://github.com/kicksideai/kickside/commit/193bd430ab1a1dce74cdb05c97ed1d4001db6ed3))
+
 ## [0.3.18](https://github.com/kicksideai/kickside/compare/contract-v0.3.17...contract-v0.3.18) (2026-12-21)
 
 
