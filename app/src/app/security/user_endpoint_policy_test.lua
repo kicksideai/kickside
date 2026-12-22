@@ -24,6 +24,61 @@ local function has(list, name)
     return false
 end
 
+local function list(value)
+    if type(value) == "string" then return {value} end
+    return value or {}
+end
+local function declaration(id)
+    local entry, err = registry.get(id)
+    test.is_nil(err, id)
+    test.not_nil(entry, id)
+    return entry, (entry.data or entry).policy, entry.meta or {}
+end
+local function with_included(id, into, seen)
+    if seen[id] then return into end
+    seen[id] = true
+    into[#into + 1] = id
+    local _, _, meta = declaration(id)
+    for _, child in ipairs(meta.includes or {}) do with_included(child, into, seen) end
+    return into
+end
+-- The endpoints the policies name one by one, against every endpoint the scope of those policies admits.
+local function compare_admission(label, ids, scope, endpoints)
+    local named = {}
+    for _, id in ipairs(ids) do
+        local _, policy = declaration(id)
+        if policy.effect == "allow" and has(list(policy.actions), "access") then
+            for _, resource in ipairs(list(policy.resources)) do named[resource] = true end
+        end
+    end
+    local actor = security.new_actor("endpoint-policy-test", {})
+    local differences = {}
+    for _, endpoint in ipairs(endpoints) do
+        local id = tostring(endpoint.id)
+        local admitted = scope:evaluate(actor, "access", id, nil) == "allow"
+        if admitted ~= (named[id] == true) then
+            differences[#differences + 1] = (admitted and "admits unnamed " or "refuses named ") .. id
+        end
+    end
+    test.eq(table.concat(differences, "; "), "", label)
+end
+local function module_policies()
+    local policies, err = registry.find({[".kind"] = "security.policy"})
+    test.is_nil(err)
+    local ids = {}
+    for _, entry in ipairs(policies) do
+        if (entry.meta or {}).intent == "module_access" then ids[#ids + 1] = tostring(entry.id) end
+    end
+    test.is_true(#ids > 0, "the composition declares module access policies")
+    return ids
+end
+local function all_endpoints()
+    local endpoints, err = registry.find({[".kind"] = "http.endpoint"})
+    test.is_nil(err)
+    test.is_true(#endpoints > 0, "the composition declares endpoints")
+    return endpoints
+end
+
 local function define_tests()
     test.describe("Composed member HTTP endpoints", function()
         test.before_all(function() test.not_nil((projection.reconcile())) end)
@@ -132,6 +187,73 @@ local function define_tests()
             local contract, contract_err = registry.get("kickside.contract.http:user_endpoint_access")
             test.is_nil(contract_err)
             test.not_nil(contract)
+        end)
+        test.it("admits a member to exactly the endpoints the member policies name", function()
+            local member, err = execution.scope_from_groups({"app.security:user", "app.security:members"})
+            test.is_nil(err)
+            local ids = {}
+            local seen = {}
+            for _, policy in ipairs(member:policies()) do with_included(tostring(policy:id()), ids, seen) end
+            test.is_true(#ids > 0, "members hold policies")
+            compare_admission("composed member scope", ids, member, all_endpoints())
+        end)
+        test.it("grants by each module access policy exactly the endpoints it names", function()
+            local endpoints = all_endpoints()
+            for _, root in ipairs(module_policies()) do
+                local ids = with_included(root, {}, {})
+                local policies = {}
+                for _, id in ipairs(ids) do
+                    local policy, err = security.policy(id)
+                    test.is_nil(err, id)
+                    policies[#policies + 1] = policy
+                end
+                compare_admission(root, ids, security.new_scope(policies), endpoints)
+            end
+        end)
+        test.it("gives a member of a module without member endpoints no more than its runtime grant", function()
+            local http = {}
+            for _, endpoint in ipairs(all_endpoints()) do http[tostring(endpoint.id)] = true end
+            local checked = 0
+            for _, root in ipairs(module_policies()) do
+                local runtime_id = root:match("^(.-):") .. ":module_runtime"
+                local ids = with_included(root, {}, {})
+                local endpoint_free = true
+                for _, id in ipairs(ids) do
+                    local _, policy = declaration(id)
+                    for _, resource in ipairs(list(policy.resources)) do
+                        if http[resource] then endpoint_free = false end
+                    end
+                end
+                if endpoint_free and has(ids, runtime_id) then
+                    checked = checked + 1
+                    local _, own = declaration(root)
+                    local _, runtime = declaration(runtime_id)
+                    local reads_only = true
+                    for _, action in ipairs(list(own.actions)) do
+                        if action ~= "registry.get" and action ~= "registry.find" then reads_only = false end
+                    end
+                    if reads_only then
+                        for _, resource in ipairs(list(own.resources)) do
+                            test.is_true(has(list(runtime.resources), resource), root .. " " .. resource)
+                        end
+                    else
+                        test.eq(own, runtime, root)
+                    end
+                end
+            end
+            test.is_true(checked > 0, "a composed module has no member endpoints")
+        end)
+        test.it("gives members no surface in realtime dispatch", function()
+            local entries, err = registry.find({[".ns"] = "kickside.realtime.dispatch"})
+            test.is_nil(err)
+            test.is_true(#entries > 0, "realtime dispatch is composed")
+            for _, entry in ipairs(entries) do
+                local id = tostring(entry.id)
+                local data = entry.data or entry
+                test.is_false(entry.kind == "http.endpoint", id)
+                test.is_false((entry.meta or {}).intent == "module_access", id)
+                test.is_false(entry.kind == "ns.requirement" and data.default == "kickside.security.groups:members", id)
+            end
         end)
         test.it("shows System navigation to signed-in callers through its declared settings capability", function()
             local system = assert(registry.get("app.ui:system"))
