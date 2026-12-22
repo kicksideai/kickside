@@ -64,7 +64,7 @@ local function define_tests()
 
             local bad_role = declaration()
             bad_role.data.block.ports = { { id = "result", direction = "out", role = "warning" } }
-            test.contains(tostring(blocks.validate(bad_role)), ".role must be error")
+            test.contains(tostring(blocks.validate(bad_role)), ".role must be error or declined")
 
             local transform_without_role = declaration()
             transform_without_role.data.block.ports = {
@@ -77,6 +77,18 @@ local function define_tests()
                 { id = "error", direction = "out", role = "error", error_transform = "" },
             }
             test.contains(tostring(blocks.validate(empty_transform)), ".error_transform must be a string")
+        end)
+
+        test.it("accepts role declined on a port that carries the step result", function()
+            local entry = declaration()
+            entry.data.block.ports = {
+                { id = "then", direction = "out", condition = "output.outcome == 'approve'" },
+                { id = "else", direction = "out", condition = "output.outcome == 'reject'", role = "declined" },
+            }
+            test.is_nil(blocks.validate(entry))
+
+            entry.data.block.ports[2].error_transform = "output"
+            test.contains(tostring(blocks.validate(entry)), ".error_transform requires role error")
         end)
 
         test.it("does not treat registry provenance as Block semantics", function()

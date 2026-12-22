@@ -268,6 +268,14 @@ local RUN_CODE_KIND = {
             { id = "problem", direction = "out", condition = "output.ok == false", role = "error" },
         },
     }),
+    ["kickside.workflows.test.block:declined_id"] = explicit_fixture("kickside.workflows.test.block:declined_id", {
+        kind = "block",
+        execution = { kind = "function", function_id = "example.review:run" },
+        ports = {
+            { id = "then", direction = "out", condition = "output.outcome == 'approve'" },
+            { id = "else", direction = "out", condition = "output.outcome == 'reject'", role = "declined" },
+        },
+    }),
     ["kickside.workflows.test.block:unmarked_error_id"] = explicit_fixture("kickside.workflows.test.block:unmarked_error_id", {
         kind = "block",
         execution = { kind = "function", function_id = "example.code:run" },
@@ -485,6 +493,33 @@ local function define_tests()
             test.eq(tostring((unmarked_err :: Map).data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
             test.eq(tostring((unmarked_err :: Map).key), "result")
             test.is_nil((unmarked_err :: Map).discriminator)
+        end)
+
+        test.it("ends an unwired declined port with the step result marked declined", function()
+            local function reject_target(wired: boolean): Map
+                local edges = { e("e0", "t", "code"), e("ok", "code", "done", { source_port = "then" }) }
+                if wired then edges[#edges + 1] = e("no", "code", "handle", { source_port = "else" }) end
+                local res = select(1, compiler.compile(doc({
+                    fn("t"), declared_step("code", "declined_id", { config = {} }),
+                    fn("done", { ref = "m:done" }), fn("handle", { ref = "m:handle" }),
+                }, edges), { blocks = RUN_CODE_KIND }))
+                test.is_true((res :: Map).ok)
+                local found: Map? = nil
+                for _, target in ipairs(targets_of(res, "code")) do
+                    if target.condition == "output.outcome == 'reject'" then
+                        test.is_nil(found)
+                        found = target
+                    end
+                end
+                return found :: Map
+            end
+            local unwired = reject_target(false)
+            test.eq(tostring(unwired.data_type), consts.DATA_TYPE.WORKFLOW_OUTPUT)
+            test.eq(tostring(unwired.key), "result")
+            test.eq(tostring(unwired.discriminator), "declined")
+            test.is_nil(unwired.transform)
+            local wired = reject_target(true)
+            test.eq(tostring(wired.data_type), consts.DATA_TYPE.NODE_INPUT)
         end)
 
         test.it("sends a wired role error port only to its own branch", function()

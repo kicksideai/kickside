@@ -343,6 +343,20 @@ entries:
           - { id: else, direction: out, condition: "output.outcome == 'reject'" }
         execution: { kind: function, function_id: app:engine_review_outcome }
 
+  - name: block.engine_review_declined
+    kind: registry.entry
+    meta: *test_block_meta
+    data:
+      block:
+        api_version: kickside.block/v1
+        input: *object_schema
+        config: *object_schema
+        output: *object_schema
+        ports:
+          - { id: then, direction: out, condition: "output.outcome == 'approve'" }
+          - { id: else, direction: out, condition: "output.outcome == 'reject'", role: declined }
+        execution: { kind: function, function_id: app:engine_review_outcome }
+
   - name: block.coverage_cycle_step
     kind: registry.entry
     meta: *test_block_meta

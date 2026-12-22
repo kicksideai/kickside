@@ -60,7 +60,11 @@ local function complete(envelope: any): (any?, any?)
     if envelope.token.item ~= context.expected_item or envelope.status ~= ctx.get("expected_status") or envelope.input ~= nil then
         return nil, errors.new({ kind = errors.INVALID, message = "wrong completion envelope" })
     end
-    if envelope.status == "completed" then check_output(envelope.outputs, context.expected_item) end
+    local decision = ctx.get("expected_decision")
+    test.eq(envelope.declined, decision == "declined" or nil)
+    if decision then
+        test.eq(envelope.outputs.result.outcome, decision == "approved" and "approve" or "reject")
+    elseif envelope.status == "completed" then check_output(envelope.outputs, context.expected_item) end
     if ctx.get("narrow") then
         storage_probe()
         return { acknowledged = true }, nil
@@ -78,7 +82,7 @@ local function actor_run(args: any): any
     local status = args.completed and "completed" or "failed"
     local target, target_err = service:register({ impl_id = "app:completion_receiver",
         private_context = { expected_actor = security.actor():id(), expected_item = args.item,
-            expected_status = status, narrow = args.narrow } })
+            expected_status = status, narrow = args.narrow, expected_decision = args.decision } })
     test.is_nil(target_err)
     test.is_true(target.success, tostring(target.error))
     local created, create_err = repo.create("Completion live authority")
@@ -89,7 +93,14 @@ local function actor_run(args: any): any
         {type = "node.add", body = {id = "b", kind = "block", ref = "app:block.engine_linear"}},
         {type = "edge.add", body = {id = "ab", source_id = "a", target_id = "b"}},
     }
-    if args.completed then
+    if args.decision then
+        local review = args.decision == "unmarked" and "app:block.engine_review_outcome" or "app:block.engine_review_declined"
+        commands = {
+            {type = "node.add", body = {id = "review", kind = "block", ref = review}},
+            {type = "node.add", body = {id = "finish", kind = "finish", config = {output_schema = {type = "object"}}}},
+            {type = "edge.add", body = {id = "approved", source_id = "review", source_port = "then", target_id = "finish"}},
+        }
+    elseif args.completed then
         commands[#commands + 1] = {type = "node.add", body = {id = "finish", kind = "finish",
             config = {output_schema = {type = "object"}}}}
         commands[#commands + 1] = {type = "edge.add", body = {id = "bf", source_id = "b", target_id = "finish"}}
@@ -116,6 +127,7 @@ local function actor_run(args: any): any
     if args.completed then
         req.input.object = json.decode("{}")
         req.input.list = json.decode("[]")
+        req.input.approve = args.decision == "approved"
     end
     if args.unsupported then req.config.completion.component_id = flow end
     if args.denied then
@@ -145,7 +157,9 @@ local function actor_run(args: any): any
         test.is_nil(merge_err)
         local detail, detail_err = exec_api.run_detail_response(flow, id)
         test.is_nil(detail_err)
-        check_output(detail.run.output, args.item)
+        test.eq(detail.run.status, "completed")
+        if args.decision then test.eq(detail.run.output.result.outcome, args.decision == "approved" and "approve" or "reject")
+        else check_output(detail.run.output, args.item) end
         local other = security.new_actor("other-" .. args.item, {})
         local forbidden, forbidden_err = funcs.new():with_actor(other):with_scope(security.scope())
             :call("kickside.workflows.runs:maintenance_completion_output", row.dataflow_id)
@@ -189,7 +203,8 @@ end
 
 local cases = test.run_cases(function()
     test.describe("run completion live contract authority", function()
-        for _, mode in ipairs({"allowed", "revoked", "target_revoked", "denied", "unsupported", "narrow", "narrow_completed"}) do
+        for _, mode in ipairs({"allowed", "revoked", "target_revoked", "denied", "unsupported", "narrow", "narrow_completed",
+            "approved", "declined", "unmarked"}) do
             test.it("dispatches typed completion under the stored principal with live authority: " .. mode, function()
                 local actor_id = "completion-live-" .. uuid.v4()
                 execute("INSERT INTO app_users (user_id,email,full_name,password_hash,status)"
@@ -201,7 +216,8 @@ local cases = test.run_cases(function()
                 local policy = security.policy("app:workflows_suite_policy")
                 local scope = security.new_scope({policy})
                 local result, err = funcs.new():with_actor(actor):with_scope(scope):call("app:run_completion_live_actor",
-                    {item = uuid.v4(), narrow = mode:match("^narrow") ~= nil, completed = mode == "narrow_completed",
+                    {item = uuid.v4(), narrow = mode:match("^narrow") ~= nil, completed = mode == "narrow_completed" or mode == "approved" or mode == "declined" or mode == "unmarked",
+                        decision = (mode == "approved" or mode == "declined" or mode == "unmarked") and mode or nil,
                         revoked = mode == "revoked", target_revoked = mode == "target_revoked",
                         denied = mode == "denied", unsupported = mode == "unsupported"})
                 test.is_nil(err)
