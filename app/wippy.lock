@@ -3,8 +3,8 @@ directories:
     src: ./src
 modules:
     - name: keeper/keeper
-      version: 0.5.138
-      hash: 0bb40d897e55a644e3b7054840f03557adcb712390af68dcc561ccc4e03aeae8
+      version: 0.5.139
+      hash: 6b4913349bf431b85c977404d3a290f0088c82b12eca34dec024f44cc65e0568
     - name: kickside/agent-onboarding
       version: 0.1.18
       hash: ad6b9f563c762a256e99561e5561630a9a1c48212d51aa307df31c59bbce0533
