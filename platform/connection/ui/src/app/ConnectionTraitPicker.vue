@@ -71,7 +71,8 @@ async function loadConnections() {
   error.value = ''
   try {
     const pages = await Promise.all(providers.value.map(p => api.get(`/api/v1/connections?provider=${encodeURIComponent(p)}&limit=100`)))
-    connections.value = pages.flatMap(({ data }) => (data?.connections ?? []) as Conn[]).filter(c => !c.deleting_at)
+    const found = pages.flatMap((page: { data?: { connections?: Conn[] } }) => page.data?.connections ?? [])
+    connections.value = found.filter((c: Conn) => !c.deleting_at)
   } catch (e) {
     error.value = apiError(e)
   } finally {
