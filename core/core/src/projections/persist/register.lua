@@ -525,7 +525,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         types.START_SEQ.MIN, types.START_SEQ.MAX, types.START_SEQ.MIN)
     if start_err then return nil, start_err end
     local debounce_idle_ms, debounce_max_ms, debounce_err = writer.debounce(params)
-    if debounce_err then return nil, debounce_err end
+    if not debounce_idle_ms or not debounce_max_ms then return nil, debounce_err end
     local lifecycle = mode == "lifecycle"
     local observing = mode == "ensure_declared"
     local convergence = lifecycle or mode == "convergence" or observing
