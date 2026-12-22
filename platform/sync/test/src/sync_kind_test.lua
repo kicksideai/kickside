@@ -274,6 +274,54 @@ local function define_tests()
             test.eq(result.source.source_thread_id, created.thread_id)
         end)
 
+        test.it("keeps delivering a saved mapping its source no longer describes and checks it at the next edit", function()
+            local handle, db_err = sql.get(DB)
+            test.is_nil(db_err, tostring(db_err))
+            local db = handle :: sql.DB
+            local _, table_err = db:execute("CREATE TABLE IF NOT EXISTS sync_round_writes (id " .. (db:type() == sql.type.SQLITE
+                and "INTEGER PRIMARY KEY AUTOINCREMENT" or "BIGSERIAL PRIMARY KEY") .. ", kind TEXT NOT NULL, record_key TEXT NOT NULL,"
+                .. " detail_json TEXT NOT NULL)")
+            db:release()
+            test.is_nil(table_err, tostring(table_err))
+            local threads = (contract.get("kickside.core:threads") :: any):with_actor(owner):with_scope(security.named_scope(PROCESS_SCOPE)):open()
+            local feed, feed_err = threads:upsert({ thread_class = "fixture", impl_id = "app.fixture:schema_record_feed",
+                external_ref = "described-later:" .. uuid.v4(), title = "Schema feed" })
+            test.is_nil(feed_err, tostring(feed_err))
+            local input = declaration({ sink_port = "app.fixture:mapped_record",
+                transform = { kind = "expr", expr = "{ title: input.title }" },
+                trigger = { v = 2, source = "app.fixture:selected_schema_record", backfill = "none", config = { thread_id = feed.thread_id } } })
+            local installed = install_ok(input)
+
+            db = assert(sql.get(DB))
+            local _, change_err = db:execute("UPDATE kickside_thread SET attrs = $1 WHERE id = $2", { json.encode({ field = "name" }), feed.thread_id })
+            db:release()
+            test.is_nil(change_err, tostring(change_err))
+
+            local value = "saved-" .. uuid.v4()
+            local _, append_err = threads:append_event({ thread_id = feed.thread_id,
+                event = { type = "app.fixture.events:record.arrived", role = "user", body = { title = value } } })
+            test.is_nil(append_err, tostring(append_err))
+            local delivered = 0
+            for _ = 1, 100 do
+                db = assert(sql.get(DB))
+                local rows, read_err = db:query("SELECT COUNT(*) AS n FROM sync_round_writes WHERE kind = 'write' AND detail_json LIKE $1", { "%" .. value .. "%" })
+                db:release()
+                test.is_nil(read_err, tostring(read_err))
+                delivered = tonumber((rows :: any)[1].n) or 0
+                if delivered > 0 then break end
+                time.sleep("200ms")
+            end
+            test.eq(delivered, 1)
+
+            input.title = "Edited mapping"
+            local edited, edit_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = input })
+            test.is_nil(edited)
+            test.contains(tostring(edit_err), "title")
+            local kept = read_drive(installed.id, "main") :: Map
+            test.eq(kept.applied.declaration.title, "Records to store")
+            test.is_true(kept.enabled)
+        end)
+
         test.it("keeps destination-configured content in expression mapping validation", function()
             local installed, err = install(declaration({ trigger = { v = 2, source = "app.fixture:titled_records",
                 schedule = { type = "interval", expression = "1h" }, backfill = "all" },

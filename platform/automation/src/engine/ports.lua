@@ -382,7 +382,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return { samples = samples, output_schema = output_schema }, nil
     end
 
-    -- Resolve a selected source's payload face through its optional contract.
+    -- Resolve a selected source's payload face through its optional contract. The
+    -- instance is the one its picker selects; a source without a picker has one per user.
     -- Static catalog descriptors remain immutable and kind-wide.
     function M.source_schema(port_id: string, config: any): (any?, any)
         local desc, resolve_err = M.resolve_source(port_id)
@@ -394,15 +395,17 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if not binding_implements(binding, contract_id) then return desc.output_schema, nil end
         local selected = type(config) == "table" and (config :: Map) or {}
         local field = instance_field(desc.config_schema)
-        if not field then
-            return nil, errors.new({ kind = errors.INVALID, retryable = false,
-                message = "source " .. port_id .. " publishes an instance schema and declares no instance picker",
-                details = { code = "source_selector_missing" } })
-        end
-        local component_id = trim(selected[field])
-        if component_id == "" then
-            return nil, errors.new({ kind = errors.INVALID, message = "source schema requires selected " .. field, retryable = false,
-                details = { code = "source_instance_required", field = "trigger.config." .. field } })
+        local component_id: string? = nil
+        if field then
+            component_id = trim(selected[field])
+            if component_id == "" then
+                return nil, errors.new({ kind = errors.INVALID, message = "source schema requires selected " .. field, retryable = false,
+                    details = { code = "source_instance_required", field = "trigger.config." .. field } })
+            end
+        else
+            local instance_err
+            component_id, instance_err = M.component_id_for_actor(trim(desc.class))
+            if instance_err then return nil, instance_err end
         end
         local definition, definition_err = (dependencies.contract :: any).get(contract_id)
         if definition_err or not definition then return nil, definition_err end

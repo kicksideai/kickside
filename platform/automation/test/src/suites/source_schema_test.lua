@@ -33,7 +33,9 @@ local function engine_fixture(failure: string?, config_schema: any): (any, Map)
         end
         return definition, nil
     end }
-    return harness.new({ registry = r, contract = c }), opened
+    return harness.new({ registry = r, contract = c,
+        security = { actor = function(): any return { id = function(): string return "somebody" end } end },
+        autoinit = { component_id = function(actor_id: string, class: string): string return actor_id .. "/" .. class end } }), opened
 end
 
 local function define_tests()
@@ -65,11 +67,12 @@ local function define_tests()
             test.is_nil(missing)
             test.contains(tostring(missing_err), "board_id")
         end)
-        test.it("refuses an instance-schema source that declares no instance picker", function()
-            local engine = engine_fixture(nil, { title = { type = "string" } })
-            local schema, err = (engine :: any).source_schema("fixture:events", { thread_id = "selected-webhook" })
-            test.is_nil(schema)
-            test.eq((err :: any):details().code, "source_selector_missing")
+        test.it("reads the caller's one instance of a source that declares no picker", function()
+            local engine, opened = engine_fixture(nil, { title = { type = "string" } })
+            local schema, err = (engine :: any).source_schema("fixture:events", {})
+            test.is_nil(err, tostring(err))
+            test.eq(schema.properties.email.type, "string")
+            test.eq(opened.context.component_id, "somebody/fixture")
         end)
         test.it("refuses an instance-schema source without a selected instance", function()
             local engine = engine_fixture(nil, FEED)

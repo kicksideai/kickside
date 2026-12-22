@@ -20,7 +20,7 @@ entries:
     meta:
       comment: Answers every pull with one empty, final page.
     source: file://ports.lua
-    modules: [ctx]
+    modules: [ctx, json, sql]
     method: pull
     imports:
 
@@ -44,7 +44,7 @@ entries:
     meta:
       comment: Lists the fixture records' keys for reconciliation.
     source: file://ports.lua
-    modules: [ctx]
+    modules: [ctx, json, sql]
     method: record_keys
     imports:
 
@@ -72,7 +72,7 @@ entries:
     meta:
       comment: Accepts every write as a no-op.
     source: file://ports.lua
-    modules: [ctx]
+    modules: [ctx, json, sql]
     method: write
     imports:
 
@@ -131,7 +131,7 @@ entries:
   - name: source_schema
     kind: function.lua
     source: file://ports.lua
-    modules: [ctx]
+    modules: [ctx, json, sql]
     method: source_schema
 
   - name: record_arrived
