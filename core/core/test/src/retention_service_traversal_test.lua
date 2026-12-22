@@ -324,6 +324,29 @@ return {run = test.run_cases(function()
             test.eq(fixture.hooks, pages)
         end)
 
+        test.it("purges a receipt at its exact deadline and then sleeps", function()
+            isolate({first})
+            local completed_at = fixture.now():add(-30 * 86400 * time.SECOND):utc():format(time.RFC3339)
+            seed.exec([[INSERT INTO kickside_write_receipt
+                (sink_id,idempotency_key,identity_key,payload_hash,status,created_at,completed_at)
+                VALUES ('review-retention','key','identity','hash','committed',$1,$2)]], {completed_at, completed_at})
+            local deadline = fixture.now():add(time.MILLISECOND)
+            fixture.before_select = function(delay: integer?): any
+                if fixture.hooks == 1 then
+                    test.eq(delay, 1)
+                    test.eq(#seed.query("SELECT 1 FROM kickside_write_receipt WHERE sink_id='review-retention'", {}), 1)
+                    fixture.at = deadline
+                    return "timer"
+                end
+                test.is_nil(delay, "a purged receipt leaves no deadline")
+                return nil
+            end
+            local _, err = source.main()
+            test.is_nil(err, tostring(err))
+            test.eq(fixture.hooks, 2)
+            test.eq(#seed.query("SELECT 1 FROM kickside_write_receipt WHERE sink_id='review-retention'", {}), 0)
+        end)
+
         test.it("wakes for a real component update after its empty lifecycle head was read", function()
             local component_id = uuid.v7()
             local db = seed.open_db()
