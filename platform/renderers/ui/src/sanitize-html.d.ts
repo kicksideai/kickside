@@ -12,7 +12,10 @@ declare module 'sanitize-html' {
     allowedTags?: string[] | false
     allowedAttributes?: { [tag: string]: string[] } | false
     allowedClasses?: { [tag: string]: Array<string> | boolean }
+    allowedStyles?: { [tag: string]: { [property: string]: RegExp[] } }
     allowedSchemes?: string[]
+    allowedSchemesByTag?: { [tag: string]: string[] }
+    exclusiveFilter?: (frame: { tag: string; attribs: { [attr: string]: string } }) => boolean
     transformTags?: { [tag: string]: string | Transformer }
   }
 

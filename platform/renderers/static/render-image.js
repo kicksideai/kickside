@@ -2,7 +2,7 @@ import { u as y, W as _ } from "./wc-runtime-soyJW63L.js";
 import { defineComponent as h, ref as i, watch as b, onBeforeUnmount as U, openBlock as o, createElementBlock as a, createVNode as p, unref as c, createElementVNode as m, toDisplayString as C, createCommentVNode as k } from "vue";
 import { Icon as d } from "@iconify/vue";
 import { api as R, define as x } from "@wippy-fe/proxy";
-import { s as L } from "./styles-Bn4xkPdb.js";
+import { s as L } from "./styles-CfqCa6g7.js";
 const j = { class: "imgv" }, w = {
   key: 0,
   class: "rv-state"
