@@ -511,6 +511,8 @@ entries:
         path: .meta.data_dir
       - entry: kickside.users.security:banner_read
         path: ".policy.resources +="
+      - entry: kickside.users.security:instance_lock_access
+        path: ".policy.resources +="
 
   - name: banner_config
     kind: registry.entry
@@ -537,6 +539,7 @@ entries:
     modules: [funcs, registry, system]
     imports:
       banner: kickside.users:banner
+      instance_lock: kickside.users:instance_lock
       local_request: kickside.users:local_request
       web_server: kickside.users:web_server
     security:
@@ -546,6 +549,7 @@ entries:
         - kickside.users.security:public_url_read
         - kickside.users.security:banner_read
         - kickside.users.security:setup_server_read
+        - kickside.users.security:instance_lock_read
 
   - name: banner_loop
     kind: library.lua
@@ -646,6 +650,91 @@ entries:
         policies:
           - kickside.users.security:banner_read
           - kickside.users.security:setup_server_read
+
+  # ─── Single-instance data folder lock ────────────────────────────────
+  # Prevents two KickSide processes from running on the same data folder at the
+  # same time, even when started on different ports.
+
+  - name: instance_host
+    kind: process.host
+    meta:
+      comment: Runs the single-instance lock and boot gate independently of app hosts.
+    lifecycle:
+      auto_start: true
+
+  - name: instance_state
+    kind: store.memory
+    meta:
+      comment: Shares this process's data-folder lock outcome with the boot gate and startup banner.
+    lifecycle:
+      auto_start: true
+
+  - name: instance_lock
+    kind: library.lua
+    meta:
+      comment: Acquires and heartbeats a per-data-folder lock and stops duplicate instances with the running address.
+    source: file://instance_lock.lua
+    modules: [channel, fs, json, process, registry, store, system, time, uuid]
+    imports:
+      banner: kickside.users:banner
+      local_request: kickside.users:local_request
+      web_server: kickside.users:web_server
+
+  - name: instance_lock_process
+    kind: process.lua
+    meta:
+      comment: Holds and heartbeats the per-data-folder lock for the lifetime of this process.
+    source: file://instance_lock_process.lua
+    method: main
+    imports:
+      instance_lock: kickside.users:instance_lock
+
+  - name: instance_lock.service
+    kind: process.service
+    meta:
+      comment: Holds the data-folder lock and removes it on clean shutdown.
+    process: kickside.users:instance_lock_process
+    host: kickside.users:instance_host
+    lifecycle:
+      depends_on: [kickside.users:instance_state]
+      auto_start: true
+      security:
+        actor:
+          id: kickside.users:instance_lock
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
+          - kickside.users.security:public_url_read
+          - kickside.users.security:instance_lock_access
+
+  - name: instance_check_process
+    kind: process.lua
+    meta:
+      comment: Boot gate that fails when another KickSide process already holds the data folder.
+    source: file://instance_check_process.lua
+    method: main
+    imports:
+      instance_lock: kickside.users:instance_lock
+
+  - name: instance_check.service
+    kind: process.service
+    meta:
+      comment: Stops the start when this data folder is already locked by another running KickSide instance.
+    process: kickside.users:instance_check_process
+    host: kickside.users:instance_host
+    lifecycle:
+      depends_on: [kickside.users:instance_state]
+      auto_start: true
+      startup: complete
+      security:
+        actor:
+          id: kickside.users:instance_check
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
+          - kickside.users.security:instance_lock_access
 
   - name: ui_fs
     kind: fs.directory

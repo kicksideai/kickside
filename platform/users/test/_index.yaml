@@ -238,9 +238,10 @@ entries:
     meta: {type: test, suite: kickside_users}
     source: file://instance_lock_test.lua
     method: run
-    modules: [registry]
+    modules: [json, registry]
     imports:
       test: wippy.test:test
+      instance_lock: kickside.users:instance_lock
 
   - name: bootstrap_password_log_test
     kind: function.lua

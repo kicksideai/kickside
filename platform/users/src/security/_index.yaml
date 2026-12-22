@@ -52,6 +52,29 @@ entries:
       resources: [kickside.users:banner_config, kickside.first-run.api:page.endpoint, supervisor, cwd]
       effect: allow
 
+  # data_dir appends the configured data directory filesystem resource.
+  - name: instance_lock_access
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Accesses the data directory lock file, process PID, and in-memory instance lock state.
+    policy:
+      actions: [fs.get, store.get, store.key.get, store.key.set, system.read]
+      resources: [kickside.users:instance_state, pid]
+      effect: allow
+
+  - name: instance_lock_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the in-memory instance lock state so the startup banner waits until the lock is held.
+    policy:
+      actions: [store.get, store.key.get]
+      resources: [kickside.users:instance_state]
+      effect: allow
+
   - name: bootstrap_read
     kind: security.policy
     meta:
