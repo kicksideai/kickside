@@ -19,6 +19,7 @@ entries:
       users: kickside.users.persist:user_repo
       lifecycle: kickside.users.persist:user_lifecycle_repo
       groups: kickside.users.persist:user_group_sources_repo
+      reconcile: kickside.security:trigger_reconcile
       provision: kickside.core.threads:provision
       component_command: kickside.component:component_command
       identity_ops: kickside.component.persist:identity_ops

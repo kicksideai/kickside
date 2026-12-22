@@ -12,6 +12,7 @@ local identity = require("execution_identity")
 local users = require("users")
 local lifecycle = require("lifecycle")
 local groups = require("groups")
+local reconcile = require("reconcile")
 local provision = require("provision")
 local command = require("component_command")
 local identity_ops = require("identity_ops")
@@ -167,6 +168,7 @@ end
 
 local function grant(authorizer, principal, anchor)
     assert(groups.set_user_groups(authorizer, {DELEGATION_BASELINE, DELEGATION_GROUP}))
+    assert(reconcile.trigger())
     local changes = assert(registry.snapshot()):changes()
     local policy = identity.delegation_policy_id("user", principal, anchor)
     changes:create({

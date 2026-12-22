@@ -10,8 +10,10 @@ local user_lifecycle_repo = require("user_lifecycle_repo")
 local session = require("session")
 local session_index = require("session_index")
 local execution_identity = require("execution_identity")
+local trigger_reconcile = require("trigger_reconcile")
 
 local function projection_changes()
+    test.not_nil((trigger_reconcile.trigger()))
     return assert(registry.snapshot()):changes()
 end
 
@@ -37,11 +39,13 @@ local function define_tests(register)
                 local scope = assert(security.named_scope(GROUP))
                 local token = assert(s:create(actor, scope, {expiration = "1h"}))
                 s:close(); tokens[#tokens + 1] = token
+                test.not_nil((trigger_reconcile.trigger()))
                 return token
             end
             local user = assert(user_groups_repo.get_user_with_groups(uid))
             local minted, err = session.mint(user)
             test.is_nil(err, tostring(err)); test.not_nil(minted)
+            test.not_nil((trigger_reconcile.trigger()))
             return assert(minted.token)
         end
         local function payload(token)
@@ -60,6 +64,7 @@ local function define_tests(register)
                 or scope:evaluate(actor, "smoke.continuity", fixture_id("app:continuity_retained")) ~= "allow")
         end
         test.before_each(function()
+            test.not_nil((trigger_reconcile.trigger()))
             uid = "continuity-" .. assert(crypto.random.uuid())
             tokens = {}
             create_policy(fixture_id("app:continuity_before"), fixture_id("app:continuity_retained"))
@@ -79,9 +84,11 @@ local function define_tests(register)
                 if id:sub(1, #prefix) == prefix then changes:delete(id) end
             end
             test.is_nil(select(2, changes:apply()))
+            test.not_nil((trigger_reconcile.trigger()))
         end)
         local function covering_group(excluded)
             local group = fixture_id("app:continuity_cover")
+            test.not_nil((trigger_reconcile.trigger()))
             local changes = projection_changes()
             changes:create({id = fixture_id("app:continuity_cover_policy"), kind = "security.policy", data = {
                 groups = {group}, policy = {actions = "*", resources = "*", effect = "allow",
@@ -145,6 +152,7 @@ local function define_tests(register)
                 covering_group(boundary == "excluded_action" and "smoke.continuity" or nil)
                 local token = mint(false)
                 local account = assert(user_groups_repo.get_user_with_groups(uid))
+                test.not_nil((trigger_reconcile.trigger()))
                 local changes = projection_changes()
                 changes:delete(fixture_id("app:continuity_removed"))
                 if boundary == "new_deny" then
