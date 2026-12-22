@@ -12,6 +12,9 @@ entries:
       - http
       - contract
       - security
+      - env
+    imports:
+      callback_address: kickside.oauth:callback_address
     method: handler
 
   # kickside.oauth.api:discover_providers.endpoint

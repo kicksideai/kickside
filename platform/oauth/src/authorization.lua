@@ -8,6 +8,7 @@ local security = require("security")
 local runtime_config = require("runtime_config")
 local funcs = require("funcs")
 local consent_lifetime = require("consent_lifetime")
+local callback_address = require("callback_address")
 
 -- HTTP and agent callers share provider negotiation and callback readiness.
 local function new(dependencies)
@@ -54,11 +55,8 @@ local function new(dependencies)
                 return failure(400, "Reconnect requires an OAuth connection for the same provider. Create a new connection to change providers or authentication type.")
             end
         end
-        local base_url, env_err = env.get("PUBLIC_API_URL")
-        if env_err or not base_url or base_url == "" then
-            return failure(500, "Failed to build redirect URI: PUBLIC_API_URL environment variable not set")
-        end
-        local redirect_uri = base_url:gsub("/$", "") .. "/api/public/oauth/callback"
+        local redirect_uri, redirect_err = callback_address.url(env)
+        if not redirect_uri then return failure(500, "Failed to build redirect URI: " .. tostring(redirect_err)) end
         local discovery, err = contract.get("kickside.oauth.discovery:provider_discovery")
         if err then return failure(500, "Discovery service not available: " .. tostring(err)) end
         local instance, open_err = discovery:with_actor(actor):with_scope(scope):open()

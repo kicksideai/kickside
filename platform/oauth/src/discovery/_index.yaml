@@ -74,7 +74,8 @@ entries:
                             "properties": {
                               "scope": {"type": "string"},
                               "name": {"type": "string"},
-                              "description": {"type": "string"}
+                              "description": {"type": "string"},
+                              "preselected": {"type": "boolean", "description": "Ticked when a new connection is made"}
                             }
                           }
                         }
@@ -149,7 +150,8 @@ entries:
                       "properties": {
                         "scope": {"type": "string"},
                         "name": {"type": "string"},
-                        "description": {"type": "string"}
+                        "description": {"type": "string"},
+                        "preselected": {"type": "boolean", "description": "Ticked when a new connection is made"}
                       },
                       "required": ["scope", "name", "description"]
                     }

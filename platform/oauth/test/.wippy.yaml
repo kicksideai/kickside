@@ -6,6 +6,7 @@ registry:
 # assertions; migration/key boot remains enabled through wippy/bootloader.
 override:
   "app:protocol_e2e_test:meta.token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
+  "app:protocol_e2e_test:meta.discover_endpoint": "http://127.0.0.1:${http_port}/api/oauth/providers/discover"
   "app:refresh_endpoint_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/test-token"
   "app:rotating_vendor_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/rotating-token"
   "app:idle_vendor_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/rotating-token"
