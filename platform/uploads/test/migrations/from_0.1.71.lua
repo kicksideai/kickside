@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Stored uploads keep their files, read model, artifacts and chunks.
 -- from: 0.1.71
--- covers: kickside.uploads.migrations:05_legacy_upload_schema kickside.uploads.migrations:06_index_terminal_checkpoints
+-- covers: kickside.uploads.migrations:06_index_terminal_checkpoints
 -- with: kickside/execution@0.2.3 kickside/contract@0.2.4 kickside/component@0.2.5 kickside/core@0.2.6 kickside/jobs@0.1.55 kickside/doc2md@0.8.12
 local test = require("test")
 
@@ -45,5 +45,12 @@ return {
         one(db, "kickside_upload_artifacts WHERE artifact_id='artifact-1' AND upload_id='upload-done' AND blob_id='blob-1'")
         one(db, "kickside_upload_artifact_blobs WHERE blob_id='blob-1' AND checksum='sum-1'")
         one(db, "kickside_upload_chunks WHERE chunk_id='chunk-1' AND artifact_id='artifact-1' AND content='stored words'")
+    end,
+    upgraded = function(db)
+        local kind = tostring(db:type())
+        local statement = kind == "db.sql.postgres"
+            and "SELECT COUNT(*) AS n FROM pg_indexes WHERE schemaname=current_schema() AND tablename='kickside_uploads' AND indexname='idx_upload_checkpoint_candidates'"
+            or "SELECT COUNT(*) AS n FROM sqlite_schema WHERE type='index' AND name='idx_upload_checkpoint_candidates'"
+        one(db, "(" .. statement .. ") AS idx WHERE idx.n=1")
     end,
 }
