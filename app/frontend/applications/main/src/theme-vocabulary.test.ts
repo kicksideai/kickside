@@ -65,7 +65,10 @@ function publishedVocabulary(): Set<string> {
 
 /** Every module surface a `--p-*` read can hide in. */
 function sources(): string[] {
-  const files = [...walk(HERE), ...walk(join(REPO, 'app', 'facade-src'))]
+  // The sign-in interface comes from the components checkout beside this repository.
+  const sso = join(REPO, '..', 'components', 'sso', 'ui', 'src')
+  expect(existsSync(sso), `the components checkout is missing: ${sso}`).toBe(true)
+  const files = [...walk(HERE), ...walk(join(REPO, 'app', 'facade-src')), ...walk(sso)]
   // Modules, the sheets of the ui-kit, and the template that new modules are copied from.
   const roots: [string, string[]][] = [
     [join(REPO, 'platform'), ['ui', 'src']],

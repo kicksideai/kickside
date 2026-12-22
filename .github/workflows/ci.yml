@@ -236,10 +236,14 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: source
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
+        path: source
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
@@ -247,6 +251,14 @@ jobs:
       with:
         version: 0.3.77a
         hub-url: https://hub.wippy.ai
+    - name: Check out components module sources
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/components
+        ref: main
+        path: components
+        token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
+        persist-credentials: false
     - name: Test missing and incomplete application bundles
       run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
