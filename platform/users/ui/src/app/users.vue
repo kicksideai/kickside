@@ -281,7 +281,7 @@ async function askDelete(user: User) {
 }
 
 function onEditorKeydown(event: KeyboardEvent) {
-  if (!editorOpen.value || event.isComposing || event.key !== 'Escape') return
+  if (event.defaultPrevented || !editorOpen.value || event.isComposing || event.key !== 'Escape') return
   editorOpen.value = false
 }
 

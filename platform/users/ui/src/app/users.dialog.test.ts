@@ -41,7 +41,7 @@ describe('account modal editors', () => {
   })
 
   it.each(['user', 'bot'])('closes the %s edit dialog on Escape', async kind => {
-    const view = mount(Users, { attachTo: document.body, global: { stubs: { Icon: true, transition: false } } })
+    const view = mount(Users, { attachTo: document.body, global: { stubs: { Icon: true } } })
     await flushPromises()
     if (kind === 'bot') {
       await view.get('[role="tab"][aria-controls="users-bots"]').trigger('click')
