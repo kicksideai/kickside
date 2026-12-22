@@ -314,7 +314,7 @@ return {run = test.run_cases(function()
                     SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000
                 )
                 INSERT INTO kickside_components (component_id,impl_id,private_context,secrets_revision)
-                SELECT '00000000-0000-4000-8000-' || LPAD(CAST(x AS TEXT), 12, '0'), 'app:plan_kind', '{}', 'current' FROM n]]
+                SELECT ('00000000-0000-4000-8000-' || LPAD(CAST(x AS TEXT), 12, '0'))::uuid, 'app:plan_kind', '{}', 'current' FROM n]]
                 if is_sqlite then
                     insert = [[WITH RECURSIVE n(x) AS (
                         SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1000
