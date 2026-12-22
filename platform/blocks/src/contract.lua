@@ -68,8 +68,8 @@ local function validate_ports(value: any, path: string): string?
         if port.label ~= nil and text(port.label) == "" then return path .. "[" .. tostring(index) .. "].label must be a string" end
         if port.direction ~= "out" then return path .. "[" .. tostring(index) .. "].direction must be out" end
         if port.condition ~= nil and text(port.condition) == "" then return path .. "[" .. tostring(index) .. "].condition must be a string" end
-        if port.role ~= nil and port.role ~= "error" then
-            return path .. "[" .. tostring(index) .. "].role must be error"
+        if port.role ~= nil and port.role ~= "error" and port.role ~= "declined" then
+            return path .. "[" .. tostring(index) .. "].role must be error or declined"
         end
         if port.error_transform ~= nil then
             if port.role ~= "error" then

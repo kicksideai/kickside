@@ -213,6 +213,7 @@ local function routed_target(out: Map, boundaries: Map, error_path: boolean, sou
             key = "result",
             content_type = consts.CONTENT_TYPE.JSON,
         }
+        if out.declined == true then target.discriminator = "declined" end
     else
         target = {
             data_type = consts.DATA_TYPE.NODE_INPUT,

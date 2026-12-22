@@ -459,7 +459,7 @@ entries:
       comment: At-least-once terminal completion under the stored launch identity; receivers fence duplicate tokens.
     methods:
       - name: complete
-        description: Acknowledge an immutable run completion or return a typed native error. Completed runs may include their named outputs.
+        description: Acknowledge an immutable run completion or return a typed native error. Completed runs may include their named outputs; declined marks a completed run that ended at an unconnected output with role declined.
         input_schemas:
           - format: application/schema+json
             definition: |
@@ -484,6 +484,7 @@ entries:
                   "status": {"enum": ["completed", "failed", "cancelled", "terminated"]},
                   "started_at": {"type": "string"}, "ended_at": {"type": "string"},
                   "outputs": {"type": "object", "minProperties": 1, "additionalProperties": true},
+                  "declined": {"const": true},
                   "error": {
                     "type": "object", "additionalProperties": false, "required": ["code", "message"],
                     "properties": {"code": {"type": "string"}, "message": {"type": "string", "maxLength": 4096}}

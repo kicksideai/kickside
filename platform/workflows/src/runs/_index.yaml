@@ -216,6 +216,8 @@ entries:
         - kickside.workflows.security:maintenance_completion_db
     imports:
       client: userspace.dataflow:client
+      data_reader: userspace.dataflow.persist:data_reader
+      df_consts: kickside.workflows.compiler:dataflow_consts
 
   - name: maintenance_publish
     kind: function.lua

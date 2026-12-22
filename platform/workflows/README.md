@@ -210,9 +210,12 @@ step in a workflow with no Finish boundary), the port's declaration decides how
 the run ends. A port declaring
 `role: error` terminates the run as `failed` (with `discriminator: error` and
 the optional `error_transform` expression applied to `output` so the run error
-carries the block's code and message). Any other unrouted conditional port (for
-example Review's Reject branch) ends the run as `completed` with the step result.
-Blocks that omit `role: error` keep their existing behavior until they declare it.
+carries the block's code and message). Any other unrouted conditional port ends
+the run as `completed` with the step result. A port declaring `role: declined`
+also sets `declined` in the `run_completion` message, so the caller of the run can
+tell a refusal from an approval. Blocks that omit a role keep their existing
+behavior until they declare one, and a published workflow keeps the behavior it was
+published with until it is published again.
 
 ## Retry policies and execution timeouts
 

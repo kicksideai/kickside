@@ -65,7 +65,8 @@ local exact_flow_ref, copy_tree, generic_object_schema = I.exact_flow_ref, I.cop
         end
         -- A conditional port nobody routed ends the run: a port declaring role
         -- "error" fails the run, and any other unrouted outcome completes with
-        -- the step result rather than deadlocking.
+        -- the step result rather than deadlocking. A port declaring role
+        -- "declined" marks that result for the caller of the run.
         local has_authored_outs = #outs > 0
         local declared_block = kind == "block" and blocks[str(n.ref)] or nil
         if (has_authored_outs or #finishes == 0) and type(declared_block) == "table" and type((declared_block :: Map).ports) == "table"
@@ -85,7 +86,8 @@ local exact_flow_ref, copy_tree, generic_object_schema = I.exact_flow_ref, I.cop
                                 transform = is_str(port.error_transform) and str(port.error_transform) or nil,
                             }
                         else
-                            outs[#outs + 1] = { to_output = true, discriminator = "default", condition = str(port.condition) }
+                            outs[#outs + 1] = { to_output = true, declined = port.role == "declined",
+                                discriminator = "default", condition = str(port.condition) }
                         end
                     end
                 end

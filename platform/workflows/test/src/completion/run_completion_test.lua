@@ -47,7 +47,9 @@ local function fixture(): any
     sc.maintenance._component = selected_component
     sc.maintenance._read_completion_output = function(id: string): (any?, any?)
         if state.output_error then return nil, state.output_error end
-        return cli:output(id)
+        local outputs, err = cli:output(id)
+        if err then return nil, err end
+        return { outputs = outputs, declined = false }, nil
     end
     -- The deterministic driver exercises publication with the same identity
     -- boundary as production; live authority is independently covered below.

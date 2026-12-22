@@ -305,9 +305,10 @@ function M.complete(row: any): (any?, any?)
             flow_ref = { kind = "flow", id = row.workflow_id, version = tonumber(row.version) },
             status = row.status, started_at = row.started_at, ended_at = row.finished_at }
         if row.status == "completed" then
-            local outputs, output_err = read_completion_output(row.dataflow_id)
-            if output_err then return nil, output_err end
-            if outputs and next(outputs) then envelope.outputs = outputs end
+            local result, output_err = read_completion_output(row.dataflow_id)
+            if output_err or not result then return nil, output_err or "completion output unavailable" end
+            if result.outputs and next(result.outputs) then envelope.outputs = result.outputs end
+            if result.declined then envelope.declined = true end
         else
             local message = byte_prefix(tostring(row.error or row.status), 4096)
             envelope.error = { code = row.status, message = message }
