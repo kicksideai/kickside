@@ -79,14 +79,15 @@ local function define_tests()
         end)
 
         test.it("closes every request with one word for how it ended", function()
-            local words = {
-                [{ state = "expired" }] = "Expired", [{ state = "approved" }] = "Approved", [{ state = "denied" }] = "Rejected",
-                [{ state = "cancelled" }] = "Stopped", [{ state = "superseded" }] = "Replaced",
-                [{ state = "interrupted" }] = "Interrupted", [{ state = "not_run" }] = "Not run",
-                [{ code = "approval_expired" }] = "Expired", [{ code = "approval_not_pending" }] = "Already answered",
-                [{ code = "approval_stale" }] = "Changed", [{ code = "approval_not_found" }] = "Gone",
+            local words: {any} = {
+                { { state = "expired" }, "Expired" }, { { state = "approved" }, "Approved" }, { { state = "denied" }, "Rejected" },
+                { { state = "cancelled" }, "Stopped" }, { { state = "superseded" }, "Replaced" },
+                { { state = "interrupted" }, "Interrupted" }, { { state = "not_run" }, "Not run" },
+                { { code = "approval_expired" }, "Expired" }, { { code = "approval_not_pending" }, "Already answered" },
+                { { code = "approval_stale" }, "Changed" }, { { code = "approval_not_found" }, "Gone" },
             }
-            for outcome, word in pairs(words) do
+            for _, case in ipairs(words) do
+                local outcome, word = case[1], case[2]
                 local note = approval_inbox.closing_note(outcome)
                 test.eq(note.status_label, word, outcome.state or outcome.code)
                 test.eq(note.outcome, outcome)
