@@ -80,8 +80,10 @@ export function useInstallSecurityScan({ props, hub, plan, planCurrent }: Instal
   }
 
   function skipScan() {
-    const graph = plan.value?.graph || []
+    if (!planCurrent.value || !plan.value) return
+    const graph = plan.value.graph || []
     scanGen++
+    scanPlanFingerprint = planArtifactFingerprint(graph)
     scan.value = {
       status: 'skipped',
       modules: [],
