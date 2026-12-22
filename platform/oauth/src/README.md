@@ -45,6 +45,6 @@ The base connector accepts `oauth_token_auth_method` (`client_secret_post`, the 
 
 An endpoint may contain `{tenant}`; the value comes from `oauth_tenant_setting` (`namespace:key`) or `oauth_tenant_env`. Without a usable value the flow answers with the reason and sends nothing.
 
-`oauth_error_texts` maps a provider's own error codes to the sentence a person reads. An answer without a declared code keeps the standard text. At a connection that needs a reconnect the person reads the declared text, else a plain sentence for `invalid_grant` and for a missing refresh token; the provider's own answer goes to the log.
+`oauth_error_texts` maps a provider's own error codes to the sentence a person reads. An answer without a declared code keeps the standard text. At a connection that needs a reconnect the person reads the declared text, else a plain sentence for `invalid_grant`, for the codes that ask for the person and for a missing refresh token; the provider's own answer goes to the log.
 
 `oauth_scope_separator` defaults to a space; Linear uses a comma. PKCE remains configured with `oauth_use_pkce` and `oauth_pkce_method: S256`. Existing connector IDs and default request formats remain compatible.

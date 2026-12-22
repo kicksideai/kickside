@@ -35,6 +35,7 @@ local function define_tests()
                 test.is_true(provider_errors.requires_reauth(400, code), code)
                 test.is_false(provider_errors.requires_reauth(503, code), code)
                 test.is_false(provider_errors.requires_reauth(429, code), code)
+                test.eq(provider_errors.reconnect_reason(code), "The service asks you to sign in and confirm access again.", code)
             end
         end)
 
