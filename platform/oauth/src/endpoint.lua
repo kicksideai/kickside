@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- A provider whose endpoints differ per customer directory writes {tenant} in
 -- them; the value comes from the provider's own setting or environment.
 

@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- What a provider declares about its token answers, beyond the OAuth fields.
 local M = {}
 
