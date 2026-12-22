@@ -92,6 +92,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         -- output_kind names a shared publisher over the binding's thread class.
         local config_schema = entry_field(port_entry, "config_schema")
         local binding_thread_class = tostring(binding_meta.thread_class or "")
+        local output_class = binding_thread_class ~= "" and binding_thread_class or first_class(binding_meta)
         local impl_id = trim(binding_meta.impl_id)
         if impl_id == "" then impl_id = binding end
         if type(config_schema) == "table" then
@@ -102,8 +103,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     local field_copy: Map = {}
                     for k, v in pairs(field_value :: Map) do field_copy[k] = v end
                     if shared_output then field_copy.impl_id = nil else field_copy.impl_id = impl_id end
-                    if shared_output then field_copy.class = first_class(binding_meta) end
-                    if field_copy.class == nil and binding_thread_class ~= "" then
+                    if shared_output then field_copy.class = output_class
+                    elseif field_copy.class == nil and binding_thread_class ~= "" then
                         field_copy.class = binding_thread_class
                     end
                     enriched[field_key] = field_copy
@@ -137,6 +138,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             desc.event = event
             desc.output_schema = event_schema
             desc.output_kind = output_kind
+            desc.output_class = output_class
         elseif operations ~= nil then
             desc.surface = "store"
             desc.operations = operations
@@ -330,7 +332,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local matches = selected.impl_id == endpoint.impl_id
             if not matches and endpoint.output_kind == endpoint.binding then
                 local meta = type(selected.meta) == "table" and selected.meta or {}
-                matches = trim(endpoint.class) ~= "" and meta.thread_class == endpoint.class
+                matches = trim(endpoint.output_class) ~= "" and meta.thread_class == endpoint.output_class
             end
             if not matches then
                 return nil, errors.new({kind = errors.INVALID, retryable = false,

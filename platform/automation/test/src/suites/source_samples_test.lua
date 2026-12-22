@@ -6,7 +6,7 @@ type Map = { [string]: any }
 local function fixture(surface: string, result: any, failure: any, options: Map?): (any, Map)
     local seen: Map = {}
     options = options or {}
-    local binding = { id = "fixture:source", kind = "contract.binding", meta = { class = { "fixture" } },
+    local binding = { id = "fixture:source", kind = "contract.binding", meta = { class = { "fixture" }, thread_class = options.stored_class },
         data = { contracts = { { contract = "kickside.data:pullable", methods = { pull = "fixture:pull" } } } } }
     local port = { id = "fixture:port", meta = { type = "kickside.automation.port" }, data = {
         binding = binding.id, event = surface == "events" and "fixture:received" or nil,
@@ -63,6 +63,16 @@ return { run = test.run_cases(function()
             test.is_nil(resolve_err)
             test.is_nil(descriptor.config_schema.thread_id.impl_id)
             test.eq(descriptor.config_schema.thread_id.class, "fixture")
+            local result, err = engine.source_samples("fixture:port", {thread_id = "selected"}, 2)
+            test.is_nil(err, tostring(err))
+            test.eq(#result.samples, 0)
+        end)
+        test.it("selects a shared output by the class its threads are stored with", function()
+            local engine = fixture("events", {success = true, items = {}}, nil,
+                {shared = true, impl_id = "fixture:engine", stored_class = "fixture.thread", thread_class = "fixture.thread"})
+            local descriptor, resolve_err = engine.resolve_source("fixture:port")
+            test.is_nil(resolve_err)
+            test.eq(descriptor.config_schema.thread_id.class, "fixture.thread")
             local result, err = engine.source_samples("fixture:port", {thread_id = "selected"}, 2)
             test.is_nil(err, tostring(err))
             test.eq(#result.samples, 0)
