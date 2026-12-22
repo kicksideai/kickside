@@ -93,7 +93,8 @@ return {run = test.run_cases(function()
             for _, id in ipairs(created) do
                 in_db(function(db)
                     assert(db:execute("DELETE FROM kickside_components WHERE component_id=$1", {id}))
-                    for _, thread in ipairs(assert(db:query("SELECT id FROM kickside_thread WHERE component_id=$1", {id}))) do
+                    for _, thread in ipairs(assert(db:query("SELECT id FROM kickside_thread WHERE id=$1 OR id=$2",
+                        {id, lifecycle.thread_id(id)}))) do
                         for _, row in ipairs(assert(db:query("SELECT id FROM kickside_projection WHERE thread_id=$1", {thread.id}))) do
                             assert(projections.remove_projection(db, thread.id, {projection_id = row.id}))
                         end
