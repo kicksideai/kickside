@@ -23,12 +23,11 @@ function M.read(dataflow_id: string): ({ outputs: any, declined: boolean }?, err
     end
     local output, output_err = cli:output(dataflow_id)
     if output_err then return nil, read_error(output_err) end
-    local reader, reader_err = data_reader.with_dataflow(dataflow_id)
-    if reader_err or not reader then return nil, read_error(reader_err) end
-    local declined, declined_err = reader:with_data_types(consts.DATA_TYPE.WORKFLOW_OUTPUT)
-        :with_data_discriminators("declined"):exists()
-    if declined_err then return nil, read_error(declined_err) end
-    return { outputs = output, declined = declined == true }, nil
+    local declined = data_reader.with_dataflow(dataflow_id)
+        :with_data_types(consts.DATA_TYPE.WORKFLOW_OUTPUT)
+        :with_data_discriminators("declined")
+        :exists()
+    return { outputs = output, declined = declined }, nil
 end
 
 return M
