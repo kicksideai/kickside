@@ -73,7 +73,13 @@ entries:
   # A library of documents that takes deliveries from automations.
   - name: admission_delivery_engine
     kind: contract.binding
-    meta: {upload_publication_match: app:admission_accept}
+    meta:
+      upload_publication_match: app:admission_accept
+      events:
+        output:
+          - type: kickside.knowledge.events:content.upserted
+          - type: kickside.knowledge.events:content.deleted
+          - type: kickside.knowledge.events:delivery.claimed
     contracts:
       - contract: kickside.contract:embeddable
         context_required: [component_id]
