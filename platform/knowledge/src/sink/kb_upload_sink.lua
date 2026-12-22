@@ -75,9 +75,9 @@ local function prior_delivery(exec: any, kb_id: string, delivery: any, upload_id
     local body, body_err = base.decode_object(event.body or event.body_json)
     if body_err then return nil, body_err end
     if type(body.source_ref) ~= "table" or body.source_ref.upload_id ~= upload_id
-        or trim(body.source_ref.artifact_id) == "" or type(event.id) ~= "string" or not uuid.validate(event.id)
+        or type(event.id) ~= "string" or not uuid.validate(event.id)
         or type(body.metadata) ~= "table" or body.metadata.upload_publication_id ~= event.id then
-        return nil, conflict("Committed delivery does not name this upload artifact")
+        return nil, conflict("Committed delivery does not name this upload")
     end
     return event, nil
 end
