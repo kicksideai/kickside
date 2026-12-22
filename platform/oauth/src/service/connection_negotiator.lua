@@ -7,6 +7,7 @@ local connection_manager = require("connection_manager")
 local callback_reply = require("callback_reply")
 local callback_names = require("callback_names")
 local consent_lifetime = require("consent_lifetime")
+local provider_errors = require("provider_errors")
 
 -- Constants. Internal oauth ids stay inline; cross-module ports come from consts.
 local OAUTH_CONNECTOR_CONTRACT = "kickside.oauth:connector"
@@ -19,6 +20,15 @@ local function current_runtime_identity()
         return nil, nil, "security actor and scope are required"
     end
     return actor, scope, nil
+end
+
+-- The sentence a person reads after the provider refused the authorization.
+local function refusal_text(context_values: any, code: any, description: any): string
+    local texts = context_values and context_values.oauth_error_texts
+    local declared = provider_errors.declared_text(texts, description) or provider_errors.declared_text(texts, code)
+    if declared then return declared end
+    if code == "access_denied" then return "Authorization was denied" end
+    return provider_errors.provider_error("OAuth provider error", code)
 end
 
 local function run(args)
@@ -90,8 +100,12 @@ local function run(args)
         })
     end
 
+    -- A missing query parameter can arrive as "" in the runtime, and Lua treats
+    -- "" as truthy.
+    local refused = callback_data.error ~= nil and callback_data.error ~= ""
+
     -- Validate callback data
-    if not callback_data.code or not callback_data.state then
+    if not callback_data.state or not (callback_data.code or refused) then
         return send_response({
             success = false,
             error = "Invalid callback data"
@@ -105,12 +119,10 @@ local function run(args)
         })
     end
 
-    -- Check OAuth errors. A missing query parameter can arrive as "" in the
-    -- runtime, and Lua treats "" as truthy.
-    if callback_data.error and callback_data.error ~= "" then
+    if refused then
         return send_response({
             success = false,
-            error = "OAuth provider error: " .. callback_data.error,
+            error = refusal_text(connector_info.context_values, callback_data.error, callback_data.error_description),
             oauth_error = true
         })
     end
