@@ -53,7 +53,7 @@ local function handle(request_dto)
     -- Resolve client ID — settings (preferred) or environment.
     local client_id = creds.resolve("id")
     if not client_id or client_id == "" then
-        return { success = false, error = "oauth_client_id_env context is required" }
+        return { success = false, error = "This service is not set up yet. An administrator sets it up in Settings." }
     end
 
     local use_pkce = ctx_or("oauth_use_pkce", false)

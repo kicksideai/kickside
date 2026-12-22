@@ -108,10 +108,10 @@ local function cases()
             test.is_nil(refresh_err); test.eq(refreshed.success, true)
         end)
 
-        test.it("refuses to start without a usable tenant", function()
-            for _, case in ipairs({{nil, "The tenant of this provider is not set"},
+        test.it("refuses to start without a client id or a usable tenant", function()
+            for _, case in ipairs({{"app:protocol_tenant", "This service is not set up yet. An administrator sets it up in Settings.", true}, {nil, "This service is not set up yet. An administrator sets it up in Settings."},
                 {"app:protocol_bad_tenant", "The tenant of this provider is not a directory id or domain"}}) do
-                local result, err = funcs.new():with_context({oauth_client_id_env = "app:refresh_test_client",
+                local result, err = funcs.new():with_context({oauth_client_id_env = not case[3] and "app:refresh_test_client" or nil,
                     oauth_tenant_env = case[1], oauth_authorization_endpoint = "https://login.example/{tenant}/authorize"})
                     :call("kickside.oauth.binding:init_oauth_func", {redirect_uri = "https://app.example/callback"})
                 test.is_nil(err); test.is_false(result.success)
