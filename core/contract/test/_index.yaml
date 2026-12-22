@@ -396,6 +396,15 @@ entries:
       test: wippy.test:test
       credential_eligibility: kickside.contract:credential_eligibility
 
+  - name: data_contract_schemas_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_contract}
+    source: file://data_contract_schemas_test.lua
+    method: run
+    modules: [registry, json]
+    imports:
+      test: wippy.test:test
+
   - name: data_contract_boundaries_test
     kind: function.lua
     meta: {type: test, suite: kickside_contract}
