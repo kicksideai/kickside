@@ -52,14 +52,14 @@ Development uses Make and the Wippy CLI.
 From this module directory:
 
 ```sh
-python3 -m pip install -r test/requirements.txt
 make lockrefresh
 make lint
 make test
 (cd test && wippy test --profile postgres --set vars.pg_database=kickside_readme_test)
 ```
 
-`make test` runs the Python schema payload tests and the native contract suite.
+`make test` runs the documentation checks of the data contracts and the native contract suite,
+which validates their schema payloads.
 CI runs both checks as well.
 
 Create a dedicated PostgreSQL database before the profile run and drop it
