@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 """A module job lints every namespace its own tree declares, tests included, and no dependency."""
+from fnmatch import fnmatch
 import json
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts/lint_namespaces.py'
+TEMPLATE = 'app/templates/plugin'
 
 
 def namespaces(module):
@@ -54,11 +56,25 @@ class LintNamespaceTests(unittest.TestCase):
 
     def test_every_module_lint_target_lints_the_namespaces_of_its_own_tree(self):
         jobs = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
-        for module in sorted({row['module'] for row in jobs} - {'app', 'platform/ui-kit'}):
+        for module in sorted({row['module'] for row in jobs} - {'app', 'platform/ui-kit', TEMPLATE}):
             with self.subTest(module=module):
                 makefile = (ROOT / module / 'Makefile').read_text()
                 self.assertRegex(makefile, r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) \$\$\(python3 \.\./\.\./\.\./scripts/lint_namespaces\.py \.\.\)$')
                 self.assertNotRegex(makefile, r'(?m)^\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) .*--ns ')
+
+    def test_the_plugin_template_lints_its_own_namespaces_without_the_repository(self):
+        # A copy of the template carries its Makefile and none of the repository's scripts.
+        makefile = (ROOT / TEMPLATE / 'Makefile').read_text()
+        target = re.search(r'(?m)^lint:\n\tcd test && wippy lint \$\(WIPPY_LINT_ARGS\) (.+)$', makefile)
+        self.assertIsNotNone(target, 'lint runs in the harness')
+        self.assertNotIn('scripts/', target[1])
+        named = [word.strip("'") for word in re.findall(r'--ns (\S+)', target[1])]
+        for namespace in namespaces(ROOT / TEMPLATE):
+            self.assertTrue(any(fnmatch(namespace, pattern) for pattern in named), namespace)
+        rows = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
+        for row in rows:
+            if row['module'] == TEMPLATE:
+                self.assertIn(f'make -C "$source_root/{TEMPLATE}" lint', row['commands'], row['engine'])
 
 
 if __name__ == '__main__':

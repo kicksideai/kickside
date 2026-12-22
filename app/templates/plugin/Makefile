@@ -11,7 +11,7 @@ build:
 dev:
 	cd ui && npm run dev
 lint:
-	wippy lint
+	cd test && wippy lint $(WIPPY_LINT_ARGS) --ns app --ns acme.starter --ns 'acme.starter.*'
 test:
 	cd test && wippy test $(WIPPY_TEST_ARGS)
 publish: build
