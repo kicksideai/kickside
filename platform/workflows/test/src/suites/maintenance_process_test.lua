@@ -293,8 +293,9 @@ local function define_tests()
             local fake_client = {}
             function fake_client:get_status(): (any, nil) error("publication must not read the engine") end
             function fake_client:create_workflow(): (any, nil) error("publication must not create a flow") end
-            function fake_client:start(): (any, nil) error("publication must not start a flow") end
-            function fake_client:execute(): (any, nil) error("publication must not execute a flow") end
+            function fake_client:activate(): (any, nil) error("publication must not start a flow") end
+            function fake_client:release(): (any, nil) error("publication must not start a flow") end
+            function fake_client:wait(): (any, nil) error("publication must not execute a flow") end
             function fake_client:output(): (any, nil) error("publication must not read output") end
             local owner = maintenance.new({ client_new = function(): (any, nil) return fake_client, nil end,
                 append_event = function(_workflow: string, event: any): (boolean, nil)
@@ -391,9 +392,10 @@ local function define_tests()
                 observed = observed + 1
                 return "running", nil
             end
-            function fake_client:start(): (any, nil) error("running flow must not start again") end
+            function fake_client:activate(): (any, nil) error("running flow must not start again") end
+            function fake_client:release(): (any, nil) error("running flow must not start again") end
             function fake_client:create_workflow(): (any, nil) error("running flow must not be recreated") end
-            function fake_client:execute(): (any, nil) error("running flow must not execute again") end
+            function fake_client:wait(): (any, nil) error("running flow must not execute again") end
             function fake_client:output(): (any, nil) return {}, nil end
             local owner = maintenance.new({ client_new = function(): (any, nil) return fake_client, nil end })
             local driver = make_driver(function(_cases: { any }): string

@@ -26,6 +26,8 @@ local admission = require("admission")
 local maintenance = require("maintenance")
 local blocks = require("block_catalog")
 local client = require("client")
+local policy = require("policy")
+local time = require("time")
 
 type Map = { [string]: any }
 
@@ -357,6 +359,140 @@ local function define_tests()
                 test.is_true(seen_started, "workflow execution emits run.started keyed by run_id")
             end)
 
+        end)
+
+        -- One synchronous launch over a scripted engine: change(cli, flows) adjusts
+        -- the stub, on_wait runs while the caller waits.
+        local function launch_sync(id: string, options: Map): (Map?, any?, { string })
+            local flows: Map, emitted: { string } = {}, {}
+            local cli = select(1, dedup_scaffold.stub_client({ created = 0, started = 0 }, flows)) :: any
+            options.change(cli, flows)
+            local scoped = runs.new({
+                client_new = function() return cli, nil end,
+                update_public_meta = function() end,
+                launch_policy = options.launch_policy,
+                append_event = function(_id: string, event: Map): (any?, string?)
+                    emitted[#emitted + 1] = tostring(event.type)
+                    return { success = true }, nil
+                end,
+            })
+            local result, err = scoped.launch(id, { version = 1, input = {}, mode = "sync" })
+            return result, err, emitted
+        end
+
+        local function short_budget(): (any?, any?)
+            local settings, settings_err = policy.policy()
+            if settings_err or not settings then return nil, settings_err end
+            settings.admission_timeout_ms = 1000
+            return settings, nil
+        end
+
+        local function run_status(id: string): (string, string)
+            local db = select(1, store.open_db())
+            local rows = (db :: any):query("SELECT status, admission_state FROM workflow_runs WHERE workflow_id=$1", { id })
+            ;(db :: any):release()
+            test.eq(#rows, 1)
+            return tostring(rows[1].status), tostring(rows[1].admission_state)
+        end
+
+        test.it("records a synchronous run before its caller waits and emits one start", function()
+            local id = wid()
+            publishable(id)
+            local status, admitted
+            local result, err, emitted = launch_sync(id, { change = function(cli: any, flows: Map)
+                local wait = cli.wait
+                cli.wait = function(self: any, activation: any): (any?, any?)
+                    status, admitted = run_status(id)
+                    return wait(self, activation)
+                end
+            end })
+            test.is_nil(err)
+            test.eq(status, "running")
+            test.eq(admitted, "admitted")
+            test.eq((result :: Map).status, "completed")
+            test.eq(#emitted, 1)
+            test.eq(emitted[1], RUN_STARTED)
+            test.eq((run_status(id)), "completed")
+        end)
+
+        test.it("emits one start for a synchronous run that parks", function()
+            local id = wid()
+            publishable(id)
+            local result, err, emitted = launch_sync(id, { change = function(cli: any, flows: Map)
+                cli.wait = function(_self: any, activation: any): (any?, any?)
+                    flows[tostring(activation.dataflow_id)] = { status = "waiting" }
+                    return { success = true, passivated = true, dataflow_id = activation.dataflow_id }, nil
+                end
+            end })
+            test.is_nil(err)
+            test.eq((result :: Map).status, "waiting")
+            test.eq((result :: Map).passivated, true)
+            test.eq(#emitted, 1)
+            test.eq(emitted[1], RUN_STARTED)
+            test.eq((run_status(id)), "running")
+        end)
+
+        test.it("returns the result of a synchronous run that outlasts the admission budget", function()
+            local id = wid()
+            publishable(id)
+            local result, err = launch_sync(id, { launch_policy = short_budget, change = function(cli: any)
+                local wait = cli.wait
+                cli.wait = function(self: any, activation: any): (any?, any?)
+                    time.sleep("1200ms")
+                    return wait(self, activation)
+                end
+            end })
+            test.is_nil(err)
+            test.eq((result :: Map).success, true)
+            test.eq((result :: Map).status, "completed")
+        end)
+
+        test.it("keeps an activation that the engine accepts after the admission budget ends", function()
+            local id = wid()
+            publishable(id)
+            local result, err = launch_sync(id, { launch_policy = short_budget, change = function(cli: any)
+                local activate = cli.activate
+                cli.activate = function(self: any, dataflow_id: any, options: any): (any?, any?)
+                    time.sleep("1200ms")
+                    return activate(self, dataflow_id, options)
+                end
+            end })
+            test.is_nil(err)
+            test.eq((result :: Map).status, "completed")
+            test.eq((run_status(id)), "completed")
+        end)
+
+        test.it("stops before activation once the admission budget ends", function()
+            local id = wid()
+            publishable(id)
+            local activated = 0
+            local result, err = launch_sync(id, { launch_policy = short_budget, change = function(cli: any)
+                local create, activate = cli.create_workflow, cli.activate
+                cli.create_workflow = function(self: any, commands: any, options: any): (any?, any?)
+                    time.sleep("1200ms")
+                    return create(self, commands, options)
+                end
+                cli.activate = function(self: any, dataflow_id: any, options: any): (any?, any?)
+                    activated = activated + 1
+                    return activate(self, dataflow_id, options)
+                end
+            end })
+            test.is_nil(result)
+            test.contains(tostring((err :: any).message), "configured time budget")
+            test.eq(activated, 0)
+        end)
+
+        test.it("reports a run whose waiting call fails as still running", function()
+            local id = wid()
+            publishable(id)
+            local result, err, emitted = launch_sync(id, { change = function(cli: any)
+                cli.wait = function(): (any?, any?) return nil, "orchestrator call failed" end
+            end })
+            test.is_nil(err)
+            test.eq((result :: Map).pending, true)
+            test.eq((result :: Map).status, "running")
+            test.eq(#emitted, 1)
+            test.eq((run_status(id)), "running")
         end)
 
         test.it("preserves structured failure details from the workflow launcher", function()

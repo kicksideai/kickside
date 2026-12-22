@@ -254,10 +254,11 @@ function M.write_as_owner(args: any): any
             flows[opts.dataflow_id] = "pending"
             return opts.dataflow_id, nil
         end,
-        start = function(_self: any, id: string)
-            flows[id] = "running"; return id, nil
+        activate = function(_self: any, id: string)
+            flows[id] = "running"; return { dataflow_id = id, terminal = false, generation = 1 }, nil
         end,
-        execute = function() error("unexpected synchronous execution") end,
+        release = function() return true, nil end,
+        wait = function() error("unexpected synchronous execution") end,
         output = function() return {}, nil end,
     }
     writable = writable_module.new({

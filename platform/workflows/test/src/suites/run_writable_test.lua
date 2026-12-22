@@ -147,8 +147,11 @@ local function define_tests()
             function cli:create_workflow(_commands: any, options: any): (any?, any?)
                 status = "pending"; return options.dataflow_id, nil
             end
-            function cli:start(id: string): (any?, any?) status = "running"; return id, nil end
-            function cli:execute(id: string): (any?, any?) return { success = true, dataflow_id = id }, nil end
+            function cli:activate(id: string): (any?, any?)
+                status = "running"; return { dataflow_id = id, terminal = false, generation = 1 }, nil
+            end
+            function cli:release(): (any?, any?) return true, nil end
+            function cli:wait(): (any?, any?) error("an automation run has no waiting caller") end
             function cli:output(): (any?, any?) return {}, nil end
             writable = writable_module.new({
                 repo = { ACCESS = { READ = 1 }, require_access = function() return nil end },

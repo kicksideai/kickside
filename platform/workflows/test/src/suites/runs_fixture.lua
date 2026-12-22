@@ -28,6 +28,7 @@ for name, _ in pairs(active) do
 end
 supplied.version_read = selected.version_read
 supplied.version_publish = selected.version_publish
+supplied.launch_policy = selected.launch_policy
 
 local M, private = runs_read.new(supplied)
 active.append_event = selected.append_event or private.append_event
@@ -55,6 +56,7 @@ setmetatable(fixture, {
                 local copied: any = {
                     version_read = selected.version_read,
                     version_publish = selected.version_publish,
+                    launch_policy = selected.launch_policy,
                 }
                 for name, value in pairs(active) do
                     if name ~= "append_event" then copied[name] = value end
