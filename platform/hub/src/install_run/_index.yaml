@@ -28,7 +28,7 @@ entries:
     kind: registry.entry
     meta:
       private: true
-      host: app:processes
+      host: ""
 
   - name: launch
     kind: library.lua
@@ -125,7 +125,7 @@ entries:
       comment: Places the install run worker on the Hub's process host.
     groups: []
     policy:
-      resources: app:processes
+      resources: []
       actions: [process.host]
       effect: allow
 
