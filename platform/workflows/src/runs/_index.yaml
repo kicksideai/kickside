@@ -5,6 +5,7 @@ entries:
   - name: engine_api
     kind: library.lua
     source: file://engine_api.lua
+    modules: [logger]
     imports:
       client: userspace.dataflow:client
       types: kickside.workflows:types
@@ -293,6 +294,7 @@ entries:
     source: file://state.lua
     modules: [json, uuid, security, contract, logger, time]
     imports:
+      launch_policy: kickside.workflows:policy_config
       types: kickside.workflows:types
       store: kickside.workflows.store:store
       store_state: kickside.workflows.store:store_state
@@ -326,7 +328,6 @@ entries:
       runs_read: kickside.workflows.runs:runs_read
       admission: kickside.workflows.runs:admission
       engine_api: kickside.workflows.runs:engine_api
-      policy: kickside.workflows:policy_config
       launch_budget: kickside.workflows.runs:launch_budget
       wait_answers: kickside.workflows.runs:wait_answers
 

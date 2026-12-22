@@ -37,8 +37,8 @@ modules:
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
     - name: wippy/dataflow
-      version: 0.7.40
-      hash: dee3dc83fa307ce2e19460fb6ed305fae0d4a4bce0a505e8780b32f86ef50074
+      version: 0.7.49
+      hash: ca276233fc4f7217d53e3f80154c7eadb219530688d0d59f693a9f230666705a
     - name: wippy/llm
       version: 0.5.14
       hash: d7c1fb6c01657105b14f2a04d7a45774b69328de2a72d4ff0462ab6f7398785b

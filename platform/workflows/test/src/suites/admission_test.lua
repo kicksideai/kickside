@@ -71,12 +71,13 @@ local function define_tests()
                 engine[opts.dataflow_id] = { status = "pending" }
                 return opts.dataflow_id, nil
             end
-            function cli:start(id: string, _options: any): (any?, any?)
+            function cli:activate(id: string, _options: any): (any?, any?)
                 engine[id].status = "running"
-                return id, nil
+                return { dataflow_id = id, terminal = false, generation = 1 }, nil
             end
-            function cli:execute(id: string, _options: any): (any?, any?)
-                return { success = true, pending = true, dataflow_id = id }, nil
+            function cli:release(_activation: any): (any?, any?) return true, nil end
+            function cli:wait(activation: any): (any?, any?)
+                return { success = true, pending = true, dataflow_id = activation.dataflow_id }, nil
             end
             function cli:output(_id: string): (any?, any?) return {}, nil end
             writable._repo = { ACCESS = { READ = 1 }, require_access = function() return nil end }

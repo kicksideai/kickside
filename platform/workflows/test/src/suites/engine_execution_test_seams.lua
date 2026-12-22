@@ -196,6 +196,11 @@ local function seam(args: any): any
         local result, status_err = c:get_status(tostring(a.dataflow_id or ""))
         if status_err then return { success = false, error = tostring(status_err) } end
         return { success = true, result = result }
+    elseif a.op == "cancel" or a.op == "terminate" then
+        local c, err = client.new()
+        if err then return { success = false, error = tostring(err) } end
+        local stopped, stop_err = c[a.op](c, tostring(a.dataflow_id or ""))
+        return { success = stopped == true, error = stop_err }
     elseif a.op == "output" then
         local c, err = client.new()
         if err then return { success = false, error = tostring(err) } end

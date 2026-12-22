@@ -306,14 +306,16 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
             return { admitted = current and current.admission_state == "admitted" or false,
                 terminal = current and TERMINAL[tostring(current.status)] ~= nil or false, changed = changed[1] ~= nil }, nil
         end
+        -- changed marks the one observation that admits the run.
+        local open_run = "(status='pending' OR (admission_state='unadmitted' AND status='running'))"
         local query = "UPDATE " .. RUNS .. " SET admission_state='admitted',status='running'"
         local params: { any }
         if token then
             params = { row.run_id, token }
-            query = query .. " WHERE run_id=$1 AND status IN ('pending','running') AND completion_check_token=$2"
+            query = query .. " WHERE run_id=$1 AND " .. open_run .. " AND completion_check_token=$2"
         else
             params = { next_check_at, row.run_id }
-            query = query .. ",completion_check_at=$1 WHERE run_id=$2 AND status IN ('pending','running')"
+            query = query .. ",completion_check_at=$1 WHERE run_id=$2 AND " .. open_run
         end
         local result, err = tx:execute(query, params)
         if err then return nil, err end

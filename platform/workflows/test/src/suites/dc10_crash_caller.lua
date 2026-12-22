@@ -44,12 +44,10 @@ local function main(args: any): ()
             if not err and not observed then err = "native completion callback does not commit" end
         end
     elseif not err and args.stage == "admission" then
-        local current, run_err = engine_api.run(cli, args.row, args.payload)
+        local _, run_err = engine_api.run(cli, args.row, args.payload, function(current: any): (any?, any?)
+            return admission.merge(args.row, current)
+        end)
         err = run_err
-        if not err then
-            local _, merge_err = admission.merge(args.row, current)
-            err = merge_err
-        end
     end
     process.send(args.reply_pid, args.reply_topic, {ok = err == nil, error = err and tostring(err) or nil})
     local inbox, events = process.inbox(), process.events()

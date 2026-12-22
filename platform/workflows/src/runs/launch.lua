@@ -3,7 +3,6 @@ local admission = require("admission")
 local engine_api = require("engine_api")
 local errors = require("errors")
 local time = require("time")
-local policy = require("policy")
 local launch_budget = require("launch_budget")
 local wait_answers = require("wait_answers")
 
@@ -104,7 +103,7 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     if creation_err or not creation_json then
         return nil, launch_error("run_payload_invalid", creation_err or "run creation payload could not be encoded")
     end
-    local runtime_policy, policy_err = policy.policy()
+    local runtime_policy, policy_err = I.launch_policy()
     if policy_err or not runtime_policy then
         return nil, policy_err or errors.new({ message = "workflow launch policy unavailable", kind = errors.INTERNAL })
     end
@@ -188,10 +187,9 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
     local supported, support_err = engine_api.require_methods(cli)
     if support_err or not supported then return nil, support_err end
 
-    local current, engine_err, execution: any
     local timeout_err: any = nil
     local budgeted_client: any = {}
-    for _, name in ipairs({ "get_status", "create_workflow", "start", "execute", "output" }) do
+    for _, name in ipairs({ "get_status", "create_workflow", "output" }) do
         budgeted_client[name] = function(_self: any, ...: any): (any?, any?)
             local args = { ... }
             local value, call_err, expired = run_admission_step(function(): (any?, any?)
@@ -201,21 +199,29 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
             return value, call_err
         end
     end
-    current, engine_err, execution = engine_api.run(budgeted_client, reserved, {
+    -- An activation the engine accepts is recorded even when the budget ends meanwhile.
+    function budgeted_client:activate(id: string, activate_options: any): (any?, any?)
+        timeout_err = stop_if_timed_out()
+        if timeout_err then return nil, timeout_err end
+        return cli:activate(id, activate_options)
+    end
+    local observed, engine_err, activation = engine_api.activate(budgeted_client, reserved, {
         commands = fresh, options = create_options, start_options = start_options,
-    }, opts.mode == "sync")
+    })
     if timeout_err then return nil, timeout_err end
-    if engine_err or not current then
+    if engine_err or not observed then
         return nil, engine_err or launch_error("admission_pending", "dataflow start pending")
     end
-    timeout_err = stop_if_timed_out()
-    if timeout_err then return nil, timeout_err end
-    local merged, merge_err = admission.merge(reserved, current)
+    local merged, merge_err, current, execution = engine_api.settle(cli, reserved, observed, activation,
+        function(engine: any): (any?, any?)
+            local recorded, record_err = admission.merge(reserved, engine)
+            if recorded and recorded.changed and not recorded.terminal then
+                emit_lifecycle_event(workflow_id, RUN_EVENT.STARTED, run_record, types.RUN_STATUS.RUNNING, lifecycle_opts())
+            end
+            return recorded, record_err
+        end, opts.mode == "sync")
     if merge_err or not merged or not merged.admitted then
         return nil, merge_err or launch_error("admission_pending", "admission pending")
-    end
-    if merged.changed and not merged.terminal then
-        emit_lifecycle_event(workflow_id, RUN_EVENT.STARTED, run_record, types.RUN_STATUS.RUNNING, lifecycle_opts())
     end
 
     local result: Map = { run_id = run_id, dataflow_id = dataflow_id }

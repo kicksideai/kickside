@@ -82,11 +82,12 @@ local function define_tests()
                         sink.created = sink.created + 1
                         return live:create_workflow(commands, options)
                     end,
-                    start = function(_self: any, dataflow_id: any, options: any)
+                    activate = function(_self: any, dataflow_id: any, options: any)
                         sink.started = sink.started + 1
-                        return live:start(dataflow_id, options)
+                        return live:activate(dataflow_id, options)
                     end,
-                    execute = function(_self: any, dataflow_id: any, options: any) return live:execute(dataflow_id, options) end,
+                    release = function(_self: any, activation: any) return live:release(activation) end,
+                    wait = function(_self: any, activation: any) return live:wait(activation) end,
                     get_status = function(_self: any, dataflow_id: any) return live:get_status(dataflow_id) end,
                     output = function(_self: any, dataflow_id: any) return live:output(dataflow_id) end,
                 }, nil
