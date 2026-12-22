@@ -38,6 +38,16 @@ describe('sessions chat contracts', () => {
     wrapper.unmount()
   })
 
+  it('says that there are no chats when the list is empty', async () => {
+    ;(globalThis as any).__props__ = { mode: 'sidebar' }
+    ;(globalThis as any).__api__['/sessions?'] = { success: true, count: 0, sessions: [] }
+    const wrapper = mount(Sessions)
+    await flushPromises()
+
+    expect(wrapper.get('.kx-empty-title').text()).toBe('No chats yet')
+    wrapper.unmount()
+  })
+
   it('reloads retained session data only for a false-to-true visibility transition', async () => {
     ;(globalThis as any).__props__ = {}
     const visible = ref(false)
