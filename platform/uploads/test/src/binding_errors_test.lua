@@ -12,6 +12,7 @@ local types = require("types")
 local artifacts = require("artifacts")
 local artifact_parts = require("artifact_parts")
 local reader = require("reader")
+local binding_errors = require("binding_errors")
 
 local owner, stranger, delete_owner, corrupt_owner, cleanup_owner
 local owner_component, delete_component, corrupt_component, cleanup_component
@@ -96,6 +97,17 @@ end
 
 return {run = test.run_cases(function()
     test.describe("published uploads contract errors", function()
+        test.it("logs a failed artifact read with its ids, code and kind and without the storage path", function()
+            local cause = errors.new({message = "open " .. PRIVATE_MISSING_PATH, kind = errors.NOT_FOUND,
+                details = {code = "artifact_reference_not_found", storage_path = PRIVATE_MISSING_PATH}})
+            test.eq(binding_errors.artifact_diagnostic(cause, "upload-1", "artifact-1"),
+                {kind = errors.NOT_FOUND, code = "artifact_reference_not_found",
+                    upload_id = "upload-1", artifact_id = "artifact-1"})
+            local private = errors.new({message = PRIVATE_MISSING_PATH, kind = errors.INTERNAL,
+                details = {code = PRIVATE_MISSING_PATH}})
+            test.eq(binding_errors.artifact_diagnostic(private, "upload-1", "artifact-1"),
+                {kind = errors.INTERNAL, upload_id = "upload-1", artifact_id = "artifact-1"})
+        end)
         test.before_all(function()
             owner, stranger, delete_owner = uuid.v4(), uuid.v4(), uuid.v4()
             corrupt_owner, cleanup_owner = uuid.v4(), uuid.v4()
