@@ -47,6 +47,7 @@ entries:
       callback_reply: kickside.oauth.service:callback_reply
       callback_names: kickside.oauth:callback_names
       consent_lifetime: kickside.oauth:consent_lifetime
+      provider_errors: kickside.oauth:provider_errors
     method: run
     security:
       policies:

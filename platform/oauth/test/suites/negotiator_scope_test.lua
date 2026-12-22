@@ -43,10 +43,11 @@ local function define_tests()
             test.is_true(selected.value.oauth_error)
         end)
         test.it("tells the waiting session why the provider refused", function()
-            local texts = {FIX65004 = "You did not allow access."}
+            local texts = {FIX65004 = "You did not allow access.", temporarily_unavailable = "Try again in a minute."}
             for _, case in ipairs({
                 {error = "access_denied", error_description = "FIX65004: declined", expected = "You did not allow access. (FIX65004)"},
                 {error = "access_denied", error_description = "the person closed the page", expected = "Authorization was denied"},
+                {error = "temporarily_unavailable", error_description = "busy", expected = "Try again in a minute. (temporarily_unavailable)"},
                 {error = "server_error", expected = "OAuth provider error: server_error"},
             }) do
                 local state = "refused-" .. uuid.v4()
