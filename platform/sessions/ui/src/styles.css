@@ -54,13 +54,16 @@ wippy-loading, wippy-error { height: 100%; }
   outline-offset: var(--p-focus-ring-offset);
 }
 .kx-side-artifacts {
-  flex: none; min-height: 38px; margin: 0 8px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+  flex: none; min-height: 38px; margin: 0 8px; padding: 0 10px 0 4px; display: flex; align-items: center; gap: 8px;
   border: 0; border-radius: 8px; background: transparent; color: var(--p-text-color); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
 }
 .kx-side-artifacts:hover { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
 .kx-side-artifacts.is-active { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
 .kx-side-artifacts svg { width: 16px; height: 16px; flex: none; }
+/* The icon takes the width of a chat row's icon, so both lists share their columns. */
+.kx-side-artifacts svg:first-child { width: 20px; }
 .kx-side-artifacts-caret { margin-left: auto; color: var(--p-text-muted-color); }
+.kx-side-foot { flex: none; display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid var(--p-content-border-color); }
 .kx-sidebar { overflow: hidden; }
 .kx-sidebar .kx-body { flex: 1 1 60%; min-height: 0; padding: 8px; gap: 8px; overflow-y: auto; }
 .kx-side-section-title { padding: 3px 6px 5px; color: var(--p-text-muted-color); font-size: 11px; font-weight: 650; }
