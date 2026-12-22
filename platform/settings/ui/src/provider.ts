@@ -16,6 +16,7 @@ import stylesText from './styles.css?inline'
 interface ProviderProps { config?: unknown }
 interface ProviderEvents {
   load: undefined
+  saved: { provider: string }
   error: { message: string, error: unknown }
 }
 
