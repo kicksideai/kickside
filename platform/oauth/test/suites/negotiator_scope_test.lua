@@ -42,6 +42,40 @@ local function define_tests()
             test.is_false(selected.value.success)
             test.is_true(selected.value.oauth_error)
         end)
+        test.it("tells the waiting session why the provider refused", function()
+            local texts = {FIX65004 = "You did not allow access."}
+            for _, case in ipairs({
+                {error = "access_denied", error_description = "FIX65004: declined", expected = "You did not allow access. (FIX65004)"},
+                {error = "access_denied", error_description = "the person closed the page", expected = "Authorization was denied"},
+                {error = "server_error", expected = "OAuth provider error: server_error"},
+            }) do
+                local state = "refused-" .. uuid.v4()
+                local policy = assert(security.policy("app:negotiator_constrained"))
+                local _, spawn_err = assert(process.with_context({}))
+                    :with_actor(security.new_actor("principal:group:oauth", {}))
+                    :with_scope(security.new_scope({ policy }))
+                    :spawn_monitored(NEGOTIATOR, "app:processes", {
+                        state_token = state, connection_data = { provider_name = "fixture" },
+                        connector_info = { context_values = { oauth_error_texts = texts } } })
+                test.is_nil(spawn_err, tostring(spawn_err))
+                local negotiator_pid = nil
+                local deadline = time.now():add(5 * time.SECOND)
+                while not negotiator_pid and time.now():before(deadline) do
+                    negotiator_pid = process.registry.lookup(callback_names.NEGOTIATOR_PREFIX .. state, process.registry.CONSISTENT)
+                    if not negotiator_pid then time.sleep("20ms") end
+                end
+                test.not_nil(negotiator_pid, "the negotiator never registered its callback name")
+                local replies = process.listen("oauth_callback_response")
+                process.send(tostring(negotiator_pid), "oauth_callback",
+                    { state = state, error = case.error, error_description = case.error_description })
+                local selected = channel.select({ replies:case_receive(), time.after("5s"):case_receive() })
+                process.unlisten(replies)
+                test.eq(selected.channel, replies, "the negotiator never answered the callback")
+                test.is_false(selected.value.success)
+                test.is_true(selected.value.oauth_error)
+                test.eq(selected.value.error, case.expected)
+            end
+        end)
         test.it("removes the callback name after the shared wait limit expires", function()
             local state = "expiry-" .. uuid.v4()
             local policy = assert(security.policy("app:negotiator_constrained"))
