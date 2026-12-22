@@ -200,6 +200,42 @@ local function define_tests()
             test.eq(workspace_setup.remove(yes, yes, function() return nil, refused end), refused)
         end)
 
+        test.it("stops workspace setup ensure and remove before dispatching mutations when stopping", function()
+            local component = "kickside/first-run"
+            local stopping = false
+            local installs, uninstalls = 0, 0
+            local ensure_err = workspace_setup.ensure(
+                function() return true end,
+                function()
+                    stopping = true
+                    return { applicable = true, install_payload = { component = component } }
+                end,
+                function()
+                    installs = installs + 1
+                    return { operation_id = "first-run-install", dependency = { component = component } }
+                end,
+                function() return stopping end
+            )
+            test.is_true(errors.is(ensure_err, errors.CANCELED))
+            test.eq(installs, 0)
+
+            stopping = false
+            local remove_err = workspace_setup.remove(
+                function() return true end,
+                function()
+                    stopping = true
+                    return true
+                end,
+                function()
+                    uninstalls = uninstalls + 1
+                    return { operation_id = "first-run-uninstall", dependency = { component = component } }
+                end,
+                function() return stopping end
+            )
+            test.is_true(errors.is(remove_err, errors.CANCELED))
+            test.eq(uninstalls, 0)
+        end)
+
         test.it("reads each bootstrap state as open, ended or not managed by this host", function()
             local cases = {
                 {status = {state = "pending"}, open = true, ended = false},
