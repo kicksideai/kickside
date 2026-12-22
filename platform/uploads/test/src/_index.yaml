@@ -25,7 +25,7 @@ entries:
     source: file://upload_http_dedup_test.lua
     method: run
     meta: { type: test, suite: upload_http_dedup }
-    modules: [uuid, security, funcs, sql, fs, registry, http_client, json, env]
+    modules: [uuid, security, funcs, sql, fs, registry, http_client, json, env, time]
     imports:
       test: wippy.test:test
       provision: kickside.core.threads:provision

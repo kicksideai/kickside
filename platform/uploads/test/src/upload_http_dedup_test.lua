@@ -9,6 +9,7 @@ local registry = require("registry")
 local http_client = require("http_client")
 local json = require("json")
 local env = require("env")
+local time = require("time")
 local provision = require("provision")
 local types = require("types")
 local secret_cipher = require("secret_cipher")
@@ -40,6 +41,44 @@ local function count_uploads(owner)
     db:release()
     test.is_nil(err, tostring(err))
     return tonumber(rows[1].n)
+end
+
+local function row(upload_id)
+    local db = assert(sql.get("app:db"))
+    local rows, err = db:query([[SELECT storage_state, metadata, content_sha256
+        FROM kickside_uploads WHERE uuid = $1]], { upload_id })
+    db:release()
+    test.is_nil(err, tostring(err))
+    return rows[1]
+end
+
+local function processed(upload_id)
+    for _ = 1, 500 do
+        local current = row(upload_id)
+        if current.storage_state == "completed" then return current end
+        time.sleep("20ms")
+    end
+    error("upload " .. upload_id .. " did not complete")
+end
+
+-- The record a transcription stage leaves on a processed upload.
+local function transcription_outcome(upload_id, code)
+    local metadata = assert(json.decode(processed(upload_id).metadata))
+    metadata.asr_error = code
+    local db = assert(sql.get("app:db"))
+    local _, err = db:execute("UPDATE kickside_uploads SET metadata = $1 WHERE uuid = $2",
+        { assert(json.encode(metadata)), upload_id })
+    db:release()
+    test.is_nil(err, tostring(err))
+end
+
+local function send(actor, scope, bytes)
+    local response, err = funcs.new():with_actor(actor):with_scope(scope)
+        :with_context({ upload_bytes = bytes, upload_filename = "recording.txt" })
+        :call("app:upload_create_probe")
+    test.is_nil(err, tostring(err))
+    test.eq(response.status, 200)
+    return response.body
 end
 
 local function stored_files(storage)
@@ -105,6 +144,87 @@ return { run = test.run_cases(function()
             test.is_true(second.deduped)
             test.eq(count_uploads(owner), 1)
             test.eq(placements(first.uuid), "b-second")
+        end)
+    end)
+
+    test.describe("Deduplication of an upload a missing transcriber left without text", function()
+        for _, code in ipairs({ "transcriber_missing", "transcriber_unavailable" }) do
+            test.it("processes the same bytes again after " .. code .. " and keeps the earlier upload", function()
+                local owner, actor, scope = provision_uploader()
+                local bytes = "recording " .. uuid.v4()
+                local first = send(actor, scope, bytes)
+                transcription_outcome(first.uuid, code)
+                local before = row(first.uuid)
+
+                local second = send(actor, scope, bytes)
+                test.is_true(second.uuid ~= first.uuid)
+                test.is_nil(second.deduped)
+                test.eq(count_uploads(owner), 2)
+                local after = row(first.uuid)
+                test.eq(after.storage_state, before.storage_state)
+                test.eq(after.metadata, before.metadata)
+
+                processed(second.uuid)
+                local third = send(actor, scope, bytes)
+                test.eq(third.uuid, second.uuid)
+                test.is_true(third.deduped)
+            end)
+        end
+
+        test.it("keeps an upload whose transcriber answered as the duplicate", function()
+            for _, code in ipairs({ "transcription_failed", "too_large" }) do
+                local _, actor, scope = provision_uploader()
+                local bytes = "recording " .. uuid.v4()
+                local first = send(actor, scope, bytes)
+                transcription_outcome(first.uuid, code)
+                local second = send(actor, scope, bytes)
+                test.eq(second.uuid, first.uuid)
+                test.is_true(second.deduped)
+            end
+        end)
+
+        test.it("resolves two uploads of the same bytes at the same moment to one new upload", function()
+            local owner, actor, scope = provision_uploader()
+            local bytes = "recording " .. uuid.v4()
+            local first = send(actor, scope, bytes)
+            transcription_outcome(first.uuid, "transcriber_missing")
+
+            local pending = {}
+            for index = 1, 2 do
+                local future, err = funcs.new():with_actor(actor):with_scope(scope)
+                    :with_context({ upload_bytes = bytes, upload_filename = "recording.txt" })
+                    :async("app:upload_create_probe")
+                test.is_nil(err, tostring(err))
+                pending[index] = future
+            end
+            local ids = {}
+            for index, future in ipairs(pending) do
+                local _, open = future:response():receive()
+                test.is_true(open)
+                local payload, err = future:result()
+                test.is_nil(err, tostring(err))
+                local response = payload:data()
+                test.eq(response.status, 200)
+                ids[index] = response.body.uuid
+            end
+            test.eq(ids[1], ids[2])
+            test.is_true(ids[1] ~= first.uuid)
+            test.eq(count_uploads(owner), 2)
+        end)
+
+        test.it("leaves another account's upload of the same bytes as its duplicate", function()
+            local _, actor, scope = provision_uploader()
+            local _, other, other_scope = provision_uploader()
+            local bytes = "recording " .. uuid.v4()
+            local mine = send(actor, scope, bytes)
+            local theirs = send(other, other_scope, bytes)
+            processed(theirs.uuid)
+            transcription_outcome(mine.uuid, "transcriber_missing")
+            send(actor, scope, bytes)
+
+            local again = send(other, other_scope, bytes)
+            test.eq(again.uuid, theirs.uuid)
+            test.is_true(again.deduped)
         end)
     end)
 
