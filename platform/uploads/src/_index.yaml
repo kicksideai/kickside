@@ -530,7 +530,9 @@ entries:
     meta:
       comment: Presigned object upload lifecycle attached to the uploads library.
     source: file://uploads_presigned.lua
+    modules: [logger]
     imports:
+      storage_location: kickside.uploads.binding:storage_location
       upload_mime: kickside.uploads:uploads_mime
 
   - name: types

@@ -25,6 +25,7 @@ entries:
     security:
       policies:
         - kickside.uploads:token_call
+        - kickside.uploads:thread_deleted_publish
 
   # kickside.uploads.api:complete_handler.endpoint
 

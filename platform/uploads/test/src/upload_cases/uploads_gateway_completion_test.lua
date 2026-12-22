@@ -347,8 +347,11 @@ local function define_tests()
         test.it("rolls presigned completion back with enqueue and preserves retried metadata", function()
             local user_id = "presigned-outage-" .. uuid_v4()
             local upload_id = uuid_v4()
+            local path = "presigned-" .. upload_id .. ".txt"
+            local _, write_err = assert(fs.get("app:uploads")):writefile(path, string.rep("x", 42))
+            test.is_nil(write_err)
             local pending_upload, create_err = upload_record_repo.create(
-                upload_id, user_id, 42, "text/plain", "uploads.s3", "pending/key.txt",
+                upload_id, user_id, 42, "text/plain", "app:uploads", path,
                 "text", upload_metadata(user_id, "pending.txt"), "pending")
             test.is_nil(create_err)
             test.not_nil(pending_upload)
@@ -396,13 +399,16 @@ local function define_tests()
                 run_id = "run-" .. uuid_v4(),
                 correlation_key = "upload:complete:" .. uuid_v4(),
             }
+            local path = "presigned-" .. upload_id .. ".txt"
+            local _, write_err = assert(fs.get("app:uploads")):writefile(path, string.rep("x", 42))
+            test.is_nil(write_err)
             local upload, upload_err = upload_record_repo.create(
                 upload_id,
                 user_id,
                 42,
                 "text/plain",
-                "uploads.s3",
-                "pending/key.txt",
+                "app:uploads",
+                path,
                 "text",
                 upload_metadata(user_id, "pending.txt"),
                 "pending"

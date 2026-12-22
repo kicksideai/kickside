@@ -68,6 +68,7 @@ entries:
       upload_types: kickside.uploads:types
       artifact_content_repo: kickside.uploads.persist:artifact_content_repo
       uploads_resources: kickside.uploads.binding:uploads_resources
+      storage_location: kickside.uploads.binding:storage_location
       persisted_json: kickside.contract:persisted_json
 
   - name: upload_link_repo

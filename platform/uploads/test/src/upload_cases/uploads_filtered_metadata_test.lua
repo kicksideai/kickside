@@ -375,13 +375,16 @@ local function define_tests()
                 run_id = "run-" .. uuid_v4(),
                 correlation_key = "upload:s3:" .. uuid_v4(),
             }
+            local received = upload_id .. ".pdf"
+            local _, write_err = assert(fs.get("app:uploads")):writefile(received, string.rep("x", 123))
+            test.is_nil(write_err)
             local upload, upload_err = upload_record_repo.create(
                 upload_id,
                 user_id,
                 123,
                 "application/pdf",
-                "uploads.s3",
-                "old/key.pdf",
+                "app:uploads",
+                received,
                 "documents",
                 metadata,
                 "pending"
@@ -403,11 +406,19 @@ local function define_tests()
             local still_pending = upload_query_repo.get(upload_id)
             test.eq("pending", still_pending.storage_state)
 
+            local moved, moved_err = upload_lib.complete_s3_upload(user_id, upload_id, "etag-moved", "new/key.pdf", {})
+            test.is_nil(moved)
+            test.eq(moved_err:kind(), errors.INVALID)
+            local unmoved = upload_query_repo.get(upload_id)
+            test.eq(unmoved.storage_path, received)
+            test.eq(unmoved.storage_state, "pending")
+            test.is_nil(unmoved.metadata.s3_etag)
+
             local completed, complete_err = upload_lib.complete_s3_upload(
                 user_id,
                 upload_id,
                 "etag-1",
-                "new/key.pdf",
+                received,
                 { title = "Direct", __upload_token = "new-token", trace_context = { trace_id = "metadata-must-not-win" } },
                 trace_context
             )
@@ -419,7 +430,7 @@ local function define_tests()
             test.is_true(tonumber(completed.processing_max_execution_ms) > 0)
             test.eq(123, tonumber(completed.size))
             test.eq("application/pdf", completed.mime_type)
-            test.eq("new/key.pdf", completed.storage_path)
+            test.eq(received, completed.storage_path)
             test.not_nil(completed.created_at)
             test.eq("direct.pdf", completed.metadata.filename)
             test.eq("old", completed.metadata.keep)

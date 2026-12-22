@@ -27,6 +27,13 @@ function M.parse(storage_id: string, path: any): (any?, any?)
     }, nil
 end
 
+-- The stored path with another object key under the same storage authority.
+function M.at_key(path: any, key: any): any
+    if type(key) ~= "string" or key == "" then return path end
+    local authority = type(path) == "string" and path:match("^.-://[^/]+/") or nil
+    return authority and (authority .. key) or key
+end
+
 function M.packed(location: any): string
     return location.scheme .. "://" .. location.authority .. "/" .. location.key
 end

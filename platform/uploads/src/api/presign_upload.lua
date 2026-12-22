@@ -101,9 +101,6 @@ local function handler()
         return
     end
 
-    -- Set expiration for presigned URL (default: 15 minutes)
-    local expires_in = body.expires_in or upload_types.DEFAULT_PRESIGN_EXPIRES_SECONDS
-
     -- Get optional metadata
     local metadata = body.metadata or {}
     local metadata_err = metadata_sanitizer.validate_client(metadata)
@@ -124,7 +121,7 @@ local function handler()
         body.filename,
         body.size,
         body.content_type,
-        expires_in,
+        body.expires_in,
         metadata
     )
 

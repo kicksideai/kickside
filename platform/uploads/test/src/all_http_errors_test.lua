@@ -153,6 +153,17 @@ return test.run_cases(function()
             test.is_nil(captured.memory_bytes)
         end)
 
+        test.it("names the reason a completion was refused and whether to try again", function()
+            local runtime, security, captured = context('{}')
+            local failure = errors.new({ kind = errors.CONFLICT, message = "The file has not finished uploading",
+                retryable = true, details = { code = "upload_not_received" } })
+            complete_api.new({ http = runtime, security = security,
+                upload_lib = { complete_presigned_url = function() return nil, failure end } }).handler()
+            test.eq(captured.status, 409)
+            test.eq(captured.body.code, "upload_not_received")
+            test.is_true(captured.body.retryable)
+        end)
+
         test.it("keeps plain failures internal in all handlers", function()
             for _, row in ipairs({ { create_api, "Failed to upload file" }, { complete_api, "Failed to complete upload" },
                 { presign_api, "Failed to generate presigned URL" } }) do exercise(row[1], row[2], "not_found", 500) end

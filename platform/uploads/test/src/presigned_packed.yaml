@@ -5,7 +5,9 @@ entries:
   - name: presigned_packed_lifecycle
     kind: library.lua
     source: file://fixtures/uploads_presigned.lua
+    modules: [logger]
     imports:
+      storage_location: kickside.uploads.binding:storage_location
       upload_mime: kickside.uploads:uploads_mime
   - name: presigned_packed_test
     kind: function.lua
@@ -20,3 +22,32 @@ entries:
       upload_mime: kickside.uploads:uploads_mime
       records: kickside.uploads.persist:upload_record_repo
       uploads: kickside.uploads.persist:upload_query_repo
+  - name: presigned_size_test
+    kind: function.lua
+    meta: {type: test, suite: packed_storage}
+    source: file://presigned_size_test.lua
+    method: run
+    modules: [uuid, time]
+    imports:
+      test: wippy.test:test
+      lifecycle: app:presigned_packed_lifecycle
+  - name: signing_aws
+    kind: config.aws
+    region: us-east-1
+    access_key_id: test-access-key
+    secret_access_key: test-secret-key
+  - name: signing_objects
+    kind: cloudstorage.s3
+    bucket: test-bucket
+    endpoint: http://127.0.0.1:9
+    config: app:signing_aws
+  - name: presigned_lifetime_test
+    kind: function.lua
+    meta: {type: test, suite: packed_storage}
+    source: file://presigned_lifetime_test.lua
+    method: run
+    modules: [uuid, time, cloudstorage]
+    imports:
+      test: wippy.test:test
+      lifecycle: app:presigned_packed_lifecycle
+      types: kickside.uploads:types
