@@ -308,7 +308,7 @@ return {run = test.run_cases(function()
             local moved = after.projection.body
             if type(moved) == "string" then moved = assert(json.decode(moved)) end
             test.eq(moved.meta.worker_ref, "proc://app:declared_checkpoint_worker")
-            test.eq(tonumber(after.cursor.generation), tonumber(before.cursor.generation) + 1)
+            test.eq(tonumber(after.cursor.generation), assert(tonumber(before.cursor.generation)) + 1)
             before.cursor.generation, after.cursor.generation = nil, nil
             same(after.cursor, before.cursor, "cursor")
             same(after.job, before.job, "job")
