@@ -151,7 +151,7 @@ local function store_instructions(session_id: string, instructions: string): str
     if stored > 0 then return nil end
     local writer, writer_err = session_writer.new(session_id)
     if writer_err or not writer then return tostring(writer_err or "session writer is unavailable") end
-    local _, write_err = writer:add_session_context(INSTRUCTIONS_CONTEXT, instructions)
+    local _, write_err = writer:add_session_context(INSTRUCTIONS_CONTEXT, instructions, nil)
     return write_err and tostring(write_err) or nil
 end
 

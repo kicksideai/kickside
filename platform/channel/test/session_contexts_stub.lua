@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local M = {}
 
 type Row = { session_id: string, type: string, text: string }
