@@ -34,8 +34,12 @@ async function load() {
   loading.value = true
   try {
     const { data } = await api.get(url, { responseType: 'arraybuffer' })
-    const { pptxToHtml } = await import('@jvmr/pptx-to-html')
-    slides.value = await pptxToHtml(data as ArrayBuffer, { width: SLIDE_W, height: SLIDE_H, scaleToFit: true })
+    const [{ pptxToHtml }, { sanitizeSlideHtml }] = await Promise.all([
+      import('@jvmr/pptx-to-html'),
+      import('../pptx/slide-html'),
+    ])
+    const converted = await pptxToHtml(data as ArrayBuffer, { width: SLIDE_W, height: SLIDE_H, scaleToFit: true })
+    slides.value = converted.map(sanitizeSlideHtml)
     await nextTick()
     fit()
   } catch (e: any) {
@@ -63,7 +67,7 @@ onBeforeUnmount(() => { ro?.disconnect(); ro = null; slides.value = [] })
     <div v-else-if="error" class="rv-state err"><Icon icon="tabler:alert-circle" aria-hidden="true" /><span>{{ error }}</span></div>
     <template v-else-if="slides.length">
       <div ref="frame" class="pptxv-frame" :style="{ height: (SLIDE_H * scale) + 'px' }">
-        <!-- eslint-disable-next-line vue/no-v-html -- slide HTML from pptx-to-html -->
+        <!-- eslint-disable-next-line vue/no-v-html -- slide HTML reduced to the slide vocabulary by sanitizeSlideHtml -->
         <div
           class="pptxv-stage"
           :style="{ width: SLIDE_W + 'px', height: SLIDE_H + 'px', transform: `scale(${scale})` }"

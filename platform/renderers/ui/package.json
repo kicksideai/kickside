@@ -86,7 +86,7 @@
     "build": "vite build",
     "dev": "vite build --watch",
     "test": "vitest run --environment happy-dom",
-    "test:browser": "node --test test/font.browser.mjs"
+    "test:browser": "node --test test/font.browser.mjs test/slides.browser.mjs"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"
