@@ -317,6 +317,7 @@ entries:
         type: object
         properties:
           thread_id: { type: string, x-reference: {kind: thread, access: READ} }
+          agent_id: { type: string, x-reference: {kind: agent, access: READ} }
           start: { type: string }
           page_size: { type: integer }
           remove_source: { type: boolean }
