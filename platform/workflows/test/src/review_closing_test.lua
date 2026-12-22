@@ -180,6 +180,93 @@ function CASES.pruned(): ()
     test.eq(review_item(run.run_id, has_ended).metadata.status_label, "Closed")
 end
 
+local function wait_dataflow_status(dataflow_id: string, expected: string): ()
+    local last: any = nil
+    for _ = 1, 200 do
+        local rows = query("SELECT status FROM dataflows WHERE dataflow_id=$1", { dataflow_id })
+        last = rows[1] and rows[1].status or nil
+        if last == expected then return end
+        time.sleep("50ms")
+    end
+    error("dataflow " .. dataflow_id .. " did not reach " .. expected .. " (last=" .. tostring(last) .. ")")
+end
+
+function CASES.parked_capacity(): ()
+    local created, create_err = repo.create("Parked review capacity")
+    test.is_nil(create_err, tostring(create_err))
+    local commands: { any } = {
+        { type = "node.add", body = { id = "start", kind = "start", title = "Start", config = {
+            input_schema = { type = "object", properties = { review = { type = "boolean" } } },
+        } } },
+        { type = "node.add", body = { id = "gate", kind = "branch", title = "Needs review", config = {
+            predicate = "output.review == true",
+        } } },
+        { type = "node.add", body = { id = "review", kind = "block", ref = "kickside.inbox:block.review",
+            config = { prompt = "Approve?" } } },
+        { type = "node.add", body = { id = "finish", kind = "finish", title = "Finish", config = {
+            output_schema = { type = "object" },
+        } } },
+        { type = "edge.add", body = { id = "e_start", source_id = "start", target_id = "gate" } },
+        { type = "edge.add", body = { id = "e_review", source_id = "gate", source_port = "true", target_id = "review" } },
+        { type = "edge.add", body = { id = "e_direct", source_id = "gate", source_port = "false", target_id = "finish" } },
+        { type = "edge.add", body = { id = "e_done", source_id = "review", source_port = "then", target_id = "finish" } },
+    }
+    local _, edit_err = workflow.apply(created.id, commands, "review-capacity")
+    test.is_nil(edit_err, tostring(edit_err))
+    local published, publish_err = publish.publish(created.id, "review-capacity")
+    test.is_nil(publish_err, tostring(publish_err))
+    test.is_true(published.ok, json.encode(published))
+
+    local sink = writable.new({ load_identity = function()
+        local principal = { kind = "user", id = security.actor():id() }
+        return { version = 2, principal = principal, authorized_by = principal,
+            captured_at = time.now():utc():format(time.RFC3339) }, nil
+    end })
+    local trigger = uuid.v4()
+    local function deliver(needs_review: boolean, key: string): Map
+        local result = sink.write({ config = { flow_ref = { kind = "flow", id = created.id, version = 1 } },
+            automation_ref = { kind = "automation", id = trigger, revision = 1 }, origin = trigger,
+            input = { review = needs_review }, identity_key = key, idempotency_key = uuid.v4(),
+            sink_op = "create" })
+        test.is_true(result.success, json.encode(result))
+        return query("SELECT run_id,dataflow_id FROM workflow_runs WHERE run_id=$1", { result.dest_ref.run_id })[1]
+    end
+
+    -- Default policy limits.max_inflight_runs is 25: park 25 unanswered review cards on one trigger.
+    local parked: { Map } = {}
+    for index = 1, 25 do
+        parked[index] = deliver(true, "review-" .. tostring(index))
+    end
+    for _, run in ipairs(parked) do
+        wait_dataflow_status(run.dataflow_id, "waiting")
+    end
+    local inbox_id = component.singleton_component_id(security.actor():id(), "kickside.inbox")
+    local pending_cards = 0
+    for _ = 1, 100 do
+        project_inbox(inbox_id)
+        local items, read_err = inbox_reader.query():all()
+        test.is_nil(read_err, tostring(read_err))
+        pending_cards = 0
+        for _, item in ipairs(items) do
+            if item.status == "pending" then pending_cards = pending_cards + 1 end
+        end
+        if pending_cards >= 25 then break end
+        time.sleep("50ms")
+    end
+    test.eq(pending_cards, 25)
+
+    -- 26th delivery that does not need a review must proceed and complete without hitting capacity.
+    local direct = deliver(false, "direct-26")
+    wait_dataflow_status(direct.dataflow_id, "completed")
+
+    -- 27th delivery that reaches review must also proceed while the 25 cards remain unanswered.
+    local extra = deliver(true, "review-27")
+    wait_dataflow_status(extra.dataflow_id, "waiting")
+    parked[#parked + 1] = extra
+
+    for _, run in ipairs(parked) do cancel(run) end
+end
+
 local function exercise(args: { case: string }): ()
     local case = assert(CASES[args.case], "unknown case " .. args.case)
     case()
@@ -191,6 +278,7 @@ local TITLES = {
     { case = "failure", title = "closes the review of a failed run and says so" },
     { case = "left_open", title = "closes a review left open by an ended run at the first answer and refuses it" },
     { case = "pruned", title = "closes a review whose run no longer exists at the first answer and refuses it" },
+    { case = "parked_capacity", title = "keeps delivering past 25 unanswered review cards on one automation trigger" },
 }
 
 return { exercise = exercise, run = test.run_cases(function()

@@ -416,6 +416,7 @@ local CLOSE_REASON: { [string]: string } = { cancelled = "cancelled", failed = "
 -- close_waits closes what the ended run left open for a person, under the run
 -- identity. A run without a principal that can act reaches none of it.
 local function close_waits(row: any): any?
+    if type(row.dataflow_id) ~= "string" or row.dataflow_id == "" then return nil end
     local waits, read_err = selected_admission.transaction(function(tx: any): (any?, any?)
         return tx:query("SELECT node_id FROM dataflow_nodes WHERE dataflow_id=$1 AND type='kickside.blocks:await'"
             .. " AND status NOT IN ('template','pending','completed','skipped') LIMIT 1", { row.dataflow_id })
