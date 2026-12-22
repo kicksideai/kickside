@@ -282,7 +282,7 @@ wippy-loading, wippy-error { height: 100%; }
 .apb { display: flex; flex-direction: column; gap: 18px; color: var(--p-text-color); font-size: 13px; }
 .apb-field { display: flex; flex-direction: column; gap: 8px; }
 .apb-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.apb-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--p-red-500, #ef4444) 12%, transparent); color: var(--p-text-color); }
+.apb-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-text-color); }
 .apb-error svg { width: 16px; height: 16px; flex: none; }
 .apb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ap-lo:has(.apb-sr:focus-visible) { outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color); outline-offset: var(--p-focus-ring-offset); }
