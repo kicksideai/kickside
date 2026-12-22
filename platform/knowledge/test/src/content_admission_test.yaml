@@ -80,6 +80,17 @@ entries:
           - type: kickside.knowledge.events:content.upserted
           - type: kickside.knowledge.events:content.deleted
           - type: kickside.knowledge.events:delivery.claimed
+      projections:
+        - kind: knowledge.injection.source
+          projection_key: source
+          cursor_key: source
+          worker_ref: "func://knowledge.fixture:test_projection_worker"
+          input_mode: prefetch_events
+          batch_size: 1
+          events:
+            input:
+              - type: "kickside.knowledge.events:content.upserted"
+              - type: "kickside.knowledge.events:content.deleted"
     contracts:
       - contract: kickside.contract:embeddable
         context_required: [component_id]
