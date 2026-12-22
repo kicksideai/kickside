@@ -42,21 +42,47 @@ local function with_included(id, into, seen)
     for _, child in ipairs(meta.includes or {}) do with_included(child, into, seen) end
     return into
 end
--- The endpoints the policies name one by one, against every endpoint the scope of those policies admits.
+local function same_value(left, right)
+    if type(left) ~= type(right) then return false end
+    if type(left) ~= "table" then return left == right end
+    for key, value in pairs(left) do
+        if not same_value(value, right[key]) then return false end
+    end
+    for key in pairs(right) do
+        if left[key] == nil then return false end
+    end
+    return true
+end
+-- The endpoints the policies name (including trailing '*' prefixes), against every endpoint the scope of those policies admits.
 local function compare_admission(label, ids, scope, endpoints)
     local named = {}
+    local prefixes = {}
     for _, id in ipairs(ids) do
         local _, policy = declaration(id)
         if policy.effect == "allow" and has(list(policy.actions), "access") then
-            for _, resource in ipairs(list(policy.resources)) do named[resource] = true end
+            for _, resource in ipairs(list(policy.resources)) do
+                local prefix = type(resource) == "string" and resource:match("^(.+)%*$") or nil
+                if prefix then
+                    prefixes[#prefixes + 1] = prefix
+                else
+                    named[resource] = true
+                end
+            end
         end
+    end
+    local function covers(id)
+        if named[id] == true then return true end
+        for _, prefix in ipairs(prefixes) do
+            if id:sub(1, #prefix) == prefix then return true end
+        end
+        return false
     end
     local actor = security.new_actor("endpoint-policy-test", {})
     local differences = {}
     for _, endpoint in ipairs(endpoints) do
         local id = tostring(endpoint.id)
         local admitted = scope:evaluate(actor, "access", id, nil) == "allow"
-        if admitted ~= (named[id] == true) then
+        if admitted ~= covers(id) then
             differences[#differences + 1] = (admitted and "admits unnamed " or "refuses named ") .. id
         end
     end
@@ -237,7 +263,7 @@ local function define_tests()
                             test.is_true(has(list(runtime.resources), resource), root .. " " .. resource)
                         end
                     else
-                        test.eq(own, runtime, root)
+                        test.is_true(same_value(own, runtime), root)
                     end
                 end
             end
