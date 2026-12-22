@@ -7,10 +7,12 @@ local json = require("json")
 local lifecycle = require("lifecycle")
 local projections = require("projections")
 local provision = require("provision")
+local register = require("register")
 local registry = require("registry")
 local security = require("security")
 local sql = require("sql")
 local test = require("test")
+local time = require("time")
 local uuid = require("uuid")
 
 local KIND = "test.schedule"
@@ -62,6 +64,13 @@ local function set_schedule(component_id, idle, maximum, kind)
         assert(db:execute("UPDATE kickside_projection_cursor SET debounce_idle_ms=$1,debounce_max_ms=$2 WHERE id=$3",
             {idle, maximum, facts.cursor.id}))
     end)
+end
+
+-- The stored time of the last write, taken once its full second has passed, so
+-- any later write shows.
+local function settled(component_id, kind)
+    time.sleep("1100ms")
+    return select(3, stored(component_id, kind))
 end
 
 local function same(actual, expected, path)
@@ -141,10 +150,11 @@ return {run = test.run_cases(function()
                 local before = stored(id)
                 local refusal = start_up(f, id)
                 test.is_nil(refusal, refusal and refusal.reason)
-                local after, schedule, touched = stored(id)
+                local after, schedule = stored(id)
                 same(schedule, {15000, 60000}, "schedule")
                 same(after, before, "stored")
 
+                local touched = settled(id)
                 test.is_nil(start_up(f, id))
                 local again, repeated, touched_again = stored(id)
                 same(repeated, {15000, 60000}, "schedule")
@@ -154,7 +164,8 @@ return {run = test.run_cases(function()
 
             test.it("accepts a write on a stored schedule of " .. name .. " and leaves it", function()
                 local id = scheduled(other[1], other[2])
-                local before, _, touched = stored(id)
+                local touched = settled(id)
+                local before = stored(id)
                 local _, err = ensure(id)
                 test.is_nil(err)
                 local after, schedule, touched_after = stored(id)
@@ -163,6 +174,37 @@ return {run = test.run_cases(function()
                 test.eq(touched_after, touched)
             end)
         end
+
+        test.it("applies the schedule to a cursor whose generation moves after start-up read it", function()
+            local id = scheduled(10000, 60000)
+            local cursor_id = stored(id).cursor.id
+            assert(f.run_as(f.owner, "resume_projection", {thread_id = id, cursor_id = cursor_id}))
+            assert(f.run_as(f.owner, "pause_projection", {thread_id = id, cursor_id = cursor_id}))
+            local touched = settled(id)
+            local before = stored(id)
+            in_db(function(db) test.is_nil(register.apply_schedule(db, {cursor_id}, 15000, 60000)) end)
+            local after, schedule, touched_after = stored(id)
+            same(schedule, {15000, 60000}, "schedule")
+            same(after, before, "stored")
+            test.neq(touched_after, touched)
+
+            touched = settled(id)
+            in_db(function(db) test.is_nil(register.apply_schedule(db, {cursor_id}, 15000, 60000)) end)
+            local _, _, touched_again = stored(id)
+            test.eq(touched_again, touched)
+        end)
+
+        test.it("schedules every component of a page in one start-up", function()
+            local ids = {scheduled(0, 0), scheduled(10000, 60000), scheduled(15000, 30000)}
+            local before = {}
+            for index, id in ipairs(ids) do before[index] = stored(id) end
+            for _, id in ipairs(ids) do test.is_nil(start_up(f, id)) end
+            for index, id in ipairs(ids) do
+                local after, schedule = stored(id)
+                same(schedule, {15000, 60000}, "schedule")
+                same(after, before[index], "stored")
+            end
+        end)
 
         test.it("keeps the schedule of a newer server while an older one writes", function()
             local id = component()
@@ -244,7 +286,8 @@ return {run = test.run_cases(function()
         test.it("changes nothing when a member's call only observes a worker change", function()
             local descriptor = "app:schedule_deferred_descriptor"
             local id = predecessor("app:schedule_deferred_kind", descriptor)
-            local before, _, touched = stored(id)
+            local touched = settled(id)
+            local before = stored(id)
             local _, err = ensure(id, descriptor)
             test.is_nil(err)
             local after, schedule, touched_after = stored(id)
@@ -275,7 +318,8 @@ return {run = test.run_cases(function()
             local immediate, delayed = "app:schedule_shared_immediate", "app:schedule_shared_delayed"
             local id = component("app:schedule_shared_kind", immediate)
             set_schedule(id, 5000, 30000)
-            local before, _, touched = stored(id)
+            local touched = settled(id)
+            local before = stored(id)
             local reports = {}
             local refusal = start_up(f, id, function(skipped)
                 if skipped.error.details and skipped.error.details.code == "projection_schedule_disagreement" then

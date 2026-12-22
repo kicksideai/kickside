@@ -312,7 +312,7 @@ end
 -- The values contain only one owner page. PostgreSQL's lateral LIMIT keeps
 -- the inner probes keyed even when a production table is much larger than
 -- the page. SQLite uses its indexed nested-loop left joins.
-local function inspect_page(db: any, dialect: string, kind: table, owners: table): (table?, error?)
+local function inspect_page(db: any, dialect: string, kind: table, owners: table): (table?, error?, table?)
     local args, values = {}, {}
     local function param(value: string): string
         args[#args + 1] = value
@@ -337,7 +337,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
     end
     local states = {}
     for _, row in ipairs(owners) do
-        states[tostring(row.component_id)] = {thread_missing = {}, lifecycle_missing = {}, transitions = {}, schedules = {}, refusals = {}}
+        states[tostring(row.component_id)] = {thread_missing = {}, lifecycle_missing = {}, transitions = {}, refusals = {}}
     end
     if kind.primary then
         local query = "SELECT owners.component_id,t.id AS thread_id" .. (kind.class and
@@ -357,16 +357,17 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                 or row.component_class ~= kind.class)
         end
     end
+    local schedules = {}
     local owner_arg_count = #args
     for _, decl in ipairs(kind.declarations) do
         local source = decl.own and "owners.lifecycle_id" or "owners.component_id"
         local fields = proj_register.declaration_fields_sql(dialect, "p.body") .. " AS declaration_body"
         local declaration = dialect == sql.type.POSTGRES and "p.declaration_body" or fields
         local query = "SELECT owners.component_id,p.id AS projection_id,p.thread_id," .. declaration .. ","
-            .. "c.id AS cursor_id,c.generation,c.debounce_idle_ms,c.debounce_max_ms,j.id AS job_id" .. from
+            .. "c.id AS cursor_id,c.debounce_idle_ms,c.debounce_max_ms,j.id AS job_id" .. from
             .. probe("p", "kickside_projection", "id,thread_id," .. fields,
                 "p.thread_id=" .. source .. " AND p.kind=" .. param(decl.kind) .. " AND p.projection_key=" .. param(decl.projection_key))
-            .. probe("c", "kickside_projection_cursor", "id,thread_id,generation,debounce_idle_ms,debounce_max_ms,job_id",
+            .. probe("c", "kickside_projection_cursor", "id,thread_id,debounce_idle_ms,debounce_max_ms,job_id",
                 "c.projection_id=p.id AND c.cursor_key=" .. param(decl.cursor_key))
             .. probe("j", "kickside_job", "id", "j.id=c.job_id")
         local rows, err = db:query(query, args)
@@ -398,8 +399,10 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                     end
                     local scheduled = tonumber(row.debounce_idle_ms) == decl.idle and tonumber(row.debounce_max_ms) == decl.maximum
                     if not refusal and not scheduled and not decl.disagrees then
-                        state.schedules[#state.schedules + 1] = {cursor_id = row.cursor_id, generation = row.generation,
-                            idle = decl.idle, maximum = decl.maximum}
+                        state.scheduled = true
+                        local ids = schedules[decl] or {}
+                        ids[#ids + 1] = row.cursor_id
+                        schedules[decl] = ids
                     end
                 end
                 if refusal then
@@ -418,7 +421,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
         end
         for i = #args, owner_arg_count + 1, -1 do args[i] = nil end
     end
-    return states, nil
+    return states, nil, schedules
 end
 
 -- Each pass seeks a bounded page of owners and jobs. Scan without locks, and
@@ -585,23 +588,20 @@ function M.converge(opener_actor: any, opener_scope: any, continuation: table?):
                 if not after then
                     for _, disagreement in ipairs(kind.disagreements) do skip(nil, kind.impl_id, disagreement) end
                 end
-                local states, scan_err = inspect_page(db, tostring(dialect), kind, owners)
+                local states, scan_err, schedules = inspect_page(db, tostring(dialect), kind, owners)
                 if scan_err then return finish(errors.wrap(scan_err, "converge: declaration scan failed")) end
+                for decl, cursor_ids in pairs(schedules or {}) do
+                    local schedule_err = proj_register.apply_schedule(db, cursor_ids, decl.idle, decl.maximum)
+                    if schedule_err then return finish(errors.wrap(schedule_err, "converge: schedule failed")) end
+                end
                 for _, owner in ipairs(owners) do
                     local id = tostring(owner.component_id)
                     local state = states[id]
                     local transition = next(state.transitions) ~= nil
-                    if state.thread or transition or #state.schedules > 0 or #state.lifecycle_missing > 0 or #state.refusals > 0 then
+                    if state.thread or transition or state.scheduled or #state.lifecycle_missing > 0 or #state.refusals > 0 then
                         summary.checked = summary.checked + 1
                         local failed = #state.refusals > 0
                         for _, refusal in ipairs(state.refusals) do skip(id, kind.impl_id, refusal) end
-                        for _, cursor in ipairs(state.schedules) do
-                            local err = proj_register.apply_schedule(db, cursor, cursor.idle, cursor.maximum)
-                            if err then
-                                failed = true
-                                skip(id, kind.impl_id, err)
-                            end
-                        end
                         if state.thread then
                             local err = repair_thread(kind, state, id)
                             if err then

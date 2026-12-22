@@ -261,19 +261,20 @@ function writer.debounce(params: table): (number?, number?, error?)
 end
 
 -- A schedule says when a worker runs and leaves its position and results valid, so
--- the installed declaration decides it. Start-up is the only pass that applies it:
--- a registration accepts a stored schedule that differs and keeps it.
-function writer.apply_schedule(db: sql.DB, cursor: table, idle: number, maximum: number): error?
+-- the installed declaration decides it for a cursor of any generation. Start-up is
+-- the only pass that applies it: a registration keeps a stored schedule that differs.
+function writer.apply_schedule(db: sql.DB, cursor_ids: { string }, idle: number, maximum: number): error?
     local dbtype, type_err = sql_boundary.database_type(db, "failed to resolve db type", "database.type", response_error)
     if type_err then return type_err end
-    local updated, update_err = sql.builder.update("kickside_projection_cursor")
+    local marks = string.rep("?", #cursor_ids, ",")
+    local _, update_err = sql.builder.update("kickside_projection_cursor")
         :set("debounce_idle_ms", idle):set("debounce_max_ms", maximum)
         :set("updated_at", now_string(dbtype :: string))
-        :where(sql.builder.eq({ id = cursor.cursor_id, generation = cursor.generation }))
+        :where(sql.builder.expr("id IN (" .. marks .. ")", table.unpack(cursor_ids)))
+        :where(sql.builder.expr("(debounce_idle_ms <> ? OR debounce_max_ms <> ?)", idle, maximum))
         :run_with(db):exec()
-    local _, proof_err = sql_boundary.exact_row_count(updated, update_err,
-        "failed to schedule cursor", "cursor.schedule", 1, response_error)
-    return proof_err
+    if update_err then return errors.wrap(update_err, "failed to schedule cursors") end
+    return nil
 end
 
 function writer.declaration_refusal(thread_id: string, projection_id: string,
