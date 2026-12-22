@@ -149,11 +149,33 @@ local function define_tests()
             test.eq(json.encode((document.nodes :: { Map })[1].config), "{}")
             test.eq(json.encode((document.edges :: { Map })[1].transform), "{}")
             test.eq(json.encode(document.layout), "{}")
+            test.eq(json.encode(document.notes), "[]")
+            test.eq(json.encode(artifact.refs), "[]")
+            local schema = {
+                type = "object",
+                properties = {
+                    refs = { type = "array" },
+                    document = {
+                        type = "object",
+                        properties = {
+                            nodes = { type = "array" },
+                            edges = { type = "array" },
+                            notes = { type = "array" },
+                            params = { type = "object" },
+                            layout = { type = "object" },
+                        },
+                    },
+                },
+            }
+            local valid_in_mem, mem_err = json.validate(schema, artifact)
+            test.is_true(valid_in_mem, tostring(mem_err))
             local encoded = json.encode(artifact)
             local decoded = json.decode(encoded)
             local checked, validation_err = flow_artifact.validate(decoded)
             test.is_nil(validation_err)
             test.not_nil(checked)
+            local valid_decoded, dec_err = json.validate(schema, checked)
+            test.is_true(valid_decoded, tostring(dec_err))
         end)
 
         test.it("validates the one registry declaration shape and materializes a clean Flow", function()
