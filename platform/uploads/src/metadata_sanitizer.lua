@@ -69,6 +69,11 @@ function metadata_sanitizer.missing_text_reason(metadata): string?
     return MISSING_TEXT_REASONS[metadata.asr_error]
 end
 
+-- True when the upload has no text for want of a transcriber.
+function metadata_sanitizer.awaits_transcriber(metadata): boolean
+    return type(metadata) == "table" and MISSING_TEXT_REASONS[metadata.asr_error] ~= nil
+end
+
 function metadata_sanitizer.transcription_code(value)
     if value == nil or value == false or value == "" then return value end
     if type(value) == "string" and TRANSCRIPTION_CODES[value] then return value end
