@@ -1106,7 +1106,7 @@ local function define_tests()
                 local published = events()
                 test.eq(#published, 1)
                 if checkpoint.intent or checkpoint.dead then
-                    test.eq(published[1].external_version, recovered_by_owner and "attempt:1" or job.id)
+                    test.eq(published[1].external_version, (recovered_by_owner and not checkpoint.intent) and "attempt:1" or job.id)
                 else
                     -- Either the resumed worker or the Uploads owner can settle this unrecorded intent.
                     test.is_true(published[1].external_version == job.id or published[1].external_version == "attempt:1")

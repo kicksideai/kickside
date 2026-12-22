@@ -100,13 +100,21 @@ return {run = test.run_cases(function()
         test.it("logs a failed artifact read with its ids, code and kind and without the storage path", function()
             local cause = errors.new({message = "open " .. PRIVATE_MISSING_PATH, kind = errors.NOT_FOUND,
                 details = {code = "artifact_reference_not_found", storage_path = PRIVATE_MISSING_PATH}})
-            test.eq(binding_errors.artifact_diagnostic(cause, "upload-1", "artifact-1"),
-                {kind = errors.NOT_FOUND, code = "artifact_reference_not_found",
-                    upload_id = "upload-1", artifact_id = "artifact-1"})
+            local diag = binding_errors.artifact_diagnostic(cause, "upload-1", "artifact-1")
+            test.eq(diag.kind, errors.NOT_FOUND)
+            test.eq(diag.code, "artifact_reference_not_found")
+            test.eq(diag.upload_id, "upload-1")
+            test.eq(diag.artifact_id, "artifact-1")
+            local count = 0; for _ in pairs(diag) do count = count + 1 end
+            test.eq(count, 4)
             local private = errors.new({message = PRIVATE_MISSING_PATH, kind = errors.INTERNAL,
                 details = {code = PRIVATE_MISSING_PATH}})
-            test.eq(binding_errors.artifact_diagnostic(private, "upload-1", "artifact-1"),
-                {kind = errors.INTERNAL, upload_id = "upload-1", artifact_id = "artifact-1"})
+            local pdiag = binding_errors.artifact_diagnostic(private, "upload-1", "artifact-1")
+            test.eq(pdiag.kind, errors.INTERNAL)
+            test.eq(pdiag.upload_id, "upload-1")
+            test.eq(pdiag.artifact_id, "artifact-1")
+            local pcount = 0; for _ in pairs(pdiag) do pcount = pcount + 1 end
+            test.eq(pcount, 3)
         end)
         test.before_all(function()
             owner, stranger, delete_owner = uuid.v4(), uuid.v4(), uuid.v4()
