@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onUnmounted, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Tab from 'primevue/tab'
@@ -14,15 +14,18 @@ import { isItem, isRecord, type Item } from './item'
 import { subscribeComponentMeta } from '@kickside/ui-kit/componentRealtime'
 import { relativeTime as relativeTimeBase } from '@widgets/app/datetime'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import KxButton from '@kickside/ui-kit/KxButton.vue'
 import { statusLabel, INBOX_META_FIELD_TYPES } from './labels'
-import { previewText } from './preview'
+import { itemPreview } from './preview'
 import { useComponentEvents, useComponentProps } from '../constants'
 import { folderOf, routeItemId, useItemLink } from './useItemLink'
+import { useNarrow } from './useNarrow'
 
 // Inbox host (the container). A Gmail-style master/detail: a filter strip across
 // folders (Pending / Resolved / All), a compact native list, and a detail pane
 // that renders the selected item through its declared item-type component. Stays live
-// from the owner inbox component's canonical public meta topic.
+// from the owner inbox component's canonical public meta topic. A narrow screen shows
+// either the list or the open item, which has a way back to the list.
 
 interface Kind {
   value: string
@@ -69,12 +72,17 @@ let resolvedCountFloor = 0
 
 const hostProps = useComponentProps()
 const emit = useComponentEvents()
-const { linkedItem, linkError, linkPending, open: openLink, clear: clearLink } = useItemLink()
+const { linkedItem, linkError, linkPending, open: openLink, follow: followItem, clear: clearLink } = useItemLink()
 
 const hasSnapshot = computed(() => loadedFolder.value === filter.value)
 const selected = computed(() => items.value.find(i => i.id === selectedId.value)
   || (linkedItem.value?.id === selectedId.value ? linkedItem.value : null))
-const previews = computed(() => new Map(items.value.map(item => [item.id, previewText(item.content)])))
+// A narrow screen shows the item alone while one is open or a link is being read.
+const narrow = useNarrow()
+const reading = computed(() => narrow.value && !!(selected.value || linkError.value || linkPending.value))
+const listPane = ref<HTMLElement | null>(null)
+let listPlace = 0
+const previews = computed(() => new Map(items.value.map(item => [item.id, itemPreview(item)])))
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
 const headerCount = computed(() => {
@@ -152,8 +160,14 @@ function reconcile(projected: Item[], counts: Stats, total: number, acknowledge 
   const resolved = Math.min(counts.item_count || 0, Math.max(counts.resolved_count || 0, resolvedCountFloor))
   stats.value = { ...counts, resolved_count: resolved, pending_count: (counts.item_count || 0) - resolved }
   totalCount.value = total
-  if (!selected.value && !linkPending.value && !linkError.value) selectedId.value = items.value[0]?.id || ''
+  chooseFirst()
 }
+
+// Side by side, the detail always shows an item; alone, the person chooses one.
+function chooseFirst() {
+  if (!narrow.value && !selected.value && !linkPending.value && !linkError.value) selectedId.value = items.value[0]?.id || ''
+}
+watch(narrow, chooseFirst)
 
 async function load() {
   if (disposed) return
@@ -172,13 +186,25 @@ async function load() {
       await load()
       return
     }
-    reconcile(data.items, {
+    // The person may be about to press a button of the open item: when it ends
+    // elsewhere it stays open and says so. Its row stays too, until the person
+    // opens another item: on a phone the list is above the detail, and a row
+    // that leaves would move the buttons under the finger.
+    const listed: Item[] = data.items
+    const open = selected.value
+    if (open && !resolutions.has(open.id) && !listed.some(item => item.id === open.id)) {
+      const hadRow = items.value.some(item => item.id === open.id)
+      await followItem(open.id)
+      if (current !== requestId || disposed) return
+      if (hadRow && linkedItem.value) listed.push(linkedItem.value)
+    }
+    reconcile(listed, {
       item_count: Number(data.item_count ?? 0),
       pending_count: Number(data.pending_count ?? 0),
       resolved_count: Number(data.resolved_count ?? 0),
       urgent_count: Number(data.urgent_count ?? 0),
       high_count: Number(data.high_count ?? 0),
-    }, Number(data.total_count ?? data.items.length))
+    }, Number(data.total_count ?? listed.length))
     loadedFolder.value = filter.value
     listError.value = ''
   } catch (e) {
@@ -191,8 +217,27 @@ async function load() {
 watch(filter, () => { selectedId.value = linkedItem.value?.id || ''; listError.value = ''; void load() })
 
 function selectItem(id: string) {
+  const left = selected.value
+  if (narrow.value) listPlace = listPane.value?.scrollTop || 0
   clearLink()
   selectedId.value = id
+  // An item that ended while it was open gives up its row now.
+  if (left && left.id !== id && !matchesFilter(left)) void load()
+}
+
+// Leaves the open item for the list, at the place the person left it.
+function showList() {
+  const left = selected.value
+  clearLink()
+  selectedId.value = ''
+  if (left && !matchesFilter(left)) void load()
+  void nextTick(() => { if (listPane.value) listPane.value.scrollTop = listPlace })
+}
+
+// Back is the browser's own Back when the list was the page before.
+function back() {
+  showList()
+  emit('navigate', { path: '', back: { within: '' } })
 }
 
 function selectFolder(key: string) {
@@ -208,7 +253,7 @@ watch(selectedId, (id) => {
 // A link opens its item in the folder that holds it.
 watch(() => hostProps.value.route, async (route) => {
   const id = routeItemId(route)
-  if (!id) { clearLink(); return }
+  if (!id) { if (narrow.value) showList(); else clearLink(); return }
   if (id === selectedId.value && !linkError.value) return
   selectedId.value = ''
   const item = await openLink(id)
@@ -232,6 +277,8 @@ async function resolve(payload: { id: string; action: string; form?: Record<stri
     }
     ++requestId
     clearLink()
+    // Side by side the next item opens; alone, the person reads the outcome.
+    if (narrow.value) linkedItem.value = data.item
     resolutions.set(payload.id, data.item)
     resolvedCountFloor = Math.max(resolvedCountFloor + 1, initialResolvedCount + 1)
     reconcile(items.value, stats.value, totalCount.value, false)
@@ -251,7 +298,10 @@ async function del(id: string) {
     resolutions.delete(id)
     if (!resolutions.size) resolvedCountFloor = 0
     clearLink()
-    if (selectedId.value === id) selectedId.value = ''
+    if (selectedId.value === id) {
+      if (narrow.value) back()
+      else selectedId.value = ''
+    }
     await load()
   } catch (e) {
     error.value = errMsg(e, 'Could not delete this item.')
@@ -288,7 +338,7 @@ onUnmounted(() => {
 
 <template>
   <div class="kx-inbox">
-    <header class="kx-head-bar">
+    <header v-show="!reading" class="kx-head-bar">
       <div class="kx-head-row">
         <div class="kx-head-icon"><Icon icon="tabler:inbox" aria-hidden="true" /></div>
         <div class="kx-head-text">
@@ -297,7 +347,7 @@ onUnmounted(() => {
         </div>
       </div>
       <Tabs :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
-        <TabList aria-label="Inbox folders" :pt="{ tabList: { class: 'kx-tabs-list' } }">
+        <TabList :pt="{ tabList: { class: 'kx-tabs-list', 'aria-label': 'Inbox folders' } }">
           <Tab class="kx-tab" v-for="f in FILTERS" :key="f.key" :value="f.key" :data-testid="`inbox-tab-${f.key}`">
             <Icon :icon="f.icon" aria-hidden="true" />
             {{ f.label }}
@@ -309,8 +359,12 @@ onUnmounted(() => {
     <Message v-if="typeError" severity="error" class="kx-alert">{{ typeError }}</Message>
     <Message v-if="error" severity="error" class="kx-alert">{{ error }}</Message>
 
+    <div v-if="reading" class="kx-back-bar">
+      <KxButton variant="ghost" small icon="tabler:arrow-left" data-testid="inbox-back" @click="back">Inbox</KxButton>
+    </div>
+
     <main class="kx-shell">
-      <aside class="kx-list-pane">
+      <aside v-show="!reading" ref="listPane" class="kx-list-pane">
         <Message v-if="listError" severity="error">
           {{ listError }}
           <Button type="button" label="Retry" size="small" text :disabled="loading" @click="load" />
@@ -329,23 +383,23 @@ onUnmounted(() => {
           <span class="kx-priority-dot" :class="priorityClass(item.priority)" />
           <div class="kx-item-main">
             <div class="kx-item-line">
-              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }">
+              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }" :title="item.title">
                 {{ item.title }}
               </span>
               <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
             </div>
-            <span v-if="previews.get(item.id)" class="kx-preview">{{ previews.get(item.id) }}</span>
+            <span v-if="previews.get(item.id)" class="kx-preview" :title="previews.get(item.id)">{{ previews.get(item.id) }}</span>
             <Tag
               v-if="item.status !== 'pending'"
               severity="secondary"
-              :value="statusLabel(item.status)"
+              :value="statusLabel(item)"
               class="kx-status kx-tag-sm"
             />
           </div>
         </button>
       </aside>
 
-      <section class="kx-detail-pane">
+      <section v-show="!narrow || reading" class="kx-detail-pane">
         <div v-if="linkError" class="kx-detail-empty" role="alert" data-testid="inbox-link-error">
           {{ linkError }}
         </div>

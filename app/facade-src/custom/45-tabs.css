@@ -82,7 +82,12 @@
 
 /* The scroll buttons fade the labels beneath them with a 50px white shadow
    spread. It belongs to the tab row only; clipping the list keeps it from
-   washing over the content below the row. */
+   washing over the content below the row, and clipping the buttons 1px above
+   the row's end keeps the separator whole beneath them. */
 .p-tablist {
   overflow: clip;
+}
+
+.p-tablist-nav-button {
+  clip-path: inset(0 -50px 1px);
 }

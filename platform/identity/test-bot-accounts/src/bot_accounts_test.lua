@@ -120,6 +120,60 @@ return {run=test.run_cases(function()
             test.is_nil(select(2, registry.apply_version(original)))
             test.is_nil(err); test.not_nil(result)
         end)
+        test.it("RA-H51 identity host-only guard keeps human link reads and code verification working", function()
+            local original = bind_host_only()
+            local id = fixture(false)
+            local link_id = seed_link(id)
+            local code = seed_code(id)
+            local scalar, scalar_err = links.resolve("discord", id)
+            local link, link_err = links.resolve_link("discord", id)
+            local restriction, restriction_err = links.link_get(link_id)
+            local verified, verify_err = links.verify_and_link(code, "slack", id)
+            test.is_nil(select(2, registry.apply_version(original)))
+            test.is_nil(scalar_err); test.eq(scalar, id)
+            test.is_nil(link_err); test.eq(link.user_id, id)
+            test.is_nil(restriction_err); test.eq(restriction.user_id, id)
+            test.is_nil(verify_err); test.eq(verified, id)
+        end)
+        test.it("RA-C05 RA-C06 fails closed across all link_service entrypoints under missing and invalid local guards", function()
+            local id = fixture(false)
+            local link_id = seed_link(id)
+            local code = seed_code(id)
+            local function snapshot()
+                return assert(json.encode({
+                    links = query("SELECT * FROM kickside_external_links WHERE user_id=$1 ORDER BY link_id", {id}),
+                    codes = query("SELECT * FROM kickside_link_codes WHERE user_id=$1 ORDER BY code", {id}),
+                }))
+            end
+            local before = snapshot()
+            for _, case in ipairs({
+                { target = "app:missing_credential_guard", kind = errors.NOT_FOUND },
+                { target = "app:guard_false", kind = errors.INTERNAL },
+                { target = "app:guard_nil", kind = errors.INTERNAL },
+                { target = "app:guard_table", kind = errors.INTERNAL },
+            }) do
+                test.not_nil((reconcile.trigger()))
+                local original = assert(registry.current_version())
+                local changes = assert(registry.snapshot()):changes()
+                local config = assert(registry.get("kickside.identity:db_config"))
+                config.meta.credential_eligibility = case.target
+                changes:update(config)
+                test.is_nil(select(2, changes:apply()))
+                local scalar, scalar_err = links.resolve("discord", id)
+                local link, link_err = links.resolve_link("discord", id)
+                local restriction, restriction_err = links.link_get(link_id)
+                local generated, generate_err = links.generate_code(id)
+                local verified, verify_err = links.verify_and_link(code, "slack", "new-" .. id)
+                test.is_nil(select(2, registry.apply_version(original)))
+                test.is_nil(scalar); test.is_nil(link); test.is_nil(restriction)
+                test.is_nil(generated); test.is_nil(verified)
+                for _, err in ipairs({scalar_err, link_err, restriction_err, generate_err, verify_err}) do
+                    test.not_nil(err, case.target)
+                    test.is_true(errors.is(err, case.kind), case.target .. ": " .. tostring(err))
+                end
+                test.eq(snapshot(), before, case.target)
+            end
+        end)
         test.it("RA-H34 code generation refuses an admin-group bot before creating a code",function()
             local id=fixture(true);local code,err=links.generate_code(id)
             test.is_nil(code);test.not_nil(err);test.is_true(errors.is(err,errors.PERMISSION_DENIED),tostring(err))

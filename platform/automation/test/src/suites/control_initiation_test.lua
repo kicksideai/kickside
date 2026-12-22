@@ -7,6 +7,7 @@ local command = require("command")
 local controls = require("controls")
 local drive = require("drive")
 local cf = require("control_fixture")
+local control_api = require("control_api")
 
 type Map = { [string]: any }
 
@@ -196,6 +197,239 @@ local function define_tests()
             test.eq(cf.op(id, "deferred").target_receipts.initiation.actor_id, "first-operator")
             test.eq(cf.op(id, "deferred").target_receipts["pin:main"].pin_generation, 9)
             test.is_nil(cf.pending(id))
+        end)
+
+        test.it("retains the authenticated caller of set_execution_identity over the HTTP API, not the new run-as account or body fields", function()
+            local id = uuid.v7()
+            cf.seed_drive(id, "main")
+            local component = cf.component_stub({sets = {}, access = {}}, {[id] = 15})
+            local api_engine = cf.engine_with("api-operator", component)
+            local caller = {id = function(): string return "api-operator" end}
+            local status, body = control_api.set_execution_identity_response(caller, id, {
+                principal = {kind = "user", id = "new-run-as"},
+                request_id = "run-as-api",
+                expected_identity_generation = 0,
+                actor_id = "forged-body",
+                operator_id = "forged-body",
+                initiation = {actor_id = "forged-body"},
+            }, {automations_lib = api_engine})
+            test.eq(status, 200, tostring(body.error and body.error.message))
+            test.is_true(body.success)
+            test.eq(body.state, "succeeded")
+            test.is_nil(body.initiation)
+            test.is_nil(body.target_receipts)
+
+            local op = assert(cf.op(id, "run-as-api"))
+            test.not_nil(op.target_receipts.identity)
+            test.not_nil(op.target_receipts.initiation)
+            test.eq(op.target_receipts.initiation.actor_id, "api-operator")
+            local fields = 0
+            for _ in pairs(op.target_receipts.initiation) do fields = fields + 1 end
+            test.eq(fields, 1)
+
+            local history_status, history_body = control_api.history_response(caller, id, {kind = "controls"},
+                {automations_lib = api_engine})
+            test.eq(history_status, 200)
+            test.eq(#history_body.entries, 1)
+            test.eq(history_body.entries[1].request_id, "run-as-api")
+            test.not_nil(history_body.entries[1].initiation)
+            test.eq(history_body.entries[1].initiation.actor_id, "api-operator")
+
+            local status_view, status_err = api_engine.status(id, {})
+            test.is_nil(status_err, tostring(status_err))
+            test.is_nil(status_view.commands.initiation)
+            test.is_nil(status_view.commands.target_receipts)
+        end)
+
+        test.it("records the superseding caller when set_execution_identity replaces an authority-blocked command", function()
+            local id = uuid.v7()
+            cf.seed_drive(id, "main")
+            local _, setup_err = cf.in_tx(function(tx)
+                local res, err = command.reserve_tx(tx, {
+                    automation_id = id, request_id = "blocked-1", digest = "d-blocked", kind = "reconfigure",
+                    input = {}, drive_keys = {"main"},
+                })
+                if err or not res then return nil, err end
+                return true, command.defer_tx(tx, id, "blocked-1", res.generation, "d-blocked",
+                    {kind = errors.PERMISSION_DENIED, message = "revoked", retriable = false}, "2099-01-01T00:00:00Z")
+            end)
+            test.is_nil(setup_err, tostring(setup_err))
+
+            local sup_engine = cf.engine_with("superseding-admin", cf.component_stub({sets = {}, access = {}}, {[id] = 15}))
+            local result, err = sup_engine.set_execution_identity(id, {
+                principal = {kind = "group", id = "eng"},
+                request_id = "run-as-supersede",
+                expected_identity_generation = 0,
+                supersede_request_id = "blocked-1",
+            })
+            test.is_nil(err, tostring(err))
+            test.eq(result.state, "succeeded")
+            local op = assert(cf.op(id, "run-as-supersede"))
+            test.not_nil(op.target_receipts.initiation)
+            test.eq(op.target_receipts.initiation.actor_id, "superseding-admin")
+            test.not_nil(op.target_receipts.identity)
+            test.not_nil(op.target_receipts.core_fences)
+        end)
+
+        test.it("preserves the first requester on replay and keeps older run-as entries without a requester unchanged", function()
+            local id = uuid.v7()
+            cf.seed_drive(id, "main")
+            local component = cf.component_stub({sets = {}, access = {}}, {[id] = 15})
+            local args = {principal = {kind = "group", id = "eng"}, request_id = "run-as-once", expected_identity_generation = 0}
+            local first, first_err = cf.engine_with("first-admin", component).set_execution_identity(id, args)
+            test.is_nil(first_err, tostring(first_err))
+            local before = assert(cf.op(id, "run-as-once"))
+            test.not_nil(before.target_receipts.initiation)
+            test.eq(before.target_receipts.initiation.actor_id, "first-admin")
+
+            local again, again_err = cf.engine_with("second-admin", component).set_execution_identity(id, args)
+            test.is_nil(again_err, tostring(again_err))
+            test.eq(again.generation, first.generation)
+            test.eq(fingerprint(cf.op(id, "run-as-once")), fingerprint(before))
+
+            -- Older recorded run-as entry without an initiation receipt stays absent on replay and in Activity.
+            local db = cf.open_db()
+            local _, strip_err = db:execute("UPDATE kickside_automation_op SET target_receipts_json=$1 WHERE automation_id=$2 AND request_id=$3",
+                {'{"identity":{"identity_hash":"identity:run-as-once"}}', id, "run-as-once"})
+            db:release()
+            test.is_nil(strip_err, tostring(strip_err))
+            local older = assert(cf.op(id, "run-as-once"))
+            test.is_nil(older.target_receipts.initiation)
+
+            local replay_old, replay_err = cf.engine_with("second-admin", component).set_execution_identity(id, args)
+            test.is_nil(replay_err, tostring(replay_err))
+            test.eq(replay_old.state, "succeeded")
+            test.is_nil(cf.op(id, "run-as-once").target_receipts.initiation)
+            test.eq(fingerprint(cf.op(id, "run-as-once")), fingerprint(older))
+
+            local page, page_err = cf.engine_with("first-admin", component).history(id, {kind = "controls"})
+            test.is_nil(page_err, tostring(page_err))
+            test.eq(#page.entries, 1)
+            test.is_nil(page.entries[1].initiation)
+        end)
+
+        test.it("retains the requester across caller-free recovery and never invents one for an older pending op", function()
+            local id = uuid.v7()
+            cf.seed_drive(id, "main")
+            local outage = errors.new({message = "component store unavailable", kind = errors.UNAVAILABLE, retryable = true})
+            local failing = cf.engine_with("first-admin", cf.component_stub({sets = {}, access = {}}, {[id] = 15}, {set_error = outage}))
+            local _, down_err = failing.set_execution_identity(id, {
+                principal = {kind = "group", id = "eng"},
+                request_id = "run-as-recover",
+                expected_identity_generation = 0,
+            })
+            test.not_nil(down_err)
+            test.eq(assert(cf.op(id, "run-as-recover")).target_receipts.initiation.actor_id, "first-admin")
+
+            local worker = cf.engine_with(nil, cf.component_stub({sets = {}, access = {}}, {[id] = 15}))
+            local recovered, recover_err = worker.recover_command(id)
+            test.is_nil(recover_err, tostring(recover_err))
+            test.eq(recovered.state, "succeeded")
+            test.eq(assert(cf.op(id, "run-as-recover")).target_receipts.initiation.actor_id, "first-admin")
+
+            -- An older pending op without initiation stays without initiation after system recovery.
+            local id_old = uuid.v7()
+            cf.seed_drive(id_old, "main")
+            local failing_old = cf.engine_with("first-admin", cf.component_stub({sets = {}, access = {}}, {[id_old] = 15}, {set_error = outage}))
+            failing_old.set_execution_identity(id_old, {
+                principal = {kind = "group", id = "eng"},
+                request_id = "run-as-old-pending",
+                expected_identity_generation = 0,
+            })
+            local db = cf.open_db()
+            local _, clear_err = db:execute("UPDATE kickside_automation_op SET target_receipts_json='{}' WHERE automation_id=$1 AND request_id=$2",
+                {id_old, "run-as-old-pending"})
+            db:release()
+            test.is_nil(clear_err, tostring(clear_err))
+
+            local worker_old = cf.engine_with(nil, cf.component_stub({sets = {}, access = {}}, {[id_old] = 15}))
+            local done, done_err = worker_old.recover_command(id_old)
+            test.is_nil(done_err, tostring(done_err))
+            test.eq(done.state, "succeeded")
+            test.is_nil(assert(cf.op(id_old, "run-as-old-pending")).target_receipts.initiation)
+        end)
+
+        test.it("propagates actor lookup and receipt failures during set_execution_identity without partial writes", function()
+            for _, seam in ipairs({"actor", "receipt"}) do
+                local id = uuid.v7()
+                cf.seed_drive(id, "main")
+                local outage = errors.new({kind = errors.UNAVAILABLE, message = seam .. " unavailable", retryable = true})
+                local extra: Map = {}
+                if seam == "actor" then
+                    extra.security = {actor = function() return nil, outage end}
+                else
+                    local methods: Map = {}
+                    for k, v in pairs(command) do methods[k] = v end
+                    methods.record_receipt_tx = function() return outage end
+                    extra.command = methods
+                end
+                local result, err = engine("admin-operator", id, 15, extra).set_execution_identity(id, {
+                    principal = {kind = "group", id = "eng"},
+                    request_id = "run-as-" .. seam,
+                    expected_identity_generation = 0,
+                })
+                test.is_nil(result)
+                test.eq(err, outage)
+                test.is_nil(cf.op(id, "run-as-" .. seam))
+                test.is_nil(cf.pending(id))
+                local db = cf.open_db()
+                local row, read_err = drive.get(db, id, "main")
+                db:release()
+                test.is_nil(read_err, tostring(read_err))
+                test.eq(row.command_generation, 0)
+            end
+        end)
+
+        test.it("records no requester for a system declaration update without a person", function()
+            local id = uuid.v7()
+            cf.seed_drive(id, "main")
+            local component = cf.component_stub({sets = {}, access = {}}, {[id] = 15})
+            local stored_identity = {
+                version = 2,
+                principal = {kind = "user", id = "existing-owner"},
+                authorized_by = {kind = "user", id = "existing-owner"},
+                component_id = id,
+                captured_at = "2026-10-10T00:00:00Z",
+            }
+            component.list_system = function(filter: Map): (any?, any)
+                if (filter.offset or 0) > 0 then return {}, nil end
+                return {{component_id = id, impl_id = "kickside.test:upgrade_kind", meta = {}}}, nil
+            end
+            component.get_private_context = function(): (any?, any)
+                return {
+                    _portable_input = {
+                        title = "Legacy",
+                        trigger = {schedule = {type = "interval", expression = "1h", max_retries = 3}},
+                    },
+                    _execution_identity = stored_identity,
+                }, nil
+            end
+            local sys_engine = cf.engine_with(nil, component, {
+                registry = {
+                    get = function(type_id: string): (any?, any)
+                        return {id = type_id, meta = {inputs = {}}}, nil
+                    end,
+                },
+                funcs = {
+                    new = function(): (any?, any)
+                        return {
+                            call = function(_self: any, target: string): (any?, any)
+                                test.eq(target, "kickside.automation:declaration_writer_apply")
+                                return {component_id = id, changes_made = true}, nil
+                            end,
+                        }, nil
+                    end,
+                },
+            })
+            local report, upgrade_err = sys_engine.upgrade_declarations("kickside.test:upgrade_kind")
+            test.is_nil(upgrade_err, tostring(upgrade_err))
+            test.eq(#report.upgraded, 1)
+            test.eq(#report.failed, 0)
+
+            local page, page_err = cf.engine_with("existing-owner", component).history(id, {kind = "controls"})
+            test.is_nil(page_err, tostring(page_err))
+            test.eq(#page.entries, 1)
+            test.is_nil(page.entries[1].initiation)
         end)
     end)
 end

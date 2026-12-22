@@ -9,6 +9,7 @@ import type { Credential } from '../types.ts'
 import { fetchCredentials, updateCredential, deleteCredential, errMsg } from '../api.ts'
 import { useMcpCredentialCreate } from './useMcpCredentialCreate.ts'
 import { credentialStatusLabel, entryLabel } from './labels.ts'
+import { isLocalMcpUrl, LOCAL_MCP_NOTICE } from '../mcpAddress.ts'
 
 const dialogPt = {
   header: { class: 'kx-dialog-header' },
@@ -44,6 +45,8 @@ const {
   inWhitelist, atRoot, scopeActive, scopeLabel, addScope, toggleWhitelist,
   removeWhitelist, classIcon, onTraitPickerChange, submit,
 } = createFlow
+
+const isLocalEndpoint = computed(() => isLocalMcpUrl(mcpUrl.value))
 
 async function load() {
   const sequence = ++credentialsLoadSequence
@@ -142,7 +145,7 @@ useHostVisibilityRefresh(async () => {
         <p class="kx-head-sub">Tokens an agent can use to act as you, optionally scoped to components you pick.</p>
       </div>
       <div class="kx-head-actions">
-        <div class="kx-search">
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search credentials…" aria-label="Search credentials" />
         </div>
@@ -162,7 +165,8 @@ useHostVisibilityRefresh(async () => {
       <Button type="button" severity="secondary" outlined size="small" title="Copy endpoint URL" aria-label="Copy endpoint URL" @click="copy(mcpUrl, 'endpoint URL')">
               <template #icon="{ class: iconClass }"><Icon icon="tabler:copy" :class="iconClass" aria-hidden="true" /></template>
             </Button>
-      <span class="kx-connect-hint">Claude (claude.ai): Settings → Connectors → Add custom connector → paste this URL — sign-in happens here via OAuth, no token needed. Tokens below are for clients without OAuth.</span>
+      <span v-if="isLocalEndpoint" class="kx-connect-hint">{{ LOCAL_MCP_NOTICE }}</span>
+      <span v-else class="kx-connect-hint">Claude (claude.ai): Settings → Connectors → Add custom connector → paste this URL — sign-in happens here via OAuth, no token needed. Tokens below are for clients without OAuth.</span>
     </div>
 
     <div v-if="error" class="kx-err">{{ error }}</div>
@@ -191,12 +195,12 @@ useHostVisibilityRefresh(async () => {
             <div class="kx-card-id">
               <div class="kx-card-name" :title="c.label || '(unlabeled)'">{{ c.label || '(unlabeled)' }}</div>
               <div class="kx-card-meta">
-                <span class="kx-chip kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-scope' : 'kx-ver'">
+                <span class="kx-tag-sm" :class="(c.whitelist_component_ids?.length || 0) > 0 ? 'kx-scope' : 'kx-ver'">
                   <Icon :icon="(c.whitelist_component_ids?.length || 0) > 0 ? 'tabler:lock' : 'tabler:world'" aria-hidden="true" />
                   {{ (c.whitelist_component_ids?.length || 0) > 0 ? `${c.whitelist_component_ids!.length} scoped` : 'full account' }}
                 </span>
-                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-chip kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
-                <span class="kx-chip kx-tag-sm kx-status" :class="c.status === 'active' ? 'kx-status-on' : 'kx-status-off'">{{ credentialStatusLabel(c.status) }}</span>
+                <span v-if="(c.allowed_trait_ids?.length || 0) > 0" class="kx-tag-sm kx-ver"><Icon icon="tabler:puzzle" aria-hidden="true" /> {{ c.allowed_trait_ids!.length }} {{ c.allowed_trait_ids!.length === 1 ? 'capability' : 'capabilities' }}</span>
+                <span class="kx-tag-sm kx-status" :class="c.status === 'active' ? 'kx-status-on' : 'kx-status-off'">{{ credentialStatusLabel(c.status) }}</span>
               </div>
             </div>
             <div class="kx-card-actions" @click.stop>
@@ -310,7 +314,7 @@ useHostVisibilityRefresh(async () => {
         <!-- minted token reveal -->
         <div v-else class="kx-modal-body">
           <div class="kx-field">
-            <span class="kx-field-lbl">Endpoint URL <span class="kx-field-hint-inline">— public MCP endpoint</span></span>
+            <span class="kx-field-lbl">Endpoint URL <span class="kx-field-hint-inline">— {{ isLocalEndpoint ? 'local MCP endpoint' : 'public MCP endpoint' }}</span></span>
             <div class="kx-token"><code>{{ mcpUrl }}</code><Button type="button" severity="secondary" outlined size="small" title="Copy URL" aria-label="Copy URL" @click="copy(mcpUrl, 'endpoint URL')">
               <template #icon="{ class: iconClass }"><Icon icon="tabler:copy" :class="iconClass" aria-hidden="true" /></template>
             </Button></div>
@@ -335,7 +339,8 @@ useHostVisibilityRefresh(async () => {
           </div>
           <div class="kx-connect-note">
             <Icon icon="tabler:info-circle" aria-hidden="true" />
-            <span>Connecting from Claude (claude.ai)? You don't need this token — add the endpoint URL as a custom connector and approve the OAuth consent instead.</span>
+            <span v-if="isLocalEndpoint">{{ LOCAL_MCP_NOTICE }}</span>
+            <span v-else>Connecting from Claude (claude.ai)? You don't need this token — add the endpoint URL as a custom connector and approve the OAuth consent instead.</span>
           </div>
         </div>
 

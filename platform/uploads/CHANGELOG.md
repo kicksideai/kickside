@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.58](https://github.com/kicksideai/kickside/compare/uploads-v0.3.57...uploads-v0.3.58) (2026-12-21)
+
+
+### Features
+
+* **security:** owning modules publish a consumer group for their runtime policies ([#1363](https://github.com/kicksideai/kickside/issues/1363)) ([a5d1805](https://github.com/kicksideai/kickside/commit/a5d1805e0b561c0d32fc0f84f63845267a6778e7))
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.3.57](https://github.com/kicksideai/kickside/compare/uploads-v0.3.56...uploads-v0.3.57) (2026-12-21)
 
 

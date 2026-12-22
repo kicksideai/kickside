@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.109](https://github.com/kicksideai/kickside/compare/kickside-v0.2.108...kickside-v0.2.109) (2026-12-21)
+
+
+### Features
+
+* **hub:** Modules is a compact list on a phone; the System header takes one row ([#1386](https://github.com/kicksideai/kickside/issues/1386)) ([aa704aa](https://github.com/kicksideai/kickside/commit/aa704aac3bb6dbdde0ad2b9b5662822948eec579))
+* **security:** owning modules publish a consumer group for their runtime policies ([#1363](https://github.com/kicksideai/kickside/issues/1363)) ([a5d1805](https://github.com/kicksideai/kickside/commit/a5d1805e0b561c0d32fc0f84f63845267a6778e7))
+
+
+### Bug Fixes
+
+* **agents:** creation readiness answers whether a person can create an agent that answers now ([#1375](https://github.com/kicksideai/kickside/issues/1375)) ([6a21694](https://github.com/kicksideai/kickside/commit/6a216948610a6ef181214d75ef0d4a9361967ec3))
+* **app:** a click on the knob of a switch works ([#1407](https://github.com/kicksideai/kickside/issues/1407)) ([fc57f9b](https://github.com/kicksideai/kickside/commit/fc57f9be0fac308a825d4ebfe5ae464f8b014c3e))
+* **app:** an SVG drawing scales down to its chat message on a narrow screen ([#1413](https://github.com/kicksideai/kickside/issues/1413)) ([86fc5a4](https://github.com/kicksideai/kickside/commit/86fc5a42cd812479c41740c09ce5377686d88d84))
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+* **users,automation:** show the selected run-as account and dim disabled buttons ([#1419](https://github.com/kicksideai/kickside/issues/1419)) ([a19c033](https://github.com/kicksideai/kickside/commit/a19c033e3ca87e525f3d98a8c0f665eba80d5c1f))
+
 ## [0.2.108](https://github.com/kicksideai/kickside/compare/kickside-v0.2.107...kickside-v0.2.108) (2026-12-21)
 
 

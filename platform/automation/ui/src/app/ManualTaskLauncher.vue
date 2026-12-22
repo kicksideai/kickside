@@ -57,13 +57,13 @@ async function run() {
   finally { if (version === sequence) busy.value = false }
 }
 watch(() => [props.target, props.parent, props.title], () => {
-  sequence += 1; operation = null; selected.value = null; busy.value = false; queued.value = false; pending.value = false; error.value = ''
+  sequence += 1; operation = null; busy.value = false; queued.value = false; pending.value = false; error.value = ''
 })
 onBeforeUnmount(() => { sequence += 1 })
 </script>
 <template>
   <section aria-label="Launch task" class="kx-manual-launcher">
-    <WcMount tag="wc-run-as-picker" :attrs="{ root: '', value: selected?.id, disabled: busy || queued || !!operation }" @change="choose" @error="report" />
+    <WcMount tag="wc-run-as-picker" :attrs="{ root: '', value: selected?.id, disabled: busy || queued || !!operation, 'default-me': true }" @change="choose" @error="report" />
     <p v-if="!selected">Select the account that runs this task.</p>
     <button type="button" class="p-button" :disabled="!canRun" @click="run">{{ busy ? 'Queuing…' : pending ? 'Check run status' : error ? 'Retry run' : 'Queue run' }}</button>
     <p v-if="declaration.error || error" role="alert">{{ declaration.error || error }}</p>

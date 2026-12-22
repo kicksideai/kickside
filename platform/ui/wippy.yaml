@@ -1,7 +1,7 @@
 organization: kickside
 module: ui
 type: plugin
-description: KickSide UI — platform navigation API plus admin UI surfaces. Ships the kickside-appearance web component (a System tab) that edits navigation layout, categories, and per-surface overrides backed by kickside.ui settings.
+description: "Choose the name, logo, colors and menu of the workspace."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

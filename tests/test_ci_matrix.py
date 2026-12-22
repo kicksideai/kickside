@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -565,9 +566,23 @@ class WorkflowTests(unittest.TestCase):
                     for engine in ['sqlite', *spec['profiles']]}
         expected |= {(module, engine + '-load') for module, spec in catalog.items() if spec.get('load_tests')
                      for engine in ['sqlite', *spec['profiles']]}
+        # Scaffold templates run matrix verification without entering the published release catalog.
+        expected |= {('app/templates/plugin', 'sqlite'), ('app/templates/plugin', 'postgres')}
         self.assertEqual({(row['module'], row['engine']) for row in matrix}, expected)
         self.assertEqual(len(matrix), len(expected))
         self.assertTrue(all(row['commands'].startswith('set -euo pipefail\n') for row in matrix))
+
+    def test_nested_template_paths_match_their_own_matrix_owner(self):
+        from ci_matrix import owner
+        self.assertEqual(owner('app/templates/plugin/src/log.lua', ['app', 'app/templates/plugin']),
+                         'app/templates/plugin')
+        self.assertEqual(owner('app/src/app/_index.yaml', ['app', 'app/templates/plugin']), 'app')
+
+    def test_the_release_publishes_each_module_with_the_type_of_its_manifest(self):
+        for module, spec in json.loads((ROOT / '.github/modules.json').read_text())['modules'].items():
+            with self.subTest(module=module):
+                manifest = yaml.safe_load((ROOT / spec['path'] / 'wippy.yaml').read_text())
+                self.assertEqual(spec['type'], manifest['type'])
 
 
 class LoadRowTests(unittest.TestCase):
@@ -611,6 +626,73 @@ class BuildInputLockTest(unittest.TestCase):
         installed = {module['name']: module['version'] for module in modules}['kickside/ui-kit']
         packages = json.loads((ROOT / 'app/frontend/applications/main/package-lock.json').read_text())['packages']
         self.assertEqual(packages['.wippy/npm/@kickside/ui-kit']['version'], installed)
+
+
+def ui_test_files(directory):
+    skip = {'node_modules', '.wippy', 'dist'}
+    return sorted(
+        path.relative_to(directory).as_posix()
+        for path in directory.rglob('*')
+        if path.is_file()
+        and not (skip & set(path.parts))
+        and path.name.endswith(('.test.ts', '.spec.ts', '.test.mjs'))
+    )
+
+
+def row_runs_ui_tests(module, commands, files):
+    name = module.split('/')[-1]
+    lines = commands.splitlines()
+    if any(re.match(rf'^make -C {re.escape(module)} test-ui(?:\s|$)', line) for line in lines):
+        makefile = ROOT / module / 'Makefile'
+        return makefile.is_file() and bool(re.search(r'(?m)^test-ui:', makefile.read_text()))
+    if any(re.match(rf'^make test MOD={re.escape(name)}(?:\s|$)', line) for line in lines):
+        return True
+    vitest_line = re.compile(
+        rf'^\(\s*cd {re.escape(module)}/ui && npx --no-install vitest run(?:\s+--config\s+(\S+))?(?:\s|$)'
+    )
+    for line in lines:
+        match = vitest_line.match(line)
+        if not match:
+            continue
+        config_name = match.group(1)
+        if not config_name:
+            return True
+        config = (ROOT / module / 'ui' / config_name).read_text()
+        if all(test_file in config for test_file in files):
+            return True
+    return False
+
+
+class InterfaceTestsGuard(unittest.TestCase):
+    def test_every_module_with_ui_tests_runs_them_in_ci(self):
+        rows = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
+        by_module = {}
+        for row in rows:
+            by_module.setdefault(row['module'], []).append(row['commands'])
+        missing = []
+        for group in ('core', 'platform'):
+            for ui_dir in sorted((ROOT / group).glob('*/ui')):
+                if not ui_dir.is_dir():
+                    continue
+                files = ui_test_files(ui_dir)
+                if not files:
+                    continue
+                module = f'{group}/{ui_dir.parent.name}'
+                if not any(row_runs_ui_tests(module, commands, files)
+                           for commands in by_module.get(module, ())):
+                    missing.append(module)
+        self.assertEqual(missing, [], f'modules with UI tests not run in .github/module-matrix.json: {missing}')
+
+    def test_other_package_test_suites_run_in_ci(self):
+        rows = json.loads((ROOT / '.github/module-matrix.json').read_text())['include']
+        ui_kit_rows = [row['commands'] for row in rows if row['module'] == 'platform/ui-kit']
+        self.assertTrue(any('cd platform/ui-kit\nmake test\n' in cmd for cmd in ui_kit_rows))
+        ui_kit_makefile = (ROOT / 'platform/ui-kit/Makefile').read_text()
+        self.assertIn('node --test test/*.test.mjs', ui_kit_makefile)
+        self.assertIn('npx --no-install vitest run', ui_kit_makefile)
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        self.assertIn('npm test --prefix app/frontend/applications/main', workflow)
+        self.assertIn('node --test app/scripts/check-app-bundle.test.mjs', workflow)
 
 
 if __name__ == '__main__':

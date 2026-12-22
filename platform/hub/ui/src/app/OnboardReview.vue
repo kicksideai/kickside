@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
+import InstallFailure from './InstallFailure.vue'
 import type { InstallRunRow } from './useInstallRun.ts'
 import type { ComponentAvailability } from './useOnboardingCatalog.ts'
 import type { HubInstalledRequiredSetup } from '../keeper-hub.ts'
@@ -61,12 +62,6 @@ const statusLabel: Record<LedgerRow['status'], string> = {
   installed: 'Installed',
   failed: 'Failed',
 }
-
-// The server's reason for a failed module, on the row's one line; the full text is its tooltip.
-function note(item: LedgerRow): string {
-  if (item.needsSettings) return item.missing?.length ? `Needs settings: ${item.missing.join(', ')}` : 'Needs settings'
-  return item.status === 'failed' ? item.detail || 'Could not be installed.' : ''
-}
 </script>
 
 <template>
@@ -117,7 +112,7 @@ function note(item: LedgerRow): string {
               Open Modules
             </button>
             <em v-else>{{ statusLabel[item.status] }}</em>
-            <p v-if="note(item)" class="obm-review-reason" :title="note(item)">{{ note(item) }}</p>
+            <InstallFailure v-if="item.status === 'failed'" :code="item.code" :detail="item.detail" :missing="item.missing" />
           </li>
         </ul>
       </section>

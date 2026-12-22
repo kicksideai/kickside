@@ -6,6 +6,7 @@ local repo = require("models_repo")
 local function define_tests()
     test.describe("Model list presentation", function()
         test.it("exposes the selected model output budget without embedding-only cards", function()
+            state.set_query(nil)
             local _, err = handler.handler()
             test.is_nil(err)
             local result = state.result()
@@ -13,6 +14,54 @@ local function define_tests()
             test.eq(#result.models, 1)
             test.eq(result.models[1].name, "fixture/generate")
             test.eq(result.models[1].output_tokens, 8192)
+        end)
+        test.it("omits unadvertised limits on /models/list for embed and generate capabilities", function()
+            local ok, run_err = pcall(function()
+                local adapter = "wippy.llm.openai_compat:provider"
+                local profile_id = "limits-http-profile"
+                local gen_name = profile_id .. "/uncapped-gen"
+                local emb_name = profile_id .. "/uncapped-emb"
+                local capped_name = profile_id .. "/capped-gen"
+                assert(repo.create_profile({
+                    id = profile_id, name = "Limits HTTP", provider_id = adapter,
+                    base_url = "https://fixture.invalid/v1", api_key = "limits-key",
+                }))
+                assert(repo.upsert_card({
+                    name = gen_name, title = "Uncapped Gen", capabilities = { "generate" },
+                    provider_id = adapter, provider_profile_id = profile_id, provider_model = "uncapped-gen",
+                }))
+                assert(repo.upsert_card({
+                    name = emb_name, title = "Uncapped Emb", capabilities = { "embed" },
+                    provider_id = adapter, provider_profile_id = profile_id, provider_model = "uncapped-emb",
+                }))
+                assert(repo.upsert_card({
+                    name = capped_name, title = "Capped Gen", capabilities = { "generate" },
+                    provider_id = adapter, provider_profile_id = profile_id, provider_model = "capped-gen",
+                    output_tokens = 2048,
+                }))
+                local function by_name(capability: string): { [string]: any }
+                    state.set_query({ capability = capability })
+                    local _, err = native_handler.handler()
+                    test.is_nil(err)
+                    local out: { [string]: any } = {}
+                    for _, row in ipairs(state.result().models) do out[row.name] = row end
+                    return out
+                end
+                local embed_rows = by_name("embed")
+                local emb = assert(embed_rows[emb_name])
+                test.is_nil(emb.dimensions)
+                test.is_nil(emb.output_tokens)
+                local gen_rows = by_name("generate")
+                local gen = assert(gen_rows[gen_name])
+                test.is_nil(gen.dimensions)
+                test.is_nil(gen.output_tokens)
+                local capped = assert(gen_rows[capped_name])
+                test.is_nil(capped.dimensions)
+                test.eq(capped.output_tokens, 2048)
+            end)
+            state.set_query(nil)
+            repo.delete_profile("limits-http-profile")
+            if not ok then error(run_err) end
         end)
         test.it("projects distinct profile badges without returning provider configuration", function()
             local adapter = "wippy.llm.openai_compat:provider"

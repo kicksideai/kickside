@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local env = require("env")
+local funcs = require("funcs")
 local http_client = require("http_client")
 local json = require("json")
 local time = require("time")
@@ -138,6 +139,15 @@ return {run = test.run_cases(function()
                 local denied_status = request("GET", SETUP, caller.token)
                 test.is_true(denied(denied_status), caller.label .. " " .. tostring(denied_status))
             end
+        end)
+
+        test.it("tells how to start KickSide again in the words of the startup banner", function()
+            local status, body = request("GET", SETUP, create_admin())
+            test.eq(status, 200, json.encode(body))
+            local banner = assert(funcs.call("kickside.users:startup_banner"))
+            test.not_nil((banner.text:find("start: " .. body.start_again.start, 1, true)))
+            test.not_nil((body.start_again.data:find("/.wippy$")))
+            test.not_nil((banner.text:find("data: " .. body.start_again.data .. " (", 1, true)))
         end)
 
         test.it("finishes setup through Users and persists the closed state", function()

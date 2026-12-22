@@ -198,23 +198,21 @@ end
 local function routed_target(out: Map, boundaries: Map, error_path: boolean, source_id: string?): Map
     local target_kind = str(boundaries[str(out.to)])
     local target: Map
-    if out.to_output == true then
+    if out.to_error == true or target_kind == "error" then
+        target = {
+            data_type = consts.DATA_TYPE.WORKFLOW_OUTPUT,
+            discriminator = "error",
+            -- Dataflow's error router does not infer producer lineage the way
+            -- successful output routing does.
+            node_id = source_id,
+            content_type = consts.CONTENT_TYPE.JSON,
+        }
+    elseif out.to_output == true or target_kind == "finish" then
         target = {
             data_type = consts.DATA_TYPE.WORKFLOW_OUTPUT,
             key = "result",
             content_type = consts.CONTENT_TYPE.JSON,
         }
-    elseif target_kind == "finish" or target_kind == "error" then
-        target = {
-            data_type = consts.DATA_TYPE.WORKFLOW_OUTPUT,
-            content_type = consts.CONTENT_TYPE.JSON,
-        }
-        if target_kind == "error" then
-            target.discriminator = "error"
-            -- Dataflow's error router does not infer producer lineage the way
-            -- successful output routing does.
-            target.node_id = source_id
-        else target.key = "result" end
     else
         target = {
             data_type = consts.DATA_TYPE.NODE_INPUT,

@@ -21,7 +21,7 @@ local workflow_state = require("workflow_state")
 local M = {}
 
 type Map = { [string]: any }
-type Err = { code: string, message: string, node_id: string?, edge_id: string? }
+type Err = { code: string, message: string, node_id: string?, edge_id: string?, block_id: string?, namespace: string?, reason: string? }
 
 -- Node kinds that carry an executable ref that freezes into the allowlist.
 -- Kinds whose multi-input convergence is a parallel fan-in (every branch runs, the
@@ -130,41 +130,56 @@ end
 -- This is deliberately module-level: the dataflow engine only validates graph
 -- mechanics, not application node configuration. It remains public through the
 -- compiler facade so the run plane can repeat the gate before launch.
-function M.validate_config_requirements(document: any, blocks: any): { Err }
+function M.validate_config_requirements(document: any, blocks: any, invalid_blocks: any?): { Err }
     local doc = type(document) == "table" and (document :: Map) or {}
     local catalog = type(blocks) == "table" and (blocks :: Map) or {}
+    local invalid_map = type(invalid_blocks) == "table" and (invalid_blocks :: Map) or {}
     local errors: { Err } = {}
     for _, raw in ipairs(type(doc.nodes) == "table" and (doc.nodes :: { any }) or {}) do
         local node = type(raw) == "table" and (raw :: Map) or {}
         local id = str(node.id)
         local kind = str(node.kind)
-        local declared = kind == "block" and catalog[str(node.ref)] or nil
-        local retry_err: string? = nil
-        if kind == "block" and type(declared) == "table" then
-            local _, issue = blocks_lib.execution_options(declared, node)
-            retry_err = issue
-        elseif kind ~= "block" then
-            local _, issue = retry.validate(node, kind)
-            retry_err = issue
-        end
-        if retry_err then err(errors, "node_retry_invalid", retry_err, id) end
-        if id ~= "" and type(declared) == "table" and not BOUNDARY_KINDS[kind] then
-            local config = type(node.config) == "table" and (node.config :: Map) or {}
-            for _, raw_field in ipairs(required_config_fields(declared)) do
-                local field = str(raw_field)
-                if field ~= "" then
-                    local value = config[field]
-                    if not is_bound_config(value) then
-                        err(errors, "node_config_missing", "node " .. id .. " config." .. field
-                            .. " is required; set it before publishing", id)
+        local ref = str(node.ref)
+        local bad = kind == "block" and invalid_map[ref] or nil
+        if type(bad) == "table" then
+            local record = bad :: Map
+            errors[#errors + 1] = {
+                code = "block_declaration_invalid",
+                message = str(record.message),
+                node_id = id ~= "" and id or nil,
+                block_id = str(record.id) ~= "" and str(record.id) or ref,
+                namespace = str(record.namespace),
+                reason = str(record.reason),
+            }
+        else
+            local declared = kind == "block" and catalog[ref] or nil
+            local retry_err: string? = nil
+            if kind == "block" and type(declared) == "table" then
+                local _, issue = blocks_lib.execution_options(declared, node)
+                retry_err = issue
+            elseif kind ~= "block" then
+                local _, issue = retry.validate(node, kind)
+                retry_err = issue
+            end
+            if retry_err then err(errors, "node_retry_invalid", retry_err, id) end
+            if id ~= "" and type(declared) == "table" and not BOUNDARY_KINDS[kind] then
+                local config = type(node.config) == "table" and (node.config :: Map) or {}
+                for _, raw_field in ipairs(required_config_fields(declared)) do
+                    local field = str(raw_field)
+                    if field ~= "" then
+                        local value = config[field]
+                        if not is_bound_config(value) then
+                            err(errors, "node_config_missing", "node " .. id .. " config." .. field
+                                .. " is required; set it before publishing", id)
+                        end
                     end
                 end
-            end
-            local schema = (declared :: Map).config_schema
-            if type(schema) == "table" then
-                local invalid = config_schema.validate(config, schema)
-                if invalid then
-                    err(errors, "node_config_invalid", "node " .. id .. " " .. tostring(invalid), id)
+                local schema = (declared :: Map).config_schema
+                if type(schema) == "table" then
+                    local invalid = config_schema.validate(config, schema)
+                    if invalid then
+                        err(errors, "node_config_invalid", "node " .. id .. " " .. tostring(invalid), id)
+                    end
                 end
             end
         end
@@ -182,6 +197,7 @@ type Edge = { id: string, source: string, target: string, source_port: string, t
 function M.build(document: any, opts: any): (Map?, { Err })
     opts = type(opts) == "table" and opts or {}
     local blocks: Map = (type((opts :: Map).blocks) == "table") and ((opts :: Map).blocks :: Map) or {}
+    local invalid_blocks: Map = (type((opts :: Map).invalid_blocks) == "table") and ((opts :: Map).invalid_blocks :: Map) or {}
     local errors: { Err } = {}
     local doc = type(document) == "table" and (document :: Map) or {}
     local raw_nodes = type(doc.nodes) == "table" and (doc.nodes :: { any }) or {}
@@ -196,7 +212,7 @@ function M.build(document: any, opts: any): (Map?, { Err })
         JOIN_KINDS = JOIN_KINDS, BOUNDARY_KINDS = BOUNDARY_KINDS,
         SYNTH_START_ID = SYNTH_START_ID,
     }
-    local indexed = graph_start.build(raw_nodes, doc, blocks, errors, I, M.validate_config_requirements)
+    local indexed = graph_start.build(raw_nodes, doc, blocks, errors, I, M.validate_config_requirements, invalid_blocks)
     local nodes, order = indexed.nodes, indexed.order
     local starts, finishes, error_boundaries = indexed.starts, indexed.finishes, indexed.error_boundaries
     local entry_id, synthesized_start, has_boundary = indexed.entry_id, indexed.synthesized_start, indexed.has_boundary

@@ -1,6 +1,16 @@
 local test = require("test")
 local uuid = require("uuid")
+local sql = require("sql")
+local security = require("security")
+local contract = require("contract")
+local funcs = require("funcs")
+local time = require("time")
 local history = require("history")
+local jobs = require("jobs")
+local lifecycle = require("lifecycle")
+local claim = require("claim")
+local clock = require("clock")
+local teardown = require("teardown")
 
 local function row(id, owner, timestamp, collection)
     local out = { id = id, thread_id = owner }
@@ -178,6 +188,213 @@ return { run = test.run_cases(function()
             local result, err = instance.list("jobs", {}, 2)
             test.is_nil(result)
             test.is_true(errors.is(err, errors.INTERNAL))
+        end)
+
+        test.it("paginates jobs and runs across 106 owned threads, rejects bad cursors, and empties on delete", function()
+            local suffix = uuid.v4():sub(1, 8)
+            local owner_actor = "history-owner-" .. suffix
+            local stranger_actor = "history-stranger-" .. suffix
+            local pol = assert(security.policy("app:test_scope_policy"))
+            local test_scope = assert(security.new_scope({ pol }))
+
+            local function history_as(subject_id: string): any
+                local actor = security.new_actor(subject_id, { security_groups = {} })
+                local threads_def = assert(contract.get("kickside.core:threads"))
+                local threads = assert(threads_def:with_actor(actor):with_scope(test_scope):open())
+                return history.new({
+                    jobs = jobs,
+                    thread_resource = { find = function(args) return threads:find(args) end },
+                    threads_contract = {
+                        readable_threads = function(args)
+                            return funcs.new():with_actor(actor):with_scope(test_scope)
+                                :call("kickside.core.threads:component_scope.readable_threads", args)
+                        end,
+                    },
+                })
+            end
+
+            local db = assert(sql.get("app:db"))
+            local dbtype = tostring(db:type())
+            local tx = assert(db:begin())
+            local owned_ids: string[] = {}
+            local foreign_id = uuid.v7()
+            local all_entries: { { id: string, principal: string } } = {}
+            for _ = 1, 106 do
+                local id = uuid.v7()
+                owned_ids[#owned_ids + 1] = id
+                all_entries[#all_entries + 1] = { id = id, principal = owner_actor }
+            end
+            all_entries[#all_entries + 1] = { id = foreign_id, principal = stranger_actor }
+            for _, entry in ipairs(all_entries) do
+                local id = entry.id
+                local path = dbtype == sql.type.POSTGRES and id:gsub("%-", "") or "/" .. id .. "/"
+                assert(tx:execute([[INSERT INTO kickside_components
+                    (component_id,impl_id,private_context,position,path)
+                    VALUES ($1,'kickside.core:thread','{}','n',$2)]], { id, path }))
+                assert(tx:execute([[INSERT INTO kickside_component_ancestor
+                    (component_id,ancestor_id,depth) VALUES ($1,$2,0)]], { id, id }))
+                assert(tx:execute([[INSERT INTO kickside_component_meta
+                    (meta_id,component_id,key,value) VALUES ($1,$2,'owner',$3)]], { uuid.v7(), id, entry.principal }))
+                assert(tx:execute([[INSERT INTO kickside_component_meta
+                    (meta_id,component_id,key,value) VALUES ($1,$2,'type','thread')]], { uuid.v7(), id }))
+                assert(tx:execute([[INSERT INTO kickside_component_meta
+                    (meta_id,component_id,key,value) VALUES ($1,$2,'thread_class','history-pagination')]], { uuid.v7(), id }))
+                assert(tx:execute([[INSERT INTO kickside_component_access
+                    (access_id,subject_type,subject_id,component_id,source_component_id,access_mask,inherited)
+                    VALUES ($1,'user',$2,$3,$4,15,0)]], { uuid.v7(), entry.principal, id, id }))
+                assert(tx:execute([[INSERT INTO kickside_thread
+                    (id,thread_class,component_id) VALUES ($1,'history-pagination',$2)]], { id, id }))
+            end
+            assert(tx:commit())
+            db:release()
+
+            local function drop_components(ids: string[])
+                local handle = assert(sql.get("app:db"))
+                for _, id in ipairs(ids) do
+                    handle:execute("DELETE FROM kickside_job_thread_cleanup_receipt WHERE thread_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_job_thread_cleanup WHERE thread_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_job_run WHERE thread_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_job WHERE thread_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_thread WHERE id=$1", { id })
+                    handle:execute("DELETE FROM kickside_component_access WHERE component_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_component_meta WHERE component_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_component_ancestor WHERE component_id=$1", { id })
+                    handle:execute("DELETE FROM kickside_components WHERE component_id=$1", { id })
+                end
+                handle:release()
+            end
+
+            local open_db: sql.DB? = nil
+            local ok, body_err = pcall(function()
+                local seeded_threads = { owned_ids[1], owned_ids[106], foreign_id }
+                local expected: { { id: string, run_id: string, rank: integer } } = {}
+                local instant = time.now():utc()
+                local tied = clock.format(instant, dbtype)
+                local newer = clock.format(instant:add(time.MILLISECOND), dbtype)
+                for _, thread_id in ipairs(seeded_threads) do
+                    for index = 1, 3 do
+                        local enqueued = assert(jobs.enqueue({
+                            namespace = "history-int-" .. suffix,
+                            scope = thread_id,
+                            key = tostring(index),
+                            owner_locator = { kind = "thread", id = thread_id },
+                            job_type = "app:history_parked",
+                            immutable_payload = {},
+                            parked = true,
+                        }))
+                        open_db = assert(sql.get("app:db"))
+                        local handle = open_db :: sql.DB
+                        local lease_tx = assert(handle:begin())
+                        local token = uuid.v4()
+                        local now_str = time.now():utc():format_rfc3339()
+                        local leased = assert(claim.lease_row(lease_tx, dbtype, enqueued.id, token,
+                            time.now():utc():add("45s"):format_rfc3339(), now_str))
+                        assert(lease_tx:commit())
+                        local job_row = {
+                            id = enqueued.id,
+                            thread_id = thread_id,
+                            job_type = "app:history_parked",
+                            owner_kind = "thread",
+                            owner_id = thread_id,
+                            lease_token = token,
+                            execution_seq = leased.execution_seq,
+                            attempts = leased.attempts,
+                        }
+                        local run = assert(lifecycle.start_job_run(handle, dbtype, job_row, "history-test", 1))
+                        test.is_nil(lifecycle.finalize_job_run(handle, dbtype, run, "success", {}, {}, nil))
+                        test.is_nil(lifecycle.complete_job(handle, job_row, dbtype, { terminal = true }))
+                        local rank = (thread_id == owned_ids[1] and index == 1) and 1 or 0
+                        local stamp = rank == 1 and newer or tied
+                        assert(handle:execute("UPDATE kickside_job SET created_at=$1 WHERE id=$2", { stamp, enqueued.id }))
+                        assert(handle:execute("UPDATE kickside_job_run SET started_at=$1 WHERE id=$2", { stamp, run.id }))
+                        handle:release()
+                        open_db = nil
+                        if thread_id ~= foreign_id then
+                            expected[#expected + 1] = { id = enqueued.id, run_id = run.id, rank = rank }
+                        end
+                    end
+                end
+
+                local owner_history = history_as(owner_actor)
+                local stranger_history = history_as(stranger_actor)
+                local saved: { [string]: string } = {}
+                for _, spec in ipairs({
+                    { collection = "jobs", id_key = "id" },
+                    { collection = "runs", id_key = "run_id" },
+                }) do
+                    local cursor: string? = nil
+                    local seen: string[] = {}
+                    local seen_set: { [string]: boolean } = {}
+                    local seen_cursors: { [string]: boolean } = {}
+                    local first_cursor: string? = nil
+                    while true do
+                        local page, page_err = owner_history.list(spec.collection, {}, 2, cursor)
+                        test.is_nil(page_err, tostring(page_err))
+                        test.eq(page.count, #page.rows)
+                        test.is_true(#page.rows <= 2)
+                        test.eq(type(page.has_more), "boolean")
+                        for _, item in ipairs(page.rows) do
+                            test.is_nil(seen_set[item.id])
+                            test.is_true(item.thread_id ~= foreign_id)
+                            seen_set[item.id] = true
+                            seen[#seen + 1] = item.id
+                        end
+                        if not page.has_more then
+                            test.is_nil(page.cursor)
+                            break
+                        end
+                        test.eq(type(page.cursor), "string")
+                        test.is_nil(seen_cursors[page.cursor])
+                        seen_cursors[page.cursor] = true
+                        first_cursor = first_cursor or page.cursor
+                        cursor = page.cursor
+                    end
+                    local want: { { id: string, run_id: string, rank: integer } } = {}
+                    for _, item in ipairs(expected) do want[#want + 1] = item end
+                    table.sort(want, function(a, b)
+                        if a.rank == b.rank then return a[spec.id_key] > b[spec.id_key] end
+                        return a.rank > b.rank
+                    end)
+                    test.eq(#seen, #want)
+                    for i, item in ipairs(want) do test.eq(seen[i], item[spec.id_key]) end
+                    local bad_res, bad_err = owner_history.list(spec.collection, {}, 2, "invalid")
+                    test.is_nil(bad_res)
+                    test.is_true(errors.is(bad_err, errors.INVALID))
+                    local foreign_res, foreign_err = stranger_history.list(spec.collection, {}, 2, first_cursor)
+                    test.is_nil(foreign_res)
+                    test.is_true(errors.is(foreign_err, errors.INVALID))
+                    saved[spec.collection] = first_cursor :: string
+                end
+
+                local cross_res, cross_err = owner_history.list("runs", {}, 2, saved.jobs)
+                test.is_nil(cross_res)
+                test.is_true(errors.is(cross_err, errors.INVALID))
+
+                open_db = assert(sql.get("app:db"))
+                local purge_db = open_db :: sql.DB
+                for _, id in ipairs(owned_ids) do
+                    local purged, purge_err = teardown.purge_thread(purge_db, id, nil)
+                    test.is_nil(purge_err, tostring(purge_err))
+                    test.is_true(purged.purged)
+                end
+                purge_db:release()
+                open_db = nil
+
+                for _, collection in ipairs({ "jobs", "runs" }) do
+                    local spent_res, spent_err = owner_history.list(collection, {}, 2, saved[collection])
+                    test.is_nil(spent_res)
+                    test.is_true(errors.is(spent_err, errors.INVALID))
+                    local empty_res, empty_err = owner_history.list(collection, {}, 2, nil)
+                    test.is_nil(empty_err, tostring(empty_err))
+                    test.eq(empty_res.count, 0)
+                    test.eq(empty_res.has_more, false)
+                    test.is_nil(empty_res.cursor)
+                end
+            end)
+            if open_db then (open_db :: sql.DB):release() end
+            drop_components(owned_ids)
+            drop_components({ foreign_id })
+            if not ok then error(body_err) end
         end)
     end)
 end) }

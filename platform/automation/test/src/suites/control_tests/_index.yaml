@@ -102,6 +102,7 @@ entries:
     controls: kickside.automation.engine:controls
     drive: kickside.automation:drive
     control_fixture: kickside.automation:control_fixture
+    control_api: kickside.automation.api:control
 
 - name: history_reader_test
   kind: function.lua

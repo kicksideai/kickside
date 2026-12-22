@@ -27,17 +27,17 @@ endef
 # Modules that import @kickside/ui-kit. Their build materializes the package
 # first, because it is not in the repo and not on any npm registry - without it
 # the build dies on ENOENT for the import. Add a module here when it adopts.
-UI_KIT_CONSUMERS := app-main agents automation channel connection first-run hub inbox knowledge mcp models renderers security sessions settings skills sync transform ui uploads users webhooks widgets workflows
+UI_KIT_CONSUMERS := app-main agents automation channel connection first-run hub identity inbox knowledge mcp models renderers security sessions settings skills sync transfer transform ui uploads users webhooks widgets workflows
 UI_KIT_BUILD_INPUTS := build-inputs
-# These modules typecheck source imported from platform/widgets/ui via the
-# @widgets path alias. TypeScript resolves that source's bare imports from the
-# widgets package directory, so its local dependencies must exist before any
-# consumer runs vue-tsc.
+# These modules typecheck and test source imported from platform/widgets/ui via
+# the @widgets path alias. TypeScript and Vite resolve that source's bare imports
+# from the widgets package directory, so its local dependencies must exist before
+# any consumer runs vue-tsc or vitest.
 WIDGET_SOURCE_CONSUMERS := agents automation channel connection hub identity inbox knowledge mcp models renderers security sessions settings skills sync transform ui uploads users webhooks workflows
 
 FE_MODULES := app-main plugin-template $(patsubst platform/%/ui/package.json,%,$(wildcard platform/*/ui/package.json))
 
-.PHONY: help install build release-build-app-main release-build-inputs watch cleaninstall lockrefresh typecheck typecheck-shared test ui-kit facade-css facade-css-check facade-css-watch install-all build-all cleaninstall-all lockrefresh-all typecheck-all test-all
+.PHONY: help install build release-build-app-main release-build-inputs watch cleaninstall lockrefresh typecheck widget-sources test ui-kit facade-css facade-css-check facade-css-watch install-all build-all cleaninstall-all lockrefresh-all typecheck-all test-all
 
 help:
 	@echo "kickside FE build interface"
@@ -92,18 +92,19 @@ watch:
 
 typecheck:
 	@test -n "$(MOD)" || { echo "typecheck needs MOD=<module> (or use typecheck-all)"; exit 1; }
-	@case " $(WIDGET_SOURCE_CONSUMERS) " in *" $(MOD) "*) $(MAKE) typecheck-shared || exit 1;; esac
+	@case " $(WIDGET_SOURCE_CONSUMERS) " in *" $(MOD) "*) $(MAKE) widget-sources || exit 1;; esac
 	@case " $(UI_KIT_CONSUMERS) " in *" $(MOD) "*) $(MAKE) ui-kit MOD=$(MOD) || exit 1;; esac
 	cd $(call fe_dir,$(MOD)) && { [ -f tsconfig.json ] || { echo "  (no tsconfig.json, skipping)"; exit 0; }; } && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && ./node_modules/.bin/vue-tsc --noEmit -p tsconfig.json
 
-# Shared source dependencies for consumers of platform/widgets/ui. TypeScript
-# resolves bare imports of source reached through the @widgets alias from the
+# Shared source dependencies for consumers of platform/widgets/ui. TypeScript and
+# Vite resolve bare imports of source reached through the @widgets alias from the
 # widgets package directory; ui-kit sources resolve from the consumer itself.
-typecheck-shared:
+widget-sources:
 	cd platform/widgets/ui && { [ -d node_modules ] || npm ci --no-audit --no-fund; }
 
 test:
 	@test -n "$(MOD)" || { echo "test needs MOD=<module> (or use test-all)"; exit 1; }
+	@case " $(WIDGET_SOURCE_CONSUMERS) " in *" $(MOD) "*) $(MAKE) widget-sources || exit 1;; esac
 	@case " $(UI_KIT_CONSUMERS) " in *" $(MOD) "*) $(MAKE) ui-kit MOD=$(MOD) || exit 1;; esac
 	cd $(call fe_dir,$(MOD)) && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm test $(TEST_IF_PRESENT) -- $(TEST_ARGS)
 

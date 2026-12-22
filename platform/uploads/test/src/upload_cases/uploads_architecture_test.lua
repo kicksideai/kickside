@@ -367,11 +367,13 @@ local function define_tests()
 
             -- The user group reaches the policy through its paired requirement.
             -- The requirement is mandatory at link time, so the observable groups
-            -- list is exactly the harness-supplied scope: any extra entry would
-            -- mean the module ships a hardcoded group of its own.
+            -- list is the harness-supplied scope plus the module's published
+            -- consumer group: any other entry would mean the module ships a
+            -- hardcoded group of its own.
             test.eq(type(value(policy, "groups")), "table")
-            test.eq(#value(policy, "groups"), 1)
-            test.eq(value(policy, "groups")[1], "app.security:user")
+            test.eq(#value(policy, "groups"), 2)
+            test.eq(value(policy, "groups")[1], "kickside.uploads.security:consumer")
+            test.eq(value(policy, "groups")[2], "app.security:user")
             local req = entry("kickside.uploads.security:user_security_scope")
             test.eq(value(req, "kind"), "ns.requirement")
             test.eq(value(req, "targets")[1].entry, "kickside.uploads.security:uploads_endpoint_access")

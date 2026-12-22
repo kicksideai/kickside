@@ -21,7 +21,7 @@ end
 function M.read_public_history(input: Map): (Map?, any)
     local actor, err = security.actor()
     if err then return nil, err end
-    local status, body = control_api.history_response(actor, input.id, {kind = "deliveries"})
+    local status, body = control_api.history_response(actor, input.id, {kind = input.kind or "deliveries"})
     return {status = status, body = body}, nil
 end
 

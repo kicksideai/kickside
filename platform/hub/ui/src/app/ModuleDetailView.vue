@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { relativeTime } from '@widgets/app/datetime'
 import { fmtNum, fmtBytes, formatLicense, moduleAccent, moduleIcon, isAppModule } from '../lib.ts'
 import type { useModulesPage } from './useModulesPage.ts'
@@ -12,7 +13,7 @@ const {
   selectedModule, selectedIsPrivate, selectedCanUpdate, selectedUpdateDisabledReason,
   selectedCanUninstall, selectedUninstallBlockedReason, detailUpdate, detailUninstall, detailInstall,
   closeDetail, versionMeta, detailTab, detailReadme, detailLoading, detailVersions, envVars,
-  requirements, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
+  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
 } = props.page
 const selected = computed(() => props.page.selected.value!)
 </script>
@@ -26,16 +27,18 @@ const selected = computed(() => props.page.selected.value!)
         <!-- Hero -->
         <header class="d-hero">
           <div class="d-hero-icon"><Icon :icon="selectedModule ? moduleIcon(selectedModule) : 'tabler:package'" class="km-i-lg" aria-hidden="true" /></div>
-          <div class="km-grow km-min0">
-            <div class="km-row-wrap">
-              <h2 class="d-hero-name">{{ selected.label }}</h2>
-              <span class="d-ver">{{ selected.version || '—' }}</span>
-              <span v-if="isAppModule(selectedModule)" class="badge-app kx-tag-caps">app</span>
-              <span v-if="selected.installed" class="badge-installed kx-tag-caps">installed</span>
-              <span v-if="selectedIsPrivate" class="badge-private kx-tag-caps" title="Private Hub module"><Icon icon="tabler:lock" class="km-i-xs" aria-hidden="true" /> private</span>
-              <span v-if="selectedModule?.deprecated" class="badge-warn kx-tag-caps">deprecated</span>
+          <div class="km-min0">
+            <div class="d-hero-head">
+              <h2 v-cut-title class="d-hero-name kx-cut">{{ selected.label }}</h2>
+              <span class="hub-tag kx-tag-sm">{{ selected.version || '—' }}</span>
+              <span v-if="isAppModule(selectedModule)" class="hub-tag kx-tag-sm badge-app">app</span>
+              <span v-if="selected.installed" class="hub-tag kx-tag-sm badge-installed">installed</span>
+              <span v-if="selectedIsPrivate" class="hub-tag kx-tag-sm badge-private" title="Private Hub module"><Icon icon="tabler:lock" aria-hidden="true" />private</span>
+              <span v-if="selectedModule?.deprecated" class="hub-tag kx-tag-sm badge-warn">deprecated</span>
             </div>
-            <div class="d-hero-org">{{ selected.component }}</div>
+            <div v-cut-title class="d-hero-org kx-cut">{{ selected.component }}</div>
+          </div>
+          <div class="d-hero-body">
             <p v-if="selected.description" class="d-hero-desc">{{ selected.description }}</p>
             <div class="d-hero-actions">
               <template v-if="selected.installed">
@@ -55,8 +58,8 @@ const selected = computed(() => props.page.selected.value!)
               <Button v-else size="small" :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailInstall">
                 <Icon icon="tabler:download" class="km-i" aria-hidden="true" /> Install
               </Button>
-              <a v-if="selectedModule?.repository" :href="String(selectedModule.repository)" target="_blank" rel="noopener" class="d-link"><Icon icon="tabler:brand-github" class="km-i-sm" aria-hidden="true" /> Repository</a>
-              <a v-if="selectedModule?.homepage" :href="String(selectedModule.homepage)" target="_blank" rel="noopener" class="d-link"><Icon icon="tabler:home" class="km-i-sm" aria-hidden="true" /> Homepage</a>
+              <a v-if="selectedModule?.repository" :href="String(selectedModule.repository)" target="_blank" rel="noopener" class="d-link" title="Repository" aria-label="Repository"><Icon icon="tabler:brand-github" class="km-i-sm" aria-hidden="true" /><span class="d-link-label">Repository</span></a>
+              <a v-if="selectedModule?.homepage" :href="String(selectedModule.homepage)" target="_blank" rel="noopener" class="d-link" title="Homepage" aria-label="Homepage"><Icon icon="tabler:home" class="km-i-sm" aria-hidden="true" /><span class="d-link-label">Homepage</span></a>
             </div>
           </div>
         </header>
@@ -65,21 +68,25 @@ const selected = computed(() => props.page.selected.value!)
           <!-- Sidebar: meta + the highlighted env / requires -->
           <aside class="d-side">
             <section class="d-block">
-              <div class="d-row"><Icon icon="tabler:download" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Downloads</span><span class="d-row-v">{{ fmtNum(selectedModule?.total_downloads) }}</span></div>
-              <div v-if="selectedModule?.favorites_count" class="d-row"><Icon icon="tabler:star" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Favorites</span><span class="d-row-v">{{ selectedModule.favorites_count }}</span></div>
-              <div v-if="selectedModule?.license" class="d-row"><Icon icon="tabler:license" class="d-row-i" aria-hidden="true" /><span class="d-row-k">License</span><span class="d-row-v" :title="selectedModule.license">{{ formatLicense(selectedModule.license) }}</span></div>
-              <div v-if="selectedModule?.type" class="d-row"><Icon icon="tabler:category" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Type</span><span class="d-row-v">{{ selectedModule.type }}</span></div>
-              <div v-if="selectedIsPrivate" class="d-row"><Icon icon="tabler:lock" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Visibility</span><span class="d-row-v">Private</span></div>
-              <div v-if="selectedModule?.update_time" class="d-row"><Icon icon="tabler:clock" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Updated</span><span class="d-row-v">{{ relativeTime(selectedModule.update_time, { maxUnit: 'year' }) }}</span></div>
-              <div v-if="versionMeta?.entry_count" class="d-row"><Icon icon="tabler:list-numbers" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Entries</span><span class="d-row-v">{{ versionMeta.entry_count }}</span></div>
-              <div v-if="versionMeta?.size_bytes" class="d-row"><Icon icon="tabler:weight" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Size</span><span class="d-row-v">{{ fmtBytes(versionMeta.size_bytes) }}</span></div>
+              <div class="d-row"><Icon icon="tabler:download" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Downloads</span><span v-cut-title class="d-row-v kx-cut">{{ fmtNum(selectedModule?.total_downloads) }}</span></div>
+              <div v-if="selectedModule?.favorites_count" class="d-row"><Icon icon="tabler:star" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Favorites</span><span v-cut-title class="d-row-v kx-cut">{{ selectedModule.favorites_count }}</span></div>
+              <div v-if="selectedModule?.license" class="d-row"><Icon icon="tabler:license" class="d-row-i" aria-hidden="true" /><span class="d-row-k">License</span><span v-cut-title class="d-row-v kx-cut" :title="selectedModule.license">{{ formatLicense(selectedModule.license) }}</span></div>
+              <div v-if="selectedModule?.type" class="d-row"><Icon icon="tabler:category" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Type</span><span v-cut-title class="d-row-v kx-cut">{{ selectedModule.type }}</span></div>
+              <div v-if="selectedIsPrivate" class="d-row"><Icon icon="tabler:lock" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Visibility</span><span v-cut-title class="d-row-v kx-cut">Private</span></div>
+              <div v-if="selectedModule?.update_time" class="d-row"><Icon icon="tabler:clock" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Updated</span><span v-cut-title class="d-row-v kx-cut">{{ relativeTime(selectedModule.update_time, { maxUnit: 'year' }) }}</span></div>
+              <div v-if="versionMeta?.entry_count" class="d-row"><Icon icon="tabler:list-numbers" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Entries</span><span v-cut-title class="d-row-v kx-cut">{{ versionMeta.entry_count }}</span></div>
+              <div v-if="versionMeta?.size_bytes" class="d-row"><Icon icon="tabler:weight" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Size</span><span v-cut-title class="d-row-v kx-cut">{{ fmtBytes(versionMeta.size_bytes) }}</span></div>
+            </section>
+
+            <section v-if="selectedInstalledDep" class="d-block">
+              <div class="d-block-title">In this workspace</div>
+              <div class="d-row"><Icon icon="tabler:id" class="d-row-i" aria-hidden="true" /><span class="d-row-k">Id</span><span v-cut-title class="d-row-v kx-cut">{{ selectedInstalledDep.id }}</span></div>
+              <p v-if="installedUsedBy(selectedInstalledDep)" class="d-words d-used-by">{{ installedUsedBy(selectedInstalledDep).replace(/^used/, 'Used') }}</p>
             </section>
 
             <section v-if="(selectedModule?.keywords || []).length" class="d-block">
               <div class="d-block-title">Keywords</div>
-              <div class="km-pills">
-                <span v-for="k in selectedModule!.keywords" :key="k" class="provides-pill">{{ k }}</span>
-              </div>
+              <p class="d-words">{{ selectedModule!.keywords!.join(', ') }}</p>
             </section>
 
             <!-- Hub-declared dependencies / requirements (available without install) -->
@@ -95,9 +102,7 @@ const selected = computed(() => props.page.selected.value!)
 
             <section v-if="(versionMeta?.lua_modules || []).length" class="d-block">
               <div class="d-block-title">Lua modules</div>
-              <div class="km-pills">
-                <span v-for="m in versionMeta!.lua_modules" :key="m" class="provides-pill">{{ m }}</span>
-              </div>
+              <p class="d-words">{{ versionMeta!.lua_modules!.join(', ') }}</p>
             </section>
           </aside>
 
@@ -176,9 +181,7 @@ const selected = computed(() => props.page.selected.value!)
                     <div v-if="!selected.installed">
                       <template v-if="(versionMeta?.entry_kinds || []).length">
                         <p class="d-sub">Publishes {{ versionMeta!.entry_count || versionMeta!.entry_kinds!.length }} entries; per-entry detail resolves after install.</p>
-                        <div class="km-pills">
-                          <span v-for="k in versionMeta!.entry_kinds" :key="k" class="provides-pill">{{ k }}</span>
-                        </div>
+                        <p class="d-words">{{ versionMeta!.entry_kinds!.join(', ') }}</p>
                       </template>
                       <p v-else class="km-muted">See the <strong>Readme</strong> tab for details.</p>
                     </div>

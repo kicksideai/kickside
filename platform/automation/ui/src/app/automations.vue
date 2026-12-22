@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -303,8 +304,8 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         </div>
       </template>
       <div class="kx-head-actions">
-        <span class="kx-count">{{ automations.length }} automation{{ automations.length !== 1 ? 's' : '' }}</span>
-        <div class="kx-search">
+        <span class="kx-count-muted">{{ automations.length }} automation{{ automations.length !== 1 ? 's' : '' }}</span>
+        <div class="kx-search kx-search-bar">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="query" class="kx-search-input" type="text" placeholder="Search automations…" />
         </div>
@@ -424,7 +425,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon :icon="iconFor(manageTarget)" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">{{ pretty(manageTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(manageTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">
@@ -460,7 +461,7 @@ const {acceptDeletion} = useComponentDeletion(automations, row => row.id, undefi
         <span class="kx-modal-head-icon"><Icon icon="tabler:users" aria-hidden="true" /></span>
         <span class="kx-modal-head-text">
           <span class="kx-modal-head-title">Share {{ pretty(shareTarget) }}</span>
-          <span class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
+          <span v-cut-title class="kx-modal-head-sub">{{ typeFor(shareTarget)?.title || 'Automation' }}</span>
         </span>
       </template>
       <div class="kx-modal-body">

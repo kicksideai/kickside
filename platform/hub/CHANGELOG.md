@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.97](https://github.com/kicksideai/kickside/compare/hub-v0.1.96...hub-v0.1.97) (2026-12-21)
+
+
+### Features
+
+* **hub:** Modules is a compact list on a phone; the System header takes one row ([#1386](https://github.com/kicksideai/kickside/issues/1386)) ([aa704aa](https://github.com/kicksideai/kickside/commit/aa704aac3bb6dbdde0ad2b9b5662822948eec579))
+
 ## [0.1.96](https://github.com/kicksideai/kickside/compare/hub-v0.1.95...hub-v0.1.96) (2026-12-21)
 
 

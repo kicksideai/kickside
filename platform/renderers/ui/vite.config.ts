@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { wippyComponentPlugin } from '@wippy-fe/vite-plugin'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { hostExternals, wcRuntimeChunk } from '../../widgets/ui/wc-build'
 import { docxPreviewCompatibility } from './docx-preview-compat'
 import { requireRendererEntryRegistration } from './renderer-entry-registration'
@@ -25,6 +25,8 @@ export default defineConfig({
     wippyComponentPlugin({ required: true, lazyEntries: ['render-code'] }),
     requireRendererEntryRegistration(entryNames),
   ],
+  // Specs read the composed stylesheet, so CSS runs through the Vite pipeline under vitest.
+  test: { css: { include: [/\.css(\?|$)/] } },
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
     'process.env': '{}',

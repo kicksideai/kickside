@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.26](https://github.com/kicksideai/kickside/compare/mcp-v0.2.25...mcp-v0.2.26) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.2.25](https://github.com/kicksideai/kickside/compare/mcp-v0.2.24...mcp-v0.2.25) (2026-12-21)
 
 

@@ -379,3 +379,15 @@ entries:
   source: file://limited_identity_actions.lua
   imports:
     links: kickside.identity:link_service
+- name: guard_false
+  kind: function.lua
+  method: refuse_false
+  source: file://guard_fixtures.lua
+- name: guard_nil
+  kind: function.lua
+  method: empty_nil
+  source: file://guard_fixtures.lua
+- name: guard_table
+  kind: function.lua
+  method: malformed_table
+  source: file://guard_fixtures.lua

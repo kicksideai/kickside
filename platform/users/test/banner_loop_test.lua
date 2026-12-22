@@ -14,7 +14,7 @@ local function make_driver(migrations_err: any): any
         end,
         funcs = {call = function(id: string): (any, any)
             calls[#calls + 1] = id
-            return {text = "KickSide is ready", ready = true, failed = false}, nil
+            return {text = "KickSide is ready", ready = true}, nil
         end},
         logger = {named = function(): any return {
             warn = function(_, _message: string): () logged[#logged + 1] = "warn" end,
@@ -23,7 +23,6 @@ local function make_driver(migrations_err: any): any
         process = {events = function(): any return lifecycle end},
         channel = {select = function(): any return {channel = lifecycle} end},
         time = {after = function(): any return {case_receive = function(): any return "timer" end} end},
-        system = {exit = function(): () end},
     }
     return {deps = deps, calls = calls, logged = logged}
 end

@@ -216,6 +216,17 @@ entries:
       test: wippy.test:test
       banner_loop: kickside.users:banner_loop
 
+  - name: web_server_check_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://web_server_check_test.lua
+    method: run
+    modules: [registry]
+    imports:
+      test: wippy.test:test
+      web_server: kickside.users:web_server
+      web_server_check: kickside.users:web_server_check
+
   - name: bootstrap_password_log_test
     kind: function.lua
     meta: {type: test, suite: kickside_users}

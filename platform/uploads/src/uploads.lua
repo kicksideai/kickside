@@ -44,7 +44,7 @@ function upload_lib.delivery_url(upload_id: string, options: any?): (string?, an
     local token, token_err = upload_tokens.pack_read({upload_id = upload_id,
         audience = options and options.audience, expires_in = options and options.expires_in})
     if not token then return nil, token_err end
-    return upload_response.raw_path(upload_id) .. "?token=" .. token, nil
+    return upload_response.token_raw_path(upload_id) .. "?token=" .. token, nil
 end
 
 local function failure(message: string, kind: string, error_kind: string, retryable: boolean?): error
@@ -219,6 +219,7 @@ local function invoke_on_delete(upload, owner_teardown: boolean): error?
             end
             if type(result) ~= "table" or result.success ~= true then
                 local reported = type(result) == "table" and result.error or nil
+                if type(reported) == "userdata" then return reported :: error end
                 local suffix = reported and ": " .. tostring(reported) or ""
                 return failure("upload delete stage " .. tostring(i) .. " reported no success" .. suffix,
                     errors.UNAVAILABLE, "infrastructure", true)

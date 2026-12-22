@@ -236,7 +236,7 @@
       "path": "platform/first-run",
       "organization": "kickside",
       "module": "first-run",
-      "type": "plugin",
+      "type": "library",
       "visibility": "public",
       "embed": [
         "kickside.first-run:ui_fs"

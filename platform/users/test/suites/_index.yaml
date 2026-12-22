@@ -409,6 +409,35 @@ entries:
     token_key_env: ""
     token_length: 32
 
+  - name: unsigned_token_continuity_storage
+    kind: store.sql
+    database: app:db
+    table_name: unsigned_token_continuity_tokens
+    id_column_name: token_key
+    payload_column_name: token_value
+    expire_column_name: expires_at
+    cleanup_interval: 0s
+    lifecycle: {auto_start: true}
+
+  - name: unsigned_token_continuity_store
+    kind: security.token_store
+    store: kickside.users:unsigned_token_continuity_storage
+    token_key: ""
+    token_key_env: ""
+    token_length: 32
+
+  - name: unsigned_token_signing_continuity_test
+    kind: function.lua
+    meta: {type: test, suite: users}
+    source: file://unsigned_token_signing_continuity_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [security, sql, registry]
+    imports:
+      test: wippy.test:test
+
   - name: source_scope_live_lookup
     kind: function.lua
     source: file://source_scope_live_lookup.lua
