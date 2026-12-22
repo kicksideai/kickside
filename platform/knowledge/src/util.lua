@@ -14,19 +14,17 @@ end
 -- Source sinks reserve the "delivery:" external_version namespace so deletion
 -- reconciliation can distinguish automated deliveries from human/agent edits.
 function util.reject_delivery_version(params: any, metadata: any, source_ref: any): error?
-    local candidates = {
-        type(params) == "table" and params.external_version or nil,
-        type(metadata) == "table" and metadata.external_version or nil,
-        type(source_ref) == "table" and source_ref.external_version or nil,
-    }
-    for _, value in ipairs(candidates) do
-        if util.is_delivery_version(util.trim(value)) then
-            return errors.new({
-                kind = errors.INVALID,
-                retryable = false,
-                message = "external_version prefix 'delivery:' is reserved for automated source deliveries",
-            })
-        end
+    local raw_param = type(params) == "table" and params.external_version or nil
+    local raw_meta = type(metadata) == "table" and metadata.external_version or nil
+    local raw_ref = type(source_ref) == "table" and source_ref.external_version or nil
+    if util.is_delivery_version(util.trim(raw_param))
+        or util.is_delivery_version(util.trim(raw_meta))
+        or util.is_delivery_version(util.trim(raw_ref)) then
+        return errors.new({
+            kind = errors.INVALID,
+            retryable = false,
+            message = "external_version prefix 'delivery:' is reserved for automated source deliveries",
+        })
     end
     return nil
 end

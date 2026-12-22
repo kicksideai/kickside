@@ -119,7 +119,8 @@ entries:
   - name: test_engine_files_unversioned
     kind: contract.binding
     meta:
-      kb_type: files
+      type: kickside.kb_engine
+      kb_type: files_unversioned
       title: File harness engine without document versions
       store_contract: shared:kb_store
       accepts_files: true
