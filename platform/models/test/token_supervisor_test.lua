@@ -1,4 +1,6 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local channel = require("channel")
+local time = require("time")
 local test = require("test")
 local token_supervisor_loop = require("token_supervisor_loop")
 
@@ -45,6 +47,32 @@ local function define_tests()
             test.eq(driver.trace[1], "register")
             test.eq(driver.trace[2], "migrations_ready")
             test.eq(driver.trace[3], "refresh_once")
+        end)
+        test.it("refreshes a token whose refresh time has passed", function()
+            local driver = make_driver()
+            local events, messages, limit = channel.new(1), channel.new(1), time.after("5s")
+            driver.deps.process.events = function(): any return events end
+            driver.deps.process.listen = function(): any return messages end
+            driver.deps.channel.select = function(cases: any): any
+                cases[#cases + 1] = limit:case_receive()
+                local selected = channel.select(cases)
+                if selected.channel == limit then return { channel = events, value = { kind = "cancel" } } end
+                return selected
+            end
+            local overdue = time.now():unix() - 60
+            local refreshed: { string } = {}
+            driver.deps.engine.refresh_once = function(): (any, nil)
+                return { deadlines = { ["profile-1"] = overdue } }, nil
+            end
+            driver.deps.engine.refresh_due = function(profile_ids: { string }): (any, boolean)
+                for _, id in ipairs(profile_ids) do refreshed[#refreshed + 1] = id end
+                events:send({ kind = "cancel" })
+                return { ["profile-1"] = time.now():unix() + 3600 }, true
+            end
+            local _, err = token_supervisor_loop.run(driver.deps)
+            test.is_nil(err, tostring(err))
+            test.eq(#refreshed, 1)
+            test.eq(refreshed[1], "profile-1")
         end)
         test.it("answers the migration error without reading profiles when its migrations are not applied", function()
             local driver = make_driver()

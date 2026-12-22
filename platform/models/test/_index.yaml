@@ -117,6 +117,7 @@ entries:
     meta: { type: test, suite: kickside_models }
     source: file://token_supervisor_test.lua
     method: run
+    modules: [channel, time]
     imports:
       test: wippy.test:test
       token_supervisor_loop: kickside.models.providers.google_vertex:token_supervisor_loop
