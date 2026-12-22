@@ -60,7 +60,21 @@ entries:
     meta:
       comment: Test API router (authenticated surface).
       server: gateway
+    middleware: [token_auth]
+    options: {token_store: app:tokens}
     prefix: /api
+
+  - name: token_values
+    kind: store.memory
+    max_size: 100
+    lifecycle:
+      auto_start: true
+
+  - name: tokens
+    kind: security.token_store
+    store: app:token_values
+    token_length: 32
+    default_expiration: 1h
 
   - name: public_api
     kind: http.router
@@ -813,6 +827,12 @@ entries:
       endpoint: kickside.oauth:endpoint
       logger: app:protocol_logger
 
+  - name: public_api_url
+    kind: env.variable
+    variable: PUBLIC_API_URL
+    storage: app:env_storage
+    default: https://public.example.test/
+
   - name: protocol_e2e_test
     kind: function.lua
     source: file://protocol_e2e_test.lua
@@ -821,7 +841,8 @@ entries:
       type: test
       suite: kickside_oauth
       token_endpoint: http://127.0.0.1:19145/public/protocol-token
-    modules: [funcs, registry, json]
+      discover_endpoint: http://127.0.0.1:19145/api/oauth/providers/discover
+    modules: [funcs, registry, json, http_client, security]
     imports:
       test: wippy.test:test
 

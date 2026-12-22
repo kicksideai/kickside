@@ -57,7 +57,7 @@ function M.declared_text(texts: any, answer: any): string?
     if type(texts) ~= "table" or type(answer) ~= "string" then return nil end
     for word in answer:sub(1, MAX_PARSE_BODY_LENGTH):gmatch("[%w_]+") do
         local text = texts[word]
-        if type(text) == "string" and text ~= "" then return text .. " (" .. word .. ")" end
+        if type(text) == "string" and text ~= "" then return (text:gsub("%.$", "")) .. " (" .. word .. ")." end
     end
     return nil
 end

@@ -45,10 +45,12 @@ local function define_tests()
         test.it("tells the waiting session why the provider refused", function()
             local texts = {FIX65004 = "You did not allow access.", temporarily_unavailable = "Try again in a minute."}
             for _, case in ipairs({
-                {error = "access_denied", error_description = "FIX65004: declined", expected = "You did not allow access. (FIX65004)"},
-                {error = "access_denied", error_description = "the person closed the page", expected = "Authorization was denied"},
-                {error = "temporarily_unavailable", error_description = "busy", expected = "Try again in a minute. (temporarily_unavailable)"},
+                {error = "access_denied", error_description = "FIX65004: declined", expected = "You did not allow access (FIX65004)."},
+                {error = "access_denied", error_description = "the person closed the page", expected = "Authorization was denied (access_denied)."},
+                {error = "temporarily_unavailable", error_description = "busy", expected = "Try again in a minute (temporarily_unavailable)."},
                 {error = "server_error", expected = "OAuth provider error: server_error"},
+                {error = "<img src=x onerror=alert(1)>", error_description = "<b>x</b>", expected = "OAuth provider error"},
+                {error = ("a"):rep(129), expected = "OAuth provider error"},
             }) do
                 local state = "refused-" .. uuid.v4()
                 local policy = assert(security.policy("app:negotiator_constrained"))

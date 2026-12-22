@@ -81,6 +81,15 @@ test('reports a refused authorization and shows the reason from the app', async 
     assert.equal(messages[0].message.error, reason);
 });
 
+test('shows markup in a reason as text', async () => {
+    const markup = '<img src=x onerror=alert(1)>';
+    const { elements } = await runCallback(jsonResponse(200, { success: false, error: markup }),
+        `?error=${encodeURIComponent(markup)}&state=state-token-123`);
+    const shown = elements.get('error-message');
+    assert.equal(shown.textContent, markup);
+    assert.equal(Object.hasOwn(shown, 'innerHTML'), false);
+});
+
 test('shows Authorization was denied for a refusal without a session', async () => {
     const { elements } = await runCallback(async () => assert.fail('no request without a state'), '?error=access_denied');
     assert.equal(elements.get('error-message').textContent, 'Authorization was denied');

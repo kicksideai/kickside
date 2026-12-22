@@ -1,6 +1,8 @@
 local http = require("http")
 local contract = require("contract")
 local security = require("security")
+local env = require("env")
+local callback_address = require("callback_address")
 
 local function current_runtime_identity()
     local actor = security.actor()
@@ -96,6 +98,7 @@ local function handler()
         total = result.total_count,
         available_classes = result.available_classes,
         providers = result.providers,
+        callback_url = callback_address.url(env),
         filters = {
             class = class
         }

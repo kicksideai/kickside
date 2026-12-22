@@ -2,6 +2,8 @@ local test = require("test")
 local funcs = require("funcs")
 local registry = require("registry")
 local json = require("json")
+local http_client = require("http_client")
+local security = require("security")
 local function cases()
     test.describe("native provider OAuth protocols", function()
         test.it("exchanges and refreshes grants over HTTP for Notion, Airtable, and form providers", function()
@@ -18,6 +20,17 @@ local function cases()
                 end
             end
         end)
+        test.it("names the public callback address to an app opened under another one", function()
+            local tokens = assert(security.token_store("app:tokens"))
+            local token = assert(tokens:create(assert(security.new_actor("discovering-person", {})),
+                assert(security.new_scope({ assert(security.policy("app:user")) }))))
+            local response, err = http_client.get(registry.get("app:protocol_e2e_test").meta.discover_endpoint,
+                { headers = { Authorization = "Bearer " .. token } })
+            test.is_nil(err, tostring(err))
+            test.eq(response.status_code, 200, tostring(response.body))
+            test.eq(json.decode(response.body).callback_url, "https://public.example.test/api/public/oauth/callback")
+        end)
+
         test.it("keeps callback state and UserInfo credentials out of reports", function()
             local probe = registry.get("app:protocol_e2e_test")
             local result, err = funcs.new():with_context({
@@ -80,14 +93,14 @@ local function cases()
             local exec = funcs.new():with_context({oauth_token_endpoint = probe.meta.token_endpoint, oauth_error_texts = texts})
             local declared, declared_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-client"})
             test.is_nil(declared_err)
-            test.eq(declared.error, "The app's secret has expired. An administrator must enter a new one. (FIXTURE7000222)")
+            test.eq(declared.error, "The app's secret has expired. An administrator must enter a new one (FIXTURE7000222).")
             local other, other_err = exec:call("app:protocol_refresh", {refresh_token = "reporter-interaction"})
             test.is_nil(other_err)
             test.eq(other.error, "Failed to refresh access token: HTTP 400 (interaction_required): FIXTURE50076: Sign in again.")
             local refused, refused_err = exec:call("app:protocol_callback", {state = "callback-state-fixture",
                 error = "invalid_client", error_description = "FIXTURE7000222: refused"})
             test.is_nil(refused_err)
-            test.eq(refused.error, "The app's secret has expired. An administrator must enter a new one. (FIXTURE7000222)")
+            test.eq(refused.error, "The app's secret has expired. An administrator must enter a new one (FIXTURE7000222).")
         end)
 
         test.it("fills the tenant into every endpoint of the flow", function()

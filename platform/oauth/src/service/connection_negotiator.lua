@@ -27,7 +27,7 @@ local function refusal_text(context_values: any, code: any, description: any): s
     local texts = context_values and context_values.oauth_error_texts
     local declared = provider_errors.declared_text(texts, description) or provider_errors.declared_text(texts, code)
     if declared then return declared end
-    if code == "access_denied" then return "Authorization was denied" end
+    if code == "access_denied" then return "Authorization was denied (access_denied)." end
     return provider_errors.provider_error("OAuth provider error", code)
 end
 
