@@ -4,6 +4,7 @@ local registry = require("registry")
 local system = require("system")
 
 local banner = require("banner")
+local instance_lock = require("instance_lock")
 local local_request = require("local_request")
 local web_server = require("web_server")
 
@@ -40,7 +41,7 @@ local function read(): (Startup?, error?)
         setup_scheme = state.setup_scheme,
         public_url = public_url,
         setup_ready = lookup(config.meta.setup_page),
-        listening = (web_server.state()),
+        listening = (web_server.state()) and instance_lock.is_held(),
         data_dir = data_dir(config.meta.data_dir),
         cwd = type(cwd) == "string" and cwd or nil,
     }
