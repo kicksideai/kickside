@@ -195,8 +195,6 @@ local function main(args: any)
     local active_traits = state and state.active_traits or nil
     local agent_options = state and state.agent_options or nil
     local session_pid: string? = state and state.session_pid or nil
-    local session_created: boolean? = state and state.session_created or nil
-    local first_session_turn = state == nil or state.first_session_turn == true
     local session_lifecycle_active = state ~= nil and state.session_lifecycle_active == true
     logger:info("bridge started", { key = key, thread_id = thread_id, session_id = session_id, user_id = user_id })
 
@@ -419,12 +417,6 @@ local function main(args: any)
         })
     end
 
-    local system_prompt = type((start :: any).system_prompt) == "string" and (start :: any).system_prompt or ""
-    local start_context = trim((start :: any).context)
-    if start_context ~= "" then
-        system_prompt = system_prompt ~= "" and (system_prompt .. "\n\nContext:\n" .. start_context) or ("Context:\n" .. start_context)
-    end
-
     local function ensure_session_runtime(): (string?, string?)
         if session_pid ~= nil then return session_pid, nil end
         if agent_options == nil then
@@ -436,9 +428,8 @@ local function main(args: any)
         if created == nil then return nil, "ensure session: " .. tostring(create_err) end
         local session_pid_raw, spawn_err = spawn_session_process(self_actor, self_scope, session_id, thread_id, user_id, created == true)
         if spawn_err or not session_pid_raw then return nil, "spawn session: " .. tostring(spawn_err) end
-        session_created = created == true
         session_pid = session_pid_raw :: string
-        logger:info("session attached", { key = key, thread_id = thread_id, session_id = session_id, created = session_created == true })
+        logger:info("session attached", { key = key, thread_id = thread_id, session_id = session_id, created = created == true })
         local active_ok, active_err = mark_session_activated()
         if not active_ok then
             process.cancel(session_pid_raw :: string, "5s")
@@ -458,12 +449,6 @@ local function main(args: any)
             logger:error("session attach failed", { key = key, agent_id = trim((start :: any).agent_id), error = session_err })
             notify_failure("agent_start_failed")
             return
-        end
-        if first_session_turn then
-            first_session_turn = false
-            if session_created == true and system_prompt ~= "" then
-                body = "Channel responder instructions:\n" .. system_prompt .. "\n\nIncoming channel message:\n" .. body
-            end
         end
         session_busy = true
         turn_failure = nil
@@ -607,8 +592,7 @@ local function main(args: any)
                 return process.upgrade(nil, { route = route, state = {
                     publication_ref = publication_ref, thread_id = thread_id,
                     active_traits = active_traits, agent_options = agent_options,
-                    session_pid = session_pid, session_created = session_created,
-                    first_session_turn = first_session_turn, session_lifecycle_active = session_lifecycle_active,
+                    session_pid = session_pid, session_lifecycle_active = session_lifecycle_active,
                     response_buffer = response_buffer, current_reply_trace = current_reply_trace,
                     reply_config = reply_config, tool_status_handle = tool_status_handle,
                     turn_failure = turn_failure, request = request, session_busy = session_busy, pending = pending,

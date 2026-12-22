@@ -57,13 +57,14 @@ function M.should_send_reply(start: any, content: string): boolean
     return type(content) == "string" and content:find("%S") ~= nil
 end
 
-function M.channel_turn_text(system_prompt: any, body: string): string
+-- instructions joins the configured prompt and context of a conversation for its
+-- agent, "" when neither is set.
+function M.instructions(start: any): string
     local blocks: { string } = {}
-    local prompt_text = trim(system_prompt)
-    if prompt_text ~= "" then
-            blocks[#blocks + 1] = "Channel responder instructions:\n" .. prompt_text
-    end
-    blocks[#blocks + 1] = "Incoming channel message:\n" .. body
+    local prompt_text = trim((start :: any).system_prompt)
+    if prompt_text ~= "" then blocks[#blocks + 1] = prompt_text end
+    local context_text = trim((start :: any).context)
+    if context_text ~= "" then blocks[#blocks + 1] = "Context:\n" .. context_text end
     return table.concat(blocks, "\n\n")
 end
 

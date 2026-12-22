@@ -62,6 +62,8 @@ entries:
       component: kickside.component:component
       session_consts: wippy.session:consts
       session_service: wippy.session:service
+      session_reader: wippy.session.persist:reader
+      session_writer: wippy.session.persist:writer
       reply_sender: kickside.connection:reply_sender
       reply_policy: kickside.channel.service:reply_policy
       attachment_ingest: kickside.uploads:attachment_ingest

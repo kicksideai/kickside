@@ -47,8 +47,8 @@ type ThreadShape = {
 
 -- Session start config. agent_id is not an abstraction -- it is start config the
 -- session reads each turn (a redirect rewrites it in place). traits/trait_contexts
--- are extra agent traits (added on top of the agent's own); context is free-text
--- channel context seeded into the first real turn.
+-- are extra agent traits (added on top of the agent's own); system_prompt
+-- and context (free text) reach the agent through the session context memory.
 type Start = {
     agent_id: string,
     session_kind: string,

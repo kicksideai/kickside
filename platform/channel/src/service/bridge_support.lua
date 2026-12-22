@@ -11,6 +11,8 @@ local reply_sender = require("reply_sender")
 local reply_policy = require("reply_policy")
 local session_consts = require("session_consts")
 local session_service = require("session_service")
+local session_reader = require("session_reader")
+local session_writer = require("session_writer")
 local consts = require("channel_consts")
 local thread_bridge = require("channel_thread_bridge")
 local attachment_ingest = require("attachment_ingest")
@@ -18,6 +20,8 @@ local trace_context = require("trace_context")
 local curator_specs = require("curator_specs")
 
 local AGENT_RESOLVER = "wippy.agent:resolver"
+-- The heading of the instructions in the session context memory.
+local INSTRUCTIONS_CONTEXT = "Channel responder instructions"
 local CONVERSATION_TRAIT = "kickside.channel.traits:conversation"
 local SESSION_ACTIVATED = "kickside.channel.responder.events:session.activated"
 local SESSION_COMPLETED = "kickside.channel.responder.events:session.completed"
@@ -136,6 +140,21 @@ local function canonical_provider(value: any): string
     return provider
 end
 
+-- store_instructions keeps the conversation's instructions in the session context
+-- memory. The session puts that memory in the system prompt of whichever agent
+-- answers, also after a checkpoint or a handoff.
+local function store_instructions(session_id: string, instructions: string): string?
+    local reader, open_err = session_reader.open(session_id)
+    if open_err or not reader then return tostring(open_err or "session reader is unavailable") end
+    local stored, count_err = reader:contexts():type(INSTRUCTIONS_CONTEXT):count()
+    if count_err then return tostring(count_err) end
+    if stored > 0 then return nil end
+    local writer, writer_err = session_writer.new(session_id)
+    if writer_err or not writer then return tostring(writer_err or "session writer is unavailable") end
+    local _, write_err = writer:add_session_context(INSTRUCTIONS_CONTEXT, instructions)
+    return write_err and tostring(write_err) or nil
+end
+
 local function ensure_session(session_id: string, thread_id: string, start: any, user_id: string, session_provider: string, active_traits: { any }?, agent_options: Map?): (boolean?, string?)
     local session_kind = trim((start :: any).session_kind) ~= "" and trim((start :: any).session_kind) or "CHAT"
     local meta: Map = {}
@@ -157,6 +176,11 @@ local function ensure_session(session_id: string, thread_id: string, start: any,
     end
     if not result then
         return nil, "session service returned no result"
+    end
+    local instructions = reply_policy.instructions(start)
+    if instructions ~= "" then
+        local store_err = store_instructions(session_id, instructions)
+        if store_err then return nil, "store instructions: " .. store_err end
     end
     return result.created == true, nil
 end
