@@ -138,8 +138,8 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
-    - run: python3 -m pip install PyYAML
-    - run: python3 app/scripts/check-onboarding-public.py
+    - run: npm ci --prefix app --no-audit --no-fund
+    - run: node app/scripts/check-onboarding-public.mjs
   modules:
     needs: select-modules
     if: ${{ fromJSON(needs.select-modules.outputs.matrix).include[0] != null && (!startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository) }}
