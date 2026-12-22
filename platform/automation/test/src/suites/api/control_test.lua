@@ -6,6 +6,8 @@
 local test = require("test")
 local errors = require("errors")
 local control = require("control_api")
+local cf = require("control_fixture")
+local uuid = require("uuid")
 
 type Map = { [string]: any }
 
@@ -34,16 +36,36 @@ local function lib(calls: { Map }, answers: Map): Map
     }
 end
 
+local function keys(value: Map): string
+    local names: { string } = {}
+    for name in pairs(value) do names[#names + 1] = tostring(name) end
+    table.sort(names)
+    return table.concat(names, ",")
+end
+
 local function define_tests()
     test.describe("BOT-AUTOMATION-IDENTITY-EDITOR identity reader API", function()
-        test.it("returns the owned safe identity projection", function()
-            local projection = {principal = {kind = "user", id = "executor"},
-                authorized_by = {kind = "user", id = "operator"}, identity_generation = 3}
-            local status, body = control.get_execution_identity_response(actor(), "root", {
-                automations_lib = {get_execution_identity = function(id) test.eq(id, "root"); return projection, nil end}})
+        test.it("answers principal, authorizer and generation of a stored identity and no other field", function()
+            local id = uuid.v7()
+            local component = cf.component_stub({sets = {}, access = {}}, {[id] = 15})
+            component.get_identity_receipt = function()
+                return {component_id = id, identity_generation = 3, identity_hash = "private-hash",
+                    execution_identity = {version = 2,
+                        principal = {kind = "user", id = "executor"},
+                        authorized_by = {kind = "user", id = "operator"}, component_id = id,
+                        captured_at = "2026-10-10T00:00:00Z", credential_id = "private-credential"}}, nil
+            end
+            local status, body = control.get_execution_identity_response(actor(), id,
+                {automations_lib = cf.engine_with("operator", component)})
             test.eq(status, 200)
             test.is_true(body.success)
-            test.eq(body.identity, projection)
+            test.eq(keys(body), "identity,success")
+            test.eq(keys(body.identity), "authorized_by,identity_generation,principal")
+            test.eq(keys(body.identity.principal), "id,kind")
+            test.eq(keys(body.identity.authorized_by), "id,kind")
+            test.eq(body.identity.principal.id, "executor")
+            test.eq(body.identity.authorized_by.id, "operator")
+            test.eq(body.identity.identity_generation, 3)
         end)
         test.it("refuses anonymous or absent root before owner dispatch", function()
             local deps = {automations_lib = {get_execution_identity = function() error("unexpected reader dispatch") end}}
