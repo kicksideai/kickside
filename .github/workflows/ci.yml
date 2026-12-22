@@ -124,6 +124,17 @@ jobs:
       env:
         INSTALL_TEST_REQUIRE: ${{ matrix.require }}
       run: ${{ matrix.python }} -m unittest discover -v -s tests -p test_install_scripts.py
+  full-module-set:
+    # A merge requires this job to succeed: a draft runs its own modules only and skips it.
+    name: Full module set
+    needs: select-modules
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
+    container:
+      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
+    timeout-minutes: 5
+    steps:
+    - run: 'true'
   onboarding-public:
     name: Public onboarding packages
     needs: select-modules

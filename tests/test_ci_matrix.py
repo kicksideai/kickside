@@ -448,6 +448,14 @@ class ExactSelectionTests(RepositoryFixture):
                          {'opened', 'synchronize', 'reopened', 'ready_for_review'})
 
 
+class FullModuleSetTests(unittest.TestCase):
+    def test_only_a_run_of_a_pull_request_that_is_ready_passes_the_full_module_set_job(self):
+        workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
+        job = workflow['jobs']['full-module-set']
+        self.assertEqual(job['name'], 'Full module set')
+        self.assertEqual(job['if'], "github.event_name != 'pull_request' || !github.event.pull_request.draft")
+
+
 class PrecheckTests(unittest.TestCase):
     """Rows leave the matrix only on the word of our own app about this very commit."""
     def passed(self, *runs):
