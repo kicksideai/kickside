@@ -404,19 +404,20 @@ watch(open, v => { if (!v) emit('close') })
                 </div>
                 <span v-if="alwaysIncluded" class="kx-field-hint-inline kx-scopes-always">Always included: {{ alwaysIncluded }}</span>
               </div>
-
-              <!-- waiting / popup-blocked states -->
-              <div v-if="pendingAuthUrl" class="kx-cfg-state warn">
-                <span>Your browser blocked the popup.</span>
-                <button @click="openBlockedPopup">Open authorization</button>
-              </div>
-              <div v-else-if="connecting" class="kx-cfg-state">
-                <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
-                {{ isCredentialProvider ? 'Checking connection…' : 'Complete sign-in in the popup window…' }}
-              </div>
-
-              <div v-if="connectError" class="kx-err inline">{{ connectError }}</div>
             </div>
+          </div>
+          <div v-if="selected && !hasCustomUi && (pendingAuthUrl || connecting || connectError)" class="kx-2p-r-state">
+            <!-- waiting / popup-blocked states -->
+            <div v-if="pendingAuthUrl" class="kx-cfg-state warn">
+              <span>Your browser blocked the popup.</span>
+              <button @click="openBlockedPopup">Open authorization</button>
+            </div>
+            <div v-else-if="connecting" class="kx-cfg-state">
+              <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
+              {{ isCredentialProvider ? 'Checking connection…' : 'Complete sign-in in the popup window…' }}
+            </div>
+
+            <div v-if="connectError" class="kx-err inline">{{ connectError }}</div>
           </div>
         </div>
       </div>

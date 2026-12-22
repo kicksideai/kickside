@@ -67,3 +67,16 @@ it('ticks what the connection already has when it is reconnected', async () => {
   expect(ticked(dialog)).toEqual([false, true])
   expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 1 selected')
 })
+
+it('shows a refusal as text below the scrolling form', async () => {
+  vi.stubGlobal('open', vi.fn(() => null))
+  vi.mocked(api.get).mockResolvedValue({ data: { connections: [] } } as never)
+  vi.mocked(api.post).mockResolvedValue({ data: { success: false, error: '<img src=x>' } } as never)
+  const dialog = await render(service)
+  await dialog.get('[data-connect]').trigger('click')
+  await flushPromises()
+  expect(dialog.get('.kx-2p-r-state .kx-err').text()).toBe('<img src=x>')
+  expect(dialog.find('.kx-err img').exists()).toBe(false)
+  expect(dialog.find('.kx-2p-r-body .kx-err').exists()).toBe(false)
+  vi.unstubAllGlobals()
+})
