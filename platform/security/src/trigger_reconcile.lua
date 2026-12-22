@@ -11,8 +11,8 @@ local function trigger(): (boolean?, error?)
 end
 
 -- after_write() runs the pass for a change that is already stored. The change
--- is in force without the entries, so a failed pass is logged and the write
--- keeps its answer.
+-- is in force without the entries, so the write keeps its answer; the service
+-- repeats a failed pass and shows it.
 local function after_write(): ()
     local _, err = trigger()
     if err then logger:error("role entries pass failed after a stored change", { error = err }) end

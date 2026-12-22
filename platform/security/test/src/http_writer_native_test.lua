@@ -37,6 +37,44 @@ local function define_tests()
                 end
             end
         end
+
+        local function answer(err, stored)
+            local seen = {}
+            local _, write_err = api_errors.write_failure({
+                set_status = function(_, status) seen.status = status end,
+                write_json = function(_, payload) seen.payload = payload end,
+            }, err, stored)
+            test.is_nil(write_err, tostring(write_err))
+            test.is_false(seen.payload.success)
+            test.eq(seen.payload.message, seen.payload.error)
+            return seen.status, seen.payload
+        end
+
+        test.it("tells a person that a refused role change is not stored, with the reason", function()
+            local status, payload = answer(api_errors.invalid("slug is required", "slug"))
+            test.eq(status, 400)
+            test.eq(payload.error, "The role was not changed: slug is required")
+            test.eq(payload.details.field, "slug")
+        end)
+
+        test.it("names no internal service when a role change cannot be stored", function()
+            for _, kind in ipairs({errors.UNAVAILABLE, errors.TIMEOUT, errors.INTERNAL, errors.CONFLICT}) do
+                local status, payload = answer(errors.new({kind = kind, retryable = true,
+                    message = "timed out waiting for kickside.security.service:scope_projection.service"}))
+                test.eq(status, 400)
+                test.contains(payload.error, "The role was not changed")
+                test.is_nil(payload.error:find("kickside.", 1, true), payload.error)
+                test.eq(payload.kind, kind)
+                test.is_true(payload.retryable)
+            end
+        end)
+
+        test.it("says that the change is stored when only the answer fails", function()
+            local status, payload = answer(errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "reader away"}), "The role is saved.")
+            test.eq(status, 500)
+            test.eq(payload.error, "The role is saved.")
+            test.is_false(payload.retryable)
+        end)
     end)
 end
 return {run = test.run_cases(define_tests)}

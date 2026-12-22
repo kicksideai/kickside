@@ -1,10 +1,14 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- The service stays up when a pass fails, exits retryably when it cannot
--- start serving, upgrades when outdated and stops when cancelled.
+-- The service exits retryably when it cannot start serving or a pass fails, so
+-- the supervisor shows and repeats it; it upgrades when outdated and stops when
+-- cancelled.
 local test = require("test")
 local loop = require("scope_loop")
 local channel = require("channel")
 local registry = require("registry")
+local events = require("events")
+local time = require("time")
+local consts = require("security_consts")
 
 local function fake(...)
     local queue = channel.new(4)
@@ -35,7 +39,42 @@ return {run = test.run_cases(function()
             test.eq((loop.run(deps)), "upgraded")
             test.eq(calls.upgraded, 1)
         end)
-        test.it("keeps serving after a failed pass", function()
+        test.it("ends with a retryable error after a failed pass, so the supervisor shows it and starts the next one", function()
+            local deps, calls = fake("outdated")
+            deps.project = function()
+                calls.passes = calls.passes + 1
+                return nil, errors.new({kind = errors.INVALID, retryable = false, message = "group composition cycle at app:x"})
+            end
+            local result, err = loop.run(deps)
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
+            test.is_true(err:retryable())
+            test.contains(tostring(err), "group composition cycle at app:x")
+            test.eq(calls.passes, 1)
+            test.eq(calls.upgraded, 0)
+        end)
+        test.it("runs a pass after a write whose own pass failed", function()
+            local deps, calls = fake()
+            local ended = channel.new(1)
+            local boot = deps.project
+            deps.project = function()
+                if calls.passes == 1 then deps.process.events():send({kind = "cancel"}) end
+                return boot()
+            end
+            coroutine.spawn(function()
+                loop.run(deps)
+                ended:send(true)
+            end)
+            for _ = 1, 50 do
+                if calls.passes > 0 then break end
+                time.sleep("20ms")
+            end
+            assert(events.send(consts.ROLE_ENTRIES_EVENTS, consts.PASS_FAILED, "/"))
+            local result = channel.select({ended:case_receive(), time.after("5s"):case_receive()})
+            test.is_true(result.channel == ended, "the service ends after the repeated pass")
+            test.eq(calls.passes, 2)
+        end)
+        test.it("keeps serving when another commit comes first", function()
             local deps, calls = fake("outdated")
             deps.project = function()
                 calls.passes = calls.passes + 1

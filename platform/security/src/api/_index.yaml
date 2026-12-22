@@ -103,7 +103,7 @@ entries:
   - name: errors
     kind: library.lua
     source: file://errors.lua
-    modules: [http]
+    modules: [http, logger]
     imports:
       error_envelope: kickside.contract:error_envelope
       committed_error: kickside.contract:committed_error

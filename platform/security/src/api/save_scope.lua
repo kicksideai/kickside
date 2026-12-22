@@ -69,7 +69,8 @@ local function handler()
     local actor_id = actor:id()
     local row, err, committed = store.upsert(dto, actor_id)
     if err then
-        return api_errors.write(res, http.STATUS.BAD_REQUEST, err, nil, committed)
+        return api_errors.write_failure(res, err,
+            committed and "The role is saved, but it could not be read back. Reload the page to see it." or nil)
     end
 
     trigger_reconcile.after_write()

@@ -88,8 +88,10 @@ declarations and rows the resolver reads. It runs a pass at boot and after regis
 commits. A role or delegation write runs its own pass and then answers; it needs
 no running service. When another registry commit comes first, the write still
 answers and the pass after that commit includes it. A Keeper install carries the
-entries in its own registry version. A failed pass is logged, and the next change
-repeats it. No current module decides
+entries in its own registry version. A write keeps its answer when its pass fails
+and tells the service, which repeats the pass. The service ends with an error when
+a pass fails; the supervisor shows it as failed and starts it again until a pass
+succeeds. No current module decides
 access from these entries. They go when no published version reads them.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned

@@ -1,7 +1,9 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Supervised service that keeps the generated role entries up to date. It runs
--- one pass at boot and one after every registry commit it did not make. A
--- failed pass is logged; the next commit or boot runs the next one.
+-- one pass at boot, one after every registry commit it did not make and one
+-- after a write whose own pass failed. A failed pass ends the service with a
+-- retryable error: the supervisor shows it to administrators as failed and
+-- starts it again until a pass succeeds.
 
 local logger = require("logger"):named("kickside.security.scope_service")
 local channel = require("channel")
@@ -11,6 +13,7 @@ local events = require("events")
 local await = require("await")
 local error_envelope = require("error_envelope")
 local role_entries = require("role_entries")
+local consts = require("security_consts")
 
 local M = {}
 
@@ -38,39 +41,58 @@ function M.run(dependencies: any?)
     if subscribe_err or not subscription then
         return exit_retryable("scope service registry subscription failed: " .. tostring(subscribe_err), subscribe_err)
     end
-    local events_ch, commits = process.events(), subscription:channel()
+    local failed, failed_err = events.subscribe(consts.ROLE_ENTRIES_EVENTS, consts.PASS_FAILED)
+    if failed_err or not failed then
+        subscription:close()
+        return exit_retryable("scope service write subscription failed: " .. tostring(failed_err), failed_err)
+    end
+    local events_ch, commits, failures = process.events(), subscription:channel(), failed:channel()
+    local function close(): ()
+        subscription:close()
+        failed:close()
+    end
     local ready, ready_err = migrations_ready()
     if ready_err or not ready then
-        subscription:close()
+        close()
         return exit_retryable("scope service migrations not applied: " .. tostring(ready_err), ready_err)
     end
 
     local left_at = nil
-    local function pass(): ()
+    -- The commit a pass conflicts with arrives as the next event.
+    local function pass(): error?
         local version, err, changed = project()
         left_at = version and version:id() or nil
-        if err then
+        if err and not errors.is(err, errors.CONFLICT) then
             logger:error("role entries pass failed", { error = err })
-        elseif (changed or 0) > 0 then
-            logger:info("role entries updated", { changed = changed })
+            return err
         end
+        if (changed or 0) > 0 then logger:info("role entries updated", { changed = changed }) end
+        return nil
     end
-    pass()
+    local function failed_pass(err: error): (nil, error)
+        close()
+        return exit_retryable("role entries for older modules are not up to date: " .. tostring(err), err)
+    end
+    local boot_err = pass()
+    if boot_err then return failed_pass(boot_err) end
     while true do
-        local result = channel.select({ events_ch:case_receive(), commits:case_receive() })
+        local result = channel.select({ events_ch:case_receive(), commits:case_receive(), failures:case_receive() })
         if result.channel == events_ch then
             local event = result.value
             if not event or event.kind == process.event.CANCEL then
-                subscription:close()
+                close()
                 return
             end
             if event.kind == process.event.OUTDATED then
-                subscription:close()
+                close()
                 return process.upgrade()
             end
         else
             local current = registry.current_version()
-            if not left_at or not current or current:id() ~= left_at then pass() end
+            if result.channel == failures or not left_at or not current or current:id() ~= left_at then
+                local pass_err = pass()
+                if pass_err then return failed_pass(pass_err) end
+            end
         end
     end
 end

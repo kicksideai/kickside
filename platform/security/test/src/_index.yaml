@@ -835,10 +835,11 @@ entries:
     meta: {type: test, suite: kickside_security}
     source: file://role_entries_test.lua
     method: run
-    modules: [funcs, security, registry, time]
+    modules: [funcs, security, registry, time, events, channel]
     imports:
       test: wippy.test:test
       registry_fixture: app:registry_fixture
+      security_consts: kickside.security:security_consts
       role_entries: kickside.security.service:role_entries
       scope_store: kickside.security.persist:scope_store
       trigger_reconcile: kickside.security:trigger_reconcile
@@ -874,10 +875,11 @@ entries:
     meta: {type: test, suite: kickside_security}
     source: file://scope_service_test.lua
     method: run
-    modules: [channel, registry]
+    modules: [channel, registry, events, time]
     imports:
       test: wippy.test:test
       scope_loop: kickside.security.service:scope_loop
+      security_consts: kickside.security:security_consts
 
   - name: call_probe
     kind: function.lua

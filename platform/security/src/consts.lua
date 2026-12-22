@@ -31,6 +31,10 @@ M.CUSTOM_SCOPE_NS = "kickside.security.scopes"
 M.MANAGED_BY = "kickside.security.scopes"
 M.PROJECTION_META_TYPE = "kickside.security.scope_projection"
 
+-- Event by which a write tells the scope service that its own pass failed.
+M.ROLE_ENTRIES_EVENTS = "kickside.security.role_entries"
+M.PASS_FAILED = "role_entries.pass_failed"
+
 -- Registry entry whose meta.db_id holds the configured DB resource. The
 -- target_db ns.requirement rewrites it per deployment.
 M.DB_CONFIG = "kickside.security:db_config"

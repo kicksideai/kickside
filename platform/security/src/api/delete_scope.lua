@@ -28,13 +28,13 @@ local function handler()
 
     local _, err = store.delete(slug)
     if err then
-        return api_errors.write(res, http.STATUS.BAD_REQUEST, err)
+        return api_errors.write_failure(res, err)
     end
 
     local _, clear_err = funcs.call("kickside.security.service:clear_deleted_scope", slug)
     if clear_err then
-        return api_errors.write(res, http.STATUS.INTERNAL_ERROR,
-            (errors.wrap(clear_err, "scope deleted but its assignments remain") :: error), {slug = slug}, true)
+        return api_errors.write_failure(res, clear_err,
+            "The role is deleted, but some people still have it assigned. Delete it again to finish.")
     end
 
     trigger_reconcile.after_write()

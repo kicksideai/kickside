@@ -23,7 +23,9 @@ entries:
       comment: Runs one pass over the generated role entries for a role or delegation write and for Keeper.
     source: file://reconcile_request.lua
     method: run
-    modules: [funcs, security]
+    modules: [funcs, security, events]
+    imports:
+      security_consts: kickside.security:security_consts
     security:
       actor:
         id: kickside.security.service:reconcile_request
@@ -105,6 +107,7 @@ entries:
     imports:
       await: wippy.migration:await
       role_entries: kickside.security.service:role_entries
+      security_consts: kickside.security:security_consts
       error_envelope: kickside.contract:error_envelope
 
   - name: scope_projection_proc
@@ -139,7 +142,7 @@ entries:
       depends_on: [wippy.bootloader:bootloader.service]
       auto_start: true
       restart:
-        # The service exits retryably only when it cannot start serving.
+        # The service exits retryably when it cannot start serving or a pass fails.
         initial_delay: 2s
         max_delay: 60s
         max_attempts: 0
