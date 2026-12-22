@@ -1,4 +1,4 @@
-export interface Scope { scope: string; name?: string; description?: string }
+export interface Scope { scope: string; name?: string; description?: string; preselected?: boolean }
 export interface CredentialOption { label?: string; value?: string }
 export interface CredentialField {
   key: string
