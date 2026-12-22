@@ -218,6 +218,8 @@ local function handle(args)
             metadata.source = trim(metadata.source) ~= "" and metadata.source or "agent.fetch_url"
             put_default(metadata, "source_mime", content_type)
             local source_ref = source_ref_for(args, metadata, stored_content_type, title)
+            local version_err = util.reject_delivery_version(args, metadata, source_ref)
+            if version_err then return nil, version_err end
             put_default(metadata, "external_id", source_ref.external_id)
             put_default(metadata, "external_version", source_ref.external_version)
             local queued, ingest_err = engine:embed_content({
@@ -316,6 +318,8 @@ local function handle(args)
     put_default(upload_metadata, "external_version", args.external_version)
     put_default(upload_metadata, "source_mime", content_type)
     upload_metadata.source_ref = source_ref_for(args, upload_metadata, content_type, filename)
+    local upload_version_err = util.reject_delivery_version(args, upload_metadata, upload_metadata.source_ref)
+    if upload_version_err then return nil, upload_version_err end
     put_default(upload_metadata, "external_id", upload_metadata.source_ref.external_id)
     put_default(upload_metadata, "external_version", upload_metadata.source_ref.external_version)
     local upload, upload_err = upload_lib.upload_file(

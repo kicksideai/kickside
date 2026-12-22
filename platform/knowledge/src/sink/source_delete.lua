@@ -28,9 +28,9 @@ M.DECISION = {
 
 M.KEPT = "This document was changed after the import, so it was kept. Delete it in the knowledge base if you no longer need it."
 
--- current(exec, kb_id, external_id) -> { known, exists, version }. The thread
+-- current(exec, kb, kb_id, external_id) -> { known, exists, version }. The thread
 -- answers while it retains the document's events, the engine afterwards.
-local function current(exec: any, kb_id: string, external_id: string): (any?, any?)
+local function current(exec: any, kb: any, kb_id: string, external_id: string): (any?, any?)
     local deleted, delete_err = base.latest_content_delete(exec, kb_id, external_id)
     if delete_err then return nil, delete_err end
     local found, find_err = exec:find_event_by_external({
@@ -44,8 +44,6 @@ local function current(exec: any, kb_id: string, external_id: string): (any?, an
         return {known = true, exists = true, version = upsert.external_version}, nil
     end
 
-    local access_err, kb = base.validate_kb_access(kb_id, component.ACCESS.WRITE)
-    if access_err then return nil, access_err end
     local binding, binding_err = registry.get(kb.impl_id)
     if binding_err then return nil, binding_err end
     local reader = base.trim(binding and binding.meta and binding.meta.document_version)
@@ -60,12 +58,15 @@ end
 
 -- decide(exec, kb_id, external_id, receipt_version) -> the decision and the
 -- thread head it holds at. A removal appended at that head cannot take a text
--- that arrives after the decision.
+-- that arrives after the decision. WRITE access is enforced unconditionally so
+-- read-only callers can neither probe version state nor bypass delete checks.
 function M.decide(exec: any, kb_id: string, external_id: string, receipt_version: string): (string?, any?, integer?)
+    local access_err, kb = base.validate_kb_access(kb_id, component.ACCESS.WRITE)
+    if access_err or not kb then return nil, access_err end
     local thread, thread_err = status.find_primary_thread(exec, kb_id)
     if thread_err then return nil, thread_err end
     local head = thread and math.tointeger(thread.event_count) or nil
-    local document, err = current(exec, kb_id, external_id)
+    local document, err = current(exec, kb, kb_id, external_id)
     if err or not document then return nil, err end
     if not document.known then return M.DECISION.UNKNOWN, nil, head end
     if not document.exists then return M.DECISION.GONE, nil, head end

@@ -150,6 +150,13 @@ local function upsert(kb_id: string, req: any, input: any, deps: any?): any
 end
 
 local function delete_failure(err: any): any
+    if errors.is(err, errors.CONFLICT) then
+        local details = err:details()
+        if type(details) == "table" and details.reason == "head_mismatch" then
+            return fail("delete: " .. tostring(err), "conflict", true, "provider")
+        end
+        return fail("delete: " .. tostring(err), "idempotency_conflict", false, "item")
+    end
     if errors.is(err, errors.PERMISSION_DENIED) then
         return fail("delete: " .. tostring(err), "permission_denied", false, "item")
     end
@@ -164,10 +171,13 @@ end
 -- same knowledge ingest thread reconciles to that document and the injection worker
 -- cascades the subtree (chunks + embeddings). Mirrors the /content DELETE API and
 -- uploads deletion: one event-driven write path, no direct store call. Deleting an
--- absent key is a clean queued no-op downstream, so the effect stays result=deleted.
--- A document that no longer holds this source's delivery stays; an engine that
--- does not name the version it holds reaps by identity.
+-- absent key is a clean no-op, so the effect stays result=deleted without appending
+-- a duplicate tombstone. A document that no longer holds this source's delivery
+-- stays; an engine that does not name the version it holds reaps by identity.
 local function delete_document(kb_id: string, req: any, input: any): any
+    local access_err = base.validate_kb_access(kb_id, component.ACCESS.WRITE)
+    if access_err then return delete_failure(access_err) end
+
     local metadata = shallow_copy(input.metadata)
     local external_id = trim(req.identity_key)
     if external_id == "" then external_id = trim(req.idempotency_key) end
@@ -204,7 +214,7 @@ local function delete_document(kb_id: string, req: any, input: any): any
         local decision, decide_err, observed_head = source_delete.decide(exec, kb_id, external_id, trim(req.dest_version))
         if decide_err or not decision then return delete_failure(decide_err) end
         if decision == DECISION.CHANGED then return source_delete.kept() end
-        if decision == DECISION.REPLACED then
+        if decision == DECISION.GONE or decision == DECISION.REPLACED then
             return deleted(delivery_key ~= "" and ("delete:" .. delivery_key) or nil)
         end
         if decision == DECISION.OWN then head = observed_head end

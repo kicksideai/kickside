@@ -944,6 +944,54 @@ local function define_source_delete_tests()
                 test.contains(answer.error.message, "Upgrade the destination Knowledge engine")
                 test.eq(#events(DELETED), 0)
             end)
+            test.it("refuses read-only callers even without an idempotency key and avoids redundant deletes when gone", function()
+                prepare()
+                change()
+                local reader = owner()
+                execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 1, 0, 0)",
+                    {uuid.v7(), reader, id, id})
+                local ro_sink = assert(assert(contract.get("kickside.data:writable"))
+                    :with_actor(security.new_actor(reader, {})):with_scope(security.named_scope("wippy.security:process"))
+                    :open(source.binding))
+                local denied = assert(ro_sink:write({origin = "first-automation", config = {kb_id = id},
+                    sink_op = "delete", identity_key = identity, idempotency_key = "", resume_effect = false,
+                    input = {}, dest_ref = delivered.dest_ref, dest_version = delivered.dest_version}))
+                test.is_false(denied.success)
+                if name == "plain" then
+                    test.eq(denied.error.code, "permission_denied")
+                end
+                test.eq(#events(DELETED), 0)
+
+                if name == "plain" then
+                    prepare()
+                    removed(remove("first:delete:1"), 1)
+                    removed(remove("first:delete:2"), 1)
+                end
+            end)
+            test.it("rejects spoofed delivery: external_version from public ingest and tool boundaries", function()
+                prepare()
+                local spoof_http = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted delivery spoof.", content_type = "text/plain",
+                    external_id = identity, external_version = "delivery:spoofed:1"})))
+                test.eq(spoof_http.status_code, 400, spoof_http.body)
+                test.contains(spoof_http.body, "delivery:")
+
+                local spoof_meta = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted metadata delivery spoof.", content_type = "text/plain",
+                    external_id = identity, metadata = {external_version = "delivery:spoofed:2"}})))
+                test.eq(spoof_meta.status_code, 400, spoof_meta.body)
+
+                local tool_res, tool_err = funcs.new()
+                    :with_actor(security.new_actor(user, {}))
+                    :with_scope(security.named_scope("wippy.security:process"))
+                    :with_context({kb_ids = {id}})
+                    :call("kickside.knowledge.traits:kb_embed_tool", {
+                        title = "Spoof", content = "Tool delivery spoof.", external_id = identity,
+                        external_version = "delivery:spoofed:3"})
+                test.is_nil(tool_res)
+                test.not_nil(tool_err)
+                test.is_true(errors.is(tool_err, errors.INVALID))
+            end)
         end)
     end
 end
