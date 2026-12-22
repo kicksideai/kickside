@@ -57,11 +57,30 @@ entries:
     meta:
       comment: Keeper calls behind the installer's per-module steps.
     source: file://steps.lua
+    modules: [channel, funcs, time]
     imports:
       hub_service: keeper.hub:service
       planner: keeper.hub:planner
       required_setup: kickside.hub.api:required_setup_runtime
       installer: kickside.hub.first_boot:installer
+
+  - name: step_runner
+    kind: function.lua
+    meta:
+      comment: Executes one Keeper step in its own function frame so first boot can cancel it promptly on shutdown.
+    source: file://step_runner.lua
+    method: run
+    imports:
+      steps: kickside.hub.first_boot:steps
+      failure: kickside.hub.first_boot:failure
+
+  - name: step_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.hub.first_boot:step_runner]
+      actions: [funcs.call]
+      effect: allow
 
   - name: state
     kind: library.lua
@@ -145,6 +164,7 @@ entries:
         groups: []
         policies:
           - kickside.hub.first_boot:workspace_setup_read
+          - kickside.hub.first_boot:step_call
           - wippy.migration:await_caller
 
   - name: status
