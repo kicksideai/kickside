@@ -218,7 +218,10 @@ Blocks that omit `role: error` keep their existing behavior until they declare i
 
 Function Blocks accept optional `execution.retry_policy`,
 `execution.start_to_close_timeout`, and `execution.schedule_to_close_timeout`.
-Agent and wait executions reject these fields. Dataflow's shared retry library owns
+Agent executions accept `retry_policy` and, with it, `schedule_to_close_timeout`:
+a model call the provider refuses with a retryable error starts again after its
+wait, from the stored results of the steps before it. Agents reject the per-attempt
+timeout, and wait executions reject all three fields. Dataflow's shared retry library owns
 validation and execution; without a policy a function makes one attempt.
 
 ```lua
@@ -243,14 +246,15 @@ total window includes attempts and backoff. An explicit `maximum_attempts = 0`
 removes the count limit only when a positive `schedule_to_close_timeout` bounds the
 overall retry window.
 
-Opting into retries can repeat external side effects after a lost response or
+Opting a function into retries can repeat external side effects after a lost response or
 interrupted call. Retry-enabled function context includes `attempt` and a stable
 `idempotency_key`; functions that write externally should use that key to deduplicate
 repeated attempts. Calls without a retry policy retain their existing context.
 
 A canvas `block` node carries these three optional fields at the top level, beside
 `ref` and `config`. They never enter the Block's `config_schema`. Function and tool
-steps support them; agent, wait, and structural steps reject retry configuration.
+steps support them. Agent steps support the policy and its total window; wait and
+structural steps reject retry configuration.
 `node.add` and `node.update` carry the fields through WorkflowsManage and the HTTP
 command API. In commands, `false` clears an override and restores the Block default;
 omitting a field retains its current value. The stored document omits cleared fields.

@@ -411,6 +411,48 @@ entries:
         error: { type: object, additionalProperties: true }
         execution: { kind: function, function_id: app:retry_execution_helper }
 
+  - name: refusing_agent_store
+    kind: store.memory
+    meta: { private: true, environment: test, test_only: true }
+    max_size: 100
+    lifecycle:
+      auto_start: true
+
+  - name: refusing_agent_generate
+    kind: function.lua
+    meta: { type: llm_function, private: true, environment: test, test_only: true }
+    source: file://refusing_agent_generate.lua
+    method: handler
+    modules: [funcs, json, store]
+
+  - name: refusing_agent_calls
+    kind: function.lua
+    meta: { type: test_helper, private: true, environment: test, test_only: true }
+    source: file://refusing_agent_generate.lua
+    method: calls
+    modules: [funcs, json, store]
+
+  - name: refusing_agent_driver
+    kind: contract.binding
+    meta: { private: true, environment: test, test_only: true }
+    contracts:
+      - contract: wippy.llm:generator
+        methods:
+          generate: app:refusing_agent_generate
+
+  - name: refusing_agent_provider
+    kind: registry.entry
+    meta: { type: llm.provider, name: refusing-agent-test, private: true, environment: test, test_only: true }
+    driver:
+      id: app:refusing_agent_driver
+
+  - name: refusing_agent_model
+    kind: registry.entry
+    meta: { type: llm.model, name: refusing-agent-test-model, private: true, environment: test, test_only: true }
+    providers:
+      - id: app:refusing_agent_provider
+        provider_model: refusing-agent-test-model
+
   - name: retry_execution_test
     kind: function.lua
     meta: { type: test, suite: workflows_live_1_retry, group: Workflow retry policy }

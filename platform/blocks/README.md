@@ -165,7 +165,10 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 
 Function Blocks accept optional `execution.retry_policy`,
 `execution.start_to_close_timeout`, and `execution.schedule_to_close_timeout`.
-Agent and wait executions reject these fields. Dataflow's shared retry library owns
+Agent executions accept `retry_policy` and, with it, `schedule_to_close_timeout`:
+a model call the provider refuses with a retryable error starts again after its
+wait, from the stored results of the steps before it. Agents reject the per-attempt
+timeout, and wait executions reject all three fields. Dataflow's shared retry library owns
 validation and execution; without a policy a function makes one attempt.
 
 ```lua
@@ -190,7 +193,7 @@ total window includes attempts and backoff. An explicit `maximum_attempts = 0`
 removes the count limit only when a positive `schedule_to_close_timeout` bounds the
 overall retry window.
 
-Opting into retries can repeat external side effects after a lost response or
+Opting a function into retries can repeat external side effects after a lost response or
 interrupted call. Retry-enabled function context includes `attempt` and a stable
 `idempotency_key`; functions that write externally should use that key to deduplicate
 repeated attempts. Calls without a retry policy retain their existing context.
@@ -201,4 +204,5 @@ timeout fields, inheriting each omitted field from the Block declaration.
 `plan` and `plan_descriptor` accept the same three optional fields on the instance,
 beside `config`. Each instance field replaces its declaration independently; a
 `retry_policy` replaces the whole object. Tool descriptors also lower these fields
-to native function configuration. Agent and wait instances reject overrides.
+to native function configuration. Agent instances accept the policy
+and its total window; wait instances reject overrides.

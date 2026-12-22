@@ -97,9 +97,31 @@ local function define_tests()
                 test.contains(err, expected)
             end
         end)
-        test.it("rejects declarations and instance overrides for agent and wait executions", function()
-            for _, execution in ipairs({ { kind = "agent", agent_id = "example:agent" }, { kind = "wait" } }) do
-                for _, field in ipairs({ "retry_policy", "start_to_close_timeout", "schedule_to_close_timeout" }) do
+        test.it("lowers an agent's policy and total window and leaves an agent without one at a single attempt", function()
+            local agent = { kind = "agent", agent_id = "example:agent" }
+            local plan, err = lower.plan(declaration(agent), {})
+            test.is_nil(err)
+            test.is_nil(plan.config.retry_policy)
+            test.is_nil(plan.config.schedule_to_close_timeout)
+
+            plan, err = lower.plan(declaration(agent), { retry_policy = { maximum_attempts = 5 }, schedule_to_close_timeout = "5m" })
+            test.is_nil(err)
+            test.eq(plan.config.retry_policy.maximum_attempts, 5)
+            test.eq(plan.config.schedule_to_close_timeout, "5m")
+
+            agent.retry_policy = { maximum_attempts = 2 }
+            test.is_nil(blocks.validate(declaration(agent)))
+            plan, err = lower.plan(declaration(agent), {})
+            test.is_nil(err)
+            test.eq(plan.config.retry_policy.maximum_attempts, 2)
+        end)
+        test.it("rejects an attempt timeout for agents and every field for waits", function()
+            for _, case in ipairs({
+                { execution = { kind = "agent", agent_id = "example:agent" }, fields = { "start_to_close_timeout" } },
+                { execution = { kind = "wait" }, fields = { "retry_policy", "start_to_close_timeout", "schedule_to_close_timeout" } },
+            }) do
+                local execution = case.execution
+                for _, field in ipairs(case.fields) do
                     local value = field == "retry_policy" and {} or "1s"
                     execution[field] = value
                     test.contains(blocks.validate(declaration(execution)), "supported only on func nodes")

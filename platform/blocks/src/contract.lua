@@ -103,10 +103,12 @@ local function validate_execution(value: any, path: string): string?
         if not exact_id(execution.function_id) then return path .. ".function_id must be an exact namespace:name id" end
     elseif kind == "agent" then
         if execution.mode == "config" then
-            local unknown = reject_unknown(execution, { kind = true, mode = true }, path)
+            local unknown = reject_unknown(execution, { kind = true, mode = true,
+                retry_policy = true, schedule_to_close_timeout = true }, path)
             if unknown then return unknown end
         else
-            local unknown = reject_unknown(execution, { kind = true, agent_id = true }, path)
+            local unknown = reject_unknown(execution, { kind = true, agent_id = true,
+                retry_policy = true, schedule_to_close_timeout = true }, path)
             if unknown then return unknown end
             if not exact_id(execution.agent_id) then return path .. ".agent_id must be an exact namespace:name id" end
         end

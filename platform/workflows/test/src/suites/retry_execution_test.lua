@@ -125,6 +125,37 @@ local function define_tests()
             test.eq(#rows, 1)
             test.eq(rows[1].discriminator, "error")
         end)
+        local function publish_agent(refusals, policy)
+            local id = wid()
+            sc.apply_and_publish(id, {
+                n("start", "start", {config = {input_schema = {type = "object"}}}),
+                sc.agent_step("step", {retry_policy = policy, config = {
+                    instructions = "INLINE_AGENT_INSTRUCTIONS: call Finish. REFUSALS=" .. refusals .. " KEY=" .. id .. ";",
+                    model = "refusing-agent-test-model",
+                    exit_schema = {type = "object", required = {"greeting"}, properties = {greeting = {type = "string"}}},
+                }}),
+                n("finish", "finish", {config = {output_schema = {type = "object"}}}),
+            }, {e("a", "start", "step"), e("b", "step", "finish")})
+            return id
+        end
+        local function provider_calls(id)
+            local calls, err = funcs.new():call("app:refusing_agent_calls", id)
+            test.is_nil(err)
+            return calls
+        end
+        test.it("continues an agent step after its provider refuses twice", function()
+            local id = publish_agent(2, {maximum_attempts = 3, initial_interval = "10ms"})
+            local launched, c = launch(id, {text = "hello"})
+            test.eq(wait_terminal(c, launched.dataflow_id), consts.STATUS.COMPLETED_SUCCESS)
+            test.eq(output_for(c, launched.dataflow_id).result.greeting, "instructions honored")
+            test.eq(provider_calls(id), 3)
+        end)
+        test.it("fails an agent step without a policy on the first refusal", function()
+            local id = publish_agent(1, nil)
+            local launched, c = launch(id, {text = "hello"})
+            test.eq(wait_terminal(c, launched.dataflow_id), consts.STATUS.COMPLETED_FAILURE)
+            test.eq(provider_calls(id), 1)
+        end)
     end)
 end
 return {run = test.run_cases(define_tests)}

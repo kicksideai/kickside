@@ -134,15 +134,31 @@ local function run()
             local snapshot = workflow.state(id)
             test.is_nil(step(snapshot).retry_policy)
         end)
-        test.it("rejects retry overrides on agent wait and structural nodes", function()
-            for _, ref in ipairs({"app:block.configurable_agent", "app:block.test_external_wait"}) do
-                local id = create({ref = ref, retry_policy = {maximum_attempts = 3}})
+        test.it("publishes an agent step's policy and total window into its native node", function()
+            local id = create({ref = "app:block.configurable_agent", config = {instructions = "Answer.",
+                model = "inline-agent-test-model"}, retry_policy = {maximum_attempts = 3}, schedule_to_close_timeout = "5m"})
+            local published, err = version_publish.publish(id, "tester")
+            test.is_nil(err)
+            test.is_true(published.ok, json.encode(published.errors))
+            local config = native(version_read.get(id, published.version).compiled_commands).config
+            test.eq(config.retry_policy.maximum_attempts, 3)
+            test.eq(config.schedule_to_close_timeout, "5m")
+        end)
+        test.it("rejects an attempt timeout on agent steps and retry overrides on wait and structural nodes", function()
+            for _, case in ipairs({
+                {ref = "app:block.configurable_agent", fields = {start_to_close_timeout = "1s"},
+                    message = "start_to_close_timeout is supported only on func nodes"},
+                {ref = "app:block.test_external_wait", fields = {retry_policy = {maximum_attempts = 3}},
+                    message = "retry_policy is supported only on func nodes"},
+            }) do
+                case.fields.ref = case.ref
+                local id = create(case.fields)
                 local published, err = version_publish.publish(id, "tester")
                 test.is_nil(err)
                 test.is_false(published.ok)
                 local found = false
                 for _, issue in ipairs(published.errors) do
-                    if issue.node_id == "step" and issue.message == "retry_policy is supported only on func nodes" then found = true end
+                    if issue.node_id == "step" and issue.message == case.message then found = true end
                 end
                 test.is_true(found, json.encode(published.errors))
             end
