@@ -322,7 +322,10 @@ local function define_tests()
             local plain = deliver("plain", nil)
             print("delivery of audio without text: " .. json.encode(plain))
             for _, code in ipairs({"transcriber_missing", "transcriber_unavailable"}) do
-                test.eq(deliver(code, code), plain)
+                local outcome = deliver(code, code)
+                test.eq(outcome.success, plain.success)
+                test.eq(outcome.result, plain.result)
+                test.eq(outcome.message, plain.message)
             end
         end)
         test.it("publishes both files from a delivery batch after a head conflict", function()
