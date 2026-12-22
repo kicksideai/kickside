@@ -39,7 +39,7 @@ entries:
     meta: {private: true, service_only: true}
     policy:
       resources: ['kickside.oauth.service:token_refresh:*']
-      actions: [process.registry.register.consistent]
+      actions: [process.registry.register.consistent, process.registry.unregister.consistent]
       effect: allow
 
   - name: refresh_owner_monitor
