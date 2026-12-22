@@ -53,8 +53,13 @@ end
 
 -- What the person reads at a connection that needs a reconnect, by code.
 -- no_refresh_token is ours: the service issued nothing to renew access with.
+local CONFIRM_AGAIN = "The service asks you to sign in and confirm access again."
 local RECONNECT_REASONS = {
     invalid_grant = "Access was withdrawn or has expired.",
+    interaction_required = CONFIRM_AGAIN,
+    login_required = CONFIRM_AGAIN,
+    consent_required = CONFIRM_AGAIN,
+    account_selection_required = CONFIRM_AGAIN,
     no_refresh_token = "This service did not allow lasting access.",
 }
 
