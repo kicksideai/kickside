@@ -3,7 +3,7 @@ import EmptyState from '@kickside/ui-kit/EmptyState.vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
@@ -279,6 +279,14 @@ async function askDelete(user: User) {
     error.value = errMsg(e, 'failed to delete user')
   }
 }
+
+function onEditorKeydown(event: KeyboardEvent) {
+  if (!editorOpen.value || event.isComposing || event.key !== 'Escape') return
+  editorOpen.value = false
+}
+
+onMounted(() => { document.addEventListener('keydown', onEditorKeydown) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', onEditorKeydown) })
 
 useHostVisibilityRefresh(async () => {
   await fetchRoles()
