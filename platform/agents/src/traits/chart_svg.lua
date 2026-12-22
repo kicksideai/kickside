@@ -216,8 +216,8 @@ local function legend(parts, chart)
         local name = cut(entry.name, 32)
         local width = 32 + length(name) * SIZE * CHAR
         if x > 0 and x + width > NARROW then x, y = 0, y + 20 end
-        add(parts, '<rect x="%s" y="%s" width="10" height="10" rx="2" fill="%s"/>', coord(x), coord(y + 3), entry.color)
-        label_text(parts, 0, y + 12, name, { dx = x + 16 })
+        add(parts, '<rect x="%s" y="%s" width="10" height="10" rx="2" fill="%s"/>', coord(x), coord(y + 4), entry.color)
+        label_text(parts, 0, y + 13, name, { dx = x + 16 })
         x = x + width
     end
     return y + 30
@@ -248,8 +248,8 @@ local function draw_rows(parts, chart, top)
     local thickness = #chart.series > 1 and 12 or 14
     local zero, y = scale(0), top
     for position, label in ipairs(chart.labels) do
-        label_text(parts, 0, y + 12, cut(label, 40))
-        y = y + 19
+        label_text(parts, 0, y + 13, cut(label, 40))
+        y = y + 20
         local block = y
         for _, entry in ipairs(chart.series) do
             local value = entry.values[position]
@@ -384,7 +384,7 @@ local function draw_plot(parts, chart, top)
     local longest = 0
     for _, label in ipairs(chart.labels) do longest = math.max(longest, text_share(cut(label, CUT), 8)) end
     local stride = bars and 1 or math.max(1, math.ceil(longest / band))
-    local base = floor + (low < 0 and direct and 40 or 20)
+    local base = floor + (low < 0 and direct and 44 or 20)
     for position = 1, count, stride do
         label_text(parts, center(position), base, cut(chart.labels[position], CUT), { anchor = "middle" })
     end
@@ -430,7 +430,7 @@ local function draw_pie(parts, chart, top)
 
     -- The key stands beside the ring, or under it when a name would not fit there.
     local percent_width = 0
-    for _, value in ipairs(entry.values) do percent_width = math.max(percent_width, length(percent(value)) * SIZE * 0.62) end
+    for _, value in ipairs(entry.values) do percent_width = math.max(percent_width, length(percent(value)) * SIZE * 0.72) end
     local row, x, y, limit = 22, 2 * radius + 20, top, 11
     local longest = 0
     for _, label in ipairs(chart.labels) do longest = math.max(longest, length(label)) end
