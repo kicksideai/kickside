@@ -139,4 +139,25 @@ describe('sessions chat contracts', () => {
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it.each([[[session]], [[]]])('keeps Artifacts below the chats of the sidebar', async (sessions) => {
+    ;(globalThis as any).__props__ = { mode: 'sidebar' }
+    ;(globalThis as any).__api__['/sessions?'] = { success: true, count: sessions.length, sessions }
+    const wrapper = mount(Sessions)
+    await flushPromises()
+    const artifacts = wrapper.get('.kx-side-artifacts')
+    expect(wrapper.get('.kx-body').element.compareDocumentPosition(artifacts.element))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await artifacts.trigger('click')
+    expect((globalThis as any).__events__).toEqual([{ name: 'artifacts-open', detail: undefined }])
+    wrapper.unmount()
+  })
+
+  it.each(['manager', 'navigation'])('has no Artifacts row in %s mode', async (mode) => {
+    ;(globalThis as any).__props__ = { mode }
+    const wrapper = mount(Sessions)
+    await flushPromises()
+    expect(wrapper.find('.kx-side-artifacts').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

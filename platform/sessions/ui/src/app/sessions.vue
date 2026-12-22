@@ -289,18 +289,6 @@ onBeforeUnmount(() => {
         <Icon icon="tabler:plus" aria-hidden="true" />
       </button>
     </header>
-    <button
-      v-if="sidebarMode"
-      type="button"
-      class="kx-side-artifacts"
-      :class="{ 'is-active': artifactsActive }"
-      :aria-current="artifactsActive ? 'page' : undefined"
-      @click="onOpenArtifacts"
-    >
-      <Icon icon="tabler:binary-tree-2" aria-hidden="true" />
-      <span>Artifacts</span>
-      <Icon icon="tabler:chevron-right" class="kx-side-artifacts-caret" aria-hidden="true" />
-    </button>
     <header v-else-if="!navigationMode" class="kx-head">
       <span class="kx-head-icon"><Icon icon="tabler:messages" aria-hidden="true" /></span>
       <div class="kx-head-text">
@@ -414,6 +402,21 @@ onBeforeUnmount(() => {
         </nav>
       </template>
     </div>
+
+    <footer v-if="sidebarMode" class="kx-side-foot">
+      <button
+        type="button"
+        class="kx-side-artifacts"
+        title="Documents, pages and charts your agents made"
+        :class="{ 'is-active': artifactsActive }"
+        :aria-current="artifactsActive ? 'page' : undefined"
+        @click="onOpenArtifacts"
+      >
+        <Icon icon="tabler:binary-tree-2" aria-hidden="true" />
+        <span>Artifacts</span>
+        <Icon icon="tabler:chevron-right" class="kx-side-artifacts-caret" aria-hidden="true" />
+      </button>
+    </footer>
 
     <MessagesDrawer
       :open="previewOpen"
