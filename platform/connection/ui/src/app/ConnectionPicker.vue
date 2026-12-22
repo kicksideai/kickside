@@ -56,7 +56,10 @@ const credentialFields = computed(() => selected.value?.credential_schema?.field
 const key = (p: Provider) => p.provider ?? ''
 const label = (p: Provider) => p.title ?? p.name ?? p.oauth_provider ?? 'Provider'
 const icon = (p: Provider) => p.icon || 'tabler:plug'
-const scopeCount = computed(() => selectedScopes.value.size)
+const optionalScopes = computed(() => (selected.value?.available_scopes ?? []).filter(s => !isDefault(selected.value!, s.scope)))
+const alwaysIncluded = computed(() => [...new Set((selected.value?.available_scopes ?? [])
+  .filter(s => isDefault(selected.value!, s.scope)).map(s => s.name || s.scope))].join(', '))
+const scopeCount = computed(() => optionalScopes.value.filter(s => selectedScopes.value.has(s.scope)).length)
 
 const headTitle = computed(() => {
   if (!selected.value) return 'Connect an app'
@@ -108,7 +111,8 @@ function pick(p: Provider) {
   unmountCustomUi()
   selected.value = p
   connName.value = 'My ' + label(p)
-  selectedScopes.value = new Set(p.default_scopes ?? [])
+  const preselected = isReauth.value ? [] : (p.available_scopes ?? []).filter(s => s.preselected).map(s => s.scope)
+  selectedScopes.value = new Set([...(p.default_scopes ?? []), ...preselected])
   credentialValues.value = {}
   for (const field of p.credential_schema?.fields ?? []) {
     credentialValues.value[field.key] = field.type === 'checkbox' ? false : ''
@@ -117,8 +121,7 @@ function pick(p: Provider) {
   pendingAuthUrl.value = ''
 }
 function isDefault(p: Provider, s: string) { return (p.default_scopes ?? []).includes(s) }
-function toggleScope(s: string, required: boolean) {
-  if (required) return
+function toggleScope(s: string) {
   const next = new Set(selectedScopes.value)
   next.has(s) ? next.delete(s) : next.add(s)
   selectedScopes.value = next
@@ -384,21 +387,22 @@ watch(open, v => { if (!v) emit('close') })
 
               <!-- OAuth permissions -->
               <div v-if="!isCredentialProvider && selected.available_scopes?.length" class="kx-field">
-                <span class="kx-field-lbl">Permissions <span class="kx-field-hint-inline">— {{ scopeCount }} selected</span></span>
-                <div class="kx-scopes" :class="connecting && 'kx-disabled'">
-                  <label v-for="s in selected.available_scopes" :key="s.scope" class="kx-scope">
+                <span class="kx-field-lbl kx-scopes-label">Permissions <span v-if="optionalScopes.length" class="kx-field-hint-inline">— {{ scopeCount }} selected</span></span>
+                <div v-if="optionalScopes.length" class="kx-scopes" :class="connecting && 'kx-disabled'">
+                  <label v-for="s in optionalScopes" :key="s.scope" class="kx-scope">
                     <input
                       type="checkbox"
                       :checked="selectedScopes.has(s.scope)"
-                      :disabled="isDefault(selected, s.scope) || connecting"
-                      @change="toggleScope(s.scope, isDefault(selected, s.scope))"
+                      :disabled="connecting"
+                      @change="toggleScope(s.scope)"
                     />
                     <span class="kx-scope-txt">
-                      <span class="kx-scope-nm">{{ s.name || s.scope }}<span v-if="isDefault(selected, s.scope)" class="kx-field-hint-inline"> — required</span></span>
+                      <span class="kx-scope-nm">{{ s.name || s.scope }}</span>
                       <span v-if="s.description" class="kx-scope-desc">{{ s.description }}</span>
                     </span>
                   </label>
                 </div>
+                <span v-if="alwaysIncluded" class="kx-field-hint-inline kx-scopes-always">Always included: {{ alwaysIncluded }}</span>
               </div>
 
               <!-- waiting / popup-blocked states -->

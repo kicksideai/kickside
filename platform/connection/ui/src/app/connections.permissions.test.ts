@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { afterEach, expect, it, vi } from 'vitest'
+import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
+import { api } from '@wippy-fe/proxy'
+import ConnectionPicker from './ConnectionPicker.vue'
+import type { Provider } from './connection-picker.types.ts'
+
+vi.hoisted(() => {
+  Object.defineProperty(window, '__WIPPY_APP_API__', {
+    configurable: true,
+    value: { api: { get: vi.fn(), post: vi.fn() }, on: vi.fn(), host: { handleError: vi.fn() }, loadByTagName: vi.fn() },
+  })
+})
+vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
+
+const service: Provider = {
+  provider: 'fixture', title: 'Fixture service', oauth_provider: 'fixture',
+  default_scopes: ['openid', 'profile', 'offline'],
+  available_scopes: [
+    { scope: 'notes.read', name: 'Read notes', preselected: true },
+    { scope: 'notes.write', name: 'Change notes' },
+    { scope: 'openid', name: 'Your name' },
+    { scope: 'profile', name: 'Your name' },
+    { scope: 'offline', name: 'Stay connected' },
+  ],
+}
+
+let wrapper: VueWrapper | undefined
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  vi.restoreAllMocks()
+})
+
+async function render(provider: Provider, reauth?: { componentId: string }) {
+  wrapper = mount(ConnectionPicker, {
+    props: { providers: [provider], provider: 'fixture', reauth },
+    global: { plugins: [PrimeVuePlugin] },
+  })
+  await flushPromises()
+  return new DOMWrapper(document.body)
+}
+const ticked = (w: DOMWrapper<Element>) => w.findAll<HTMLInputElement>('.kx-scope input').map(box => box.element.checked)
+
+it('counts the permissions the person can tick and names the ones always included', async () => {
+  const dialog = await render(service)
+  expect(dialog.findAll('.kx-scope-nm').map(name => name.text())).toEqual(['Read notes', 'Change notes'])
+  expect(ticked(dialog)).toEqual([true, false])
+  expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 1 selected')
+  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: Your name, Stay connected')
+  await dialog.findAll('.kx-scope input')[1].setValue(true)
+  expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 2 selected')
+})
+
+it('names every permission of a service that offers no choice', async () => {
+  const dialog = await render({ ...service, available_scopes: [{ scope: 'openid', name: 'Read files' }], default_scopes: ['openid'] })
+  expect(dialog.find('.kx-scope').exists()).toBe(false)
+  expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions')
+  expect(dialog.get('.kx-scopes-always').text()).toBe('Always included: Read files')
+})
+
+it('ticks what the connection already has when it is reconnected', async () => {
+  vi.mocked(api.get).mockResolvedValue({ data: { connections: [
+    { component_id: 'mine', scopes_granted: ['openid', 'profile', 'offline', 'notes.write'] }] } } as never)
+  const dialog = await render(service, { componentId: 'mine' })
+  expect(ticked(dialog)).toEqual([false, true])
+  expect(dialog.get('.kx-scopes-label').text()).toBe('Permissions — 1 selected')
+})

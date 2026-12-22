@@ -285,7 +285,7 @@ wippy-loading, wippy-error { height: 100%; }
   background: var(--p-primary-color); color: var(--p-button-primary-color); cursor: pointer; }
 
 /* OAuth permission checklist (right pane). */
-.kx-scopes { border: 1px solid var(--p-content-border-color); border-radius: 8px; max-height: 280px; overflow-y: auto; background: var(--p-content-background); }
+.kx-scopes { border: 1px solid var(--p-content-border-color); border-radius: 8px; background: var(--p-content-background); }
 .kx-scopes.kx-disabled { opacity: .6; pointer-events: none; }
 .kx-scope { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--p-content-border-color); }
 .kx-scope:last-child { border-bottom: none; }

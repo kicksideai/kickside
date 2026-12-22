@@ -65,6 +65,24 @@ it.each([
   expect(card.find('button[aria-label="Reconnect Fixture connection"]').exists()).toBe(canEdit)
 })
 
+it.each([
+  { reason: 'Your password changed (FIX1).', detail: 'Your password changed (FIX1). Reconnect to restore access.' },
+  { reason: 'Token refresh failed: HTTP 400', detail: 'Token refresh failed: HTTP 400. Reconnect to restore access.' },
+  { reason: '', detail: 'This connection must be reauthorized. Reconnect to restore access.' },
+])('names the reason "$reason" once and one action', async ({ reason, detail }) => {
+  serve([{ success: true, connections: [{
+    component_id: 'fixture', name: 'Fixture connection', provider: 'fixture', oauth: true, can_edit: true,
+    connection_state: 'needs_reauth', reauth_reason: reason, scope_count: 3, scopes_granted: ['openid', 'notes.read', 'notes.write'],
+  }] }], [{
+    provider: 'fixture', title: 'Fixture service', default_scopes: ['openid'],
+    available_scopes: [{ scope: 'openid' }, { scope: 'notes.read' }, { scope: 'notes.write' }],
+  }])
+  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
+  await flushPromises()
+  expect(wrapper.get('.lc-desc').text()).toBe(detail)
+  expect(wrapper.get('.lc-secondary').text()).toBe('· Fixture service · 2 permissions')
+})
+
 it('reports a failed first read as the load error, not as an empty list', async () => {
   serve([failed])
   wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
