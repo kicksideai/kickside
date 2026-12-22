@@ -137,7 +137,7 @@ entries:
     groups: []
     policy:
       resources: [kickside.hub.install_run]
-      actions: [process.registry.register]
+      actions: [process.registry.register.consistent]
       effect: allow
 
   # The worker tells the process that started it, whichever that is, that it holds the run name.

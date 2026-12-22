@@ -132,9 +132,14 @@
       "component": "first-run",
       "changelog-path": "CHANGELOG.md",
       "exclude-paths": [
+        "platform/first-run/.wippy",
         "platform/first-run/test",
         "platform/first-run/test-support",
-        "platform/first-run/tests"
+        "platform/first-run/tests",
+        "platform/first-run/ui/.wippy",
+        "platform/first-run/ui/coverage",
+        "platform/first-run/ui/node_modules",
+        "platform/first-run/ui/test"
       ]
     },
     "platform/hub": {
