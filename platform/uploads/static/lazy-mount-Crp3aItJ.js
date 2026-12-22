@@ -1,5 +1,5 @@
 import { B as fe, s as J, f as wt, a as Me, p as Tn, M as Lt, b as Tt, c as st, R as Ne, d as An, _ as Dn, L as Bn, e as Be, v as Le, g as En, U as Rn, I as At, h as _n, r as Vt, i as Fn, j as On, x as rt, k as Mn, u as Nn, m as jn, n as Un, P as zn } from "./wc-runtime-C8fLLL_9.js";
-import { openBlock as s, createElementBlock as p, mergeProps as k, createBlock as $, resolveDynamicComponent as X, createCommentVNode as C, renderSlot as F, createElementVNode as y, toDisplayString as L, resolveComponent as K, createVNode as w, normalizeStyle as Vn, normalizeClass as T, toHandlers as qe, resolveDirective as Pe, withDirectives as me, createSlots as Kt, withCtx as D, Fragment as Z, renderList as de, createTextVNode as xe, normalizeProps as Kn, Transition as Wn, defineComponent as Wt, computed as O, unref as u, vShow as Gn, ref as R, watch as Ze, onMounted as Jn, onBeforeUnmount as Hn, withModifiers as Dt, withKeys as Bt, isRef as qn } from "vue";
+import { openBlock as s, createElementBlock as p, mergeProps as k, createBlock as $, resolveDynamicComponent as X, createCommentVNode as C, renderSlot as F, createElementVNode as y, toDisplayString as L, resolveComponent as K, createVNode as w, normalizeStyle as Vn, normalizeClass as T, toHandlers as qe, resolveDirective as Pe, withDirectives as me, createSlots as Kt, withCtx as D, Fragment as Z, renderList as ce, createTextVNode as xe, normalizeProps as Kn, Transition as Wn, defineComponent as Wt, computed as O, unref as u, vShow as Gn, ref as R, watch as Ze, onMounted as Jn, onBeforeUnmount as Hn, withModifiers as Dt, withKeys as Bt, isRef as qn } from "vue";
 import { Icon as A } from "@iconify/vue";
 import { s as Gt, a as Jt, b as Zn, c as kt, d as U } from "./index-DIIaMBV6.js";
 import { on as Yn, api as pe, loadByTagName as Qn, host as Xn } from "@wippy-fe/proxy";
@@ -252,16 +252,16 @@ var ur = `
     .p-inputgroup .p-iconfield + .p-iconfield .p-inputtext {
         border-inline-start: 0;
     }
-`, dr = {
+`, cr = {
   root: "p-inputgroup"
-}, cr = fe.extend({
+}, dr = fe.extend({
   name: "inputgroup",
   style: ur,
-  classes: dr
+  classes: cr
 }), pr = {
   name: "BaseInputGroup",
   extends: J,
-  style: cr,
+  style: dr,
   provide: function() {
     return {
       $pcInputGroup: this,
@@ -542,18 +542,18 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 function Br(e, t) {
   if (e) {
-    if (typeof e == "string") return dt(e, t);
+    if (typeof e == "string") return ct(e, t);
     var n = {}.toString.call(e).slice(8, -1);
-    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? dt(e, t) : void 0;
+    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? ct(e, t) : void 0;
   }
 }
 function Er(e) {
   if (typeof Symbol < "u" && e[Symbol.iterator] != null || e["@@iterator"] != null) return Array.from(e);
 }
 function Rr(e) {
-  if (Array.isArray(e)) return dt(e);
+  if (Array.isArray(e)) return ct(e);
 }
-function dt(e, t) {
+function ct(e, t) {
   (t == null || t > e.length) && (t = e.length);
   for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
   return r;
@@ -584,18 +584,18 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 function Mr(e, t) {
   if (e) {
-    if (typeof e == "string") return ct(e, t);
+    if (typeof e == "string") return dt(e, t);
     var n = {}.toString.call(e).slice(8, -1);
-    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? ct(e, t) : void 0;
+    return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? dt(e, t) : void 0;
   }
 }
 function Nr(e) {
   if (typeof Symbol < "u" && e[Symbol.iterator] != null || e["@@iterator"] != null) return Array.from(e);
 }
 function jr(e) {
-  if (Array.isArray(e)) return ct(e);
+  if (Array.isArray(e)) return dt(e);
 }
-function ct(e, t) {
+function dt(e, t) {
   (t == null || t > e.length) && (t = e.length);
   for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
   return r;
@@ -1337,12 +1337,12 @@ var Xt = {
           case "Backspace": {
             if (t.preventDefault(), n === r) {
               n >= a.length && this.suffixChar !== null && (n = a.length - this.suffixChar.length, this.$refs.input.$el.setSelectionRange(n, n));
-              var d = a.charAt(n - 1), x = this.getDecimalCharIndexes(a), v = x.decimalCharIndex, P = x.decimalCharIndexWithoutPrefix;
-              if (this.isNumeralChar(d)) {
+              var c = a.charAt(n - 1), x = this.getDecimalCharIndexes(a), v = x.decimalCharIndex, P = x.decimalCharIndexWithoutPrefix;
+              if (this.isNumeralChar(c)) {
                 var B = this.getDecimalLength(a);
-                if (this._group.test(d))
+                if (this._group.test(c))
                   this._group.lastIndex = 0, o = a.slice(0, n - 2) + a.slice(n - 1);
-                else if (this._decimal.test(d))
+                else if (this._decimal.test(c))
                   this._decimal.lastIndex = 0, B ? this.$refs.input.$el.setSelectionRange(n - 1, n - 1) : o = a.slice(0, n - 1) + a.slice(n);
                 else if (v > 0 && n > v) {
                   var j = this.isDecimalMode() && (this.minFractionDigits || 0) < B ? "" : "0";
@@ -1446,9 +1446,9 @@ var Xt = {
         isMinusSign: !1
       }, i = n.search(this._minusSign);
       if (this._minusSign.lastIndex = 0, !(!this.allowMinusSign() && i !== -1)) {
-        var a = this.$refs.input.$el.selectionStart, o = this.$refs.input.$el.selectionEnd, l = this.$refs.input.$el.value.trim(), h = this.getCharIndexes(l), g = h.decimalCharIndex, d = h.minusCharIndex, x = h.suffixCharIndex, v = h.currencyCharIndex, P;
+        var a = this.$refs.input.$el.selectionStart, o = this.$refs.input.$el.selectionEnd, l = this.$refs.input.$el.value.trim(), h = this.getCharIndexes(l), g = h.decimalCharIndex, c = h.minusCharIndex, x = h.suffixCharIndex, v = h.currencyCharIndex, P;
         if (r.isMinusSign) {
-          var B = d === -1;
+          var B = c === -1;
           (a === 0 || a === v + 1) && (P = l, (B || o !== 0) && (P = this.insertText(l, n, 0, o)), this.updateValue(t, P, n, "insert"));
         } else if (r.isDecimalSign)
           g > 0 && a === g ? this.updateValue(t, l, n, "insert") : g > a && g < o ? (P = this.insertText(l, n, a, o), this.updateValue(t, P, n, "insert")) : g === -1 && this.maxFractionDigits && (P = this.insertText(l, n, a, o), this.updateValue(t, P, n, "insert"));
@@ -1545,8 +1545,8 @@ var Xt = {
       var o = this.$refs.input.$el.value, l = this.formatValue(t), h = o.length;
       if (l !== i && (l = this.concatValues(l, i)), h === 0) {
         this.$refs.input.$el.value = l, this.$refs.input.$el.setSelectionRange(0, 0);
-        var g = this.initCursor(), d = g + n.length;
-        this.$refs.input.$el.setSelectionRange(d, d);
+        var g = this.initCursor(), c = g + n.length;
+        this.$refs.input.$el.setSelectionRange(c, c);
       } else {
         var x = this.$refs.input.$el.selectionStart, v = this.$refs.input.$el.selectionEnd;
         this.$refs.input.$el.value = l;
@@ -1811,7 +1811,7 @@ var en = {
   extends: Me
 };
 function oa(e) {
-  return da(e) || ua(e) || la(e) || sa();
+  return ca(e) || ua(e) || la(e) || sa();
 }
 function sa() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
@@ -1827,7 +1827,7 @@ function la(e, t) {
 function ua(e) {
   if (typeof Symbol < "u" && e[Symbol.iterator] != null || e["@@iterator"] != null) return Array.from(e);
 }
-function da(e) {
+function ca(e) {
   if (Array.isArray(e)) return mt(e);
 }
 function mt(e, t) {
@@ -1835,7 +1835,7 @@ function mt(e, t) {
   for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
   return r;
 }
-function ca(e, t, n, r, i, a) {
+function da(e, t, n, r, i, a) {
   return s(), p("svg", k({
     width: "14",
     height: "14",
@@ -1849,7 +1849,7 @@ function ca(e, t, n, r, i, a) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-en.render = ca;
+en.render = da;
 var tn = {
   name: "AngleLeftIcon",
   extends: Me
@@ -2240,7 +2240,7 @@ function Sa(e, t, n, r, i, a) {
   var o = Pe("ripple");
   return s(), p("span", k({
     class: e.cx("pages")
-  }, e.ptm("pages")), [(s(!0), p(Z, null, de(n.value, function(l) {
+  }, e.ptm("pages")), [(s(!0), p(Z, null, ce(n.value, function(l) {
     return me((s(), p("button", k({
       key: l,
       class: e.cx("page", {
@@ -2260,7 +2260,7 @@ function Sa(e, t, n, r, i, a) {
   }), 128))], 16);
 }
 un.render = Sa;
-var dn = {
+var cn = {
   name: "PrevPageLink",
   hostName: "Paginator",
   extends: J,
@@ -2297,8 +2297,8 @@ function Ia(e, t, n, r, i, a) {
     class: e.cx("prevIcon")
   }, a.getPTOptions("prevIcon")), null, 16, ["class"]))], 16)), [[o]]);
 }
-dn.render = Ia;
-var cn = {
+cn.render = Ia;
+var dn = {
   name: "RowsPerPageDropdown",
   hostName: "Paginator",
   extends: J,
@@ -2357,7 +2357,7 @@ function La(e, t, n, r, i, a) {
     key: "0"
   } : void 0]), 1032, ["modelValue", "options", "class", "disabled", "unstyled", "pt"]);
 }
-cn.render = La;
+dn.render = La;
 function ht(e) {
   "@babel/helpers - typeof";
   return ht = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(t) {
@@ -2394,8 +2394,8 @@ function Da(e, t) {
         if (Object(n) !== n) return;
         h = !1;
       } else for (; !(h = (r = a.call(n)).done) && (l.push(r.value), l.length !== t); h = !0) ;
-    } catch (d) {
-      g = !0, i = d;
+    } catch (c) {
+      g = !0, i = c;
     } finally {
       try {
         if (!h && n.return != null && (o = n.return(), Object(o) !== o)) return;
@@ -2478,7 +2478,7 @@ var pn = {
           a[B] = t.template[B];
         });
         for (var o = 0, l = Object.entries(Object.entries(a)); o < l.length; o++) {
-          var h = _t(l[o], 2), g = h[0], d = _t(h[1], 1), x = d[0], v = void 0, P = void 0;
+          var h = _t(l[o], 2), g = h[0], c = _t(h[1], 1), x = c[0], v = void 0, P = void 0;
           x !== "default" && typeof Object.keys(a)[g - 1] == "string" ? P = Number(Object.keys(a)[g - 1].slice(0, -2)) + 1 + "px" : P = Object.keys(a)[g - 1], v = Object.entries(a)[g - 1] ? "and (min-width:".concat(P, ")") : "", x === "default" ? r += `
                             @media screen `.concat(v, ` {
                                 .p-paginator[`).concat(this.$attrSelector, `],
@@ -2569,17 +2569,17 @@ var pn = {
     LastPageLink: sn,
     NextPageLink: ln,
     PageLinks: un,
-    PrevPageLink: dn,
-    RowsPerPageDropdown: cn,
+    PrevPageLink: cn,
+    RowsPerPageDropdown: dn,
     JumpToPageDropdown: an,
     JumpToPageInput: on
   }
 };
 function Ea(e, t, n, r, i, a) {
-  var o = K("FirstPageLink"), l = K("PrevPageLink"), h = K("NextPageLink"), g = K("LastPageLink"), d = K("PageLinks"), x = K("CurrentPageReport"), v = K("RowsPerPageDropdown"), P = K("JumpToPageDropdown"), B = K("JumpToPageInput");
+  var o = K("FirstPageLink"), l = K("PrevPageLink"), h = K("NextPageLink"), g = K("LastPageLink"), c = K("PageLinks"), x = K("CurrentPageReport"), v = K("RowsPerPageDropdown"), P = K("JumpToPageDropdown"), B = K("JumpToPageInput");
   return e.alwaysShow || a.pageLinks && a.pageLinks.length > 1 ? (s(), p("nav", Kn(k({
     key: 0
-  }, e.ptmi("paginatorContainer"))), [(s(!0), p(Z, null, de(a.templateItems, function(j, M) {
+  }, e.ptmi("paginatorContainer"))), [(s(!0), p(Z, null, ce(a.templateItems, function(j, M) {
     return s(), p("div", k({
       key: M,
       ref_for: !0,
@@ -2617,7 +2617,7 @@ function Ea(e, t, n, r, i, a) {
       class: e.cx("content")
     }, {
       ref_for: !0
-    }, e.ptm("content")), [(s(!0), p(Z, null, de(j, function(I) {
+    }, e.ptm("content")), [(s(!0), p(Z, null, ce(j, function(I) {
       return s(), p(Z, {
         key: I
       }, [I === "FirstPageLink" ? (s(), $(o, {
@@ -2660,7 +2660,7 @@ function Ea(e, t, n, r, i, a) {
         disabled: a.isLastPage || a.empty,
         unstyled: e.unstyled,
         pt: e.pt
-      }, null, 8, ["aria-label", "template", "disabled", "unstyled", "pt"])) : I === "PageLinks" ? (s(), $(d, {
+      }, null, 8, ["aria-label", "template", "disabled", "unstyled", "pt"])) : I === "PageLinks" ? (s(), $(c, {
         key: 4,
         "aria-label": a.getAriaLabel("pageLabel"),
         value: a.pageLinks,
@@ -2887,8 +2887,8 @@ var Ka = ja.extend("focustrap", {
       });
     },
     autoElementFocus: function(t, n) {
-      var r = n.value || {}, i = r.autoFocusSelector, a = i === void 0 ? "" : i, o = r.firstFocusableSelector, l = o === void 0 ? "" : o, h = r.autoFocus, g = h === void 0 ? !1 : h, d = Le(t, "[autofocus]".concat(this.getComputedSelector(a)));
-      g && !d && (d = Le(t, this.getComputedSelector(l))), Be(d);
+      var r = n.value || {}, i = r.autoFocusSelector, a = i === void 0 ? "" : i, o = r.firstFocusableSelector, l = o === void 0 ? "" : o, h = r.autoFocus, g = h === void 0 ? !1 : h, c = Le(t, "[autofocus]".concat(this.getComputedSelector(a)));
+      g && !c && (c = Le(t, this.getComputedSelector(l))), Be(c);
     },
     onFirstHiddenElementFocus: function(t) {
       var n, r = t.currentTarget, i = t.relatedTarget, a = i === r.$_pfocustrap_lasthiddenfocusableelement || !((n = this.$el) !== null && n !== void 0 && n.contains(i)) ? Le(r.parentElement, this.getComputedSelector(r.$_pfocustrap_focusableselector)) : r.$_pfocustrap_lasthiddenfocusableelement;
@@ -2899,7 +2899,7 @@ var Ka = ja.extend("focustrap", {
       Be(a);
     },
     createHiddenFocusableElements: function(t, n) {
-      var r = this, i = n.value || {}, a = i.tabIndex, o = a === void 0 ? 0 : a, l = i.firstFocusableSelector, h = l === void 0 ? "" : l, g = i.lastFocusableSelector, d = g === void 0 ? "" : g, x = function(j) {
+      var r = this, i = n.value || {}, a = i.tabIndex, o = a === void 0 ? 0 : a, l = i.firstFocusableSelector, h = l === void 0 ? "" : l, g = i.lastFocusableSelector, c = g === void 0 ? "" : g, x = function(j) {
         return Rn("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: o,
@@ -2910,7 +2910,7 @@ var Ka = ja.extend("focustrap", {
           onFocus: j?.bind(r)
         });
       }, v = x(this.onFirstHiddenElementFocus), P = x(this.onLastHiddenElementFocus);
-      v.$_pfocustrap_lasthiddenfocusableelement = P, v.$_pfocustrap_focusableselector = h, v.setAttribute("data-pc-section", "firstfocusableelement"), P.$_pfocustrap_firsthiddenfocusableelement = v, P.$_pfocustrap_focusableselector = d, P.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(v), t.append(P);
+      v.$_pfocustrap_lasthiddenfocusableelement = P, v.$_pfocustrap_focusableselector = h, v.setAttribute("data-pc-section", "firstfocusableelement"), P.$_pfocustrap_firsthiddenfocusableelement = v, P.$_pfocustrap_focusableselector = c, P.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(v), t.append(P);
     }
   }
 });
@@ -3552,10 +3552,8 @@ const si = ["ocr_error", "asr_error", "conversion_error"], vt = {
   storage_pointer_missing: "The stored file is missing.",
   no_text_detected: "No text was found in this file.",
   too_large: "The file is too large for transcription.",
-  transcript_too_large: "The transcript is too large to keep.",
-  transcriber_missing: "This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.",
-  transcriber_unavailable: "This audio has no text because the transcriber could not be started. An administrator can check it in System > Modules. Then upload the file again."
-}, li = /* @__PURE__ */ new Set(["no_text_detected", "too_large", "transcript_too_large", "transcriber_missing", "transcriber_unavailable"]);
+  transcript_too_large: "The transcript is too large to keep."
+}, li = /* @__PURE__ */ new Set(["no_text_detected", "too_large", "transcript_too_large"]);
 function bn(e) {
   for (const t of si) {
     const n = e.meta?.[t];
@@ -3576,7 +3574,7 @@ function ui(e) {
   const a = t.failed_pages - 1;
   return !i || n || a < 1 ? i : `${i} ${a === 1 ? "1 more page" : `${a} more pages`} could not be read.`;
 }
-function di(e) {
+function ci(e) {
   switch (e?.code) {
     case "document_too_large":
       return e.size && e.limit ? `This file is ${ie(e.size)}; files up to ${ie(e.limit)} can be added.` : "This file is larger than files that can be added.";
@@ -3590,12 +3588,14 @@ function di(e) {
 }
 function yt(e) {
   const t = bn(e);
-  return di(e.failure) || ui(e) || vt[t] || (t ? "Text recognition failed." : e.error ? oi(e.error) : "Upload processing failed.");
+  return ci(e.failure) || ui(e) || vt[t] || (t ? "Text recognition failed." : e.error ? oi(e.error) : "Upload processing failed.");
 }
-function ci(e) {
+function di(e) {
   if (gn(e)) return { tone: "error", text: yt(e) };
+  if (ge(e.status) !== "completed") return null;
+  if (e.missing_text_reason) return { tone: "info", text: e.missing_text_reason };
   const t = bn(e);
-  return !t || ge(e.status) !== "completed" ? null : li.has(t) ? { tone: "info", text: vt[t] } : { tone: "info", text: `${vt[t] || "Text recognition did not complete."} The extracted text is shown.` };
+  return t ? li.has(t) ? { tone: "info", text: vt[t] } : { tone: "info", text: `${vt[t] || "Text recognition did not complete."} The extracted text is shown.` } : null;
 }
 function pi(e) {
   const t = ge(e.status);
@@ -3665,7 +3665,7 @@ const hi = {
   },
   emits: ["update:partsExpanded"],
   setup(e, { emit: t }) {
-    const n = e, r = O(() => n.preview ? n.activePreviewSource(n.preview) : null), i = O(() => n.artifactView?.role === "primary"), a = O(() => n.preview ? ci(n.preview) || (n.preview.status === "processing" ? { tone: "info", text: "Processing. Retry is available if the job has stopped." } : null) : null), o = O(() => n.preview ? [hn(n.preview), ie(n.preview.size), fn(n.preview.created_at)].filter(Boolean).join(" · ") : ""), l = t;
+    const n = e, r = O(() => n.preview ? n.activePreviewSource(n.preview) : null), i = O(() => n.artifactView?.role === "primary"), a = O(() => n.preview ? di(n.preview) || (n.preview.status === "processing" ? { tone: "info", text: "Processing. Retry is available if the job has stopped." } : null) : null), o = O(() => n.preview ? [hn(n.preview), ie(n.preview.size), fn(n.preview.created_at)].filter(Boolean).join(" · ") : ""), l = t;
     return (h, g) => (s(), $(u(mn), {
       visible: !!e.preview,
       position: "right",
@@ -3676,8 +3676,8 @@ const hi = {
       class: "kx-side-drawer",
       pt: { root: { style: "width: min(1400px, 82vw)" }, content: { class: "kx-side-drawer-content" } },
       "aria-label": "File preview",
-      "onUpdate:visible": g[4] || (g[4] = (d) => {
-        d || e.closePreview();
+      "onUpdate:visible": g[4] || (g[4] = (c) => {
+        c || e.closePreview();
       })
     }, {
       default: D(() => [
@@ -3706,10 +3706,10 @@ const hi = {
               "aria-label": "Download",
               onClick: e.downloadActive
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: e.busyAction ? "tabler:loader-2" : "tabler:download",
-                  class: T([d, e.busyAction && "spin"]),
+                  class: T([c, e.busyAction && "spin"]),
                   "aria-hidden": "true"
                 }, null, 8, ["icon", "class"])
               ]),
@@ -3725,10 +3725,10 @@ const hi = {
               "aria-label": "Open in new tab",
               onClick: e.openActive
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: "tabler:external-link",
-                  class: T(d),
+                  class: T(c),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -3743,22 +3743,22 @@ const hi = {
               "aria-label": "Close preview",
               onClick: e.closePreview
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: "tabler:x",
-                  class: T(d),
+                  class: T(c),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
               _: 1
             }, 8, ["onClick"])
           ]),
-          (s(!0), p(Z, null, de(e.requestErrors, (d, x) => (s(), p("div", {
+          (s(!0), p(Z, null, ce(e.requestErrors, (c, x) => (s(), p("div", {
             key: x,
             class: "kx-pv-fail",
             role: "alert"
           }, [
-            y("span", null, L(d), 1)
+            y("span", null, L(c), 1)
           ]))), 128)),
           a.value ? (s(), p("div", {
             key: 0,
@@ -3784,12 +3784,12 @@ const hi = {
               "data-testid": "uploads-preview-retry",
               loading: e.retrying,
               disabled: e.retrying,
-              onClick: g[0] || (g[0] = (d) => e.retryUpload(e.preview))
+              onClick: g[0] || (g[0] = (c) => e.retryUpload(e.preview))
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: "tabler:refresh",
-                  class: T(d),
+                  class: T(c),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -3809,10 +3809,10 @@ const hi = {
               pt: { label: { class: "kx-part-label" } },
               onClick: e.viewOriginal
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: "tabler:file",
-                  class: T(d),
+                  class: T(c),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -3831,10 +3831,10 @@ const hi = {
               pt: { label: { class: "kx-part-label" } },
               onClick: e.viewPrimary
             }, {
-              icon: D(({ class: d }) => [
+              icon: D(({ class: c }) => [
                 w(u(A), {
                   icon: e.primaryKind === "markdown" ? "tabler:markdown" : "tabler:file-text",
-                  class: T(d),
+                  class: T(c),
                   "aria-hidden": "true"
                 }, null, 8, ["icon", "class"])
               ]),
@@ -3871,12 +3871,12 @@ const hi = {
                 "data-testid": "uploads-parts-toggle",
                 "aria-expanded": e.partsExpanded,
                 "aria-controls": "uploads-extracted-parts",
-                onClick: g[1] || (g[1] = (d) => l("update:partsExpanded", !e.partsExpanded))
+                onClick: g[1] || (g[1] = (c) => l("update:partsExpanded", !e.partsExpanded))
               }, {
-                icon: D(({ class: d }) => [
+                icon: D(({ class: c }) => [
                   w(u(A), {
                     icon: e.partsExpanded ? "tabler:chevron-down" : "tabler:chevron-right",
-                    class: T(d),
+                    class: T(c),
                     "aria-hidden": "true"
                   }, null, 8, ["icon", "class"])
                 ]),
@@ -3893,12 +3893,12 @@ const hi = {
                     "data-testid": "uploads-parts-previous",
                     disabled: e.partsPage <= 1,
                     "aria-label": "Previous parts",
-                    onClick: g[2] || (g[2] = (d) => e.gotoPartsPage(e.partsPage - 1))
+                    onClick: g[2] || (g[2] = (c) => e.gotoPartsPage(e.partsPage - 1))
                   }, {
-                    icon: D(({ class: d }) => [
+                    icon: D(({ class: c }) => [
                       w(u(A), {
                         icon: "tabler:chevron-left",
-                        class: T(d),
+                        class: T(c),
                         "aria-hidden": "true"
                       }, null, 8, ["class"])
                     ]),
@@ -3913,12 +3913,12 @@ const hi = {
                     "data-testid": "uploads-parts-next",
                     disabled: e.partsPage >= e.partsPages,
                     "aria-label": "Next parts",
-                    onClick: g[3] || (g[3] = (d) => e.gotoPartsPage(e.partsPage + 1))
+                    onClick: g[3] || (g[3] = (c) => e.gotoPartsPage(e.partsPage + 1))
                   }, {
-                    icon: D(({ class: d }) => [
+                    icon: D(({ class: c }) => [
                       w(u(A), {
                         icon: "tabler:chevron-right",
-                        class: T(d),
+                        class: T(c),
                         "aria-hidden": "true"
                       }, null, 8, ["class"])
                     ]),
@@ -3928,25 +3928,25 @@ const hi = {
               ], 64)) : C("", !0)
             ]),
             me(y("div", Bi, [
-              (s(!0), p(Z, null, de(e.currentArtifacts, (d) => (s(), $(u(U), {
-                key: d.artifact_id,
+              (s(!0), p(Z, null, ce(e.currentArtifacts, (c) => (s(), $(u(U), {
+                key: c.artifact_id,
                 type: "button",
                 class: "kx-part",
                 size: "small",
                 rounded: "",
-                outlined: e.artifactView?.artifact_id !== d.artifact_id,
-                label: u(yn)(d),
-                disabled: !d.raw_url,
-                title: u(gi)(d),
+                outlined: e.artifactView?.artifact_id !== c.artifact_id,
+                label: u(yn)(c),
+                disabled: !c.raw_url,
+                title: u(gi)(c),
                 "data-testid": "uploads-view-artifact",
-                "data-artifact-id": d.artifact_id,
-                "aria-pressed": e.artifactView?.artifact_id === d.artifact_id,
+                "data-artifact-id": c.artifact_id,
+                "aria-pressed": e.artifactView?.artifact_id === c.artifact_id,
                 pt: { label: { class: "kx-part-label" } },
-                onClick: (x) => e.viewArtifact(d)
+                onClick: (x) => e.viewArtifact(c)
               }, {
                 icon: D(({ class: x }) => [
                   w(u(A), {
-                    icon: u(bt)(d.mime_type),
+                    icon: u(bt)(c.mime_type),
                     class: T(x),
                     "aria-hidden": "true"
                   }, null, 8, ["icon", "class"])
@@ -4011,22 +4011,22 @@ function Mi(e) {
     const N = o(b).primary;
     return N?.raw_url ? N : null;
   }
-  function d(b) {
+  function c(b) {
     t.value?.uuid !== b.uuid || n.value || (o(b.uuid).source ?? b.content_description)?.inline === !1 && (n.value = g(b.uuid));
   }
   function x(b) {
-    const N = o(b.uuid), _ = n.value, z = _ ? _.content_description : N.source ?? b.content_description, te = z?.mime_type || "", V = z?.kind === "table", q = V ? z.text_preview : void 0, ce = q === void 0 ? 0 : new TextEncoder().encodeInto(q, new Uint8Array(zt)).read, ve = q?.slice(0, ce), re = _ ? _.size : b.size, ae = !V || typeof re == "number" && re >= 0 && re <= zt, et = _ ? _.raw_url : b.raw_url;
+    const N = o(b.uuid), _ = n.value, z = _ ? _.content_description : N.source ?? b.content_description, te = z?.mime_type || "", V = z?.kind === "table", q = V ? z.text_preview : void 0, de = q === void 0 ? 0 : new TextEncoder().encodeInto(q, new Uint8Array(zt)).read, ve = q?.slice(0, de), re = _ ? _.size : b.size, ae = !V || typeof re == "number" && re >= 0 && re <= zt, et = _ ? _.raw_url : b.raw_url;
     return {
       contentType: te,
       textAvailable: z?.text_available,
       sourceUrl: z?.inline && ve === void 0 && ae && et || "",
       previewText: ve,
-      previewTruncated: q !== void 0 && (z?.preview_truncated === !0 || ce < q.length),
+      previewTruncated: q !== void 0 && (z?.preview_truncated === !0 || de < q.length),
       filename: _ ? yn(_) : Q(b)
     };
   }
   function v(b) {
-    t.value?.uuid !== b.uuid && (n.value = null, e.value = ""), t.value = b, d(b), We(b);
+    t.value?.uuid !== b.uuid && (n.value = null, e.value = ""), t.value = b, c(b), We(b);
   }
   function P() {
     t.value = null, n.value = null, e.value = "";
@@ -4096,7 +4096,7 @@ function Mi(e) {
       try {
         const te = (_ - 1) * Ae, V = await pe.get(`/api/v1/uploads/${b.uuid}/artifacts`, { params: { limit: Ae, offset: te } }), { data: q } = V;
         if (!q.success) throw { response: V };
-        const ce = q.artifacts || [], ve = q.primary || ce.find((ae) => ae.role === "primary" && !!ae.raw_url) || null, re = ce.filter((ae) => !h(ae) && ae.role !== "primary");
+        const de = q.artifacts || [], ve = q.primary || de.find((ae) => ae.role === "primary" && !!ae.raw_url) || null, re = de.filter((ae) => !h(ae) && ae.role !== "primary");
         l(b.uuid, {
           loaded: !0,
           loading: !1,
@@ -4106,7 +4106,7 @@ function Mi(e) {
           parts: re,
           total: Number(q.meta?.total ?? re.length),
           page: _
-        }), _ === 1 && d(b);
+        }), _ === 1 && c(b);
       } catch (te) {
         const V = await ue(Q(b), te, "Failed to load artifacts");
         l(b.uuid, { ...z, loaded: !1, loading: !1, error: V });
@@ -4195,7 +4195,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       { label: "Processing", value: "processing" },
       { label: "Completed", value: "completed" },
       { label: "Error", value: "error" }
-    ], r = R([]), i = R(0), a = R(!1), o = R(""), l = R(""), h = R([]), g = R(!1), d = R(0), x = R(""), v = R("all"), P = R(1), B = R({}), j = O(() => Object.entries(B.value).filter(([m]) => !r.value.some((f) => f.uuid === m)));
+    ], r = R([]), i = R(0), a = R(!1), o = R(""), l = R(""), h = R([]), g = R(!1), c = R(0), x = R(""), v = R("all"), P = R(1), B = R({}), j = O(() => Object.entries(B.value).filter(([m]) => !r.value.some((f) => f.uuid === m)));
     let M = null, I = !1, S = !1;
     const W = R(!1), H = R(null), {
       preview: Y,
@@ -4219,7 +4219,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       artifactsLoading: te,
       artifactsError: V,
       gotoPartsPage: q,
-      downloadActive: ce,
+      downloadActive: de,
       openActive: ve
     } = Mi(l), re = O(() => {
       const m = H.value;
@@ -4238,13 +4238,13 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
     Ze(() => et.value.route, async (m) => {
       const f = String(m ?? "").replace(/^\/+|\/+$/g, "");
       if (Ge !== null && f !== Ge || (Ge = null, f === Y.value?.uuid)) return;
-      const c = ++ne;
+      const d = ++ne;
       if (ye.value = "", we.value = !1, Ue(), !f) return;
       we.value = !0;
       let E;
       try {
         const G = await pe.get(`/api/v1/uploads/${encodeURIComponent(f)}`);
-        if (c !== ne) return;
+        if (d !== ne) return;
         if (G.data.success && G.data.upload) {
           const nt = G.data.upload;
           je({ ...nt, filename: nt.filename || String(nt.meta?.filename || "") });
@@ -4254,11 +4254,11 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       } catch (G) {
         E = G;
       } finally {
-        c === ne && (we.value = !1);
+        d === ne && (we.value = !1);
       }
-      if (c !== ne) return;
+      if (d !== ne) return;
       const le = r.value.find((G) => G.uuid === f), ke = await ue(le && Q(le), E, "Failed to load upload");
-      c === ne && (ye.value = ke);
+      d === ne && (ye.value = ke);
     }, { immediate: !0 });
     const tt = R(""), Je = R({});
     let oe = null, He = "";
@@ -4268,11 +4268,11 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
         try {
           for (; I && !S; ) {
             I = !1;
-            const m = P.value, f = x.value.trim(), c = v.value, E = () => !S && m === P.value && f === x.value.trim() && c === v.value;
+            const m = P.value, f = x.value.trim(), d = v.value, E = () => !S && m === P.value && f === x.value.trim() && d === v.value;
             o.value = "";
             try {
               const le = { limit: De, offset: (m - 1) * De };
-              f && (le.q = f), c !== "all" && (le.status = c);
+              f && (le.q = f), d !== "all" && (le.status = d);
               const ke = await pe.get("/api/v1/uploads/list", { params: le });
               if (!E()) continue;
               const { data: G } = ke;
@@ -4314,24 +4314,24 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
     async function Pn(m) {
       const f = new FormData();
       f.append("file", m), f.append("metadata", JSON.stringify({ target_parent_id: "", filename: m.name }));
-      let c;
+      let d;
       try {
         const E = await pe.post("/api/v1/uploads", f, { headers: { "Content-Type": "multipart/form-data" } });
         if (E.data.success) return;
-        c = { response: E };
+        d = { response: E };
       } catch (E) {
-        c = E;
+        d = E;
       }
-      h.value.push(await ue(m.name, c, "Upload failed"));
+      h.value.push(await ue(m.name, d, "Upload failed"));
     }
     async function St(m) {
       const f = Array.from(m);
       if (f.length) {
-        d.value === 0 && (h.value = []), d.value += f.length;
+        c.value === 0 && (h.value = []), c.value += f.length;
         try {
-          for (const c of f) await Pn(c);
+          for (const d of f) await Pn(d);
         } finally {
-          d.value = Math.max(0, d.value - f.length), P.value = 1, await se();
+          c.value = Math.max(0, c.value - f.length), P.value = 1, await se();
         }
       }
     }
@@ -4358,14 +4358,14 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       delete B.value[m.uuid];
       let f;
       try {
-        const c = await pe.delete(`/api/v1/uploads/${m.uuid}`);
-        if (c.data.success) {
+        const d = await pe.delete(`/api/v1/uploads/${m.uuid}`);
+        if (d.data.success) {
           Y.value?.uuid === m.uuid && $e(), r.value.length === 1 && P.value > 1 && (P.value -= 1), await se();
           return;
         }
-        f = { response: c };
-      } catch (c) {
-        f = c;
+        f = { response: d };
+      } catch (d) {
+        f = d;
       }
       B.value[m.uuid] = await ue(Q(m), f, "Failed to delete upload");
     }
@@ -4374,11 +4374,11 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       const f = ne;
       W.value = !0, H.value = null;
       try {
-        const c = await pe.post(`/api/v1/uploads/${m.uuid}/retry`);
-        if (!c.data.success) throw { response: c };
+        const d = await pe.post(`/api/v1/uploads/${m.uuid}/retry`);
+        if (!d.data.success) throw { response: d };
         f === ne && $e(), await se();
-      } catch (c) {
-        const E = await ue(Q(m), c, "Failed to retry upload");
+      } catch (d) {
+        const E = await ue(Q(m), d, "Failed to retry upload");
         H.value = { uploadId: m.uuid, message: E };
       } finally {
         W.value = !1;
@@ -4434,7 +4434,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
               }),
               w(u(Jt), {
                 modelValue: x.value,
-                "onUpdate:modelValue": f[0] || (f[0] = (c) => x.value = c),
+                "onUpdate:modelValue": f[0] || (f[0] = (d) => x.value = d),
                 placeholder: "Search files…",
                 "aria-label": "Search files",
                 "data-testid": "uploads-search-input"
@@ -4448,12 +4448,12 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
                     size: "small",
                     "aria-label": "Clear search",
                     "data-testid": "uploads-search-clear",
-                    onClick: f[1] || (f[1] = (c) => x.value = "")
+                    onClick: f[1] || (f[1] = (d) => x.value = "")
                   }, {
-                    icon: D(({ class: c }) => [
+                    icon: D(({ class: d }) => [
                       w(u(A), {
                         icon: "tabler:x",
-                        class: T(c),
+                        class: T(d),
                         "aria-hidden": "true"
                       }, null, 8, ["class"])
                     ]),
@@ -4467,7 +4467,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
           }),
           w(u(kt), {
             modelValue: v.value,
-            "onUpdate:modelValue": f[2] || (f[2] = (c) => v.value = c),
+            "onUpdate:modelValue": f[2] || (f[2] = (d) => v.value = d),
             class: "kx-select",
             options: n,
             "option-label": "label",
@@ -4477,15 +4477,15 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
           w(u(U), {
             type: "button",
             "data-testid": "uploads-header-upload",
-            label: d.value > 0 ? "Uploading…" : "Upload",
-            loading: d.value > 0,
-            disabled: d.value > 0,
+            label: c.value > 0 ? "Uploading…" : "Upload",
+            loading: c.value > 0,
+            disabled: c.value > 0,
             onClick: Ie
           }, {
-            icon: D(({ class: c }) => [
+            icon: D(({ class: d }) => [
               w(u(A), {
                 icon: "tabler:upload",
-                class: T(c),
+                class: T(d),
                 "aria-hidden": "true"
               }, null, 8, ["class"])
             ]),
@@ -4495,8 +4495,8 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       ]),
       o.value ? (s(), p("div", Ji, L(o.value), 1)) : C("", !0),
       H.value && !re.value ? (s(), p("div", Hi, L(H.value.message), 1)) : C("", !0),
-      (s(!0), p(Z, null, de(j.value, ([c, E]) => (s(), p("div", {
-        key: c,
+      (s(!0), p(Z, null, ce(j.value, ([d, E]) => (s(), p("div", {
+        key: d,
         class: "kx-err",
         role: "alert"
       }, L(E), 1))), 128)),
@@ -4513,30 +4513,30 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
       y("div", Yi, [
         y("div", Qi, [
           y("div", {
-            class: T(["kx-drop", { dragover: g.value, busy: d.value > 0 }]),
+            class: T(["kx-drop", { dragover: g.value, busy: c.value > 0 }]),
             role: "button",
             tabindex: "0",
             "aria-label": "Upload files",
-            onClick: f[3] || (f[3] = (c) => d.value === 0 && Ie()),
+            onClick: f[3] || (f[3] = (d) => c.value === 0 && Ie()),
             onKeydown: [
-              f[4] || (f[4] = Bt((c) => d.value === 0 && Ie(), ["enter"])),
-              f[5] || (f[5] = Bt(Dt((c) => d.value === 0 && Ie(), ["prevent"]), ["space"]))
+              f[4] || (f[4] = Bt((d) => c.value === 0 && Ie(), ["enter"])),
+              f[5] || (f[5] = Bt(Dt((d) => c.value === 0 && Ie(), ["prevent"]), ["space"]))
             ],
-            onDragover: f[6] || (f[6] = Dt((c) => g.value = !0, ["prevent"])),
-            onDragleave: f[7] || (f[7] = (c) => g.value = !1),
+            onDragover: f[6] || (f[6] = Dt((d) => g.value = !0, ["prevent"])),
+            onDragleave: f[7] || (f[7] = (d) => g.value = !1),
             onDrop: Cn
           }, [
             w(u(A), {
-              icon: d.value > 0 ? "tabler:loader-2" : "tabler:cloud-upload",
-              class: T(["kx-drop-ico", d.value > 0 && "spin"]),
+              icon: c.value > 0 ? "tabler:loader-2" : "tabler:cloud-upload",
+              class: T(["kx-drop-ico", c.value > 0 && "spin"]),
               "aria-hidden": "true"
             }, null, 8, ["icon", "class"]),
-            y("p", Xi, L(d.value > 0 ? "Uploading…" : "Drop files or click to browse"), 1),
+            y("p", Xi, L(c.value > 0 ? "Uploading…" : "Drop files or click to browse"), 1),
             f[11] || (f[11] = y("p", { class: "kx-drop-sub" }, "Documents convert to markdown; images and text are stored for agents.", -1))
           ], 34),
           h.value.length ? (s(), p("div", eo, [
             y("ul", null, [
-              (s(!0), p(Z, null, de(h.value, (c, E) => (s(), p("li", { key: E }, L(c), 1))), 128))
+              (s(!0), p(Z, null, ce(h.value, (d, E) => (s(), p("li", { key: E }, L(d), 1))), 128))
             ])
           ])) : C("", !0),
           a.value && !r.value.length ? (s(), p("div", to, [
@@ -4562,10 +4562,10 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
               label: "Upload files",
               onClick: Ie
             }, {
-              icon: D(({ class: c }) => [
+              icon: D(({ class: d }) => [
                 w(u(A), {
                   icon: "tabler:upload",
-                  class: T(c),
+                  class: T(d),
                   "aria-hidden": "true"
                 }, null, 8, ["class"])
               ]),
@@ -4576,60 +4576,60 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
             y("div", { class: "kx-empty-sub" }, "No files match the current search or filter.", -1)
           ])])) : r.value.length ? (s(), p(Z, { key: 4 }, [
             y("div", io, [
-              (s(!0), p(Z, null, de(r.value, (c) => (s(), p("div", {
-                key: c.uuid,
+              (s(!0), p(Z, null, ce(r.value, (d) => (s(), p("div", {
+                key: d.uuid,
                 class: "kx-row"
               }, [
                 y("span", oo, [
                   w(u(A), {
-                    icon: u(bt)(c.mime_type),
+                    icon: u(bt)(d.mime_type),
                     "aria-hidden": "true"
                   }, null, 8, ["icon"])
                 ]),
                 y("div", so, [
                   y("div", {
                     class: "kx-name",
-                    title: u(Q)(c)
-                  }, L(u(Q)(c)), 9, lo),
+                    title: u(Q)(d)
+                  }, L(u(Q)(d)), 9, lo),
                   y("div", uo, [
-                    y("span", co, L(u(hn)(c)), 1),
-                    xe(" · " + L(u(ie)(c.size)), 1)
+                    y("span", co, L(u(hn)(d)), 1),
+                    xe(" · " + L(u(ie)(d.size)), 1)
                   ]),
-                  u(gn)(c) ? (s(), p("div", {
+                  u(gn)(d) ? (s(), p("div", {
                     key: 0,
                     class: "kx-err-reason",
                     "data-testid": "uploads-row-reason",
-                    title: u(yt)(c)
-                  }, L(u(yt)(c)), 9, po)) : C("", !0),
-                  B.value[c.uuid] ? (s(), p("div", fo, L(B.value[c.uuid]), 1)) : C("", !0)
+                    title: u(yt)(d)
+                  }, L(u(yt)(d)), 9, po)) : C("", !0),
+                  B.value[d.uuid] ? (s(), p("div", fo, L(B.value[d.uuid]), 1)) : C("", !0)
                 ]),
                 w(u(Ht), {
-                  severity: u(ri)(c.status),
+                  severity: u(ri)(d.status),
                   class: "kx-badge kx-tag-sm"
                 }, {
                   default: D(() => [
-                    u(t).has(c.status) ? C("", !0) : (s(), $(u(A), {
+                    u(t).has(d.status) ? C("", !0) : (s(), $(u(A), {
                       key: 0,
                       icon: "tabler:loader-2",
                       class: "spin",
                       "aria-hidden": "true"
                     })),
-                    xe(" " + L(u(ai)(c.status)), 1)
+                    xe(" " + L(u(ai)(d.status)), 1)
                   ]),
                   _: 2
                 }, 1032, ["severity"]),
-                y("span", mo, L(u(fn)(c.created_at)), 1),
+                y("span", mo, L(u(fn)(d.created_at)), 1),
                 y("div", go, [
-                  u(pi)(c) ? (s(), $(u(U), {
+                  u(pi)(d) ? (s(), $(u(U), {
                     key: 0,
                     type: "button",
                     text: "",
                     rounded: "",
                     size: "small",
                     "data-testid": "uploads-row-preview",
-                    "data-upload-id": c.uuid,
-                    "aria-label": `Preview ${u(Q)(c)}`,
-                    onClick: (E) => kn(c)
+                    "data-upload-id": d.uuid,
+                    "aria-label": `Preview ${u(Q)(d)}`,
+                    onClick: (E) => kn(d)
                   }, {
                     icon: D(({ class: E }) => [
                       w(u(A), {
@@ -4647,9 +4647,9 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
                     size: "small",
                     severity: "danger",
                     "data-testid": "uploads-row-delete",
-                    "data-upload-id": c.uuid,
-                    "aria-label": `Delete ${u(Q)(c)}`,
-                    onClick: (E) => $n(c)
+                    "data-upload-id": d.uuid,
+                    "aria-label": `Delete ${u(Q)(d)}`,
+                    onClick: (E) => $n(d)
                   }, {
                     icon: D(({ class: E }) => [
                       w(u(A), {
@@ -4661,7 +4661,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
                     _: 1
                   }, 8, ["data-upload-id", "aria-label", "onClick"])
                 ]),
-                u(mi)(c) ? (s(), p("span", ho)) : C("", !0)
+                u(mi)(d) ? (s(), p("span", ho)) : C("", !0)
               ]))), 128))
             ]),
             Ct.value > 1 ? (s(), $(u(pn), {
@@ -4678,14 +4678,14 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
                 prev: { "data-testid": "uploads-pager-previous" },
                 next: { "data-testid": "uploads-pager-next" }
               },
-              onPage: f[8] || (f[8] = (c) => xn(c.page + 1))
+              onPage: f[8] || (f[8] = (d) => xn(d.page + 1))
             }, null, 8, ["first", "total-records"])) : C("", !0)
           ], 64)) : C("", !0)
         ])
       ]),
       w(Ri, {
         "parts-expanded": u(ee),
-        "onUpdate:partsExpanded": f[9] || (f[9] = (c) => qn(ee) ? ee.value = c : null),
+        "onUpdate:partsExpanded": f[9] || (f[9] = (d) => qn(ee) ? ee.value = d : null),
         preview: u(Y),
         "artifact-view": u(he),
         "busy-action": u(Ce),
@@ -4699,7 +4699,7 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
         "primary-kind": u(z),
         "artifacts-loading": u(te),
         "active-preview-source": u(be),
-        "download-active": u(ce),
+        "download-active": u(de),
         "open-active": u(ve),
         "close-preview": $e,
         "view-original": u(Ye),
@@ -4719,4 +4719,4 @@ const Ni = () => Nn(), ji = () => jn(), Ui = { class: "kx" }, zi = { class: "kx-
 export {
   Po as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DgIVi_d6.js.map
+//# sourceMappingURL=lazy-mount-Crp3aItJ.js.map

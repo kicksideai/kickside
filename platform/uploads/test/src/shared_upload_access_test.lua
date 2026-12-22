@@ -167,6 +167,36 @@ return { run = test.run_cases(function()
             end)
         end
 
+        test.it("tells a reader why an image or a document has no text, and only while it has none", function()
+            local sentence = "No text was read from this file because no model is set up for reading images. "
+                .. "An administrator can add one in System > Models. Then upload the file again."
+            local fixture = component_copy_fixture()
+            local function read(mime, filename, metadata, artifact)
+                local id = uuid.v4()
+                assert(fixture.storage:writefile(id, "bytes"))
+                metadata.filename = filename
+                assert(records.create(id, fixture.owner, 5, mime, "app:uploads", id,
+                    "kickside.uploads:types.generic", metadata, "completed"))
+                if artifact then
+                    artifact.upload_id, artifact.role, artifact.storage_id = id, "primary", "app:uploads"
+                    assert(artifacts.create_artifact(artifact))
+                end
+                local content = assert(run_as(fixture.owner, "kickside.uploads.binding:get_content_func", id))
+                local viewed = assert(run_as(fixture.owner, "kickside.uploads.traits:view_files", id,
+                    {upload_ids = {id}}))
+                test.eq(viewed.files[1].missing_text_reason, content.missing_text_reason)
+                return content.missing_text_reason
+            end
+            local function unread() return {ocr_error = "model_missing", _missing_text = "model_missing"} end
+            test.eq(read("image/png", "scan.png", unread()), sentence)
+            test.eq(read("image/png", "stored.png", unread(),
+                {kind = "image", mime_type = "image/png", content = "bytes"}), sentence)
+            test.eq(read("application/pdf", "blank.pdf", unread(),
+                {kind = "markdown", mime_type = "text/markdown", content = " \n"}), sentence)
+            test.is_nil(read("application/pdf", "typed.pdf", {ocr_error = "model_missing"},
+                {kind = "markdown", mime_type = "text/markdown", content = "Text layer"}))
+        end)
+
         test.it("re-adopts an expired stage at the same version and fences the stale writer", function()
             local fixture = component_copy_fixture()
             local active_ms = time.now():unix_nano() // 1000000 + 60000

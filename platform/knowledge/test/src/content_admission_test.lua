@@ -141,7 +141,8 @@ local function upload(user: string, original_only: boolean?, fixture: any?): str
     local content = fixture.content or CONTENT
     local mime = fixture.mime or "text/plain"
     local filename = fixture.filename or "reference.txt"
-    local metadata = { filename = filename, asr_error = fixture.asr_error }
+    local metadata = { filename = filename, asr_error = fixture.asr_error,
+        _missing_text = fixture.missing_text }
     local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", metadata, "completed")
     test.is_nil(err, tostring(err))
     if fixture.stored then assert(assert(fs.get("app:uploads")):writefile(id .. ".txt", content)) end
@@ -313,6 +314,9 @@ local function define_tests()
             {name = "silent", mime = "audio/wav", filename = "silent.wav", sentence = NOTHING},
             {name = "unheard", mime = "audio/wav", filename = "unheard.wav", reason = "transcriber_missing",
                 sentence = MISSING},
+            {name = "scan", mime = "image/png", filename = "scan.png", missing_text = "model_missing",
+                sentence = "No text was read from this file because no model is set up for reading images. "
+                    .. "An administrator can add one in System > Models. Then upload the file again."},
             {name = "blank", mime = "application/pdf", filename = "blank.pdf", sentence = NOTHING},
         }
 
@@ -333,6 +337,7 @@ local function define_tests()
 
         local function textless(user: string, file: any): string
             return upload(user, true, {mime = file.mime, filename = file.filename, asr_error = file.reason,
+                missing_text = file.missing_text,
                 stored = true})
         end
 
