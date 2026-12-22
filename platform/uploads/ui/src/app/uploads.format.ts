@@ -102,10 +102,8 @@ const TRANSCRIPTION_MESSAGES: Record<string, string> = {
   no_text_detected: 'No text was found in this file.',
   too_large: 'The file is too large for transcription.',
   transcript_too_large: 'The transcript is too large to keep.',
-  transcriber_missing: 'This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.',
-  transcriber_unavailable: 'This audio has no text because the transcriber could not be started. An administrator can check it in System > Modules. Then upload the file again.',
 }
-const TRANSCRIPTION_OUTCOMES = new Set(['no_text_detected', 'too_large', 'transcript_too_large', 'transcriber_missing', 'transcriber_unavailable'])
+const TRANSCRIPTION_OUTCOMES = new Set(['no_text_detected', 'too_large', 'transcript_too_large'])
 
 export interface UploadNotice {
   tone: 'error' | 'info'
@@ -178,8 +176,10 @@ export function failureReason(upload: Upload): string {
 
 export function uploadNotice(upload: Upload): UploadNotice | null {
   if (isFailed(upload)) return { tone: 'error', text: failureReason(upload) }
+  if (normStatus(upload.status) !== 'completed') return null
+  if (upload.missing_text_reason) return { tone: 'info', text: upload.missing_text_reason }
   const code = transcriptionCode(upload)
-  if (!code || normStatus(upload.status) !== 'completed') return null
+  if (!code) return null
   if (TRANSCRIPTION_OUTCOMES.has(code)) return { tone: 'info', text: TRANSCRIPTION_MESSAGES[code] }
   return { tone: 'info', text: `${TRANSCRIPTION_MESSAGES[code] || 'Text recognition did not complete.'} The extracted text is shown.` }
 }

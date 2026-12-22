@@ -1402,6 +1402,56 @@ local function define_tests()
 			end
 		end)
 
+		test.it("completes an upload no model could read and says why", function()
+			local upload = create_transcription_upload("transcription-model-missing", {
+				transcription_error_test = "ocr_error",
+				transcription_error_code = "model_missing",
+			})
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("model_missing", metadata_sanitizer.public(row.metadata).ocr_error)
+			test.contains(tostring(metadata_sanitizer.missing_text_reason(row.metadata)), "System > Models")
+			test.is_true(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
+		test.it("does not call an upload with text textless when a model is missing", function()
+			local upload = create_transcription_upload("transcription-partial", {
+				transcription_error_test = "ocr_error",
+				transcription_error_code = "model_missing",
+			})
+			add_primary_text(upload, "Text layer")
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("model_missing", row.metadata.ocr_error)
+			test.is_nil(metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_true(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
+		test.it("keeps an upload for a reason code it does not know, until a later run reads it", function()
+			local upload = create_transcription_upload("transcription-new-reader", {
+				stage_metadata = { _missing_text = "handwriting_reader_missing" },
+			})
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("No text could be read from this file.", metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_nil(metadata_sanitizer.public(row.metadata)._missing_text)
+
+			row.metadata.stage_metadata = nil
+			row.metadata.transcription_success_test = true
+			success, err = pipeline_lib.process_upload(row)
+			test.is_nil(err)
+			test.is_true(success)
+			row = assert(upload_query_repo.get(upload.uuid))
+			test.is_nil(metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_false(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
 		test.it("classifies transient and permanent transcription codes", function()
 			for _, case in ipairs({
 				{ code = "transcription_failed", retriable = true },

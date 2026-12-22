@@ -417,7 +417,7 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
             return nil, typed(lookup_err, errors.UNAVAILABLE, "infrastructure", "Failed to find existing upload: ")
         end
         if existing and (existing.storage_state == "failed"
-            or (existing.storage_state == "completed" and metadata_sanitizer.awaits_transcriber(existing.metadata))) then
+            or (existing.storage_state == "completed" and metadata_sanitizer.awaits_reader(existing.metadata))) then
             local _, release_err = upload_record_repo.release_content_hash(existing.uuid, existing.storage_state)
             if release_err then
                 local remove_err = remove_storage_path(storage, storage_path, upload_uuid)

@@ -52,9 +52,9 @@ local function row(upload_id)
 end
 
 -- The record processing and its transcription stage leave on an upload.
-local function transcription_outcome(upload_id, code)
+local function transcription_outcome(upload_id, code, key)
     local metadata = assert(json.decode(row(upload_id).metadata))
-    metadata.asr_error = code
+    metadata[key or "asr_error"] = code
     local db = assert(sql.get("app:db"))
     local _, err = db:execute("UPDATE kickside_uploads SET storage_state = 'completed', metadata = $1 WHERE uuid = $2",
         { assert(json.encode(metadata)), upload_id })
@@ -137,13 +137,14 @@ return { run = test.run_cases(function()
         end)
     end)
 
-    test.describe("Deduplication of an upload a missing transcriber left without text", function()
-        for _, code in ipairs({ "transcriber_missing", "transcriber_unavailable" }) do
+    test.describe("Deduplication of an upload a missing reader left without text", function()
+        for code, key in pairs({ transcriber_missing = "asr_error", transcriber_unavailable = "asr_error",
+            model_missing = "ocr_error", another_reader_missing = "_missing_text" }) do
             test.it("processes the same bytes again after " .. code .. " and keeps the earlier upload", function()
                 local owner, actor, scope = provision_uploader()
                 local bytes = "recording " .. uuid.v4()
                 local first = send(actor, scope, bytes)
-                transcription_outcome(first.uuid, code)
+                transcription_outcome(first.uuid, code, key)
                 local before = row(first.uuid)
 
                 local second = send(actor, scope, bytes)
@@ -154,7 +155,7 @@ return { run = test.run_cases(function()
                 test.eq(after.storage_state, before.storage_state)
                 test.eq(after.metadata, before.metadata)
 
-                transcription_outcome(second.uuid, nil)
+                transcription_outcome(second.uuid, nil, key)
                 local third = send(actor, scope, bytes)
                 test.eq(third.uuid, second.uuid)
                 test.is_true(third.deduped)

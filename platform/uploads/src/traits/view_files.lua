@@ -284,7 +284,8 @@ local function handle(args)
                             upload_id = upload_id,
                             filename = info.filename or "unknown",
                             content_type = content_result.content_type or info.content_type,
-                            is_image = true
+                            is_image = true,
+                            missing_text_reason = content_result.missing_text_reason,
                         }
                         apply_image_content(result, content_result.content)
                         table.insert(results, result)

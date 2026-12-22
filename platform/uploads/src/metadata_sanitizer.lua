@@ -44,8 +44,6 @@ metadata_sanitizer.TRANSCRIPTION_ERROR_KEYS = { "ocr_error", "asr_error", "conve
 local TRANSCRIPTION_KEY_SET = { ocr_error = true, asr_error = true, conversion_error = true }
 local TRANSCRIPTION_CODES = {
     no_text_detected = true,
-    transcriber_missing = true,
-    transcriber_unavailable = true,
     too_large = true,
     transcript_too_large = true,
     transcription_failed = true,
@@ -56,27 +54,54 @@ local TRANSCRIPTION_CODES = {
     storage_pointer_missing = true,
 }
 
+-- Why an upload is kept without text, by the code its stage reports: any code
+-- under _missing_text, or a code listed here under a transcription key. The
+-- pipeline keeps the code under _missing_text while the upload has no text. A
+-- code without a sentence of its own reads as the general one.
+metadata_sanitizer.MISSING_TEXT_KEY = "_missing_text"
+local MISSING_TEXT_GENERAL = "No text could be read from this file."
 local MISSING_TEXT_REASONS = {
     transcriber_missing = "This audio has no text because no transcriber is installed. "
         .. "An administrator can add one in System > Modules. Then upload the file again.",
     transcriber_unavailable = "This audio has no text because the transcriber could not be started. "
         .. "An administrator can check it in System > Modules. Then upload the file again.",
+    model_missing = "No text was read from this file because no model is set up for reading images. "
+        .. "An administrator can add one in System > Models. Then upload the file again.",
 }
+
+function metadata_sanitizer.is_missing_text_code(value): boolean
+    return type(value) == "string" and MISSING_TEXT_REASONS[value] ~= nil
+end
+
+-- The code a stage result reports for text it could not read, or nil.
+function metadata_sanitizer.missing_text_code(metadata): string?
+    if type(metadata) ~= "table" then return nil end
+    local code = metadata[metadata_sanitizer.MISSING_TEXT_KEY]
+    if type(code) == "string" and code ~= "" then return code end
+    for _, key in ipairs(metadata_sanitizer.TRANSCRIPTION_ERROR_KEYS) do
+        if metadata_sanitizer.is_missing_text_code(metadata[key]) then return metadata[key] end
+    end
+    return nil
+end
 
 -- The sentence for a reader of an upload that has no text, or nil.
 function metadata_sanitizer.missing_text_reason(metadata): string?
     if type(metadata) ~= "table" then return nil end
-    return MISSING_TEXT_REASONS[metadata.asr_error]
+    local code = metadata[metadata_sanitizer.MISSING_TEXT_KEY]
+    -- Audio has no text but its transcript, and earlier uploads carry only this code.
+    if not code and metadata_sanitizer.is_missing_text_code(metadata.asr_error) then code = metadata.asr_error end
+    if type(code) ~= "string" or code == "" then return nil end
+    return MISSING_TEXT_REASONS[code] or MISSING_TEXT_GENERAL
 end
 
--- True when the upload has no text for want of a transcriber.
-function metadata_sanitizer.awaits_transcriber(metadata): boolean
-    return type(metadata) == "table" and MISSING_TEXT_REASONS[metadata.asr_error] ~= nil
+-- True when text is missing for want of a reader, so the same file is worth processing again.
+function metadata_sanitizer.awaits_reader(metadata): boolean
+    return metadata_sanitizer.missing_text_code(metadata) ~= nil
 end
 
 function metadata_sanitizer.transcription_code(value)
     if value == nil or value == false or value == "" then return value end
-    if type(value) == "string" and TRANSCRIPTION_CODES[value] then return value end
+    if type(value) == "string" and (TRANSCRIPTION_CODES[value] or MISSING_TEXT_REASONS[value]) then return value end
     return "transcription_failed"
 end
 

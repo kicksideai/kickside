@@ -88,6 +88,13 @@ outputs return `completed = false`; later stages may run, but the completed pref
 cannot advance past the unfinished stage. An absent `completed` field preserves
 the successful-stage contract. The execution limit applies independently to each attempt.
 
+A stage that cannot read a file for want of a model or a module returns
+`success = true` and its reason code as `metadata._missing_text`. The upload completes and
+keeps the file. While it has no text, `missing_text_reason` in the upload, its content and
+`view_files` says why, and the same bytes uploaded again are processed again. Uploads owns
+the sentences; a code it does not know gets a general one. `transcriber_missing`,
+`transcriber_unavailable` and `model_missing` are also read from `asr_error` and `ocr_error`.
+
 Stage artifact writes reuse the upload's role and ordinal slots. Conversion
 replaces primary content and its metadata, while automatic retries that skip
 conversion preserve OCR's recorded per-page outcomes. Rendering reuses available

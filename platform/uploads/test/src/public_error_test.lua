@@ -56,6 +56,19 @@ return { run = test.run_cases(function()
                 test.is_nil(format({ uuid = "file", status = "error", error = "x", metadata = {} }).page_failure)
             end
         end)
+        test.it("says why a kept upload has no text in list and detail", function()
+            for _, format in ipairs({ response.format_list_upload, response.format_get_upload }) do
+                local silent = format({ uuid = "file", status = "completed", metadata = { asr_error = "transcriber_missing" } })
+                test.contains(silent.missing_text_reason, "System > Modules")
+                local scan = format({ uuid = "file", status = "completed", metadata = {
+                    ocr_error = "model_missing", _missing_text = "model_missing" } })
+                test.contains(scan.missing_text_reason, "System > Models")
+                test.eq(scan.meta.ocr_error, "model_missing")
+                test.is_nil(scan.meta._missing_text)
+                test.is_nil(format({ uuid = "file", status = "completed",
+                    metadata = { ocr_error = "model_missing" } }).missing_text_reason)
+            end
+        end)
         test.it("names the stage's coded failure of the upload in list and detail", function()
             local upload = { uuid = "file", status = "error", error = "x", metadata = {
                 processing_failure = { code = "document_too_large", size = 6000, limit = 5000 } } }

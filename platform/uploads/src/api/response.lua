@@ -136,6 +136,7 @@ local function format_list_upload(upload: any, base: string?): any
         meta = transcription_meta(metadata),
         page_failure = page_failure(metadata),
         failure = failure(metadata),
+        missing_text_reason = metadata_sanitizer.missing_text_reason(upload.metadata),
     }
 end
 
@@ -154,6 +155,7 @@ local function format_get_upload(upload: any, base: string?): any
         meta = metadata,
         page_failure = page_failure(metadata),
         failure = failure(metadata),
+        missing_text_reason = metadata_sanitizer.missing_text_reason(upload.metadata),
     }
 end
 

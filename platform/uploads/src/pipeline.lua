@@ -270,10 +270,7 @@ end
 -- <kind>_error, so the upload must read that code or it settles as completed with
 -- no text. Content outcomes leave the file as it is and are no failure; permanent codes fail
 -- at once; any other code retries. Provider text is stored as transcription_failed.
-local TRANSCRIPTION_CONTENT_OUTCOMES = {
-    no_text_detected = true, too_large = true, transcript_too_large = true, transcriber_missing = true,
-    transcriber_unavailable = true,
-}
+local TRANSCRIPTION_CONTENT_OUTCOMES = { no_text_detected = true, too_large = true, transcript_too_large = true }
 local TRANSCRIPTION_PERMANENT_ERRORS = { storage_pointer_missing = true }
 
 local TRANSCRIPTION_KEYS = { ocr_error = true, asr_error = true, conversion_error = true }
@@ -288,7 +285,7 @@ local function transcription_error(metadata: any): (string?, string?, string?)
     if type(metadata) ~= "table" then return nil, nil, nil end
     for key, value in pairs(metadata) do
         if type(key) == "string" and key:match("_error$") and type(value) == "string" and value ~= ""
-            and not TRANSCRIPTION_CONTENT_OUTCOMES[value] then
+            and not TRANSCRIPTION_CONTENT_OUTCOMES[value] and not metadata_sanitizer.is_missing_text_code(value) then
             local code = metadata_sanitizer.transcription_code(value) :: string
             if TRANSCRIPTION_KEYS[key] then metadata[key] = code end
             return key, code, value
@@ -463,10 +460,14 @@ function pipeline_lib.process_upload(upload, opts)
         completed = tonumber(outcome.completed) or 0
     end
 
-    -- A failure recorded by an earlier attempt no longer describes this one.
-    if type(upload.metadata) == "table" and upload.metadata[FAILURE_KEY] ~= nil then
+    -- What an earlier attempt recorded no longer describes this one. A resumed job
+    -- keeps the missing-text code of a stage it does not run again.
+    local missing_text_key = metadata_sanitizer.MISSING_TEXT_KEY
+    if type(upload.metadata) == "table" and (upload.metadata[FAILURE_KEY] ~= nil
+            or (completed == 0 and upload.metadata[missing_text_key] ~= nil)) then
         local cleared = pipeline_lib.merge_metadata(upload.metadata, {})
         cleared[FAILURE_KEY] = nil
+        if completed == 0 then cleared[missing_text_key] = nil end
         local _, clear_err = upload_record_repo.update_metadata(upload.uuid, cleared, cancel_ref)
         if clear_err then return false, "failed to clear the previous failure: " .. tostring(clear_err) end
         upload.metadata = cleared
@@ -584,6 +585,10 @@ function pipeline_lib.process_upload(upload, opts)
             end
             if not reported_error and stage_completed and i == completed + 1 then
                 completed = i
+            end
+            local missing_text = metadata_sanitizer.missing_text_code(result.metadata)
+            if missing_text then
+                merged_metadata[missing_text_key] = not has_primary_text(upload.uuid) and missing_text or nil
             end
             merged_metadata.__pipeline = job_id and {job_id = job_id, completed = completed} or nil
             local _, metadata_err = upload_record_repo.update_metadata(upload.uuid, merged_metadata, cancel_ref)

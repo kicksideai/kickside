@@ -111,13 +111,15 @@ describe('the reason a failed upload gives', () => {
   })
 })
 
-describe('audio that no transcriber could read', () => {
-  it.each([
-    ['transcriber_missing', 'This audio has no text because no transcriber is installed. An administrator can add one in System > Modules. Then upload the file again.'],
-    ['transcriber_unavailable', 'This audio has no text because the transcriber could not be started. An administrator can check it in System > Modules. Then upload the file again.'],
-  ])('says why and what to do for %s', (code, text) => {
-    const upload = failed({ status: 'completed', error: undefined, mime_type: 'audio/wav', filename: 'call.wav', meta: { asr_error: code } })
-    expect(uploadNotice(upload)).toEqual({ tone: 'info', text })
+describe('a file kept without text', () => {
+  it('shows the sentence the server gives', () => {
+    const upload = failed({ status: 'completed', error: undefined, meta: { ocr_error: 'model_missing' }, missing_text_reason: 'Why there is no text.' })
+    expect(uploadNotice(upload)).toEqual({ tone: 'info', text: 'Why there is no text.' })
+  })
+
+  it('does not call a document with text textless', () => {
+    const upload = failed({ status: 'completed', error: undefined, mime_type: 'application/pdf', meta: { ocr_error: 'model_missing' } })
+    expect(uploadNotice(upload)).toEqual({ tone: 'info', text: 'Text recognition did not complete. The extracted text is shown.' })
   })
 })
 
