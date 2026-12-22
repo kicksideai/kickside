@@ -109,7 +109,7 @@ M.NODE_KIND_SPEC = {
         summary = "Runs one catalog Block. Set node.ref to the Block's exact id; every executable step is this kind.",
         requires_ref = true,
         fields = {
-            retry_policy = { type = "object", about = "Function/tool retry policy; replaces the declared policy as a whole. False resets to the Block default." },
+            retry_policy = { type = "object", about = "Function/tool/agent retry policy; replaces the declared policy as a whole. False resets to the Block default." },
             start_to_close_timeout = { type = "duration", about = "Per-attempt timeout; duration string or milliseconds. False resets to the Block default." },
             schedule_to_close_timeout = { type = "duration", about = "Total execution window; duration string or milliseconds. False resets to the Block default." },
         },
