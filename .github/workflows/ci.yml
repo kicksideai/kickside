@@ -68,12 +68,17 @@ jobs:
         persist-credentials: false
     - name: Install selector and policy test dependencies
       run: |
-        python3 -m pip install PyYAML lupa
+        python3 -m pip install PyYAML
         npm ci --prefix app --no-audit --no-fund
+    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+      with:
+        version: 0.3.77a
+        hub-url: https://hub.wippy.ai
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
     - name: Check assignable permission descriptions
-      run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
+      run: wippy run -x app:permission_descriptions
+      working-directory: scripts/permission-descriptions
     - name: Check dependency floors
       run: node --test scripts/dependency-floors.test.mjs
     - name: Check provider boundaries

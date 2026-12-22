@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+entries:
+  - name: terminal
+    kind: terminal.host
+    lifecycle:
+      auto_start: true
+
+  - name: repository
+    kind: fs.directory
+    directory: ../..
+
+  - name: permission_descriptions
+    kind: process.lua
+    source: file://check.lua
+    method: main
+    modules:
+      - eval_runner
+      - fs
+      - io
+      - yaml
