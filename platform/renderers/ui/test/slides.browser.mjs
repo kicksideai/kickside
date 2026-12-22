@@ -39,3 +39,16 @@ test('a deck keeps every element, attribute and style the converter writes', asy
   assert.ok(converted.length > 40, `${converted.length} elements`)
   assert.deepEqual(shown, converted)
 })
+
+test('text without a colour of its own is dark on the slide of a page with light text', async () => {
+  const page = await viewers.page()
+  const colors = await page.evaluate(async () => {
+    document.body.style.cssText = 'background: #111827; color: #f3f4f6'
+    const { buildDeck } = await import('/src/pptx/deck.fixture.ts')
+    const { mountViewer } = await import('/test/viewer-page.ts')
+    const stage = await mountViewer(URL.createObjectURL(new Blob([buildDeck()])))
+    const cell = [...stage.querySelectorAll('td')].find(element => element.textContent.trim() === '42')
+    return { text: getComputedStyle(cell).color, ground: getComputedStyle(stage.parentElement).backgroundColor }
+  })
+  assert.deepEqual(colors, { text: 'rgb(0, 0, 0)', ground: 'rgb(255, 255, 255)' })
+})
