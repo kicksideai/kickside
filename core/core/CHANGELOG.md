@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.76](https://github.com/kicksideai/kickside/compare/core-v0.3.75...core-v0.3.76) (2026-12-22)
+
+
+### Bug Fixes
+
+* **uploads,knowledge,core:** a file can be deleted while its knowledge base is being deleted ([#1444](https://github.com/kicksideai/kickside/issues/1444)) ([91fa9b7](https://github.com/kicksideai/kickside/commit/91fa9b7c176de3585fca42145c825ad05ba7099d))
+
 ## [0.3.75](https://github.com/kicksideai/kickside/compare/core-v0.3.74...core-v0.3.75) (2026-12-21)
 
 

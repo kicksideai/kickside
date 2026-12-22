@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.43](https://github.com/kicksideai/kickside/compare/workflows-v0.2.42...workflows-v0.2.43) (2026-12-22)
+
+
+### Bug Fixes
+
+* **workflows:** a synchronous run shows as running while its caller waits ([#1464](https://github.com/kicksideai/kickside/issues/1464)) ([6c59624](https://github.com/kicksideai/kickside/commit/6c596240aad8f1a402d9f51076b89d793e4651fd))
+* **workflows:** edits made while a workflow is loading are kept ([#1460](https://github.com/kicksideai/kickside/issues/1460)) ([4a3dc07](https://github.com/kicksideai/kickside/commit/4a3dc07f66d1a6ba396e8c76e042f194e94114d1))
+
 ## [0.2.42](https://github.com/kicksideai/kickside/compare/workflows-v0.2.41...workflows-v0.2.42) (2026-12-21)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/kicksideai/kickside/compare/channel-v0.2.24...channel-v0.2.25) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ui:** severity text reads in both themes, in every module ([#1395](https://github.com/kicksideai/kickside/issues/1395)) ([41452fa](https://github.com/kicksideai/kickside/commit/41452fa1c8a5e8b70dbc5aa72adc85451462aedf))
+
 ## [0.2.24](https://github.com/kicksideai/kickside/compare/channel-v0.2.23...channel-v0.2.24) (2026-12-21)
 
 
