@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.91](https://github.com/kicksideai/kickside/compare/inbox-v0.1.90...inbox-v0.1.91) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+
 ## [0.1.90](https://github.com/kicksideai/kickside/compare/inbox-v0.1.89...inbox-v0.1.90) (2026-12-21)
 
 

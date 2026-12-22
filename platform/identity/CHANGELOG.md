@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.52](https://github.com/kicksideai/kickside/compare/identity-v0.1.51...identity-v0.1.52) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ui:** severity text reads in both themes, in every module ([#1395](https://github.com/kicksideai/kickside/issues/1395)) ([41452fa](https://github.com/kicksideai/kickside/commit/41452fa1c8a5e8b70dbc5aa72adc85451462aedf))
+
 ## [0.1.51](https://github.com/kicksideai/kickside/compare/identity-v0.1.50...identity-v0.1.51) (2026-12-15)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.29](https://github.com/kicksideai/kickside/compare/settings-v0.3.28...settings-v0.3.29) (2026-12-22)
+
+
+### Bug Fixes
+
+* **settings:** a saved provider setting is announced to the page ([#1462](https://github.com/kicksideai/kickside/issues/1462)) ([5de80a1](https://github.com/kicksideai/kickside/commit/5de80a1b8dc84884ab308cd4332c8c62674ff51e))
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+* **ui:** severity text reads in both themes, in every module ([#1395](https://github.com/kicksideai/kickside/issues/1395)) ([41452fa](https://github.com/kicksideai/kickside/commit/41452fa1c8a5e8b70dbc5aa72adc85451462aedf))
+
 ## [0.3.28](https://github.com/kicksideai/kickside/compare/settings-v0.3.27...settings-v0.3.28) (2026-12-21)
 
 

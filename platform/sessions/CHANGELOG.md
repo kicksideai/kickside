@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.55](https://github.com/kicksideai/kickside/compare/sessions-v0.1.54...sessions-v0.1.55) (2026-12-22)
+
+
+### Bug Fixes
+
+* **sessions:** a closed chat does not offer Start chat again ([#1442](https://github.com/kicksideai/kickside/issues/1442)) ([d037164](https://github.com/kicksideai/kickside/commit/d03716483228b92d1cd6dc64cca991f7d0234b73))
+* **ui:** severity text reads in both themes, in every module ([#1395](https://github.com/kicksideai/kickside/issues/1395)) ([41452fa](https://github.com/kicksideai/kickside/commit/41452fa1c8a5e8b70dbc5aa72adc85451462aedf))
+
 ## [0.1.54](https://github.com/kicksideai/kickside/compare/sessions-v0.1.53...sessions-v0.1.54) (2026-12-21)
 
 

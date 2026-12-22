@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.53](https://github.com/kicksideai/kickside/compare/users-v0.2.52...users-v0.2.53) (2026-12-22)
+
+
+### Bug Fixes
+
+* **users:** the install scripts replace an old Wippy, know a KickSide folder, and name how to change the port ([#1438](https://github.com/kicksideai/kickside/issues/1438)) ([fda5f92](https://github.com/kicksideai/kickside/commit/fda5f925243bf674071e7ef04c4dbcdd3ed8970f))
+
 ## [0.2.52](https://github.com/kicksideai/kickside/compare/users-v0.2.51...users-v0.2.52) (2026-12-21)
 
 
