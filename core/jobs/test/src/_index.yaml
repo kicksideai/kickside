@@ -150,8 +150,9 @@ entries:
     meta:
       comment: Own-row leasing on the shared queue and the private queue for claim-selection suites.
     source: file://job_fixture.lua
-    modules: [json, sql, uuid, process]
+    modules: [json, sql, uuid, process, time]
     imports:
+      proc_supervisor: kickside.core.jobs:proc_supervisor
       runtime_policy: kickside.core.jobs.policy:runtime
       execution_policy: kickside.core.jobs.policy:execution
       lifecycle: kickside.core.jobs.persist:lifecycle

@@ -18,6 +18,8 @@ local cfg = require("config")
 local committed_policy = require("runtime_policy")
 local execution_policy = require("execution_policy")
 local wake = require("wake")
+local time = require("time")
+local proc_supervisor = require("proc_supervisor")
 
 local fixture = {}
 
@@ -327,6 +329,22 @@ function fixture.lease_own(db: sql.DB, dbtype: string, id: string?): (table?, er
     if not rows or #rows ~= 1 then return nil, failure("leased job " .. id .. " is missing") end
     rows[1].lease_policy = snapshot
     return rows[1] :: table, nil
+end
+
+-- Wait until the runtime has released the name of an ended execution child.
+-- Recovery settles a fence only while that name is absent, and the release can
+-- follow the child's EXIT event.
+function fixture.await_child_released(job_id: string, lease_token: string): error?
+    local deadline = time.now():add(15 * time.SECOND)
+    while true do
+        local alive, err = proc_supervisor.child_alive(job_id, lease_token)
+        if err then return err end
+        if not alive then return nil end
+        if time.now():after(deadline) then
+            return failure("execution child of job " .. job_id .. " is still registered")
+        end
+        time.sleep("1ms")
+    end
 end
 
 -- Enqueue a job parked, so no claimer can select it, and lease that row.

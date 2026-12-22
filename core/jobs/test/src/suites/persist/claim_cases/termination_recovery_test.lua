@@ -312,9 +312,7 @@ local function define_tests()
                 if ended then test.is_nil(event.result.error) end
             end
             if not ok then assert(db:release()); error(assertion_err) end
-            local alive, alive_err = proc_supervisor.child_alive(job.id, job.lease_token)
-            test.is_nil(alive_err)
-            test.is_false(alive)
+            test.is_nil(job_fixture.await_child_released(job.id, job.lease_token))
             assert(db:execute("UPDATE kickside_job SET lease_until=$1 WHERE id=$2", {past(dbtype), job.id}))
             test.eq(assert(reclaim.reclaim_terminated(db, dbtype)), 1)
             local successor = assert(claim.claim_job(db, dbtype))
