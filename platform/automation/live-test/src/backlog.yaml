@@ -32,3 +32,25 @@ entries:
     imports:
       round_worker: kickside.automation:round_backlog_worker
       round_harness: kickside.automation:round_harness
+  - name: round_held_job
+    kind: function.lua
+    source: file://test_src/suites/round/held_job.lua
+    method: run
+    modules: [process, time, channel]
+  - name: round_inbox_items_probe
+    kind: function.lua
+    source: file://test_src/suites/round/inbox_items_probe.lua
+    method: run
+    imports:
+      inbox_reader: kickside.inbox.persist:inbox_reader
+  - name: round_backlog_inbox_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_automation_round_backlog }
+    source: file://test_src/suites/round/backlog_inbox_test.lua
+    method: run
+    modules: [time, channel, process, uuid]
+    imports:
+      test: wippy.test:test
+      jobs: kickside.core.jobs:jobs
+      jobs_config: kickside.core.jobs:config
+      round_harness: kickside.automation:round_harness

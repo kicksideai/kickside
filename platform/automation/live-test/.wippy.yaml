@@ -17,6 +17,8 @@ workspace:
     kickside/realtime: ../../realtime
     kickside/realtime-dispatch: ../../../core/realtime-dispatch
     kickside/automation: ..
+    kickside/inbox: ../../inbox
+    kickside/blocks: ../../blocks
     kickside/component: ../../../core/component
     kickside/core: ../../../core/core
     kickside/jobs: ../../../core/jobs
