@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useHost, useProps } from '@wippy-fe/webcomponent-vue'
 import type { host as proxyHost } from '@wippy-fe/proxy'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
-import { parseMeta, readOutcome, readRequest, timeLeft } from './approvalItem.ts'
+import { parseMeta, readOutcome, readRequest, readValues, timeLeft, type ApprovalValue } from './approvalItem.ts'
+import { useSessionsApi } from './useSessionsApi.ts'
 
 export interface ApprovalItemProps {
   itemId?: string
@@ -37,6 +38,23 @@ const startedAt = computed(() => {
 const waitedHere = !outcome.value
 const link = computed(() => (request.value.sessionId ? `/sessions/${request.value.sessionId}` : ''))
 
+// The conversation holds the full values, so the item reads them there. The call
+// that waits is among its newest messages.
+const RECENT = 50
+const values = ref<ApprovalValue[]>([])
+const valuesState = ref<'loading' | 'ready' | 'missing'>('ready')
+const { messages } = useSessionsApi()
+watch(() => request.value.approvalId, async (id) => {
+  values.value = []
+  valuesState.value = id ? 'loading' : 'ready'
+  if (!id) return
+  const found = await messages(request.value.sessionId, RECENT)
+    .then(rows => readValues(rows, id, meta.value.arguments), () => null)
+  if (request.value.approvalId !== id) return
+  values.value = found ?? []
+  valuesState.value = found ? 'ready' : 'missing'
+}, { immediate: true })
+
 const now = ref(Date.now())
 let ticker: ReturnType<typeof setInterval> | undefined
 watchEffect(() => {
@@ -59,8 +77,11 @@ function openConversation(event: MouseEvent) {
   <article class="kx-approval" :data-state="outcome ? 'ended' : 'waiting'">
     <p class="kx-approval-sentence" data-testid="approval-sentence">{{ headline }}</p>
 
-    <dl v-if="request.values.length" class="kx-approval-values" data-testid="approval-values">
-      <div v-for="value in request.values" :key="value.key" class="kx-approval-value" :class="{ 'is-text': value.text }">
+    <p v-if="valuesState !== 'ready'" class="kx-approval-values-state" role="status" data-testid="approval-values-state">
+      {{ valuesState === 'loading' ? 'Loading the full values…' : 'The full values cannot be shown here. Open the conversation to read them.' }}
+    </p>
+    <dl v-if="values.length" class="kx-approval-values" data-testid="approval-values">
+      <div v-for="value in values" :key="value.key" class="kx-approval-value" :class="{ 'is-text': value.text }">
         <dt>{{ value.label }}</dt>
         <dd v-if="value.text" class="kx-approval-text" tabindex="0" role="region" :aria-label="value.label">{{ value.text }}</dd>
         <dd v-else><span v-for="(line, index) in value.lines" :key="index">{{ line }}</span></dd>

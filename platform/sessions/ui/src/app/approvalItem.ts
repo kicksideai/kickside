@@ -6,12 +6,12 @@
 
 export interface ApprovalRequest {
   sessionId: string
+  approvalId: string
   tool: string
   sentence: string
   agent: string
   conversation: string
   note: string
-  values: ApprovalValue[]
   expiresAt: number | null
 }
 
@@ -56,16 +56,16 @@ export function parseMeta(raw: string | undefined): Record<string, unknown> {
 
 const LONG_TEXT = 160
 
-function label(name: string, given: string): string {
-  if (given && given !== name) return given
-  const words = name.replace(/[_-]+/g, ' ').trim()
-  return words ? words[0].toUpperCase() + words.slice(1) : name
+// Invisible characters show as their code, so a value cannot hide or reorder text.
+function visible(value: string): string {
+  return value.replaceAll('\r\n', '\n').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu,
+    char => (char === '\n' || char === '\t' ? char : `\\u{${char.codePointAt(0)!.toString(16)}}`))
 }
 
 function plain(value: unknown): string {
   if (value === undefined || value === null || value === '') return 'None'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  return String(value)
+  return visible(String(value))
 }
 
 const isLong = (value: string) => value.length > LONG_TEXT || value.includes('\n')
@@ -75,7 +75,7 @@ function outline(value: unknown, indent = ''): string {
   if (value === null || typeof value !== 'object') return indent + plain(value).replaceAll('\n', `\n${indent}`)
   const members = Array.isArray(value)
     ? value.map((member, index) => [`${index + 1}`, member] as const)
-    : Object.entries(value)
+    : Object.entries(value).map(([key, member]) => [visible(key), member] as const)
   if (!members.length) return `${indent}None`
   return members.map(([key, member]) => {
     const nested = member !== null && typeof member === 'object'
@@ -84,9 +84,8 @@ function outline(value: unknown, indent = ''): string {
   }).join('\n')
 }
 
-function readValue(entry: unknown, index: number): ApprovalValue {
-  const { name, label: given, value } = record(entry)
-  const base = { key: `${index}:${text(name)}`, label: label(text(name), text(given)) }
+function readValue(name: string, given: string, value: unknown): ApprovalValue {
+  const base = { key: name, label: visible(given || name) }
   const members = Array.isArray(value) ? value : [value]
   const lines = members.length ? members.map(plain) : ['None']
   if (members.some(member => member !== null && typeof member === 'object') || lines.some(isLong)) {
@@ -95,16 +94,42 @@ function readValue(entry: unknown, index: number): ApprovalValue {
   return { ...base, lines, text: '' }
 }
 
+// Numbers become their own digits: JSON.parse rounds an id above 2^53.
+function parseExact(json: string): unknown {
+  return JSON.parse(json.replace(/"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*/g, token => (token.startsWith('"') ? token : `"${token}"`)))
+}
+
+/**
+ * Every value of the call that `approvalId` asks for, in full, from the
+ * conversation's messages: the arguments `labels` names first, in its order.
+ * null when the messages do not hold them.
+ */
+export function readValues(messages: readonly { data?: unknown, metadata?: unknown }[], approvalId: string, labels: unknown): ApprovalValue[] | null {
+  const row = messages.find(message => record(record(message.metadata).approval).approval_id === approvalId)
+  if (!row || typeof row.data !== 'string') return null
+  let parsed: unknown
+  try {
+    parsed = parseExact(row.data)
+  } catch {
+    return null
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return [readValue('arguments', '', parsed)]
+  const args = new Map(Object.entries(parsed))
+  const named = new Map((Array.isArray(labels) ? labels : []).map(entry => [text(record(entry).name), text(record(entry).label)]))
+  const names = new Set([...[...named.keys()].filter(name => args.has(name)), ...args.keys()])
+  return [...names].map(name => readValue(name, named.get(name) ?? '', args.get(name)))
+}
+
 export function readRequest(meta: Record<string, unknown>): ApprovalRequest {
   const expires = Date.parse(text(meta.expires_at))
   return {
     sessionId: text(meta.session_id),
+    approvalId: text(meta.approval_id),
     tool: text(meta.tool) || 'a tool',
     sentence: text(meta.summary),
     agent: text(meta.agent),
     conversation: text(meta.conversation),
     note: text(meta.note),
-    values: Array.isArray(meta.arguments) ? meta.arguments.map(readValue) : [],
     expiresAt: Number.isFinite(expires) ? expires : null,
   }
 }

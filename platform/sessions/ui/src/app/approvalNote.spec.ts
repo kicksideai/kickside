@@ -6,6 +6,7 @@ import ApprovalItem from './ApprovalItem.vue'
 
 const state = vi.hoisted(() => ({ props: null as unknown }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({ useProps: () => state.props, useHost: () => undefined }))
+vi.mock('@wippy-fe/proxy', () => ({ api: { get: () => Promise.reject(new Error('not read here')) } }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
 
 const NOTE = 'The email leaves at once and cannot be taken back.'

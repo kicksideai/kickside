@@ -63,17 +63,11 @@ local function define_tests()
             test.eq(item.metadata.expires_at, "2026-12-20T15:15:00Z")
         end)
 
-        test.it("carries every value of the call in full for the item to list", function()
-            local body = string.rep("A long line of the mail.\n", 500)
-            local arguments = {
-                { name = "to", label = "Recipients", value = { "ana@example.com", "bob@example.com", "eve@example.com" } },
-                { name = "body", label = "body", value = body },
-            }
+        test.it("carries the names and labels of the call's arguments", function()
+            local arguments = { { name = "to", label = "Recipients" }, { name = "body", label = "body" } }
             local item = approval_inbox.item(requested({ arguments = arguments }), nil)
             test.eq(#item.metadata.arguments, 2)
-            test.eq(item.metadata.arguments[1].value[3], "eve@example.com")
-            test.eq(item.metadata.arguments[2].value, body)
-            test.eq(item.content:find("eve@example.com", 1, true), nil, "call values stay out of the Markdown body")
+            test.eq(item.metadata.arguments[1].label, "Recipients")
         end)
 
         test.it("names a tool without a title plainly and leaves out what the card does not carry", function()

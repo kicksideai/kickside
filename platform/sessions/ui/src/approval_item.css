@@ -38,6 +38,7 @@
   font-size: 13px;
   line-height: 20px;
 }
+.kx-approval-values-state { margin: 0; font-size: 13px; line-height: 20px; color: var(--p-text-muted-color); }
 .kx-approval-value {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);

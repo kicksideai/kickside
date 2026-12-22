@@ -19,9 +19,10 @@ local logger = require("logger"):named("kickside.sessions.approval_inbox")
 --     sends it when the request settled by expiry, Stop, steering, a decision
 --     in a chat window, or an approval the run then did not carry out.
 --
--- Call values (the sentence, every argument in full, who asks, the conversation
--- title) travel only as metadata, which the item renderer shows as text; the Markdown body
--- carries the author's note and the conversation link.
+-- Call values (the sentence, who asks, the conversation title) travel only as
+-- metadata strings, which the item renderer shows as text; the Markdown body
+-- carries the author's note and the conversation link. `arguments` names the
+-- call's arguments; the item reads their full values from the conversation.
 local M = {}
 
 M.ITEM_TYPE = "tool_approval"

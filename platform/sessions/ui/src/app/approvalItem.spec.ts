@@ -4,6 +4,7 @@ import { parseMeta, readOutcome, readRequest, timeLeft } from './approvalItem'
 
 const META = {
   session_id: '0199aaaa-0000-7000-8000-000000000001',
+  approval_id: '0199bbbb-0000-7000-8000-000000000001',
   tool: 'Send mail',
   summary: 'Send mail to ana@example.com: Invoice 42',
   agent: 'Billing agent',
@@ -23,7 +24,7 @@ describe('tool approval item request', () => {
       conversation: 'Quarterly invoices',
       note: 'Mail leaves the workspace and cannot be recalled.',
       expiresAt: Date.parse('2026-12-20T15:15:00Z'),
-      values: [],
+      approvalId: META.approval_id,
     })
   })
 
