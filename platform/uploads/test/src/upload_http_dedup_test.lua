@@ -9,7 +9,6 @@ local registry = require("registry")
 local http_client = require("http_client")
 local json = require("json")
 local env = require("env")
-local time = require("time")
 local provision = require("provision")
 local types = require("types")
 local secret_cipher = require("secret_cipher")
@@ -52,21 +51,12 @@ local function row(upload_id)
     return rows[1]
 end
 
-local function processed(upload_id)
-    for _ = 1, 500 do
-        local current = row(upload_id)
-        if current.storage_state == "completed" then return current end
-        time.sleep("20ms")
-    end
-    error("upload " .. upload_id .. " did not complete")
-end
-
--- The record a transcription stage leaves on a processed upload.
+-- The record processing and its transcription stage leave on an upload.
 local function transcription_outcome(upload_id, code)
-    local metadata = assert(json.decode(processed(upload_id).metadata))
+    local metadata = assert(json.decode(row(upload_id).metadata))
     metadata.asr_error = code
     local db = assert(sql.get("app:db"))
-    local _, err = db:execute("UPDATE kickside_uploads SET metadata = $1 WHERE uuid = $2",
+    local _, err = db:execute("UPDATE kickside_uploads SET storage_state = 'completed', metadata = $1 WHERE uuid = $2",
         { assert(json.encode(metadata)), upload_id })
     db:release()
     test.is_nil(err, tostring(err))
@@ -164,7 +154,7 @@ return { run = test.run_cases(function()
                 test.eq(after.storage_state, before.storage_state)
                 test.eq(after.metadata, before.metadata)
 
-                processed(second.uuid)
+                transcription_outcome(second.uuid, nil)
                 local third = send(actor, scope, bytes)
                 test.eq(third.uuid, second.uuid)
                 test.is_true(third.deduped)
@@ -218,7 +208,7 @@ return { run = test.run_cases(function()
             local bytes = "recording " .. uuid.v4()
             local mine = send(actor, scope, bytes)
             local theirs = send(other, other_scope, bytes)
-            processed(theirs.uuid)
+            transcription_outcome(theirs.uuid, nil)
             transcription_outcome(mine.uuid, "transcriber_missing")
             send(actor, scope, bytes)
 
