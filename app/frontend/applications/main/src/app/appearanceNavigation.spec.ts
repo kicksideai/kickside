@@ -47,8 +47,8 @@ vi.mock('./ArtifactsGalleryPanel.vue', () => ({ default: { render: () => null } 
 import { useSurfaces } from '../composables/useSurfaces'
 
 const items = [
-  { id: 'one', label: 'First tool', path: '/one', route_name: 'one', category: '', order: 0 },
-  { id: 'two', label: 'Second tool', path: '/two', route_name: 'two', category: '', order: 10 },
+  { id: 'one', label: 'First tool', path: '/one', route_name: 'one', category: '', order: 0, icon: 'tabler:tool' },
+  { id: 'two', label: 'Second tool', path: '/two', route_name: 'two', category: '', order: 10, icon: 'tabler:tool' },
 ]
 
 import App from './app.vue'
