@@ -225,6 +225,10 @@ wippy-loading, wippy-error { height: 100%; }
 /* Provider settings card (kickside-settings-provider): reuses the shared
    .ap-card / .ap-h / .ap-sub chrome (full-width, same gutter as the toolbar);
    these rules add only the per-group and per-field spacing. */
+.pv-steps { margin: 0 0 18px; padding-left: 20px; list-style: decimal; font-size: 13px; line-height: 1.5; }
+.pv-steps li + li { margin-top: 6px; }
+.pv-callback { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pv-callback code { min-width: 0; overflow-wrap: anywhere; }
 .pv-group + .pv-group { margin-top: 22px; }
 .pv-group-title {
   margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;

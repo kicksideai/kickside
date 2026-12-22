@@ -407,7 +407,7 @@ entries:
         A shared config-driven provider settings card (tag
         kickside-settings-provider) hosts embed to surface one namespace's
         declared settings on their own page. Takes the config prop (a JSON
-        attribute { namespace, title?, icon?, help? }) and renders that
+        attribute { namespace, title?, icon?, help?, steps? }) and renders that
         namespace's settings form; emits only the standard bridge lifecycle
         events.
       tag_name: kickside-settings-provider
@@ -422,7 +422,7 @@ entries:
         config:
           type: object
           default: {}
-          description: Provider card config ({ namespace, title?, icon?, help? }) passed as a JSON attribute; renders that namespace's declared settings.
+          description: Provider card config ({ namespace, title?, icon?, help?, steps? }) passed as a JSON attribute; renders that namespace's declared settings.
 
   - name: about_view
     kind: registry.entry
