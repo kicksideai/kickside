@@ -72,17 +72,19 @@ jobs:
       with:
         node-version: '22'
     - name: Install selector and policy test dependencies
-      run: python3 -m pip install PyYAML lupa
+      run: |
+        python3 -m pip install PyYAML lupa
+        npm ci --prefix app --no-audit --no-fund
     - name: Test module selection
       run: python3 -m unittest discover -s tests -p test_ci_matrix.py
     - name: Check assignable permission descriptions
       run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
     - name: Check dependency floors
-      run: python3 -m unittest discover -s tests -p test_dependency_floors.py
+      run: node --test scripts/dependency-floors.test.mjs
     - name: Check provider boundaries
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
-      run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
+      run: node --test scripts/provider-boundaries.test.mjs
     - name: Check text colours
       uses: kicksideai/.github/actions/text-inks@5c3b49d229150362a256b2f885eb4b2757f05ef0
       with:
