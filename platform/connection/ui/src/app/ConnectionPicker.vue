@@ -127,6 +127,12 @@ function pick(p: Provider) {
   connectError.value = ''
   pendingAuthUrl.value = ''
 }
+function chooseAnother() {
+  resetOAuthAttempt()
+  unmountCustomUi()
+  selected.value = null
+  connectError.value = ''
+}
 function isDefault(p: Provider, s: string) { return (p.default_scopes ?? []).includes(s) }
 function toggleScope(s: string) {
   const next = new Set(selectedScopes.value)
@@ -286,7 +292,7 @@ watch(open, v => { if (!v) emit('close') })
       </span>
     </template>
 
-    <div class="kx-2p">
+    <div class="kx-2p" :class="selected && 'picked'">
         <!-- Left: provider catalog -->
         <div class="kx-2p-l">
           <div class="kx-cat-search" role="search">
@@ -324,6 +330,9 @@ watch(open, v => { if (!v) emit('close') })
 
         <!-- Right: configuration for the selected provider -->
         <div class="kx-2p-r">
+          <Button v-if="selected && !isReauth" class="kx-2p-back" label="Choose another app" severity="secondary" text size="small" :disabled="connecting" @click="chooseAnother">
+            <template #icon><Icon icon="tabler:arrow-left" aria-hidden="true" /></template>
+          </Button>
           <div class="kx-2p-r-head">{{ selected ? 'Configure' : '' }}</div>
           <div class="kx-2p-r-body">
             <!-- nothing selected yet -->

@@ -87,6 +87,16 @@ it('leaves out the included line when a service declares no label for a permissi
   expect(dialog.find('.kx-scopes-label').exists()).toBe(false)
 })
 
+it('returns from the chosen service to the list of apps, except on reconnect', async () => {
+  const dialog = await render(service)
+  expect(dialog.get('.kx-2p').classes()).toContain('picked')
+  await dialog.get('.kx-2p-back').trigger('click')
+  expect(dialog.get('.kx-2p').classes()).not.toContain('picked')
+  expect(dialog.find('.kx-scope').exists()).toBe(false)
+  wrapper!.unmount()
+  expect((await render(service, { componentId: 'mine' })).find('.kx-2p-back').exists()).toBe(false)
+})
+
 it('shows a refusal as text below the scrolling form', async () => {
   vi.stubGlobal('open', vi.fn(() => null))
   vi.mocked(api.get).mockResolvedValue({ data: { connections: [] } } as never)
