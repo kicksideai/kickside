@@ -164,6 +164,10 @@ local function define_tests()
             local _, running = call("GET")
             test.eq(running.status, "running")
             test.is_true(running.active)
+            test.not_nil(process.registry.lookup(launch.NAME, process.registry.CONSISTENT),
+                "install run worker registers on the CONSISTENT plane")
+            test.is_nil(process.registry.lookup(launch.NAME, process.registry.LOCAL),
+                "install run worker does not register on the LOCAL plane")
             test.eq(steps("held", "fixture/hold")[1].recorded, "installing")
             local held, before = record()
             local second, refused = start({ "fixture/present" })
@@ -210,7 +214,7 @@ local function define_tests()
                 { "access", "kickside.hub.install_run:status.endpoint" },
                 { "process.spawn", "kickside.hub.install_run:worker" },
                 { "process.host", "app:processes" },
-                { "process.registry.register", "kickside.hub.install_run" },
+                { "process.registry.register.consistent", "kickside.hub.install_run" },
                 { "registry.get", "kickside.hub.install_run:config" },
                 { "env.get", "kickside.hub.first_boot:install_modules" },
                 { "funcs.call", "kickside.hub.first_boot:setup_disabled" },
