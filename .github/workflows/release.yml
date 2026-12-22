@@ -14,7 +14,7 @@ defaults:
 
 jobs:
   release-please:
-    runs-on: kickside-k3s-release
+    runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 10
@@ -61,7 +61,7 @@ jobs:
   publish-modules:
     needs: release-please
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.released_paths != '' && needs.release-please.outputs.released_paths != '[]'
-    runs-on: kickside-k3s-release
+    runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 30
@@ -92,7 +92,7 @@ jobs:
   publish-app:
     needs: [release-please, publish-modules]
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.app_created == 'true'
-    runs-on: kickside-k3s-release
+    runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 20
