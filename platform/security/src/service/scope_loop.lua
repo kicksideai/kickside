@@ -69,7 +69,7 @@ function M.run(dependencies: any?)
         if (changed or 0) > 0 then logger:info("role entries updated", { changed = changed }) end
         return nil
     end
-    local function failed_pass(err: error): (nil, error)
+    local function failed_pass(err: error)
         close()
         return exit_retryable("role entries for older modules are not up to date: " .. tostring(err), err)
     end

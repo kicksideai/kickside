@@ -39,7 +39,7 @@ local function define_tests()
         end
 
         local function answer(err, stored)
-            local seen = {}
+            local seen: any = {}
             local _, write_err = api_errors.write_failure({
                 set_status = function(_, status) seen.status = status end,
                 write_json = function(_, payload) seen.payload = payload end,
@@ -47,7 +47,7 @@ local function define_tests()
             test.is_nil(write_err, tostring(write_err))
             test.is_false(seen.payload.success)
             test.eq(seen.payload.message, seen.payload.error)
-            return seen.status, seen.payload
+            return seen.status :: integer, seen.payload :: any
         end
 
         test.it("tells a person that a refused role change is not stored, with the reason", function()
