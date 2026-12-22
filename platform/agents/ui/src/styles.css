@@ -144,14 +144,14 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 /* Forms */
-.kx-form { display: flex; flex-direction: column; gap: 18px; height: 100%; min-height: 0; }
+.kx-form { display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
 .kx-field { display: flex; flex-direction: column; gap: 6px; }
 .kx-field-row { display: flex; gap: 16px; }
 .kx-field-row > .kx-field { flex: 1; min-width: 0; }
-.kx-field-grow { flex: 1; min-height: 0; }
+.kx-field-grow { flex: 1 0 auto; min-height: 0; }
 
 /* Section footnotes — muted explanatory text under a group heading or field. */
-.kx-sec-foot { margin: 0; font-size: 12px; color: var(--p-text-muted-color); line-height: 1.5; }
+.kx-sec-foot { margin: 0; flex-shrink: 0; font-size: 12px; color: var(--p-text-muted-color); line-height: 1.5; }
 .kx-sec-foot strong { color: var(--p-text-color); }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
 .kx-field-hint-inline { font-weight: 400; color: var(--p-text-muted-color); }
@@ -498,6 +498,11 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   .kx-nav-ico { display: none; }
   .kx-2p-r-head { padding: 12px 16px 4px; }
   .kx-2p-r-body { padding: 10px 16px 16px; }
+  /* In the stacked phone layout, let the prompt field size to its textarea so
+     the footnote always sits cleanly below instead of overlapping it. */
+  .kx-form-grow { min-height: 0; }
+  .kx-field-grow { flex: none; }
+  .kx-field-grow .kx-textarea-lg { flex: none; min-height: 180px; }
 }
 
 @media (max-width: 420px) {
