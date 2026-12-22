@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The real jobs worker pool on the test database, sized by its argument.
 local sql = require("sql")
 local worker_pool = require("worker_pool")

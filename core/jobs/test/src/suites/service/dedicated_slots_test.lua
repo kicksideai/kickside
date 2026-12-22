@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Jobs that hold a slot for long and ordinary jobs run in separate slots: each
 -- kind starts at once while the other keeps all of its slots busy, and work both
 -- wait on still runs.
