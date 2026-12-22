@@ -141,17 +141,27 @@ function nativeErrorViolations(source) {
   return found.sort((a, b) => a[0] - b[0])
 }
 
+// Released migrations are immutable once shipped and are never edited.
+const RELEASED_MIGRATION_SKIP = new Set([
+  'core/core/src/migrations/24_workload_identity.lua',
+])
+
 test('converted modules return native errors and avoid error message matching', () => {
   const modules = JSON.parse(readFileSync(join(ROOT, 'scripts/native-error-modules.json'), 'utf8'))
   assert.ok(Array.isArray(modules) && modules.length > 0 && new Set(modules).size === modules.length)
+  for (const skipped of RELEASED_MIGRATION_SKIP) {
+    assert.ok(existsSync(join(ROOT, skipped)), `skipped released migration is missing: ${skipped}`)
+  }
   const violations = []
   for (const mod of modules) {
     const srcRoot = join(ROOT, mod, 'src')
     assert.ok(existsSync(srcRoot), `${mod}/src is missing`)
     for (const file of walk([`${mod}/src`], name => name.endsWith('.lua'))) {
+      const rel = relative(ROOT, file)
+      if (RELEASED_MIGRATION_SKIP.has(rel)) continue
       const source = readFileSync(file, 'utf8')
       for (const [offset, reason] of nativeErrorViolations(source)) {
-        violations.push(`${relative(ROOT, file)}:${lineNumber(source, offset)}: ${reason}`)
+        violations.push(`${rel}:${lineNumber(source, offset)}: ${reason}`)
       }
     }
   }

@@ -16,11 +16,11 @@ return { run = test.run_cases(function()
                 test.eq(status, row[2])
             end
         end)
-        test.it("retains exact plain machine codes without classifying prose", function()
-            for _, row in ipairs({ { "bad_request", 400 }, { "NOT_FOUND", 404 }, { "forbidden", 403 }, { "conflict", 409 }, { "server_error", 500 }, { "a thing is not_found", 500 } }) do
-                local status, message = published.status(row[1], "fallback")
-                test.eq(status, row[2])
-                test.eq(message, row[1])
+        test.it("does not classify plain string error text", function()
+            for _, raw in ipairs({ "bad_request", "NOT_FOUND", "forbidden", "conflict", "server_error", "a thing is not_found" }) do
+                local status, message = published.status(raw, "fallback")
+                test.eq(status, 500)
+                test.eq(message, raw)
             end
         end)
     end)

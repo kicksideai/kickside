@@ -194,10 +194,10 @@ local function run_bound_worker(job: table, binding: table): (table?, error?, bo
             "job worker_ref failed (" .. tostring(binding.worker_ref) .. ")", {}), true
     end
     local output = normalize_worker_output(result)
-    local job_error = trim(output.job_error)
-    if job_error ~= "" then
+    local failure_message = trim(output.job_error)
+    if #failure_message > 0 then
         local kind = output.failure_class == "deterministic" and errors.INVALID or errors.INTERNAL
-        return output, (errors.new({ message = job_error, kind = kind }) :: error)
+        return output, (errors.new({ message = failure_message, kind = kind }) :: error)
     end
     return output, nil
 end
