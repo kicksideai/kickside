@@ -304,28 +304,116 @@ local function define_tests()
             test.contains(result.error, "thread head mismatch")
             test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
         end)
-        test.it("delivers audio without text the same whatever the reason it has none", function()
+        local MISSING = "This audio has no text because no transcriber is installed. "
+            .. "An administrator can add one in System > Modules. Then upload the file again."
+        local NOTHING = "This file has no text to add."
+        local TEXTLESS = {
+            {name = "silent", mime = "audio/wav", filename = "silent.wav", sentence = NOTHING},
+            {name = "unheard", mime = "audio/wav", filename = "unheard.wav", reason = "transcriber_missing",
+                sentence = MISSING},
+            {name = "blank", mime = "application/pdf", filename = "blank.pdf", sentence = NOTHING},
+        }
+
+        local function library(class: string): (string, string, any)
             local user = owner()
-            local id = target(user, "files")
+            local id = target(user, class)
             local sink = assert(assert(contract.get("kickside.data:writable"))
                 :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
                 :open("kickside.knowledge.sink:kb_upload_sink"))
-            local function deliver(name: string, reason: string?): any
-                local upload_id = upload(user, true,
-                    {mime = "audio/wav", filename = name .. ".wav", asr_error = reason, stored = true})
-                local outcome = assert(sink:write({origin = "recordings", config = {kb_id = id}, sink_op = "upsert",
-                    identity_key = "recording:" .. name, idempotency_key = "recording-delivery:" .. name,
-                    input = {upload_id = upload_id, source_version = "1"}}))
-                return {success = outcome.success, result = outcome.result or "",
-                    message = outcome.error and outcome.error.message or ""}
+            return user, id, sink
+        end
+
+        local function deliver(sink: any, id: string, upload_id: string, name: string, version: string): any
+            return assert(sink:write({origin = "recordings", config = {kb_id = id}, sink_op = "upsert",
+                identity_key = "file:" .. name, idempotency_key = "delivery:" .. name .. ":" .. version,
+                input = {upload_id = upload_id, source_version = version}}))
+        end
+
+        local function textless(user: string, file: any): string
+            return upload(user, true, {mime = file.mime, filename = file.filename, asr_error = file.reason,
+                stored = true})
+        end
+
+        local function transcribe(upload_id: string)
+            local artifact, err = artifacts.create_artifact({upload_id = upload_id, kind = "text", role = "primary",
+                mime_type = "text/markdown", content = CONTENT, storage_id = "app:uploads"})
+            test.is_nil(err, tostring(err))
+            test.not_nil(artifact)
+        end
+
+        -- The documents a library has been sent, by identity, and how often each one was published.
+        local function published(id: string): {[string]: integer}
+            local counts: {[string]: integer} = {}
+            for _, row in ipairs(rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})) do
+                local body = assert(json.decode(row.body))
+                local document = body.metadata.external_id
+                counts[document] = (counts[document] or 0) + 1
             end
-            local plain = deliver("plain", nil)
-            print("delivery of audio without text: " .. json.encode(plain))
-            for _, code in ipairs({"transcriber_missing", "transcriber_unavailable"}) do
-                local outcome = deliver(code, code)
-                test.eq(outcome.success, plain.success)
-                test.eq(outcome.result, plain.result)
-                test.eq(outcome.message, plain.message)
+            return counts
+        end
+
+        for _, file in ipairs(TEXTLESS) do
+            test.it("takes " .. file.name .. " without text into a files library once", function()
+                local user, id, sink = library("files")
+                local upload_id = textless(user, file)
+                local first = deliver(sink, id, upload_id, file.name, "1")
+                test.is_true(first.success, tostring(first.error and first.error.message))
+                test.eq(first.result, "created")
+                local again = deliver(sink, id, upload_id, file.name, "1")
+                test.is_true(again.success, tostring(again.error and again.error.message))
+                test.eq(again.result, "noop")
+                test.eq(again.dest_version, first.dest_version)
+                test.eq(published(id), {["file:" .. file.name] = 1})
+            end)
+
+            test.it("ends the delivery of " .. file.name .. " to a document library with a reason", function()
+                local user, id, sink = library("document")
+                local outcome = deliver(sink, id, textless(user, file), file.name, "1")
+                test.is_false(outcome.success)
+                test.is_false(outcome.error.retryable)
+                test.eq(outcome.error.message, file.sentence)
+                test.eq(published(id), {})
+            end)
+        end
+
+        test.it("gives a files library the later text of a file on the same document", function()
+            local user, id, sink = library("files")
+            local upload_id = textless(user, TEXTLESS[2])
+            local first = deliver(sink, id, upload_id, "later", "1")
+            test.is_true(first.success, tostring(first.error and first.error.message))
+            transcribe(upload_id)
+            local replayed = deliver(sink, id, upload_id, "later", "1")
+            test.is_true(replayed.success, tostring(replayed.error and replayed.error.message))
+            test.eq(replayed.result, "noop")
+            local second = deliver(sink, id, upload_id, "later", "2")
+            test.is_true(second.success, tostring(second.error and second.error.message))
+            test.eq(second.dest_ref.external_id, first.dest_ref.external_id)
+            test.eq(published(id), {["file:later"] = 2})
+        end)
+
+        test.it("gives a document library the text of a file it refused before", function()
+            local user, id, sink = library("document")
+            local upload_id = textless(user, TEXTLESS[2])
+            test.is_false(deliver(sink, id, upload_id, "refused", "1").success)
+            transcribe(upload_id)
+            local accepted = deliver(sink, id, upload_id, "refused", "2")
+            test.is_true(accepted.success, tostring(accepted.error and accepted.error.message))
+            local replayed = deliver(sink, id, upload_id, "refused", "2")
+            test.eq(replayed.result, "noop")
+            test.eq(published(id), {["file:refused"] = 1})
+        end)
+
+        test.it("recognizes a second delivery of a file with text as the same", function()
+            for _, class in ipairs({"files", "document"}) do
+                local user, id, sink = library(class)
+                local upload_id = upload(user)
+                local first = deliver(sink, id, upload_id, "normal", "1")
+                test.is_true(first.success, tostring(first.error and first.error.message))
+                local again = deliver(sink, id, upload_id, "normal", "1")
+                test.eq(again.result, "noop")
+                test.eq(again.dest_version, first.dest_version)
+                test.eq(published(id), {["file:normal"] = 1})
             end
         end)
         test.it("publishes both files from a delivery batch after a head conflict", function()
@@ -611,7 +699,7 @@ local function define_tests()
                 kind = "markdown", mime = "image/png", filename = "image.md", content = "image bytes",
             })
             test.is_false(result.success)
-            test.contains(result.error, "cannot ingest image/png as document content")
+            test.contains(result.error, "This file has no text to add.")
             test.eq(#rows("SELECT id FROM kickside_event WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted'", { id }), 0)
         end)
         test.it("rejects a null selected document UUID before appending a delete", function()
@@ -693,7 +781,7 @@ local function define_published_tests()
                 kind = "text", mime = "image/png", filename = "reference.png", content = "Image bytes",
             })
             test.is_false(result.success)
-            test.contains(result.error, "cannot ingest image/png as document content")
+            test.contains(result.error, "This file has no text to add.")
             test.eq(#rows("SELECT id FROM kickside_event WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted'", { id }), 0)
         end)
     end)
