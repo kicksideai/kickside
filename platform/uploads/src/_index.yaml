@@ -19,6 +19,9 @@ entries:
       actor: { id: system:kickside.uploads.retention }
       policies: [kickside.uploads.security:retention_db_access, kickside.uploads.security:retention_prune_boundary, kickside.uploads:token_call]
     imports:
+      clock: kickside.core.jobs:clock
+      jobs: kickside.core.jobs:jobs
+      persisted_json: kickside.contract:persisted_json
       process_job: kickside.uploads.service:process_dead
       upload_query_repo: kickside.uploads.persist:upload_query_repo
       uploads_resources: kickside.uploads.binding:uploads_resources
