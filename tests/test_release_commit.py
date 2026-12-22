@@ -198,6 +198,15 @@ class ReleaseWorkflow(unittest.TestCase):
         self.assertIn('app_created', jobs['publish-app'])
         self.assertIn('publish-modules', jobs['publish-app'])
 
+    def test_publication_runs_on_a_runner_set_no_test_job_takes(self):
+        workflows = ROOT / '.github/workflows'
+        release = (workflows / 'release.yml').read_text()
+        self.assertEqual(re.findall(r'(?m)^    runs-on: (.*)$', release), ['kickside-k3s-publish'] * 3)
+        for workflow in workflows.glob('*.yml'):
+            if workflow.name != 'release.yml':
+                with self.subTest(workflow=workflow.name):
+                    self.assertNotIn('kickside-k3s-publish', workflow.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()
