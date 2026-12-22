@@ -52,7 +52,10 @@ function M.run(dependencies: any?)
         timer_due = earliest
         refresh_timer = nil
         if earliest ~= nil then
-            refresh_timer = time.after(tostring(math.max(0, earliest - time.now():unix())) .. "s")
+            -- A timer needs a positive duration: a deadline that has passed fires after a second.
+            local timer, timer_err = time.after(tostring(math.max(1, earliest - time.now():unix())) .. "s")
+            if timer_err or not timer then error(timer_err or "token refresh timer unavailable") end
+            refresh_timer = timer
         end
     end
 
