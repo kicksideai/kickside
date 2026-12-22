@@ -109,6 +109,14 @@ local function actor_run(args: any): any
     test.is_nil(apply_err)
     local _, publish_err = version_publish.publish(flow, "completion-test")
     test.is_nil(publish_err)
+    if args.decision == "earlier" then
+        -- A version published while its Block had no declined output.
+        local stored = execute("SELECT compiled_commands FROM workflow_versions WHERE workflow_id=$1 AND version=1", {flow})[1].compiled_commands
+        local earlier, marks = stored:gsub('"discriminator":"declined",', "")
+        test.eq(marks, 1)
+        execute("UPDATE workflow_versions SET compiled_commands=$1 WHERE workflow_id=$2 AND version=1 RETURNING version",
+            {earlier, flow})
+    end
     local captured, capture_err = identity.capture()
     test.is_nil(capture_err)
     local cli: any = {}
@@ -204,7 +212,7 @@ end
 local cases = test.run_cases(function()
     test.describe("run completion live contract authority", function()
         for _, mode in ipairs({"allowed", "revoked", "target_revoked", "denied", "unsupported", "narrow", "narrow_completed",
-            "approved", "declined", "unmarked"}) do
+            "approved", "declined", "unmarked", "earlier"}) do
             test.it("dispatches typed completion under the stored principal with live authority: " .. mode, function()
                 local actor_id = "completion-live-" .. uuid.v4()
                 execute("INSERT INTO app_users (user_id,email,full_name,password_hash,status)"
@@ -215,9 +223,10 @@ local cases = test.run_cases(function()
                 local actor = security.new_actor(actor_id, {})
                 local policy = security.policy("app:workflows_suite_policy")
                 local scope = security.new_scope({policy})
+                local decision = ({ approved = true, declined = true, unmarked = true, earlier = true })[mode] and mode or nil
                 local result, err = funcs.new():with_actor(actor):with_scope(scope):call("app:run_completion_live_actor",
-                    {item = uuid.v4(), narrow = mode:match("^narrow") ~= nil, completed = mode == "narrow_completed" or mode == "approved" or mode == "declined" or mode == "unmarked",
-                        decision = (mode == "approved" or mode == "declined" or mode == "unmarked") and mode or nil,
+                    {item = uuid.v4(), narrow = mode:match("^narrow") ~= nil, completed = mode == "narrow_completed" or decision ~= nil,
+                        decision = decision,
                         revoked = mode == "revoked", target_revoked = mode == "target_revoked",
                         denied = mode == "denied", unsupported = mode == "unsupported"})
                 test.is_nil(err)
