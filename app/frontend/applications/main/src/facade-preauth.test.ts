@@ -61,6 +61,9 @@ async function navigateWithoutToken(entry: string, stored: string | null = null)
     localStorage: { getItem },
     fetch,
     console: { error: (...args: unknown[]) => errors.push(args) },
+    AbortController,
+    setTimeout,
+    clearTimeout,
     URL,
   }
   await runInNewContext(shell!, context)
