@@ -99,7 +99,7 @@ entries:
         - refresh
         - execute
     source: file://token_refresh.lua
-    modules: [process]
+    modules: [process, logger]
     imports:
       proc_supervisor: kickside.core.jobs:proc_supervisor
       refresh_once: kickside.oauth:refresh_once

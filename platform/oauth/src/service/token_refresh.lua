@@ -1,3 +1,4 @@
+local logger = require("logger"):named("kickside.oauth.service.token_refresh")
 local process = require("process")
 local proc_supervisor = require("proc_supervisor")
 local refresh_once = require("refresh_once")
@@ -21,6 +22,17 @@ local function await_owner(events: any, owner: string): (any?, boolean)
     end
 end
 
+-- The runtime frees a name only after its process has ended. Releasing it here
+-- keeps the name from outliving its owner.
+local function refresh_as_owner(name: string, request: any): any
+    local answer = token_refresh_core.handle(request)
+    local _, release_err = process.registry.unregister(name, process.registry.CONSISTENT)
+    if release_err then
+        logger:error("Token refresh could not release its name", { name = name, error = tostring(release_err) })
+    end
+    return answer
+end
+
 -- A failure of the refresh in progress is the answer for everyone who waited
 -- for it. After any other end this process takes the turn and reads the stored
 -- token again.
@@ -31,7 +43,7 @@ local function handle(request: any): any
     while true do
         local claimed, owner, claim_err = proc_supervisor.claim_or_owner(name)
         if claim_err then return unavailable(claim_err) end
-        if claimed then return token_refresh_core.handle(request) end
+        if claimed then return refresh_as_owner(name, request) end
         local pid = tostring(owner)
         local _, monitor_err = process.monitor(pid)
         if monitor_err then
