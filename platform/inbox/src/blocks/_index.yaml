@@ -66,7 +66,7 @@ entries:
             message: { type: string }
         ports:
           - { id: then, label: Approve, direction: out, condition: "output.outcome == 'approve'" }
-          - { id: else, label: Reject, direction: out, condition: "output.outcome == 'reject'" }
+          - { id: else, label: Reject, direction: out, condition: "output.outcome == 'reject'", role: declined }
           - { id: failed, label: Failed, direction: out }
         presentation:
           category: Human
