@@ -8,7 +8,7 @@ local PLACEHOLDER = "{tenant}"
 function M.fill(template: any, read_tenant: () -> string?): (string?, string?)
     if type(template) ~= "string" or not template:find(PLACEHOLDER, 1, true) then return template, nil end
     local tenant = read_tenant()
-    if not tenant then return nil, "The tenant of this provider is not set" end
+    if not tenant then return nil, "This service is not set up yet. An administrator sets it up in Settings." end
     if #tenant > 253 or not tenant:match("^%w[%w%-%.]*$") then
         return nil, "The tenant of this provider is not a directory id or domain"
     end
