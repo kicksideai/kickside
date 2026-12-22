@@ -408,6 +408,58 @@ entries:
     source: file://first_boot_migrations_canceled.lua
     modules: [process]
 
+  - name: first_boot_migrations_waiting
+    kind: library.lua
+    source: file://first_boot_migrations_waiting.lua
+    modules: [channel, process, time]
+
+  - name: first_boot_migrations_waiting_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_migrations_waiting
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      steps: kickside.hub.first_boot:steps
+      launch: kickside.hub.install_run:launch
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_migrations_workspace
+
+  - name: first_boot_slow_step_runner
+    kind: function.lua
+    source: file://first_boot_slow_step_runner.lua
+    method: run
+    modules: [process, time]
+
+  - name: first_boot_slow_steps
+    kind: library.lua
+    source: file://first_boot_slow_steps.lua
+    modules: [funcs]
+    imports:
+      steps: kickside.hub.first_boot:steps
+
+  - name: first_boot_slow_workspace
+    kind: library.lua
+    source: file://first_boot_slow_workspace.lua
+    imports:
+      workspace_setup: kickside.hub.first_boot:workspace_setup
+
+  - name: first_boot_slow_workspace_process
+    kind: process.lua
+    source: file://first_boot_retry_source.lua
+    method: main
+    modules: [channel, contract, env, logger, process, time]
+    imports:
+      migrations: app:first_boot_retry_migrations
+      installer: app:first_boot_migrations_installer
+      state: kickside.hub.first_boot:state
+      steps: app:first_boot_slow_steps
+      launch: kickside.hub.install_run:launch
+      failure: kickside.hub.first_boot:failure
+      workspace_setup: app:first_boot_slow_workspace
+
   - name: first_boot_migrations_canceled_process
     kind: process.lua
     source: file://first_boot_retry_source.lua
