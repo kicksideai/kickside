@@ -79,6 +79,12 @@ jobs:
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
       run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
+    - name: Check lint targets
+      run: python3 -m unittest discover -s tests -p test_lint_namespaces.py
+    - name: Check chat SVG allowlist
+      run: python3 -m unittest discover -s tests -p test_chat_svg_allowlist.py
+    - name: Check dependency pins
+      run: python3 -m unittest discover -s tests -p test_dependency_pins.py
     - name: Check text colours
       uses: kicksideai/.github/actions/text-inks@5c3b49d229150362a256b2f885eb4b2757f05ef0
       with:
