@@ -67,6 +67,11 @@ const decisionPrompt = computed(() => {
   const prompt = props.item.metadata?.prompt
   return typeof prompt === 'string' && prompt !== props.item.title ? prompt : ''
 })
+// Why a review closed without an answer, from the note its producer closed it with.
+const closingNote = computed(() => {
+  const note = props.item.metadata?.closing_note
+  return typeof note === 'string' ? note.trim() : ''
+})
 const decisionContextView = computed(() => (isDecision.value ? formatContext(props.item.metadata?.context) : { kind: 'empty' as const }))
 const decisionFieldsList = computed(() => (isDecision.value ? decisionFields(props.item.metadata?.form) : []))
 const submittedFormRows = computed(() => {
@@ -198,6 +203,7 @@ watch(() => [props.item.content, props.item.metadata, props.item.status, props.i
 
         <div v-if="!pending">
           <p v-if="item.action" data-testid="decision-outcome">Outcome: {{ actionLabel(item.action) }}</p>
+          <p v-else-if="closingNote" class="kx-form-hint" data-testid="decision-closing-note">{{ closingNote }}</p>
           <dl v-if="submittedFormRows.length" data-testid="decision-submitted-form" class="kx-fields">
             <div v-for="row in submittedFormRows" :key="row.key" class="kx-field-row">
               <dt>{{ row.label }}</dt>
