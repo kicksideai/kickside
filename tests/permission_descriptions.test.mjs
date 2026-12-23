@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -11,17 +11,64 @@ import { loadAll } from '../scripts/yaml_safe.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const POLICY_VISIBILITY = path.join(ROOT, 'platform/security/src/api/policy_visibility.lua')
 
-function luaLiteral(value) {
-  if (value === null || value === undefined) return 'nil'
-  if (typeof value === 'boolean') return value ? 'true' : 'false'
-  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : 'nil'
-  if (typeof value === 'string') return JSON.stringify(value)
-  if (Array.isArray(value)) return `{${value.map(luaLiteral).join(', ')}}`
-  if (typeof value === 'object') {
-    const fields = Object.entries(value).map(([k, v]) => `[${JSON.stringify(k)}] = ${luaLiteral(v)}`)
-    return `{${fields.join(', ')}}`
+function normalizeLua(text) {
+  return text.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').trim()
+}
+
+function loadPolicyVisibility(source) {
+  const intentsMatch = source.match(/local\s+ASSIGNABLE_INTENTS\s*=\s*\{([^}]*)\}/)
+  assert.ok(intentsMatch, 'ASSIGNABLE_INTENTS table not found in policy_visibility.lua')
+  const assignableIntents = new Set()
+  for (const part of intentsMatch[1].split(',')) {
+    const trimmed = part.trim()
+    if (!trimmed) continue
+    const entry = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*true$/)
+    assert.ok(entry, `Unsupported ASSIGNABLE_INTENTS entry in policy_visibility.lua: ${trimmed}`)
+    assignableIntents.add(entry[1])
   }
-  return 'nil'
+  assert.ok(assignableIntents.size > 0, 'ASSIGNABLE_INTENTS must not be empty')
+
+  const expectedFunctions = {
+    'function M.meta_of(entry)':
+      'return (type(entry) == "table" and type(entry.meta) == "table") and entry.meta or {}',
+    'function M.is_restricted(entry)':
+      'local meta = M.meta_of(entry) return meta.internal == true or meta.private == true or meta.service_only == true',
+    'local function is_titled_public(entry, meta)':
+      'return not M.is_restricted(entry) and type(meta.title) == "string" and meta.title:find("%S") ~= nil and meta.title ~= tostring(entry.id)',
+    'function M.is_assignable(entry)':
+      'local meta = M.meta_of(entry) return ASSIGNABLE_INTENTS[meta.intent] == true and meta.assignable ~= false and is_titled_public(entry, meta)',
+  }
+  for (const [signature, expectedBody] of Object.entries(expectedFunctions)) {
+    const start = source.indexOf(signature)
+    assert.ok(start >= 0, `Missing ${signature} in policy_visibility.lua`)
+    const bodyStart = start + signature.length
+    const bodyEnd = source.indexOf('\nend', bodyStart)
+    assert.ok(bodyEnd >= 0, `Missing end for ${signature} in policy_visibility.lua`)
+    const actualBody = normalizeLua(source.slice(bodyStart, bodyEnd))
+    assert.equal(
+      actualBody,
+      normalizeLua(expectedBody),
+      `policy_visibility.lua ${signature} changed; update tests/permission_descriptions.test.mjs to match`,
+    )
+  }
+
+  const metaOf = entry => (entry && typeof entry === 'object' && !Array.isArray(entry) && entry.meta && typeof entry.meta === 'object' && !Array.isArray(entry.meta))
+    ? entry.meta
+    : {}
+  const isRestricted = entry => {
+    const meta = metaOf(entry)
+    return meta.internal === true || meta.private === true || meta.service_only === true
+  }
+  const isTitledPublic = (entry, meta) =>
+    !isRestricted(entry)
+    && typeof meta.title === 'string'
+    && /\S/.test(meta.title)
+    && meta.title !== String(entry.id)
+
+  return entry => {
+    const meta = metaOf(entry)
+    return assignableIntents.has(meta.intent) && meta.assignable !== false && isTitledPublic(entry, meta)
+  }
 }
 
 test('assignable permissions have descriptions', () => {
@@ -48,20 +95,10 @@ test('assignable permissions have descriptions', () => {
   }
   assert.ok(candidates.length > 0, 'No security policies were found')
 
-  const luaSource = fs.readFileSync(POLICY_VISIBILITY, 'utf8')
-  const driver = [
-    `local mod = (function()\n${luaSource}\nend)()`,
-    'local is_assignable = mod.is_assignable',
-    ...candidates.map((c, i) => `if is_assignable({id = ${luaLiteral(c.policyId)}, meta = ${luaLiteral(c.meta)}}) then print(${i}) end`),
-  ].join('\n')
-  const result = spawnSync('lua', ['-'], { input: driver, encoding: 'utf8' })
-  assert.ifError(result.error)
-  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
-
-  const assignableIndices = result.stdout.trim().split(/\r?\n/).filter(Boolean).map(n => Number.parseInt(n, 10))
-  assert.ok(assignableIndices.length > 0, 'No assignable permissions were found')
-  const missing = assignableIndices
-    .map(i => candidates[i])
+  const isAssignable = loadPolicyVisibility(fs.readFileSync(POLICY_VISIBILITY, 'utf8'))
+  const assignable = candidates.filter(c => isAssignable({ id: c.policyId, meta: c.meta }))
+  assert.ok(assignable.length > 0, 'No assignable permissions were found')
+  const missing = assignable
     .filter(c => !c.hasDescription)
     .map(c => `${c.name}: ${c.policyId}`)
   assert.deepEqual(missing, [], `Missing permission descriptions:\n${missing.join('\n')}`)
