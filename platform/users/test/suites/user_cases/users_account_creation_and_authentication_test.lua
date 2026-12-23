@@ -293,15 +293,19 @@ local function define_tests()
                 user_group_sources_repo.set_user_groups = function()
                     return nil, conflict
                 end
-                local ok, status, body = pcall(set_user_groups.process,
-                    "membership-conflict-user",
-                    json.encode({ groups = { "app.security:user" } }))
+                local ok, response = pcall(function()
+                    local status, body = set_user_groups.process(
+                        "membership-conflict-user",
+                        json.encode({ groups = { "app.security:user" } }))
+                    return { status = status, body = body }
+                end)
                 user_group_sources_repo.set_user_groups = original_set
                 test.is_true(ok)
-                test.eq(status, 409)
-                test.is_false(body.success)
-                test.is_true(body.retryable)
-                test.eq(body.details.error_kind, "membership_revision")
+                local res = response :: any
+                test.eq(res.status, 409)
+                test.is_false(res.body.success)
+                test.is_true(res.body.retryable)
+                test.eq(res.body.details.error_kind, "membership_revision")
             end)
 
             test.it("rolls back account fields and memberships together", function()
