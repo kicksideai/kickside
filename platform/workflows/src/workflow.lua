@@ -143,15 +143,26 @@ local function write_tx(tx: any, workflow_id: string, items: any, actor: any, fr
             pre_state = pre_state, can_undo = undo.can_undo(tracker), can_redo = undo.can_redo(tracker) }, nil
     end
 
+    local preview_dirty = false
     local stored: { any } = {}
     for _, e in ipairs(events :: { any }) do
         head = head + 1
         e.actor = actor
-        local aerr = store.append_event(tx, workflow_id, head, tostring(e.type or ""), e.body, actor)
+        local etype = tostring(e.type or "")
+        if etype == types.EVENT.NODE_ADDED or etype == types.EVENT.NODE_UPDATED or etype == types.EVENT.NODE_REMOVED
+            or etype == types.EVENT.EDGE_ADDED or etype == types.EVENT.EDGE_UPDATED or etype == types.EVENT.EDGE_REMOVED
+            or etype == types.EVENT.LAYOUT_POSITION_SET or etype == types.EVENT.LAYOUT_POSITION_CLEARED then
+            preview_dirty = true
+        end
+        local aerr = store.append_event(tx, workflow_id, head, etype, e.body, actor)
         if aerr then return nil, aerr end
         local perr = store.project_event(tx, workflow_id, e, head)
         if perr then return nil, errors.wrap(perr, "workflow projection failed") end
         stored[#stored + 1] = { seq = head, type = e.type, body = e.body }
+    end
+    if preview_dirty then
+        local _, prev_err = store.rebuild_preview(tx, workflow_id)
+        if prev_err then return nil, errors.wrap(prev_err, "workflow preview projection failed") end
     end
 
     if history_action == "undo" then

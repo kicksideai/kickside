@@ -13,6 +13,7 @@ import { ADD_TRIGGER_PUBLISH_FIRST, canAddTrigger } from '../panels/add-trigger'
 // buttons. Commands remain owned by WorkflowCanvas — this component only composes their
 // presentation, so there is still one state/mutation path.
 const props = defineProps<{
+  workflowTitle?: string
   paletteOpen: boolean
   countLabel: string
   canUndo: boolean
@@ -136,6 +137,7 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
 <template>
   <header class="wf-top">
     <Button text rounded title="Back to Workflows" aria-label="Back to Workflows" @click="emit('back')"><Icon icon="tabler:arrow-left" aria-hidden="true" /></Button>
+    <span v-if="workflowTitle" class="wf-top-title" :title="workflowTitle">{{ workflowTitle }}</span>
     <span class="wf-top-count">{{ countLabel }}</span>
     <div class="wf-top-spacer"></div>
 

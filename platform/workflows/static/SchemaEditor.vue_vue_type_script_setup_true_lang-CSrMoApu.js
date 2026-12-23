@@ -5,9 +5,9 @@ import U from "primevue/button";
 import oe from "primevue/selectbutton";
 import { Icon as H } from "@iconify/vue";
 import { _ as ue } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
-import { S as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-DDh3ys2Z.js";
+import { X as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BuzQSP4D.js";
 import { api as ce } from "@wippy-fe/proxy";
-import { x as de } from "./http-error-B1DmdATg.js";
+import { x as de } from "./http-error-B7v--MxB.js";
 function T(s) {
   const o = s.trim();
   if (!o) return { value: null, error: "" };
@@ -122,7 +122,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       const e = { ...a.modelValue || {}, ...l };
       r.value = JSON.stringify(e, null, 2), t("update:modelValue", e), t("change", e);
     }
-    const E = f(""), m = f(!1), V = f(""), A = f(!1), k = f(""), w = f(null), Y = B(() => w.value !== null);
+    const E = f(""), m = f(!1), V = f(""), A = f(!1), k = f(""), w = f(null), X = B(() => w.value !== null);
     let C = null, J = 0;
     function j() {
       J++, C?.abort(), C = null, m.value = !1;
@@ -142,11 +142,11 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       const Z = T(r.value).value, N = await he(l, Z, { surface: a.surface, sample: a.sample }, e.signal);
       e.signal.aborted || C !== e || u !== J || (C = null, m.value = !1, pe(N) ? (w.value = r.value, r.value = JSON.stringify(N.schema, null, 2), k.value = N.notes || "Drafted from your description — accept it or undo.", n.value = "", E.value = "") : (N.unavailable && (A.value = !0), V.value = N.error));
     }
-    function Q() {
+    function Y() {
       const { value: l, error: e } = T(r.value);
       n.value = e, t("valid", !e), !(e || !l) && (t("update:modelValue", l), t("change", l), w.value = null, k.value = "");
     }
-    function X() {
+    function Q() {
       w.value !== null && (r.value = w.value, w.value = null, k.value = "", n.value = "", t("valid", !0));
     }
     return ae(() => a.resetKey, () => {
@@ -215,7 +215,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
             _: 1
           }, 8, ["disabled", "title"])
         ]),
-        Y.value ? (c(), p("div", Se, [
+        X.value ? (c(), p("div", Se, [
           b("div", Ee, [
             g(h(H), {
               icon: "tabler:sparkles",
@@ -229,7 +229,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
               class: "wf-sed-undo",
               severity: "secondary",
               outlined: "",
-              onClick: X
+              onClick: Q
             }, {
               default: M(() => [...e[4] || (e[4] = [
                 P("Undo", -1)
@@ -239,7 +239,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
             g(h(U), {
               type: "button",
               class: "wf-sed-accept",
-              onClick: Q
+              onClick: Y
             }, {
               default: M(() => [...e[5] || (e[5] = [
                 P("Accept", -1)

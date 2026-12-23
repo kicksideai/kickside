@@ -42,6 +42,7 @@ M.TABLES = {
     RUNS = "workflow_runs",
     STATE = "workflow_def_state",
     HISTORY = "workflow_undo_history",
+    GROUPS = "workflow_groups",
 }
 
 -- Run row lifecycle. `pending`/`running` are non-terminal; the rest are terminal.

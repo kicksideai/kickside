@@ -13,6 +13,7 @@ local DETAIL_FIELDS = {
     labels = true, head_seq = true, interface = true, published_interface = true,
     published_def_seq = true, has_draft_changes = true, parent_id = true, parent_name = true,
     breadcrumb = true, last_run = true, node_count = true, run_count = true,
+    group_id = true, group_name = true, group_color = true, description = true, preview = true,
 }
 
 local function requested_fields(raw: any): (Map?, string?)
@@ -51,7 +52,18 @@ local function handler()
     if offset_err then http_params.bad_request(res, offset_err:message(), offset_err); return end
     local fields, fields_err = requested_fields(req:query("fields"))
     if fields_err then http_params.bad_request(res, fields_err); return end
-    local rows, err, next_offset = repo.list({limit = limit, offset = offset, published_only = req:query("published") == "true"})
+    local group_id = req:query("group_id")
+    local has_fields = next(fields :: Map) ~= nil
+    local rows, err, next_offset = repo.list({
+        limit = limit,
+        offset = offset,
+        published_only = req:query("published") == "true",
+        group_id = type(group_id) == "string" and group_id ~= "" and group_id or nil,
+        include_interface = not has_fields or (fields :: Map).interface == true,
+        include_published_interface = not has_fields or (fields :: Map).published_interface == true,
+        include_preview = not has_fields or (fields :: Map).preview == true,
+        include_runs = not has_fields or (fields :: Map).last_run == true or (fields :: Map).run_count == true,
+    })
     if err then
         res:set_status((http_errors.classify(err)))
         res:write_json({ success = false, error = tostring(err) })

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: groups_and_preview_test
+    kind: function.lua
+    meta: { type: test, suite: workflows }
+    source: file://suites/groups_and_preview_test.lua
+    method: run
+    modules: [json, time]
+    imports:
+      test: wippy.test:test
+      store: kickside.workflows.store:store
+      store_preview: kickside.workflows.store:store_preview
+      workflow: kickside.workflows:workflow
+      workflow_repo: kickside.workflows.repo:repo
