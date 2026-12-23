@@ -176,7 +176,7 @@ const layout = computed(() => {
           rx="4"
           class="wf-dag-node-ico-bg"
         />
-        <!-- Declarative category glyphs (pure SVG, zero v-html) -->
+        <!-- Declarative category glyphs (pure SVG, declarative bindings only) -->
         <svg :x="node.x + 6" :y="node.y + 7" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="wf-dag-node-ico">
           <polygon v-if="node.k === 'trigger'" points="7 5 18 12 7 19 7 5" fill="currentColor" stroke="none" />
           <template v-else-if="node.k === 'agent'">
