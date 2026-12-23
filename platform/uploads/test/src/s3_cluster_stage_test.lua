@@ -60,7 +60,8 @@ return {
 
                 -- Local/shared fs volume holds the bytes
                 local vol = assert(fs.get("app:uploads"))
-                test.is_true(vol:exists(saved.storage_path))
+                local exists_orig = vol:exists(saved.storage_path)
+                test.is_true(exists_orig)
                 test.eq(body, assert(vol:readfile(saved.storage_path)))
 
                 -- Derived artifact also lands on local/shared fs when S3 is unset
@@ -84,8 +85,10 @@ return {
                 -- Delete cleans both fs original and fs artifact blob
                 local _, del_err = uploads.delete_upload(saved.uuid)
                 test.is_nil(del_err, tostring(del_err))
-                test.is_false(vol:exists(saved.storage_path))
-                test.is_false(vol:exists(blob.storage_path))
+                local exists_after = vol:exists(saved.storage_path)
+                local blob_exists_after = vol:exists(blob.storage_path)
+                test.is_false(exists_after)
+                test.is_false(blob_exists_after)
             end)
 
             test.it("Mode 3 (S3 cloud cluster): Stage 1 writes straight to S3, dedups, inspects .dot, and leaves zero local files", function()
@@ -231,8 +234,8 @@ return {
                 local req, err = registry.get("kickside.uploads:storage_runtime_policy")
                 test.is_nil(err)
                 test.not_nil(req)
-                local raw: any = req
-                local list = (type(raw.data) == "table" and raw.data.targets) or raw.targets or {}
+                local data = req and req.data
+                local list = (type(data) == "table" and data.targets) or {}
                 local targets = {}
                 for _, t in ipairs(list) do
                     targets[tostring(t.entry)] = true
