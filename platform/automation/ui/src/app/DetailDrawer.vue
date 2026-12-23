@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, ref, watch } from 'vue'
@@ -12,31 +13,38 @@ import {
   collectMetrics, isFailureStatus, isTerminalStatus, rowMessage, statusPill, statusSeverity, subtitleOf, type Metric,
 } from './row-status'
 import { manageConfigOf, manageLocationOf, manageTagOf } from './custom-view'
-import { driveFacts, driveProblem, type DriveStatus } from './drive-status'
+import { driveFacts, driveProblem, driveRunTimes, type DriveStatus } from './drive-status'
 import { host } from '@wippy-fe/proxy'
 import { readDriveStatus } from './read-drive-status'
 import { actionContextFor, buildActionItems, recoverMethod } from './action-model'
+import { categoryOf, flowSummaryOf, moduleSourceLabel, toneOf } from './automation-presentation-model'
 import type { ActivitySummary, Automation, AutomationType } from './automation-types'
 
-// The per-automation detail screen: a right slide-over, shadow-safe (rendered in
-// the manager's own tree, not teleported). An automation the round drives reads
-// its run state from the generic status action on open; every tab otherwise
-// reads the row's materialized public_state; Config mounts the kind's declared
-// manage view, which owns its configuration. Actions are the same declared set the row menu renders — routed
-// back to the manager to dispatch.
-const props = withDefaults(defineProps<{ automation?: Automation; type?: AutomationType }>(), {
+export type DrawerTab = 'overview' | 'config' | 'activity'
+
+// The unified per-automation manage drawer: a shadow-safe right slide-over that
+// hosts Overview facts, the kind's lazily mounted `manage_ui` Web Component
+// (via WcMount + loadByTagName) alongside Execution Identity, and Activity history.
+const props = withDefaults(defineProps<{
+  automation?: Automation
+  type?: AutomationType
+  initialTab?: DrawerTab
+  busy?: boolean
+}>(), {
   automation: () => ({ id: '' } as Automation),
+  initialTab: 'overview',
+  busy: false,
 })
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'action', method: string): void
   (e: 'recover'): void
   (e: 'changed'): void
+  (e: 'navigate', path: string): void
 }>()
 
-type Tab = 'overview' | 'config' | 'activity'
-const tab = ref<Tab>('overview')
-const TABS: Array<{ id: Tab; label: string; icon: string }> = [
+const tab = ref<DrawerTab>(props.initialTab)
+const TABS: Array<{ id: DrawerTab; label: string; icon: string }> = [
   { id: 'overview', label: 'Overview', icon: 'tabler:layout-dashboard' },
   { id: 'config', label: 'Config', icon: 'tabler:settings' },
   { id: 'activity', label: 'Activity', icon: 'tabler:history' },
@@ -48,9 +56,9 @@ const typeTitle = computed(() => props.type?.title || 'Automation')
 const state = computed(() => props.automation.public_state)
 const ctx = computed(() => actionContextFor(props.type))
 const actions = computed(() => buildActionItems(ctx.value))
+const runNow = computed(() => ctx.value.runNow)
 const hasStatusAction = computed(() => ctx.value.declared.includes('status'))
-// The drives the status action answers, read on open and when the row's own
-// drive status changes (after a control); the row's projection until then.
+
 const drives = ref<DriveStatus | null>(null)
 let driveReadVersion = 0
 async function readDrawerStatus(id: string) {
@@ -60,14 +68,21 @@ async function readDrawerStatus(id: string) {
   const status = await readDriveStatus(id)
   if (version === driveReadVersion && props.automation.id === id) drives.value = status
 }
-watch(() => [props.automation.id, props.automation.drive_status, props.automation.availability] as const, ([id]) => { void readDrawerStatus(id).catch(error => host.handleError('other', { message: String(error) })) }, { immediate: true })
+watch(
+  () => [props.automation.id, props.automation.drive_status, props.automation.availability] as const,
+  ([id]) => { void readDrawerStatus(id).catch(error => host.handleError('other', { message: String(error) })) },
+  { immediate: true },
+)
 
 const pill = computed(() => statusPill(state.value, hasStatusAction.value, drives.value, props.automation.availability))
 const paused = computed(() => pill.value.kind === 'off')
 const terminal = computed(() => isTerminalStatus(state.value))
 const canToggle = computed(() => (ctx.value.declared.includes('pause') || ctx.value.declared.includes('resume')) && !terminal.value)
+const canRunNow = computed(() => !!runNow.value && !terminal.value)
 const failing = computed(() => isFailureStatus(state.value))
 const recover = computed(() => recoverMethod(ctx.value.declared))
+const iconTone = computed(() => toneOf(categoryOf(props.automation, props.type), pill.value.kind))
+
 const errorText = computed(() => {
   if (props.automation.availability) return rowMessage(state.value, props.automation.availability)?.text || ''
   const problem = driveProblem(drives.value)
@@ -77,6 +92,17 @@ const errorText = computed(() => {
 })
 
 const when = computed(() => subtitleOf(props.type?.public_state_schema?.fields, state.value))
+const flow = computed(() => flowSummaryOf(props.automation, when.value))
+const moduleBadge = computed(() => moduleSourceLabel(props.type))
+
+const drawerSub = computed(() => {
+  const parts: string[] = [typeTitle.value]
+  if (when.value) parts.push(when.value)
+  const times = driveRunTimes(drives.value || props.automation.drive_status)
+  if (times.last) parts.push(`Last ran ${relativeTime(times.last, { future: true })}`)
+  return parts.join(' · ')
+})
+
 const stateMetrics = computed<Metric[]>(() => {
   const fields = props.type?.public_state_schema?.fields
   return [...collectMetrics(fields, state.value, false), ...collectMetrics(fields, state.value, true)]
@@ -104,8 +130,6 @@ const lastRunAt = computed(() => {
   return rounds.sort().at(-1) || state.value?.last_run_at
 })
 const deliveryFailures = computed(() => drives.value?.delivery_failures)
-// The history lists every run with its workflow outcome; the facts above it read
-// the same rows, so the header and the list cannot disagree.
 const activity = ref<ActivitySummary | null>(null)
 watch(() => props.automation.id, () => { activity.value = null })
 const lastOutcome = computed(() => activity.value
@@ -119,44 +143,64 @@ const activityMessage = computed(() => {
   return failure ? `${failure.code}: ${failure.message}` : state.value?.last_error
 })
 
-// Config mounts the kind's declared manage view with the same config the manage
-// dialog passes; a type that declares none has no configuration surface here.
+// Lazily mounted module-published manage_ui Web Component contract.
 const manageTag = computed(() => manageTagOf(props.type))
 const manageConfig = computed(() => manageConfigOf(props.automation, props.type))
 const manageMeta = computed(() => ({ location: manageLocationOf(props.type) }))
+const canManageIdentity = computed(() =>
+  !props.automation.deleting_at
+  && !props.automation.availability
+  && ((props.automation.access_level || 0) & 8) !== 0,
+)
 
-// A new target starts on the overview so the drawer never shows a stale view.
-watch(() => props.automation.id, () => { tab.value = 'overview' })
+// Dirty-aware Save Changes wired through the public `submit-nonce` contract.
+const manageDirty = ref(false)
+const submitNonce = ref(0)
+const manageAttrs = computed<Record<string, unknown> | undefined>(() =>
+  submitNonce.value > 0 ? { 'submit-nonce': String(submitNonce.value) } : undefined,
+)
+
+function markManageDirty() {
+  if (!props.automation.deleting_at) manageDirty.value = true
+}
+
+function submitManageChanges() {
+  if (!manageDirty.value || !manageTag.value || props.automation.deleting_at) return
+  submitNonce.value += 1
+}
+
+function onManageChanged() {
+  manageDirty.value = false
+  emit('changed')
+}
+
+function onManageClose() {
+  manageDirty.value = false
+  tab.value = 'overview'
+}
+
+function openTarget() {
+  if (flow.value?.targetPath) emit('navigate', flow.value.targetPath)
+}
+
+// Keep tab synchronized when switching rows or jumping straight into Config.
+watch(() => [props.automation.id, props.initialTab] as const, ([, nextTab]) => {
+  tab.value = nextTab
+  manageDirty.value = false
+  submitNonce.value = 0
+})
 </script>
 
 <template>
   <div class="kx-drawer-scrim" @click="emit('close')"></div>
   <aside class="kx-drawer" role="dialog" aria-modal="true" :aria-label="name" data-testid="detail-drawer">
     <header class="kx-drawer-head">
-      <span class="kx-ficon"><Icon :icon="icon" aria-hidden="true" /></span>
-      <div class="kx-drawer-id">
-        <div v-cut-title class="kx-drawer-name">{{ name }}</div>
-        <div v-cut-title class="kx-drawer-sub">{{ typeTitle }}</div>
-      </div>
-      <Tag :severity="statusSeverity(pill.kind)" class="kx-badge kx-tag-sm">
-        <Icon v-if="pill.kind === 'live'" icon="tabler:loader-2" class="spin" aria-hidden="true" />
-        {{ pill.label }}
-      </Tag>
-      <div class="kx-drawer-controls">
-        <Button
-          v-if="canToggle"
-          type="button"
-          severity="secondary"
-          outlined
-          size="small"
-          :aria-label="`${paused ? 'Resume' : 'Pause'} ${name}`"
-          :title="paused ? 'Resume' : 'Pause'"
-          :disabled="!!automation.deleting_at"
-          @click="!automation.deleting_at && emit('action', paused ? 'resume' : 'pause')"
-        >
-          <template #icon="{ class: iconClass }"><Icon :icon="paused ? 'tabler:player-play-filled' : 'tabler:player-pause'" aria-hidden="true" :class="iconClass" /></template>
-        </Button>
-        <ActionMenu :items="actions" :name="name" :disabled="!!automation.deleting_at" @select="(m) => !automation.deleting_at && emit('action', m)" />
+      <div class="kx-drawer-head-top">
+        <span class="kx-ficon" :class="`kx-ficon--${iconTone}`"><Icon :icon="icon" aria-hidden="true" /></span>
+        <div class="kx-drawer-id">
+          <div v-cut-title class="kx-drawer-name">{{ name }}</div>
+          <div v-cut-title class="kx-drawer-sub">{{ drawerSub }}</div>
+        </div>
         <Button
           type="button"
           severity="secondary"
@@ -169,6 +213,42 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
         >
           <template #icon="{ class: iconClass }"><Icon icon="tabler:x" aria-hidden="true" :class="iconClass" /></template>
         </Button>
+      </div>
+
+      <div class="kx-drawer-controls">
+        <Tag :severity="statusSeverity(pill.kind)" class="kx-badge kx-tag-sm">
+          <Icon v-if="pill.kind === 'live'" icon="tabler:loader-2" class="spin" aria-hidden="true" />
+          {{ pill.label }}
+        </Tag>
+        <Button
+          v-if="canRunNow"
+          type="button"
+          severity="secondary"
+          outlined
+          size="small"
+          data-testid="drawer-run-now"
+          :aria-label="`Run ${name} now`"
+          :disabled="!!automation.deleting_at || busy"
+          label="Run now"
+          @click="!automation.deleting_at && emit('action', runNow)"
+        >
+          <template #icon="{ class: iconClass }"><Icon icon="tabler:player-play-filled" aria-hidden="true" :class="iconClass" /></template>
+        </Button>
+        <Button
+          v-if="canToggle"
+          type="button"
+          severity="secondary"
+          outlined
+          size="small"
+          :aria-label="`${paused ? 'Resume' : 'Pause'} ${name}`"
+          :title="paused ? 'Resume' : 'Pause'"
+          :disabled="!!automation.deleting_at || busy"
+          :label="paused ? 'Resume' : 'Pause'"
+          @click="!automation.deleting_at && emit('action', paused ? 'resume' : 'pause')"
+        >
+          <template #icon="{ class: iconClass }"><Icon :icon="paused ? 'tabler:player-play-filled' : 'tabler:player-pause'" aria-hidden="true" :class="iconClass" /></template>
+        </Button>
+        <ActionMenu :items="actions" :name="name" :disabled="!!automation.deleting_at" @select="(m) => !automation.deleting_at && emit('action', m)" />
       </div>
     </header>
 
@@ -212,6 +292,15 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
           </Button>
         </div>
 
+        <div v-if="flow" class="kx-drawer-flow">
+          <span class="kx-flow-chip">{{ flow.source }}</span>
+          <span class="kx-flow-arrow" aria-hidden="true">→</span>
+          <button v-if="flow.targetPath" type="button" class="kx-flow-target is-link" @click="openTarget">
+            {{ flow.target }} <Icon icon="tabler:arrow-up-right" aria-hidden="true" />
+          </button>
+          <span v-else class="kx-flow-target">{{ flow.target }}</span>
+        </div>
+
         <div class="kx-dgrid">
           <div v-for="f in overviewFacts" :key="f.label" class="kx-dfact">
             <span class="kx-dfact-k">{{ f.label }}</span>
@@ -231,20 +320,61 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
         </div>
       </section>
 
-      <!-- Config -->
+      <!-- Config: Unified Modular Web Component Host -->
       <section v-else-if="tab === 'config'" class="kx-dsec" data-testid="drawer-config">
-        <WcMount v-if="!automation.deleting_at && !automation.availability && ((automation.access_level || 0) & 8) !== 0" tag="wc-execution-identity-editor" :attrs="{ root: automation.id }"
-          @change="emit('changed')" />
-        <WcMount
-          v-if="manageTag && !automation.deleting_at"
-          class="kx-manage-host"
-          :tag="manageTag"
-          :config="manageConfig"
-          :meta="manageMeta"
-          @change="emit('changed')"
-          @close="tab = 'overview'"
-        />
-        <div v-else class="kx-dnote">This automation type declares no settings view.</div>
+        <div v-if="errorText" class="kx-errcard" data-testid="drawer-config-error-card">
+          <div class="kx-errcard-head">
+            <Icon icon="tabler:alert-circle" aria-hidden="true" />
+            <span>{{ props.automation.availability ? 'This automation is unavailable' : 'This automation is failing' }}</span>
+          </div>
+          <p class="kx-errcard-cause">{{ errorText }}</p>
+          <Button
+            v-if="recover"
+            type="button"
+            size="small"
+            severity="danger"
+            :aria-label="`Recover ${name}`"
+            label="Recover"
+            :disabled="!!automation.deleting_at"
+            @click="!automation.deleting_at && emit('recover')"
+          >
+            <template #icon="{ class: iconClass }"><Icon icon="tabler:rotate-clockwise-2" aria-hidden="true" :class="iconClass" /></template>
+          </Button>
+        </div>
+
+        <div class="kx-mod-card">
+          <div class="kx-mod-card-bar">
+            <span class="kx-mod-card-title">{{ typeTitle }} Settings</span>
+            <span class="kx-mod-card-source">{{ moduleBadge }}</span>
+          </div>
+          <div class="kx-mod-card-inner" @input.capture="markManageDirty" @change.capture="markManageDirty">
+            <WcMount
+              v-if="manageTag && !automation.deleting_at"
+              class="kx-manage-host"
+              :tag="manageTag"
+              :config="manageConfig"
+              :meta="manageMeta"
+              :attrs="manageAttrs"
+              @change="onManageChanged"
+              @close="onManageClose"
+            />
+            <div v-else class="kx-dnote">This automation type declares no settings view.</div>
+          </div>
+        </div>
+
+        <div v-if="canManageIdentity" class="kx-mod-card" data-testid="drawer-execution-identity">
+          <div class="kx-mod-card-bar">
+            <span class="kx-mod-card-title">Execution Identity</span>
+            <span class="kx-mod-card-source">Security</span>
+          </div>
+          <div class="kx-mod-card-inner">
+            <WcMount
+              tag="wc-execution-identity-editor"
+              :attrs="{ root: automation.id }"
+              @change="emit('changed')"
+            />
+          </div>
+        </div>
       </section>
 
       <!-- Activity -->
@@ -267,10 +397,42 @@ watch(() => props.automation.id, () => { tab.value = 'overview' })
           <div class="kx-dsub-lbl">Last message</div>
           <p class="kx-dmsg" :class="failing || deliveryFailures?.count ? 'is-err' : 'is-ok'">{{ activityMessage }}</p>
         </div>
-        <ExecutionHistory v-if="!automation.availability && ((automation.access_level || 0) & 8) !== 0" :root="automation.id"
+        <ExecutionHistory
+          v-if="!automation.availability && ((automation.access_level || 0) & 8) !== 0"
+          :root="automation.id"
           @summary="value => activity = value"
-          @error="cause => host.handleError('other', { message: cause.message })" />
+          @error="cause => host.handleError('other', { message: cause.message })"
+        />
       </section>
     </div>
+
+    <footer class="kx-drawer-foot">
+      <Button
+        type="button"
+        severity="danger"
+        outlined
+        size="small"
+        data-testid="drawer-delete"
+        label="Delete"
+        :disabled="!!automation.deleting_at"
+        @click="!automation.deleting_at && emit('action', 'delete')"
+      >
+        <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" aria-hidden="true" :class="iconClass" /></template>
+      </Button>
+      <div class="kx-drawer-foot-right">
+        <Button type="button" severity="secondary" outlined size="small" label="Close" @click="emit('close')" />
+        <Button
+          v-if="tab === 'config' && manageTag && !automation.deleting_at"
+          type="button"
+          size="small"
+          data-testid="drawer-save"
+          :severity="manageDirty ? undefined : 'secondary'"
+          :outlined="!manageDirty"
+          :disabled="!manageDirty"
+          label="Save changes"
+          @click="submitManageChanges"
+        />
+      </div>
+    </footer>
   </aside>
 </template>

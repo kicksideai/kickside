@@ -107,13 +107,16 @@ describe('automation rows', () => {
     w.unmount()
   })
 
-  it('edits an automation in its type\'s declared manage view, handed the row as config', async () => {
+  it('edits an automation in the unified manage drawer Config tab, handed the row as config', async () => {
     const w = mount(Automations)
     await flushPromises()
     await w.find('button[aria-label="More actions for Lead mirror"]').trigger('click')
     await w.find('[aria-label="Edit Lead mirror"]').trigger('click')
     await flushPromises()
-    const el = w.element.querySelector('.kx-modal-manage provider-sync-manage') as HTMLElement | null
+    expect(w.find('.kx-modal-manage').exists()).toBe(false)
+    const config = w.find('[data-testid="drawer-config"]')
+    expect(config.exists()).toBe(true)
+    const el = config.element.querySelector('provider-sync-manage') as HTMLElement | null
     expect(el).toBeTruthy()
     expect(JSON.parse(el?.getAttribute('config') || '{}').id).toBe('s1')
     w.unmount()

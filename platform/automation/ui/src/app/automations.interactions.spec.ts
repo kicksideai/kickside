@@ -401,9 +401,10 @@ describe('automations.vue install + actions', () => {
     await w.find('button[aria-label="Edit Managed one"]').trigger('click')
     await flushPromises()
     expect(w.text()).toContain('Managed Flow')
-    expect(w.find('.kx-modal-manage').exists()).toBe(true)
+    expect(w.find('.kx-modal-manage').exists()).toBe(false)
+    expect(w.find('[data-testid="drawer-config"]').exists()).toBe(true)
 
-    await w.find('.p-dialog-close-button').trigger('click')
+    await w.find('button[aria-label="Close details"]').trigger('click')
     await nextTick()
 
     await w.find('button[aria-label="More actions for Plain one"]').trigger('click')

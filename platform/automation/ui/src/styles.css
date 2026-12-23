@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@widgets/app/pickerselect.css";
@@ -12,110 +13,525 @@
 @import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/kx-catalog.css";
 
-/* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
-   preflight; without it PrimeVue controls keep UA defaults the theme never
-   overrides. */
 @tailwind base;
 
-/* The host element + the WippyVueElement mount wrapper need a definite height,
-   or the inner height:100% chain collapses to content height and the surface
-   overflows its slot without scrolling. */
 :host {
   --kx-modal-shadow: var(--kx-shadow-lg);
-  display: block; height: 100%; min-height: 0;
+  display: block;
+  height: 100%;
+  min-height: 0;
 }
 :host > div { height: 100%; min-height: 0; }
-/* Keep page feedback within the allocated surface. */
 wippy-loading, wippy-error { height: 100%; }
 *, *::before, *::after { box-sizing: border-box; }
 
-/* Automation control surface. Styled only with the universal --p-* theme
-   vocabulary so it renders correctly inside the shadow DOM of any Wippy host
-   (no SPA tokens), which is also what makes the implementation swappable per
-   deployment. */
+/* Automation control surface — 100% @wippy-fe/theme + @kickside/ui-kit tokens. */
 .kx {
+  position: relative;
   font-family: inherit;
   color: var(--p-text-color);
   background: var(--p-content-background);
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+/* Conditional bottom scroll-fade active only when rows extend below the fold. */
+.kx.has-more-below::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  background: linear-gradient(to bottom, transparent, var(--p-content-background));
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* ── Single-row command header ─────────────────────────────────────────── */
+.kx-head.kx-topbar {
+  min-height: 56px;
+  flex: none;
+  padding: 10px 20px;
+  gap: 10px;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+}
+.kx-tb-brand { display: flex; align-items: center; gap: 8px; flex: none; }
+.kx-topbar .kx-head-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kx-radius-8);
+  background: var(--kx-wash-primary);
+  color: var(--p-primary-color);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 28%, transparent);
+}
+.kx-topbar .kx-head-icon svg { width: 15px; height: 15px; }
+.kx-head-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: var(--p-text-color); margin: 0; }
+.kx-tb-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--kx-surface-2);
+  color: var(--p-text-muted-color);
+  border: 1px solid var(--p-content-border-color);
+}
+
+.kx-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--kx-surface-2);
+  border: 1px solid var(--p-content-border-color);
+  gap: 2px;
+  flex: none;
+}
+.kx-seg-btn {
+  height: 25px;
+  padding: 0 9px;
+  border: none;
+  border-radius: var(--kx-radius-6);
+  background: transparent;
+  color: var(--p-text-muted-color);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .12s, color .12s, box-shadow .12s;
+}
+.kx-seg-btn:hover { color: var(--p-text-color); }
+.kx-seg-btn.is-active {
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  box-shadow: var(--kx-shadow-sm);
+}
+.kx-seg-btn:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+}
+
+.kx-tb-spacer { flex: 1 1 auto; }
+.kx-tb-filters { display: flex; align-items: center; gap: 8px; flex: none; }
+.kx-topbar .kx-search-bar { width: 210px; }
+.kx-topbar .kx-head-actions { margin-left: 0; flex-wrap: nowrap; }
+
+/* Custom theme-aware status dropdown trigger (AnchoredPanel-backed) */
+.kx-status-filter { position: relative; display: inline-flex; flex: none; }
+.kx-select-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--kx-control-height);
+  min-width: 118px;
+  padding: 0 10px;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--kx-radius-8);
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .12s, background-color .12s;
+}
+.kx-select-btn:hover { background: var(--kx-overlay-subtle); border-color: var(--kx-border-strong); }
+.kx-select-btn.is-active {
+  border-color: color-mix(in srgb, var(--p-primary-color) 42%, var(--p-content-border-color));
+  background: var(--kx-wash-primary);
+}
+.kx-select-btn:focus-visible {
+  border-color: var(--p-focus-ring-color);
+  outline: none;
+  box-shadow: var(--p-focus-ring-shadow);
+}
+.kx-select-chev { width: 14px; height: 14px; color: var(--p-text-muted-color); flex: none; }
+
+.kx-status-menu { gap: 2px; }
+.kx-status-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--kx-radius-8);
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.kx-status-opt:hover, .kx-status-opt:focus-visible { background: var(--kx-overlay-hover); outline: none; }
+.kx-status-opt.is-selected { font-weight: 600; color: var(--p-primary-color); background: var(--kx-wash-primary); }
+.kx-status-opt-check { width: 14px; height: 14px; flex: none; }
+
+.kx-page-err { margin: 10px 20px 0; flex: none; }
+
+/* ── Scrollable body ───────────────────────────────────────────────────── */
+.kx-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  padding: 14px 20px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.kx-head-title { font-size: 17px; font-weight: 700; color: var(--p-text-color); margin: 0; }
 
-
-/* flex-shrink 0: .kx is the scroll container, so the body must keep its content
-   height and overflow it rather than compress into the viewport slot. */
-.kx-body { flex: 1 0 auto; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
-
-.kx-list {
-  display: flex; flex-direction: column; border: 1px solid var(--p-content-border-color);
-  border-radius: 14px; overflow: hidden; background: var(--p-content-background);
+/* ── Needs Attention banner ────────────────────────────────────────────── */
+.kx-attn-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  border-radius: var(--kx-radius-10);
+  background: var(--kx-wash-danger);
+  border: 1px solid color-mix(in srgb, var(--p-danger-500) 32%, var(--p-content-border-color));
 }
+.kx-attn-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.kx-attn-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  flex: none;
+  background: color-mix(in srgb, var(--p-danger-500) 16%, transparent);
+  color: var(--kx-ink-danger);
+  display: grid;
+  place-items: center;
+}
+.kx-attn-ico svg { width: 14px; height: 14px; }
+.kx-attn-txt { font-size: 12.5px; color: var(--p-text-color); line-height: 1.45; padding-top: 1px; min-width: 0; }
+.kx-attn-txt strong { color: var(--kx-ink-danger); margin-right: 4px; }
+.kx-attn-actions { display: flex; align-items: center; gap: 7px; flex: none; }
+
+/* ── Collapsible section groups ────────────────────────────────────────── */
+.kx-groups { display: flex; flex-direction: column; gap: 13px; }
+.kx-group { display: flex; flex-direction: column; gap: 6px; }
+.kx-group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--p-text-muted-color);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
+}
+.kx-group-head:hover { color: var(--p-text-color); }
+.kx-group-head:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+  border-radius: var(--kx-radius-6);
+}
+.kx-group-chev { width: 13px; height: 13px; flex: none; }
+.kx-group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.kx-group-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--kx-surface-2);
+  color: var(--p-text-muted-color);
+}
+.kx-group-line { flex: 1; height: 1px; background: var(--p-content-border-color); }
+.kx-group-rows { display: flex; flex-direction: column; gap: 6px; }
+
+/* ── High-signal automation row card ───────────────────────────────────── */
 .kx-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(176px, 0.95fr) auto;
   grid-template-areas:
-    "main status actions"
+    "main health controls"
     "foot foot   foot";
-  align-items: center; column-gap: 14px; row-gap: 6px; padding: 10px 14px;
-  border-bottom: 1px solid var(--p-content-border-color);
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  box-shadow: var(--kx-shadow-sm);
+  transition: border-color .13s, background-color .13s, box-shadow .13s;
 }
-.kx-row:last-child { border-bottom: none; }
-.kx-row.is-open { background: var(--kx-wash-primary); }
-/* Theme-aware hover: surface-100 is not remapped in the dark palette (it stays a
-   light value), so a text-color mix is used instead — subtle in both themes. */
-.kx-row:hover { background: var(--kx-overlay-subtle); }
+.kx-row:hover { border-color: var(--kx-border-strong); background: var(--kx-overlay-subtle); }
+.kx-row.is-open {
+  border-color: var(--p-primary-color);
+  background: var(--kx-wash-primary);
+}
 .kx-row.is-open:hover { background: var(--kx-wash-primary); }
+.kx-row.is-failing::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3.5px;
+  background: var(--p-danger-500);
+}
+.kx-row.is-failing { padding-left: 16px; }
 
-/* The clickable identity region opens the detail drawer. It is a bare button, so
-   the row reads as one target without nesting the metrics disclosure inside it. */
+/* Identity button (opens drawer) */
 .kx-open {
-  grid-area: main; display: flex; align-items: center; gap: 12px; min-width: 0;
-  padding: 0; margin: 0; border: none; background: transparent; text-align: left;
-  font: inherit; color: inherit; cursor: pointer;
+  grid-area: main;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
-.kx-ficon {
-  width: 38px; height: 38px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: var(--kx-wash-primary); color: var(--p-primary-color);
-}
-.kx-ficon svg { width: 20px; height: 20px; }
-.kx-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.kx-name { display: block; font-size: 14px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-sub { display: block; font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-open:disabled { cursor: default; opacity: 0.7; }
 .kx-open:focus-visible { outline: none; }
-.kx-open:focus-visible .kx-name { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--p-primary-color); }
-
-/* Row 2: the status message + Recover, and the metric chips, aligned under the
-   name past the icon column. */
-.kx-rowfoot { grid-area: foot; padding-left: 50px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.kx-rowfoot:empty { display: none; }
-.kx-rowmsg {
-  font-size: 11.5px; display: flex; align-items: center; gap: 5px; min-width: 0;
+.kx-open:focus-visible .kx-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--p-primary-color);
 }
-.kx-rowmsg-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kx-rowmsg svg { width: 13px; height: 13px; flex: none; }
-.kx-rowmsg-error { color: var(--kx-ink-danger); }
-.kx-rowmsg-success { color: var(--kx-ink-success); }
-.kx-recover { flex: none; margin-left: 2px; }
 
-/* Sizing is .kx-tag-sm and the fill is the Tag's own severity; this only places
-   the badge in the row and adds the ring, which derives from the severity ink. */
-.kx-badge { grid-area: status; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
+/* Hue-tinted category icon wells */
+.kx-ficon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: var(--kx-wash-primary);
+  color: var(--p-primary-color);
+}
+.kx-ficon svg { width: 17px; height: 17px; }
+.kx-ficon--primary {
+  background: var(--kx-wash-primary);
+  border-color: color-mix(in srgb, var(--p-primary-color) 28%, transparent);
+  color: var(--p-primary-color);
+}
+.kx-ficon--info {
+  background: var(--kx-wash-info);
+  border-color: color-mix(in srgb, var(--p-info-500) 28%, transparent);
+  color: var(--kx-ink-info);
+}
+.kx-ficon--success {
+  background: var(--kx-wash-success);
+  border-color: color-mix(in srgb, var(--p-success-500) 28%, transparent);
+  color: var(--kx-ink-success);
+}
+.kx-ficon--help {
+  background: var(--kx-wash-help);
+  border-color: color-mix(in srgb, var(--p-help-500) 28%, transparent);
+  color: var(--kx-ink-help);
+}
+.kx-ficon--muted {
+  background: var(--kx-surface-2);
+  border-color: var(--p-content-border-color);
+  color: var(--p-text-muted-color);
+}
+
+.kx-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.kx-title-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.kx-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--p-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kx-kind-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--kx-surface-2);
+  color: var(--p-text-muted-color);
+  border: 1px solid var(--p-content-border-color);
+  white-space: nowrap;
+  flex: none;
+}
+.kx-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kx-sub.is-secondary { font-size: 11px; opacity: 0.85; }
+
+/* Declarative [Source] -> [Target] flow pill */
+.kx-flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  font-size: 11.5px;
+}
+.kx-flow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--kx-radius-6);
+  background: var(--kx-surface-2);
+  border: 1px solid var(--p-content-border-color);
+  color: var(--p-text-color);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kx-flow-arrow { color: var(--p-text-muted-color); font-weight: 700; flex: none; font-size: 12px; }
+.kx-flow-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--kx-radius-6);
+  background: var(--kx-surface-2);
+  border: 1px solid var(--p-content-border-color);
+  color: var(--p-text-color);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+}
+.kx-flow-target svg { width: 12px; height: 12px; flex: none; }
+.kx-flow-target.is-link {
+  cursor: pointer;
+  transition: border-color .12s, color .12s;
+}
+.kx-flow-target.is-link:hover {
+  border-color: color-mix(in srgb, var(--p-primary-color) 42%, var(--p-content-border-color));
+  color: var(--p-primary-color);
+}
+
+/* Health sparkline & timing column */
+.kx-health {
+  grid-area: health;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.kx-spark-line { display: flex; align-items: center; gap: 6px; }
+.kx-spark-dots { display: inline-flex; align-items: center; gap: 3.5px; }
+.kx-spark-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.kx-spark-dot--ok { background: var(--p-success-500); }
+.kx-spark-dot--err { background: var(--p-danger-500); }
+.kx-spark-dot--warn { background: var(--p-warn-500); }
+.kx-spark-dot--idle { background: transparent; border: 1.5px solid var(--kx-border-strong); }
+.kx-spark-dot--live {
+  background: var(--p-info-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-info-500) 30%, transparent);
+  animation: kx-live-pulse 1.5s infinite;
+}
+@keyframes kx-live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .kx-spark-dot--live { animation: none; } }
+.kx-spark-rate { font-size: 11px; font-weight: 600; color: var(--p-text-color); white-space: nowrap; }
+.kx-timing {
+  font-size: 11.5px;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ruler-aligned status pill + direct controls */
+.kx-controls {
+  grid-area: controls;
+  display: grid;
+  grid-template-columns: minmax(106px, auto) minmax(146px, auto);
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.kx-status-slot { display: flex; justify-content: flex-end; }
+.kx-badge { border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
 .kx-badge::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none;
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
 }
 .kx-badge:has(svg)::before { display: none; }
-/* Tones set only the color; the pill bg/border/dot derive from currentColor so a
-   tone reads correctly in both light and dark. */
 
-.kx-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
-.kx-actions .is-active { color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 38%, var(--p-content-border-color)); background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); }
+.kx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.kx-actions .is-active {
+  color: var(--p-primary-color);
+  border-color: color-mix(in srgb, var(--p-primary-color) 38%, var(--p-content-border-color));
+  background: var(--kx-wash-primary);
+}
 
-/* The Config tab carries as many facts as the stored spec has (a schedule-only
-   binding has two, a filtered source with options has six), so the track count
-   follows the content instead of leaving ragged empty cells at a fixed four. */
+/* Row footer: deletion progress, inline error strip + Recover, and declarative metrics */
+.kx-rowfoot {
+  grid-area: foot;
+  padding-left: 45px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.kx-rowfoot:empty { display: none; }
+.kx-rowmsg {
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.kx-rowmsg-txt { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-rowmsg svg { width: 14px; height: 14px; flex: none; }
+.kx-rowmsg-error {
+  color: var(--kx-ink-danger);
+  padding: 6px 10px;
+  border-radius: var(--kx-radius-8);
+  background: var(--kx-wash-danger);
+  border: 1px solid color-mix(in srgb, var(--p-danger-500) 28%, var(--p-content-border-color));
+}
+.kx-rowmsg-success { color: var(--kx-ink-success); }
+.kx-recover { flex: none; margin-left: auto; }
+
+/* ── Admin grid (retained for shared config panels) ────────────────────── */
 .kx-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .kx-admin-item { min-width: 0; padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: 10px; background: var(--p-content-background); }
 .kx-admin-item > span { display: block; margin-bottom: 4px; color: var(--p-text-muted-color); font-size: 10.5px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
@@ -124,22 +540,69 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-admin-item code { display: block; margin-top: 4px; overflow: hidden; color: var(--p-text-muted-color); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
 .kx-admin-item a { display: inline-block; margin-top: 4px; color: var(--p-primary-color); font-size: 11px; font-weight: 650; text-decoration: none; }
 .kx-admin-item a:hover { text-decoration: underline; }
-@media (max-width: 560px) {
+
+/* ── Responsive breakpoints (1024px 2-row header, 560px / 390px mobile) ── */
+@media (max-width: 1180px) {
+  .kx-head.kx-topbar { flex-wrap: wrap; padding: 9px 16px; row-gap: 7px; }
+  .kx-tb-brand { order: 1; }
+  .kx-seg { order: 2; }
+  .kx-tb-spacer { order: 3; }
+  .kx-head-actions { order: 4; }
+  .kx-tb-filters { order: 5; width: 100%; }
+  .kx-topbar .kx-search-bar { flex: 1 1 auto; width: auto; max-width: none; }
+  .kx-body { padding: 10px 16px 36px; gap: 10px; }
+  .kx-row { padding: 9px 13px; column-gap: 10px; grid-template-columns: minmax(0, 1.6fr) minmax(160px, 0.95fr) auto; }
+}
+
+@media (max-width: 760px) {
+  .kx-head.kx-topbar { padding: 10px 12px; gap: 8px; }
+  .kx-tb-brand { display: flex; order: 1; }
+  .kx-head.kx-topbar .kx-head-icon { display: flex; }
+  .kx-tb-spacer { order: 2; }
+  .kx-head-actions { order: 3; flex: none; margin-left: 0; }
+  .kx-seg { order: 4; width: 100%; overflow-x: auto; }
+  .kx-tb-filters { order: 5; width: 100%; }
+  .kx-body { padding: 12px 12px 36px; gap: 12px; }
+  .kx-attn-banner { flex-direction: column; align-items: stretch; gap: 8px; }
+  .kx-attn-actions { justify-content: flex-end; }
   .kx-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr;
     grid-template-areas:
-      "main   actions"
-      "status status"
-      "foot   foot";
-    align-items: center; row-gap: 8px;
+      "main"
+      "health"
+      "controls"
+      "foot";
+    row-gap: 8px;
+    padding: 12px;
   }
-  .kx-badge { justify-self: start; }
+  .kx-row.is-failing { padding-left: 15px; }
+  .kx-title-line { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .kx-kind-badge {
+    order: -1;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+  .kx-name { white-space: normal; overflow: visible; }
+  .kx-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--p-content-border-color);
+  }
+  .kx-status-slot { justify-content: flex-start; }
+  .kx-flow-pill { flex-wrap: wrap; }
   .kx-rowfoot { padding-left: 0; }
 }
+
 @media (max-width: 640px) { .kx-admin-grid { grid-template-columns: 1fr; } }
 
-/* PrimeVue supplies the dialog shell. Pass-through classes give this component
-   ownership of the slot layout without reaching into PrimeVue's private classes. */
+/* ── Dialog shell & Install flow ───────────────────────────────────────── */
 .kx-modal {
   --p-dialog-content-padding: 0;
   max-width: calc(100vw - 32px);
@@ -148,8 +611,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-modal > .kx-dialog-header { padding: 16px 18px; border-bottom: 1px solid var(--p-content-border-color); gap: 10px; }
 .kx-modal > .kx-dialog-content { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .kx-modal > .kx-dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--p-content-border-color); }
-/* Cross-fade the right-pane setup content when the picked type changes, so the
-   swap reads as a smooth transition rather than a hard cut. */
 .kx-2p-r-body > * { animation: kx-pane-fade .28s ease both; }
 @keyframes kx-pane-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
@@ -159,7 +620,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-modal-body p { margin: 0 0 10px; }
 .kx-modal-body p:last-child { margin-bottom: 0; }
 
-/* Install form (step 2) */
+/* Install form */
 .kx-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
@@ -168,8 +629,7 @@ wippy-loading, wippy-error { height: 100%; }
   height: 36px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--p-text-color);
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color);
   border-radius: 8px; transition: border-color .15s; width: 100%;
-}/* Enum fields render a PrimeVue Select (facade --p-select-* tokens theme it);
-   only ensure it fills the field column. */
+}
 .kx-select { width: 100%; min-width: 0; }
 .kx-check,
 .kx-delopt input {
@@ -186,16 +646,13 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-check:checked,
 .kx-delopt input:checked { border-color: var(--p-primary-color); background: var(--p-primary-color); }
-
-/* A native checkbox with appearance:none paints its own box, so this
-   component owns the ring - the theme has nothing to hug. Values read the
-   focus contract; see app/facade-src/README.md. */
 .kx-check:focus-visible {
   outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
   outline-offset: var(--p-focus-ring-offset);
 }
 .kx-check:checked::before,
-.kx-delopt input:checked::before { transform: rotate(45deg) scale(1); }.kx-check:disabled,
+.kx-delopt input:checked::before { transform: rotate(45deg) scale(1); }
+.kx-check:disabled,
 .kx-delopt input:disabled { opacity: .55; cursor: not-allowed; }
 .kx-field-hint { font-size: 11px; line-height: 1.3; color: var(--p-text-muted-color); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kx-custom-host { min-height: 180px; width: 100%; }
@@ -209,13 +666,10 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-delopt-t { display: block; font-size: 13px; font-weight: 600; color: var(--p-text-color); }
 .kx-delopt-d { display: block; font-size: 11.5px; line-height: 1.35; color: var(--p-text-muted-color); }
 
-/* Two-pane install popup: type catalog (left) + setup (right), KB-consistent. */
-/* Shared create-popup width (matches KB + workspace create panel). */
+/* Two-pane install popup */
 .kx-modal-2p { width: min(880px, calc(100vw - 40px)); max-width: 100%; }
-/* Component context has no type catalog: the single setup pane sits in a narrower shell. */
 .kx-modal-solo { width: min(620px, calc(100vw - 40px)); max-width: 100%; }
-.kx-modal-manage { width: min(760px, calc(100vw - 40px)); max-width: 100%; }
-.kx-manage-host { display: block; min-height: 180px; }
+.kx-manage-host { display: block; min-height: 120px; }
 
 .kx-2p { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden; }
 .kx-2p-solo { grid-template-columns: minmax(0, 1fr); }
@@ -227,8 +681,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-2p-r-note { margin: 0; font-size: 12.5px; color: var(--p-text-muted-color); }
 .kx-foot-err { order: -1; flex: 1 0 100%; margin: 0; max-width: none; }
 .kx-foot-err + .p-button { margin-left: auto; }
-/* Delete sits apart from Cancel/Save — a destructive action anchored to the
-   opposite corner of the footer so it's never a stray click away from Save. */
 .kx-foot-delete { margin-right: auto; }
 
 .kx-cat-search {
@@ -262,14 +714,10 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-2p-l { border-right: none; border-bottom: 1px solid var(--p-content-border-color); }
 }
 
-/* Data-flow builder. Renders inside the manager's setup pane; reuses the manager's
-   .kx-field/.kx-input vocabulary plus PrimeVue Buttons, and adds the Source ->
-   Destination pipeline chrome. */
+/* Data-flow builder shared classes */
 .kx-flow { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 0; }
 .kx-pipe { display: flex; flex-direction: column; gap: 8px; }
-.kx-stage {
-  display: flex; flex-direction: column; gap: 8px;
-}
+.kx-stage { display: flex; flex-direction: column; gap: 8px; }
 .kx-stage-mid { background: transparent; }
 .kx-stage-head { display: flex; align-items: center; gap: 8px; }
 .kx-stage-ico {
@@ -287,36 +735,24 @@ wippy-loading, wippy-error { height: 100%; }
   border-top: 1px dashed var(--p-content-border-color);
 }
 .kx-opts-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
-.kx-pipe-conn {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 5px 0; color: var(--p-text-muted-color); font-size: 11px;
-}
+.kx-pipe-conn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 0; color: var(--p-text-muted-color); font-size: 11px; }
 .kx-pipe-conn svg { width: 16px; height: 16px; }
-
 .kx-runopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-
-/* Transform auto-detect notice: whether pass-through suffices or a mapping is needed. */
 .kx-detect {
   display: flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.35;
   padding: 7px 9px; border-radius: 8px; color: var(--kx-ink-success);
   background: color-mix(in srgb, var(--p-success-500) 10%, transparent);
 }
 .kx-detect svg { width: 14px; height: 14px; flex: none; }
-.kx-detect-warn {
-  color: var(--kx-ink-warn);
-  background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
-}
+.kx-detect-warn { color: var(--kx-ink-warn); background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); }
 .kx-flow-enable { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--p-text-muted-color); cursor: pointer; }
 .kx-flow-enable input { width: 16px; height: 16px; accent-color: var(--p-primary-color); }
-
 .kx-textarea { height: auto; min-height: 72px; padding: 8px 10px; line-height: 1.4; resize: vertical; }
-
 .kx-wcmount { width: 100%; }
 .kx-wcmount > div { display: block; width: 100%; }
 
-/* Config-driven per-row status: declared public_state_schema fields rendered as
-   compact chips (the default for every automation type). */
-.kx-metrics { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 5px; min-width: 0; }
+/* Declarative row metrics */
+.kx-metrics { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 3px; min-width: 0; }
 .kx-metric {
   display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
   font-size: 11.5px; line-height: 1.6; padding: 2px 9px; border-radius: 6px;
@@ -325,7 +761,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-metric-i { width: 13px; height: 13px; color: var(--p-text-muted-color); flex: none; }
 .kx-metric-k { color: var(--p-text-muted-color); font-weight: 600; flex: none; }
 .kx-metric-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kx-metric-details { margin-top: 5px; }
+.kx-metric-details { margin-top: 3px; }
 .kx-metric-more {
   display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none;
   font-size: 11.5px; font-weight: 600; color: var(--p-text-muted-color); user-select: none;
@@ -344,23 +780,11 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-modal { transition: none; }
 }
 
-/* The search shell draws the border; the bare input inside it draws none, so
-   the ring belongs to the shell. `:focus-within` is the right trigger here -
-   the box that shows focus is not the node that takes it. */
-.kx-cat-search:focus-within {
-  border-color: var(--p-focus-ring-color);
-  box-shadow: var(--p-focus-ring-shadow);
-}
+.kx-cat-search:focus-within { border-color: var(--p-focus-ring-color); box-shadow: var(--p-focus-ring-shadow); }
 .kx-cat-search input:focus { box-shadow: none; }
+.kx-cat-card:focus-visible { border-color: var(--p-focus-ring-color); outline: none; box-shadow: var(--p-focus-ring-shadow); }
 
-/* Focus canon: each of these draws a border at rest, so focus lights that
-   border and adds the halo - never an outline. See app/facade-src/README.md. */
-.kx-cat-card:focus-visible {
-  border-color: var(--p-focus-ring-color);
-  outline: none;
-  box-shadow: var(--p-focus-ring-shadow);
-}
-
+/* ActionMenu */
 .kx-menu { position: relative; display: inline-flex; }
 .kx-menu-trigger.is-active {
   color: var(--p-primary-color);
@@ -391,24 +815,34 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-menu-item-label { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; }
 .kx-menu-item-desc { font-size: 11px; line-height: 1.35; color: var(--p-text-muted-color); }
 .kx-menu-item-warn { width: 12px; height: 12px; color: var(--kx-ink-warn); }
-.kx-menu-item.is-warn .kx-menu-item-ico { color: var(--p-warn-600, var(--p-warn-500)); }
-.kx-menu-item.is-danger .kx-menu-item-ico { color: var(--p-danger-600, var(--p-danger-500)); }
+.kx-menu-item.is-warn .kx-menu-item-ico { color: var(--kx-ink-warn); }
+.kx-menu-item.is-danger .kx-menu-item-ico { color: var(--kx-ink-danger); }
 .kx-menu-item.is-danger:hover, .kx-menu-item.is-danger:focus-visible { background: var(--kx-wash-danger); }
 .kx-menu-item.is-danger .kx-menu-item-label { color: var(--kx-ink-danger); }
 
-/* ─── Detail drawer ─────────────────────────────────────────────────────
-   Right slide-over, shadow-safe (rendered in this tree, sits below PrimeVue's
-   own modals so a confirm dialog still stacks on top). */
+/* ── Unified Right Manage Drawer ───────────────────────────────────────── */
 .kx-drawer-scrim {
-  position: fixed; inset: 0; z-index: 60;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   background: color-mix(in srgb, var(--p-text-color) 40%, transparent);
+  backdrop-filter: blur(1px);
   animation: kx-fade .18s ease both;
 }
 .kx-drawer {
-  position: fixed; top: 0; right: 0; height: 100%; width: min(468px, 100vw); z-index: 61;
-  display: flex; flex-direction: column; min-height: 0;
-  background: var(--p-content-background); border-left: 1px solid var(--p-content-border-color);
-  box-shadow: var(--kx-shadow-lg); animation: kx-slide-in .22s cubic-bezier(.22,.61,.36,1) both;
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(512px, 100vw);
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--p-content-background);
+  border-left: 1px solid var(--p-content-border-color);
+  box-shadow: var(--kx-shadow-lg);
+  animation: kx-slide-in .22s cubic-bezier(.22,.61,.36,1) both;
 }
 @keyframes kx-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kx-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -417,34 +851,117 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 .kx-drawer-head {
-  display: flex; align-items: center; gap: 11px; padding: 16px 16px 14px;
-  border-bottom: 1px solid var(--p-content-border-color); flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 18px 12px;
+  border-bottom: 1px solid var(--p-content-border-color);
+  flex: none;
 }
-.kx-drawer-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
-.kx-drawer-name { font-size: 15px; font-weight: 700; color: var(--p-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-drawer-sub { font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kx-drawer-controls { display: flex; align-items: center; gap: 6px; flex: none; }
+.kx-drawer-head-top { display: flex; align-items: flex-start; gap: 11px; }
+.kx-drawer-id { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.kx-drawer-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--p-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kx-drawer-sub {
+  font-size: 11.5px;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kx-drawer-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .kx-drawer .kx-badge { flex: none; }
 
-.kx-drawer-tabs { display: flex; gap: 2px; padding: 6px 12px 0; border-bottom: 1px solid var(--p-content-border-color); flex: none; }
+.kx-drawer-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  flex: none;
+}
 .kx-drawer-tab {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 10px; margin-bottom: -1px;
-  border: none; border-bottom: 2px solid transparent; background: transparent; cursor: pointer;
-  font: inherit; font-size: 12.5px; font-weight: 600; color: var(--p-text-muted-color); transition: color .12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 11px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  transition: color .12s;
 }
 .kx-drawer-tab svg { width: 15px; height: 15px; }
 .kx-drawer-tab:hover { color: var(--p-text-color); }
 .kx-drawer-tab.is-active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
 .kx-drawer-tab:focus-visible { outline: none; color: var(--p-primary-color); }
 
-.kx-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
-.kx-dsec { display: flex; flex-direction: column; gap: 16px; }
+.kx-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px; }
+.kx-dsec { display: flex; flex-direction: column; gap: 13px; }
+.kx-drawer-flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Modular Web Component container cards inside Config tab */
+.kx-mod-card {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 11px;
+  background: var(--kx-surface-1);
+  overflow: hidden;
+}
+.kx-mod-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+}
+.kx-mod-card-title { font-size: 12.5px; font-weight: 700; color: var(--p-text-color); line-height: 1.2; }
+.kx-mod-card-source {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--p-text-muted-color);
+  background: var(--kx-surface-2);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.kx-mod-card-inner { padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+
+.kx-drawer-foot {
+  flex: none;
+  padding: 12px 18px;
+  border-top: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kx-drawer-foot-right { display: flex; align-items: center; gap: 8px; }
+
 .kx-dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .kx-dgrid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.kx-dfact { padding: 10px 11px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
+.kx-dfact { padding: 10px 12px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); min-width: 0; }
 .kx-dfact-k { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dfact-v { display: block; font-size: 13px; color: var(--p-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* On a phone a third of the drawer is narrower than "Needs attention": each fact is a row of its label and its value. */
 @media (max-width: 480px) {
   .kx-dgrid.is-three { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .is-three .kx-dfact { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 11px; }
@@ -454,29 +971,30 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-dsub-lbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-dnote { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 0; }
 .kx-dnote-err { color: var(--kx-ink-danger); }
-.kx-dsec-foot { padding-top: 4px; }
 .kx-dmsg { margin: 0; font-size: 12.5px; line-height: 1.5; padding: 10px 12px; border-radius: var(--kx-radius-10); background: var(--kx-surface-1); color: var(--p-text-color); word-break: break-word; }
 .kx-dmsg.is-err { background: var(--kx-wash-danger); color: var(--kx-ink-danger); }
 .kx-dmsg.is-ok { background: var(--kx-wash-success); color: var(--kx-ink-success); }
 
-/* Prominent error card (Overview): the real dead-letter cause + Recover CTA. */
 .kx-errcard {
-  display: flex; flex-direction: column; gap: 9px; padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 13px;
   border: 1px solid color-mix(in srgb, var(--p-danger-500) 40%, var(--p-content-border-color));
-  border-radius: var(--kx-radius-14); background: var(--kx-wash-danger);
+  border-radius: var(--kx-radius-10);
+  background: var(--kx-wash-danger);
 }
 .kx-errcard-head { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--kx-ink-danger); }
-.kx-errcard-head svg { width: 17px; height: 17px; flex: none; }
+.kx-errcard-head svg { width: 16px; height: 16px; flex: none; }
 .kx-errcard-cause { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--p-text-color); word-break: break-word; }
 .kx-errcard .p-button { align-self: flex-start; }
 
-/* Config hint: structural-vs-in-place, shown up front. */
 .kx-hint {
   display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
   border-radius: var(--kx-radius-10); background: var(--kx-wash-info);
   font-size: 12px; line-height: 1.45; color: var(--p-text-color);
 }
-.kx-hint svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--p-info-600, var(--p-info-500)); }
+.kx-hint svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--kx-ink-info); }
 
 .kx-history { display: flex; flex-direction: column; gap: 8px; }
 .kx-history > h3 { margin: 0; }
