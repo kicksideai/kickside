@@ -19,7 +19,7 @@ function M.broadcast(payload: any?): boolean
     if type(payload) == "table" then
         for k, v in pairs(payload) do msg[k] = v end
     end
-    local self_pid = type(process.pid) == "function" and tostring(process.pid()) or ""
+    local self_pid = tostring(process.pid())
     msg.origin = self_pid
     msg.origin_node = node_of(self_pid)
 

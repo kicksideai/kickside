@@ -49,8 +49,6 @@ vars:
   cluster_max_voters: 3
   cluster_max_standbys: 2
   cluster_raft_data_dir: ./.wippy/raft
-  cluster_history_type: sqlite
-  cluster_history_path: ./.wippy/registry.db
 override:
   app:data_dir:directory: ${instance_data_dir}
   app:uploads:directory: ${instance_data_dir}/uploads
@@ -198,8 +196,7 @@ profiles:
         max_standbys: ${cluster_max_standbys}
         data_dir: ${cluster_raft_data_dir}
     registry:
-      history_type: ${cluster_history_type}
-      history_path: ${cluster_history_path}
+      history_type: postgres
       history_dsn: ${postgres_history_dsn}
       history_schema: ${postgres_history_schema}
     override:

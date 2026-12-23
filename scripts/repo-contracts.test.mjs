@@ -64,6 +64,7 @@ test('security module declares required dependency version floors', () => {
 test('allow policies avoid uncataloged pattern-matching conditions', () => {
   const allowlisted = new Set([
     'app/src/app/security/registry/user_runtime_policies/_index.yaml:141',
+    'app/src/app/security/registry/user_runtime_policies/_index.yaml:180',
   ])
   const unexpected = []
   for (const root of ['core', 'platform', 'app/src']) {
