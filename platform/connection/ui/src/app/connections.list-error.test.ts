@@ -78,7 +78,7 @@ it.each([
     provider: 'fixture', title: 'Fixture service', default_scopes: ['openid'],
     available_scopes: [{ scope: 'openid' }, { scope: 'notes.read' }, { scope: 'notes.write' }],
   }])
-  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
+  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin], stubs: { teleport: false } } })
   await flushPromises()
   expect(wrapper.get('.lc-desc').text()).toBe(detail)
   expect(wrapper.findAll('.lc-secondary').map(part => part.text())).toEqual(['· Fixture service', '· 2 permissions'])

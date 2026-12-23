@@ -40,7 +40,7 @@ describe('connections.vue interactions', () => {
     await flushPromises()
     expect(w.text()).toContain('Renamed Jira')
     expect(w.text()).toContain('Reconnect required')
-    expect(w.text()).toContain('2 scopes')
+    expect(w.text()).toContain('2 permissions')
     w.unmount()
   })
 
