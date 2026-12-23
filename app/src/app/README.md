@@ -137,7 +137,7 @@ limits) and `postgres_enterprise` (highest limits).
 The **Modules** item of the Finish setup checklist (also System -> Modules
 later) offers cards that install packages resolved against the live Hub catalog
 at install time. **Connect your AI tool** (the MCP server) is preselected. The
-other cards are **Read and search documents**, **Track team work**, **Automate
+other cards are **Write, edit and search documents**, **Track team work**, **Automate
 repeat work**, **Investigate with sources**, **Manage customers and prospects**,
 **Send email from workflows**, **Organize and plan a workspace**, **Visual
 Workflows** and **Web search providers**. Knowledge, Memory, Agents, inbox and
