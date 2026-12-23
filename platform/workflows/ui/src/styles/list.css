@@ -272,11 +272,11 @@ header.wf-head-unified .wf-group-select.p-select,
   color: var(--p-text-color);
 }
 .wf-fs-node svg { width: 11px; height: 11px; }
-.wf-fs--tool { color: var(--p-info-500, var(--p-blue-500)); background: color-mix(in srgb, var(--p-info-500, #3b82f6) 12%, transparent); }
+.wf-fs--tool { color: var(--kx-ink-info, var(--p-blue-500)); background: color-mix(in srgb, var(--p-info-500, #3b82f6) 12%, transparent); }
 .wf-fs--agent { color: var(--p-purple-500, var(--p-indigo-500, var(--p-primary-color))); background: color-mix(in srgb, var(--p-purple-500, #8b5cf6) 13%, transparent); }
-.wf-fs--condition { color: var(--p-teal-500, var(--p-cyan-500, var(--p-info-500))); background: color-mix(in srgb, var(--p-teal-500, #14b8a6) 13%, transparent); }
+.wf-fs--condition { color: var(--p-teal-500, var(--p-cyan-500, var(--kx-ink-info))); background: color-mix(in srgb, var(--p-teal-500, #14b8a6) 13%, transparent); }
 .wf-fs--review, .wf-fs--action { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
-.wf-fs--end { color: var(--p-success, var(--p-green-500)); background: color-mix(in srgb, var(--p-success, #22c55e) 12%, transparent); }
+.wf-fs--end { color: var(--kx-ink-success, var(--p-green-500)); background: color-mix(in srgb, var(--p-success, #22c55e) 12%, transparent); }
 .wf-fs-arrow { width: 10px; height: 10px; color: var(--p-text-muted-color); flex: none; opacity: 0.7; }
 .wf-fs-extra { margin-left: 3px; font-size: 10.5px; font-weight: 700; color: var(--p-text-muted-color); }
 .wf-flow-empty { font-size: 12px; color: var(--p-text-muted-color); }
@@ -363,7 +363,7 @@ header.wf-head-unified .wf-group-select.p-select,
   color: var(--p-text-muted-color); min-width: 0;
 }
 .wf-card-run svg { width: 13px; height: 13px; flex: none; }
-.wf-card-run--ok { color: var(--p-success, var(--p-green-600, var(--p-text-color))); }
+.wf-card-run--ok { color: var(--kx-ink-success, var(--p-green-600, var(--p-text-color))); }
 .wf-card-run--error { color: var(--kx-ink-danger, var(--p-danger-500)); }
 .wf-card-runs-cnt { font-weight: 500; color: var(--p-text-muted-color); }
 
@@ -378,7 +378,7 @@ header.wf-head-unified .wf-group-select.p-select,
 .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .wf-dag-node-ico { color: var(--p-text-color); }
 .wf-dag-node--tool .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-info-500, #3b82f6) 14%, transparent); }
-.wf-dag-node--tool .wf-dag-node-ico { color: var(--p-info-500, #3b82f6); }
+.wf-dag-node--tool .wf-dag-node-ico { color: var(--kx-ink-info, #3b82f6); }
 .wf-dag-node--agent .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-purple-500, #8b5cf6) 15%, transparent); }
 .wf-dag-node--agent .wf-dag-node-ico { color: var(--p-purple-500, #8b5cf6); }
 .wf-dag-node--condition .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-teal-500, #14b8a6) 15%, transparent); }
@@ -388,7 +388,7 @@ header.wf-head-unified .wf-group-select.p-select,
 .wf-dag-node--review .wf-dag-node-ico,
 .wf-dag-node--action .wf-dag-node-ico { color: var(--p-primary-color); }
 .wf-dag-node--end .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-success, #22c55e) 14%, transparent); }
-.wf-dag-node--end .wf-dag-node-ico { color: var(--p-success, #22c55e); }
+.wf-dag-node--end .wf-dag-node-ico { color: var(--kx-ink-success, #22c55e); }
 .wf-dag-node-lbl { fill: var(--p-text-color); font-size: 8.4px; font-weight: 600; font-family: inherit; }
 .wf-dag-run-dot--ok { fill: var(--p-success, #22c55e); }
 .wf-dag-run-dot--err { fill: var(--p-danger-500, #ef4444); }
