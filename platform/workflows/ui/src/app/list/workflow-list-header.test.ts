@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { vi } from 'vitest'
 import Select from 'primevue/select'
-import SelectButton from 'primevue/selectbutton'
 
-// The Icon mock keeps its own text/label out of the DOM so the only element children a
-// toolbar item carries are the ones this component adds.
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span class="ico" aria-hidden="true" />' } }))
 
 const WorkflowListHeader = (await import('./WorkflowListHeader.vue')).default
@@ -15,104 +11,77 @@ const WorkflowListHeader = (await import('./WorkflowListHeader.vue')).default
 function head(overrides: Record<string, unknown> = {}) {
   return mount(WorkflowListHeader, {
     props: {
-      totalCount: 3,
-      labelVocab: ['CRM', 'Sales'],
+      totalCount: 12,
+      filteredCount: 12,
+      labelCounts: [
+        { label: 'compliance', count: 4 },
+        { label: 'sales', count: 3 },
+      ],
       q: '',
-      labelFilter: null,
-      groupBy: 'flat',
+      selectedLabels: [],
+      statusFilter: null,
+      groupBy: 'folder',
+      viewMode: 'list',
       ...overrides,
     },
+    attachTo: document.body,
   })
 }
 
-// The toolbar is a single flat row of direct children under .kx-head-actions. Stable
-// feature hooks pin the compact-row order without depending on PrimeVue presentation classes.
-function actionSignature(wrapper: ReturnType<typeof head>): string[] {
-  const actions = wrapper.get('.kx-head-actions').element
-  return Array.from(actions.children).map((el) => {
-    if (el.classList.contains('kx-search')) return 'search'
-    if (el.classList.contains('wf-label-filter')) return 'labels'
-    if (el.classList.contains('kx-seg')) return 'toggle'
-    if (el.classList.contains('kx-count-muted')) return 'count'
-    if ((el as HTMLElement).dataset.testid === 'create-workflow') return 'new'
-    if ((el as HTMLElement).dataset.testid === 'import-workflow') return 'import'
-    return el.className
-  })
-}
-
-describe('WorkflowListHeader compact single-row composition', () => {
-  it('is one header row with no stacked subtitle block', () => {
+describe('WorkflowListHeader single-row unified toolbar', () => {
+  it('keeps one single header row with count badge next to title and no stacked subtitle', () => {
     const wrapper = head()
     expect(wrapper.findAll('header.kx-head')).toHaveLength(1)
     expect(wrapper.find('.kx-head-sub').exists()).toBe(false)
-    expect(wrapper.find('.kx-title').text()).toBe('Workflows')
-  })
-
-  it('preserves the page description as the title tooltip instead of a visible line', () => {
-    const wrapper = head()
+    expect(wrapper.get('.kx-title').text()).toBe('Workflows')
     expect(wrapper.get('.kx-title').attributes('title')).toContain('Build Workflows from steps')
+    expect(wrapper.get('.wf-count-badge').text()).toBe('12')
+    wrapper.unmount()
   })
 
-  it('orders the single toolbar row: search, label filter, toggle, Import, count, primary', () => {
-    expect(actionSignature(head())).toEqual([
-      'search',
-      'labels',
-      'toggle',
-      'import',
-      'count',
-      'new',
-    ])
+  it('shows filtered/total count when filters narrow the list', () => {
+    const wrapper = head({ totalCount: 12, filteredCount: 3 })
+    expect(wrapper.get('.wf-count-badge').text()).toBe('3 / 12')
+    wrapper.unmount()
   })
 
-  it('drops the label filter cleanly when no labels exist, keeping the same order', () => {
-    expect(actionSignature(head({ labelVocab: [] }))).toEqual([
-      'search',
-      'toggle',
-      'import',
-      'count',
-      'new',
-    ])
-  })
-
-  it('renders the count as quiet muted text (no icon) right before the primary action', () => {
-    const wrapper = head()
-    const count = wrapper.get('.kx-count-muted')
-    expect(count.text()).toBe('3 Workflows')
-    expect(count.element.children).toHaveLength(0)
-    const actions = wrapper.get('.kx-head-actions').element
-    const kids = Array.from(actions.children)
-    const countIdx = kids.findIndex((el) => el.classList.contains('kx-count-muted'))
-    expect((kids[countIdx + 1] as HTMLElement).dataset.testid).toBe('create-workflow')
-  })
-
-  it('singularizes the count for a lone workflow', () => {
-    expect(head({ totalCount: 1 }).get('.kx-count-muted').text()).toBe('1 Workflow')
-  })
-
-  it('keeps the primary New action as the last item in the row', () => {
+  it('keeps the primary New Workflow action rightmost in the toolbar', () => {
     const wrapper = head()
     const actions = wrapper.get('.kx-head-actions').element
     const last = actions.children[actions.children.length - 1]
     expect((last as HTMLElement).dataset.testid).toBe('create-workflow')
     expect(last.textContent).toContain('New Workflow')
+    wrapper.unmount()
   })
 
-  it('still drives search, the view toggle, the label filter and both actions', async () => {
+  it('drives viewMode, groupBy, search, filter popover, new folder, import, and create', async () => {
     const wrapper = head()
-    await wrapper.get('.kx-search-input').setValue('lead')
-    expect(wrapper.emitted('update:q')?.[0]).toEqual(['lead'])
 
-    wrapper.getComponent(SelectButton).vm.$emit('update:modelValue', 'label')
+    await wrapper.get('.kx-search-input').setValue('deal')
+    expect(wrapper.emitted('update:q')?.[0]).toEqual(['deal'])
+
+    wrapper.getComponent(Select).vm.$emit('update:modelValue', 'status')
     await wrapper.vm.$nextTick()
-    expect(wrapper.emitted('update:groupBy')?.[0]).toEqual(['label'])
+    expect(wrapper.emitted('update:groupBy')?.[0]).toEqual(['status'])
 
-    wrapper.getComponent(Select).vm.$emit('update:modelValue', 'CRM')
+    // Open Filter popover and select a label without a full-width tag row
+    await wrapper.get('[data-testid="filter-workflows"]').trigger('click')
+    const pop = document.body.querySelector<HTMLElement>('.wf-popover')
+    expect(pop).not.toBeNull()
+    const complianceBtn = Array.from(pop!.querySelectorAll<HTMLButtonElement>('.wf-pop-chip'))
+      .find((b) => b.textContent?.includes('compliance'))
+    expect(complianceBtn).toBeDefined()
+    complianceBtn!.click()
     await wrapper.vm.$nextTick()
-    expect(wrapper.emitted('update:labelFilter')?.[0]).toEqual(['CRM'])
+    expect(wrapper.emitted('update:selectedLabels')?.[0]).toEqual([['compliance']])
 
+    await wrapper.get('[data-testid="create-folder"]').trigger('click')
     await wrapper.get('[data-testid="import-workflow"]').trigger('click')
     await wrapper.get('[data-testid="create-workflow"]').trigger('click')
-    expect(wrapper.emitted('import')?.[0]?.[0]).toBe(wrapper.get('[data-testid="import-workflow"]').element)
-    expect(wrapper.emitted('create')?.[0]?.[0]).toBe(wrapper.get('[data-testid="create-workflow"]').element)
+    expect(wrapper.emitted('create-folder')).toHaveLength(1)
+    expect(wrapper.emitted('import')).toHaveLength(1)
+    expect(wrapper.emitted('create')).toHaveLength(1)
+
+    wrapper.unmount()
   })
 })

@@ -40,6 +40,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
   <div ref="rootEl" class="wf-canvas-root" :class="{ 'wf--run': model.runState.active || !!model.viewingRun }" tabindex="0" @keydown="model.onKeyDown">
     <ConfirmDialog group="node-delete" />
     <CanvasToolbar
+      :workflow-title="model.workflowTitle"
       :palette-open="model.paletteOpen"
       :count-label="model.countLabel"
       :can-undo="model.canUndo"

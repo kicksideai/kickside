@@ -40,7 +40,8 @@ import { useCanvasIntentAnchors } from './useCanvasIntentAnchors'
 import { useWorkflowCanvasRealtime } from './useWorkflowCanvasRealtime'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
-const props = defineProps<{ workflowId: string }>()
+const props = defineProps<{ workflowId: string; workflowTitle?: string }>()
+const workflowTitle = computed(() => (props.workflowTitle || '').trim())
 const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
 
 const engine = new SyncEngine()
@@ -510,7 +511,7 @@ useWorkflowCanvasRealtime({
 })
 
 const viewModel = proxyRefs({
-  rootEl, canvasEl, shareHost,
+  rootEl, canvasEl, shareHost, workflowTitle,
   runState, viewingRun, onKeyDown,
   paletteOpen, countLabel, canUndo, canRedo, layoutDir, runsOpen, simBusy,
   publishedVersion, exportBusy, historyOpen, publishBusy, publishedRunOpen, openPublishedRun, closePublishedRun,
