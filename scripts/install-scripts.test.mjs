@@ -14,7 +14,7 @@ import {
   rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -67,6 +67,19 @@ function writeKicksideMarker(folder, lock = KICKSIDE_LOCK) {
   writeFileSync(join(folder, 'wippy.lock'), lock)
 }
 
+function filesBelow(folder) {
+  const found = {}
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (entry.isFile()) found[relative(folder, full).replaceAll('\\', '/')] = readFileSync(full)
+    }
+  }
+  walk(folder)
+  return found
+}
+
 // A `wippy` that records its working directory, arguments and path.
 function writeStub(directory, version) {
   mkdir(directory)
@@ -97,6 +110,8 @@ const shellRunner = (ident, executable) => {
     newInstallWithArgs: `${newInstall} -s -- --set vars.local_port=9090`,
     copy: 'cp -R',
     inline: (command) => [executable, '-c', command],
+    // The line as a reader pastes it, with the download answered by the script of this tree.
+    pasted: (line) => [executable, '-c', `curl() { cat '${join(ROOT, 'install.sh')}'; }\n${line}`],
     command: (args) => [executable, join(ROOT, 'install.sh'), ...args],
     // Text of a stub Wippy installer: 'ok' copies the payload into WIPPY_HOME/bin, 'fail' stops with exit 3.
     installer: (kind) => kind === 'fail'
@@ -116,6 +131,10 @@ const powerShellRunner = (ident, executable) => {
     newInstallWithArgs: `cd $env:USERPROFILE; & ([scriptblock]::Create((${download}))) --set vars.local_port=9090`,
     copy: 'Copy-Item',
     inline: (command) => [executable, '-NoProfile', '-NonInteractive', '-Command', command],
+    // The line as a reader pastes it, with the download answered by the script of this tree.
+    pasted: (line) => [executable, '-NoProfile', '-NonInteractive', '-Command',
+      `function Read-Script { Get-Content -Raw -LiteralPath '${join(ROOT, 'install.ps1')}' }\n`
+      + `Set-Alias irm Read-Script -Force\n${line}`],
     command: (args) => [executable, '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
       '-File', join(ROOT, 'install.ps1'), ...args],
     installer: (kind) => kind === 'fail'
@@ -569,6 +588,31 @@ function installCases(runner) {
     passed(execute(runner.inline(copyOnly), { cwd: context.base, env: environment() }))
     assert.deepEqual(readFileSync(envFile(join(context.base, 'kickside-2'))), before)
     assert.deepEqual(readdirSync(join(context.base, 'kickside')), [])
+  })
+
+  test('the named line starts a copy with all data', () => {
+    runScript()
+    const installed = join(context.work, 'kickside')
+    writeKicksideMarker(installed)
+    mkdir(join(installed, '.wippy', 'data'))
+    writeFileSync(join(installed, '.wippy', 'data', 'app.db'), Buffer.from('accounts\0'))
+    mkdir(join(installed, 'files'))
+    writeFileSync(join(installed, 'files', 'my notes.txt'), 'notes')
+    const before = filesBelow(installed)
+    mkdir(join(context.work, '.dropbox.cache'))
+    mkdir(join(context.base, '.wippy', 'bin'))
+    const home = { WIPPY_HOME: '' }
+    for (const cwd of [context.work, installed]) {
+      const line = pastedLine(runScript({ cwd, extra: home }).stdout, runner.copy)
+      unlinkSync(join(context.out, 'cwd'))
+      const result = execute(runner.pasted(line), { cwd: context.base, env: environment(true, home) })
+      passed(result)
+      const copy = join(context.base, 'kickside')
+      assert.deepEqual(filesBelow(copy), before)
+      cwdWas(copy)
+      assert.deepEqual(filesBelow(installed), before)
+      rmSync(copy, { recursive: true, force: true })
+    }
   })
 
   return {
