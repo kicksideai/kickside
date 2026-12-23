@@ -144,13 +144,22 @@ for (const width of [390, 1440]) {
       const buttonBoxes = []
       for (const { label, description } of capabilities) {
         const button = permissions.getByRole('button', { name: label, exact: true })
+        const labelEl = button.locator('.kxs-cap-label')
         const effect = permissions.getByText(description, { exact: true })
         const buttonBox = await button.boundingBox()
+        const labelBox = await labelEl.boundingBox()
         const effectBox = await effect.boundingBox()
-        assert(buttonBox && effectBox, `${label} and its description are visible`)
+        assert(buttonBox && labelBox && effectBox, `${label} and its description are visible`)
         assert.equal(await button.getAttribute('aria-describedby'), await effect.getAttribute('id'))
-        assert(effectBox.y >= buttonBox.y + buttonBox.height, `${label} has its description below it`)
-        const labelLines = await button.locator('span').evaluate(element => {
+        assert(effectBox.y >= labelBox.y + labelBox.height - 1, `${label} has its description below the label`)
+        assert(
+          effectBox.x >= buttonBox.x - 1
+          && effectBox.x + effectBox.width <= buttonBox.x + buttonBox.width + 1
+          && effectBox.y >= buttonBox.y - 1
+          && effectBox.y + effectBox.height <= buttonBox.y + buttonBox.height + 1,
+          `${label} description sits inside the clickable permission card`,
+        )
+        const labelLines = await labelEl.evaluate(element => {
           const range = document.createRange()
           range.selectNodeContents(element)
           return range.getClientRects().length
@@ -158,10 +167,11 @@ for (const width of [390, 1440]) {
         assert.equal(labelLines, 1, `${label} fits on one line`)
         buttonBoxes.push(buttonBox)
       }
-      assert(buttonBoxes.every(box => Math.abs(box.y - buttonBoxes[0].y) < 1),
-        'Permission buttons share one row')
-      assert(buttonBoxes.slice(1).every((box, index) => box.x >= buttonBoxes[index].x + buttonBoxes[index].width),
-        'Permission buttons are ordered left to right without overlapping')
+      assert(Math.abs(buttonBoxes[0].y - buttonBoxes[1].y) < 1, 'First row permission cards share top edge')
+      assert(Math.abs(buttonBoxes[2].y - buttonBoxes[3].y) < 1, 'Second row permission cards share top edge')
+      assert(buttonBoxes[1].x >= buttonBoxes[0].x + buttonBoxes[0].width, 'Row 1 cards do not overlap')
+      assert(buttonBoxes[3].x >= buttonBoxes[2].x + buttonBoxes[2].width, 'Row 2 cards do not overlap')
+      assert(buttonBoxes[2].y >= buttonBoxes[0].y + buttonBoxes[0].height, 'Row 2 sits cleanly below Row 1')
 
       await dialog.getByRole('button', { name: 'Select a person or group…' }).click()
       await dialog.getByRole('combobox', { name: 'Search people or groups' }).fill('Margareta')
