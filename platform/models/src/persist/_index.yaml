@@ -100,7 +100,7 @@ entries:
     meta: {private: true}
     source: file://repo.lua
     method: load_profile
-    modules: [sql, uuid, funcs, process]
+    modules: [sql, uuid, funcs, process, pg]
     imports:
       models_types: kickside.models:models_types
       models_cache: kickside.models.service:models_cache
