@@ -225,7 +225,7 @@ watch(
       <header class="wf-embed-hd">
         <span class="wf-embed-hd-ico"><Icon icon="tabler:route" aria-hidden="true" /></span>
         <span class="wf-embed-hd-main">
-          <span class="wf-embed-hd-title">{{ selected.title }}</span>
+          <span class="wf-embed-hd-title" :title="selected.title">{{ selected.title }}</span>
           <Tag class="wf-embed-hd-sub" severity="success" :value="`Published v${selected.published_version}`" />
         </span>
         <Button as="a" class="wf-embed-open" :href="editorHref" severity="secondary" text title="Open this Workflow in the editor" @click.prevent="openEditor">

@@ -8,7 +8,7 @@
 .wf-panel > .wf-panel-close { position: absolute; top: 10px; right: 10px; z-index: var(--wf-layer-panel-affordance); }
 .wf-panel-hdr { --wfn-hue: var(--wf-muted); display: flex; align-items: center; gap: 8px; padding: 4px 38px 12px 0; }
 .wf-panel-hdr-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--wfn-hue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wfn-hue) 22%, transparent); }
-.wf-panel-hdr-kind { font-size: var(--wf-fs-label); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--wfn-hue); }
+.wf-panel-hdr-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--wf-fs-label); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--wfn-hue); }
 .wf-panel-hdr--edge .wf-panel-hdr-kind { color: var(--wf-muted); }
 .wf-panel-hdr--note .wf-panel-hdr-kind { color: var(--wf-paper); }
 .wf-edge-route {
@@ -41,14 +41,14 @@
 
 /* Inspector tag: the boundary contract badge. */
 .wf-boundary-tag {
-  display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 2px;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap; margin: 10px 0 2px;
   padding: 4px 10px; border-radius: 6px;
   font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
   color: var(--wfn-hue, var(--p-primary-color));
   background: color-mix(in srgb, var(--wfn-hue, var(--p-primary-color)) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--wfn-hue, var(--p-primary-color)) 32%, transparent);
 }
-.wf-boundary-tag svg { width: 12px; height: 12px; }
+.wf-boundary-tag svg { width: 12px; height: 12px; flex: none; }
 
 .wf-input, .wf-textarea {
   width: 100%;
@@ -161,4 +161,4 @@ wc-model-picker { display: block; width: 100%; }
 .wf-published-run { padding: 1rem; display: grid; gap: .75rem; border-block-end: 1px solid var(--p-content-border-color); background: var(--p-content-background); }
 .wf-published-run header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wf-published-run h2, .wf-published-run p { margin: 0; }
-.wf-published-run h2 { font-size: 1rem; }
+.wf-published-run h2 { font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
