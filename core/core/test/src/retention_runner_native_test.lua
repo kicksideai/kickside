@@ -102,5 +102,68 @@ return {run = test.run_cases(function()
                 end)
             end
         end
+        test.it("runs owner hooks once per multi-page rotation and preserves the owner deadline", function()
+            fixture.reset("", nil, false, nil)
+            fixture.owner_deadline = 5000
+            fixture.final_core_deadline = 9000
+            fixture.sweep_cursor = function(pass: integer): string?
+                return pass < 3 and ("cursor-" .. tostring(pass)) or nil
+            end
+            local traversal = {}
+            local first, e1 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e1)
+            test.eq(fixture.owners, 1)
+            test.eq(first.deadline_ms, 0)
+            local second, e2 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e2)
+            test.eq(fixture.owners, 1, "intermediate rotation page skips owner hooks")
+            test.eq(second.deadline_ms, 0)
+            local third, e3 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e3)
+            test.eq(fixture.owners, 1, "final page of rotation reuses page-1 owner deadline")
+            test.eq(third.deadline_ms, 5000)
+        end)
+
+        test.it("continues owner hooks mid-rotation while owners request continuation", function()
+            fixture.reset("", nil, false, nil)
+            fixture.owner_continues = true
+            fixture.final_core_deadline = 9000
+            fixture.sweep_cursor = function(pass: integer): string?
+                return pass < 4 and ("cursor-" .. tostring(pass)) or nil
+            end
+            local traversal = {}
+            local _, e1 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e1)
+            test.eq(fixture.owners, 1)
+            fixture.owner_continues = false
+            local _, e2 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e2)
+            test.eq(fixture.owners, 2, "owner runs again to clear pending continuation")
+            local _, e3 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e3)
+            test.eq(fixture.owners, 2, "owner rests once continuation is cleared")
+        end)
+
+        test.it("skips owner hooks for mid-rotation core wakes and runs them for scoped or owner wakes", function()
+            fixture.reset("", nil, false, nil)
+            fixture.owner_deadline = 7000
+            fixture.final_core_deadline = 9000
+            fixture.sweep_cursor = function(_: integer): string? return "cursor-1" end
+            local traversal = {}
+            local _, e1 = runner.on_deadline({} :: any, "retention-pid", traversal)
+            test.is_nil(e1)
+            test.eq(fixture.owners, 1)
+            local _, e2 = runner.on_wake({} :: any, "retention-pid", {kind = "events_appended"}, traversal)
+            test.is_nil(e2)
+            test.eq(fixture.owners, 1, "events_appended mid-rotation skips owner hooks")
+            local _, e3 = runner.on_wake({} :: any, "retention-pid",
+                {kind = "owner_eligibility_changed"}, traversal)
+            test.is_nil(e3)
+            test.eq(fixture.owners, 2, "owner wake runs immediately even mid-rotation")
+            local _, e4 = runner.on_wake({} :: any, "retention-pid",
+                {kind = "continue", owner_locator = {id = "owner"}}, traversal)
+            test.is_nil(e4)
+            test.eq(fixture.owners, 3, "scoped wake runs immediately even mid-rotation")
+        end)
     end)
 end)}
