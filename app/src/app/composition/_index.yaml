@@ -147,6 +147,13 @@ entries:
         parameters:
           - name: kickside.work.kanban:ui_server
             value: app:gateway
+      - component: kickside/work-admin
+        title: Work administration
+        parameters:
+          - name: kickside.work.admin:api_router
+            value: app:api
+          - name: kickside.work.admin:ui_server
+            value: app:gateway
     addons:
       - component: kickside/work-search
         title: Issue search
