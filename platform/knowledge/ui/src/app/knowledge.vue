@@ -16,7 +16,6 @@ import KxButton from '@kickside/ui-kit/KxButton.vue'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
-import { syncCreatePath } from './syncLink'
 
 const formatCount = (n?: number): string => (n ?? 0).toLocaleString()
 
@@ -68,17 +67,6 @@ const {
 function showSurfaceError(msg: string) {
   if (detail.value) detailError.value = msg
   else error.value = msg
-}
-
-async function startSync(kb: KnowledgeBase) {
-  try {
-    const path = await syncCreatePath(kb.id)
-    if (detail.value?.id !== kb.id || !allows(detail.value, WRITE)) return
-    if (path) remit('navigate', path)
-    else showSurfaceError('Data Sync is unavailable.')
-  } catch (e) {
-    if (detail.value?.id === kb.id) showSurfaceError(errMsg(e, 'Could not open Data Sync.'))
-  }
 }
 
 // ─── create / edit dialog ────────────────────────────────────────────────
@@ -390,9 +378,6 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           </Button>
           <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
-          </Button>
-          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Sync from an app" @click="startSync(detail)">
-            <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
           </Button>
           <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" aria-hidden="true" /></template>

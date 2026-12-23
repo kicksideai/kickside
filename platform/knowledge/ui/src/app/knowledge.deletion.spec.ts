@@ -57,27 +57,40 @@ it('honors the individual access bits on catalog cards and detail actions', asyn
   const read = { id: 'shared', name: 'Shared library', access_level: 1 }
   const write = { id: 'editable', name: 'Editable library', access_level: 3 }
   const remove = { id: 'removable', name: 'Removable library', access_level: 5 }
+  const full = { id: 'managed', name: 'Managed library', access_level: 15 }
   vi.mocked(api.get).mockImplementation(async (url: string) => {
-    if (url === '/api/v1/knowledge/list') return { data: { success: true, items: [read, write, remove] } } as never
+    if (url === '/api/v1/knowledge/list') return { data: { success: true, items: [read, write, remove, full] } } as never
     if (url.endsWith('/shared')) return { data: { success: true, ...read } } as never
     if (url.endsWith('/editable')) return { data: { success: true, ...write } } as never
+    if (url.endsWith('/managed')) return { data: { success: true, ...full } } as never
     return { data: { success: true, engines: [] } } as never
   })
   wrapper = mount(Knowledge, { global: { plugins: [PrimeVuePlugin] } })
   await flushPromises()
 
   const actions = () => wrapper!.findAll('.kx-card-actions button').map(button => button.attributes('aria-label'))
-  expect(actions()).toEqual(['Edit Editable library', 'Delete Removable library'])
+  expect(actions()).toEqual([
+    'Edit Editable library',
+    'Delete Removable library',
+    'Edit Managed library',
+    'Share Managed library',
+    'Delete Managed library',
+  ])
   expect(wrapper.findAll('.kx-card').find(card => card.find('[aria-label="Open Shared library"]').exists())?.text()).toContain('Read only')
   await wrapper.get('[aria-label="Open Shared library"]').trigger('click')
   await flushPromises()
   expect(wrapper.get('.kx-bar').text()).toContain('Read only')
-  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).not.toContain('Sync from an app')
+  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).toEqual([])
 
   await wrapper.get('.kx-back').trigger('click')
   await wrapper.get('[aria-label="Open Editable library"]').trigger('click')
   await flushPromises()
-  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).toContain('Sync from an app')
+  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).toEqual(['Edit'])
+
+  await wrapper.get('.kx-back').trigger('click')
+  await wrapper.get('[aria-label="Open Managed library"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.findAll('.kx-bar-r button').map(button => button.text())).toEqual(['Edit', 'Share', 'Delete'])
 })
 
 it('clears a failed catalog read once a finished deletion is read back', async () => {

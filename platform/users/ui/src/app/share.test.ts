@@ -62,26 +62,29 @@ async function openShare(accessMask: number, declared = capabilities.slice(0, 2)
   return view
 }
 
-it('shows each declared permission effect next to its choice and describes both toggle locations', async () => {
+it('shows each declared permission effect inside its unified choice card and describes both toggle locations', async () => {
   const view = await openShare(9, capabilities)
   const choices = view.findAll<HTMLButtonElement>('.kxs-caps-new button')
   const existing = view.findAll<HTMLButtonElement>('.kxs-row:last-child .kxs-cap')
-  expect(choices.map(choice => choice.text())).toEqual(capabilities.map(cap => cap.label))
+  expect(choices.map(choice => choice.get('.kxs-cap-label').text())).toEqual(capabilities.map(cap => cap.label))
 
   capabilities.forEach((cap, index) => {
     const choice = choices[index]
+    const labelId = choice.attributes('aria-labelledby')
+    expect(labelId).toBeTruthy()
+    expect(choice.get(`[id="${labelId}"]`).text()).toBe(cap.label)
+
     const id = choice.attributes('aria-describedby')
     if (!cap.description) {
       expect(id).toBeUndefined()
       expect(existing[index].attributes('aria-describedby')).toBeUndefined()
       return
     }
-    expect(choice.element.parentElement?.textContent).toContain(cap.description)
     expect(id).toBeTruthy()
     const effect = view.get(`[id="${id}"]`)
     expect(effect.isVisible()).toBe(true)
     expect(effect.text()).toBe(cap.description)
-    expect(choice.element.parentElement?.contains(effect.element)).toBe(true)
+    expect(choice.element.contains(effect.element)).toBe(true)
     expect(existing[index].attributes('aria-describedby')).toBe(id)
   })
 
