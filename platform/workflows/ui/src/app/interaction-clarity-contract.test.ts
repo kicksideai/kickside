@@ -20,7 +20,7 @@ describe('workflow interaction clarity contract', () => {
   it('makes every workflow handle discoverable without guessing its direction', () => {
     const node = read('./nodes/WorkflowNode.vue')
     expect(node).toContain('aria-label="Connect into step"')
-    expect(node).toContain('title="Connect from output"')
+    expect(node).toContain(':aria-label="`Connect from ${p.label}`"')
     expect(node).toContain(':title="`Connect from ${p.label}`"')
   })
 

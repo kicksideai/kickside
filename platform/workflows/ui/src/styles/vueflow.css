@@ -1,17 +1,43 @@
-/* ══ VUE FLOW CHROME + LIVE WIRE ═════════════════════════════════════════ */
+/* ══ VUE FLOW CHROME + SEMANTIC BUS WIRES ════════════════════════════════ */
 .wf-flow .vue-flow__nodes > .vue-flow__node { background: transparent; border: 0; padding: 0; box-shadow: none; border-radius: 0; }
-.wf-flow .vue-flow__nodes > .vue-flow__node.selected { box-shadow: none; }/* The container box node is a backdrop only: its whole wrapper is click-through so the
-   interior never swallows a pan, a rubber-band select or a connection drag. The header
-   strip re-enables pointer events on itself (styles.css .wf-container-head). */
+.wf-flow .vue-flow__nodes > .vue-flow__node.selected { box-shadow: none; }
 .vue-flow__handle { border: 0; }
 
-.vue-flow__edge-path { stroke: var(--wf-line-strong); stroke-width: 1.5; stroke-linecap: round; transition: stroke .2s var(--wf-ease); }
+.vue-flow__edge-path {
+  stroke: var(--wf-edge-default);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke .16s var(--wf-ease), stroke-width .16s var(--wf-ease), opacity .16s var(--wf-ease);
+}
 [data-theme="dark"] .vue-flow__edge-path,
 .dark .vue-flow__edge-path {
   stroke: color-mix(in srgb, var(--p-text-color) 48%, var(--wf-line-strong));
-  stroke-width: 1.7;
+  stroke-width: 1.9;
 }
-.vue-flow__edge.selected .vue-flow__edge-path { stroke: var(--p-primary-color); stroke-width: 2.4; }.vue-flow__edge:focus-visible .vue-flow__edge-path {
+
+/* Semantic edge tones matching the docked port pills. */
+.vue-flow__edge.wf-edge--tone-ok .vue-flow__edge-path { stroke: var(--wf-edge-ok); }
+.vue-flow__edge.wf-edge--tone-false .vue-flow__edge-path { stroke: var(--wf-edge-false); stroke-dasharray: 5 4; }
+.vue-flow__edge.wf-edge--tone-reject .vue-flow__edge-path { stroke: var(--wf-edge-reject); stroke-dasharray: 5 4; }
+.vue-flow__edge.wf-edge--tone-err .vue-flow__edge-path { stroke: var(--wf-edge-err); stroke-dasharray: 5 4; }
+
+/* Canvas-background halo under-stroke beneath red failure wires so crossings read cleanly. */
+.wf-edge-halo {
+  fill: none;
+  stroke: var(--p-content-background);
+  stroke-width: 6.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Hover / port spotlighting + run inspect untaken branch dimming. */
+.vue-flow__edge.wf-edge--dim .vue-flow__edge-path { opacity: 0.24; }
+.vue-flow__edge.wf-edge--highlight .vue-flow__edge-path { stroke-width: 2.7; opacity: 1; }
+
+.vue-flow__edge.selected .vue-flow__edge-path { stroke: var(--p-primary-color); stroke-width: 2.5; }
+.vue-flow__edge:focus-visible .vue-flow__edge-path {
   stroke: var(--p-primary-color);
   stroke-width: 3;
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--p-primary-color) 70%, transparent));
@@ -19,27 +45,45 @@
 .vue-flow__edge-text { font-size: 10px; fill: var(--wf-muted); }
 .vue-flow__edge-textbg { fill: var(--wf-panel); }
 
-/* Live wire: traveling data pulses on the active edge, in a calm neutral-teal. */
+/* Live wire: traveling data pulses on the active edge. */
 .vue-flow__edge.wf-edge--active .vue-flow__edge-path {
   stroke: var(--wf-teal);
-  stroke-width: 2.2;
+  stroke-width: 2.4;
   stroke-dasharray: 5 6;
   animation: wf-dash 0.6s linear infinite;
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--wf-teal) 60%, transparent));
 }
-.vue-flow__edge.wf-edge--done .vue-flow__edge-path { stroke: color-mix(in srgb, var(--p-success-500) 60%, var(--wf-line-strong)); }
+.vue-flow__edge.wf-edge--done .vue-flow__edge-path {
+  stroke: var(--wf-edge-ok);
+  stroke-width: 2.3;
+  opacity: 1;
+}
 @keyframes wf-dash { to { stroke-dashoffset: -22; } }
 
-/* A schema-mismatched edge reads as "needs mapping": a dashed amber wire, not a block.
-   The per-edge assist chip is the fix; a set transform clears the dash. */
+/* Executed edge midpoint pill in Run Inspect mode. */
+.wf-edge-run-pill {
+  position: absolute;
+  z-index: var(--wf-layer-edge-annotation);
+  pointer-events: none;
+  height: 18px;
+  line-height: 16px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--wf-panel);
+  color: var(--kx-ink-success);
+  border: 1px solid color-mix(in srgb, var(--p-success-500) 42%, var(--p-content-border-color));
+  box-shadow: var(--wf-elev-1);
+}
+
 .vue-flow__edge.wf-edge--needs-map .vue-flow__edge-path {
   stroke: var(--wf-amber);
   stroke-dasharray: 5 4;
 }
 .vue-flow__edge.wf-edge--needs-map .vue-flow__edge-marker { fill: var(--wf-amber); }
 
-/* A persisted mapping gap is distinct from an in-progress intent: keep the wire danger
-   tinted and its calm midpoint count visible until every required target field is mapped. */
 .vue-flow__edge.wf-edge--unmapped-required .vue-flow__edge-path {
   stroke: var(--wf-danger);
   stroke-width: 2;
@@ -66,9 +110,6 @@
   color: var(--wf-amber);
 }
 
-/* Pending intent edge (W11.1): a calm accent-toned dash flows along it while the intent
-   popover is open — the system is "listening", not erroring. A ~220ms rhythm reads as a
-   gentle crawl; the dash period equals the offset so the loop is seamless. */
 .vue-flow__edge.wf-edge--pending .vue-flow__edge-path {
   stroke: var(--p-primary-color);
   stroke-width: 2;
@@ -78,23 +119,26 @@
 .vue-flow__edge.wf-edge--pending .vue-flow__edge-marker { fill: var(--p-primary-color); }
 @keyframes wf-dash-flow { to { stroke-dashoffset: -11; } }
 
-/* An auto-mapped edge carries a real transform — it reads as a settled, faintly accented
-   wire; the "mapped automatically" trace overlay does the talking. */
 .vue-flow__edge.wf-edge--auto .vue-flow__edge-path {
   stroke: color-mix(in srgb, var(--p-primary-color) 46%, var(--wf-line-strong));
-  stroke-width: 1.8;
+  stroke-width: 1.9;
 }
 .vue-flow__edge.wf-edge--auto .vue-flow__edge-marker { fill: color-mix(in srgb, var(--p-primary-color) 46%, var(--wf-line-strong)); }
 
 .vue-flow__controls { border: 1px solid var(--p-content-border-color); border-radius: var(--wf-radius-sm); overflow: hidden; box-shadow: 0 4px 14px color-mix(in srgb, var(--p-text-color) 12%, transparent); background: var(--wf-panel); }
-.vue-flow__controls-button { background: var(--wf-panel); border-bottom: 1px solid var(--wf-line-soft); color: var(--wf-muted); width: 26px; height: 26px; }
+.vue-flow__controls-button { background: var(--wf-panel); border-bottom: 1px solid var(--wf-line-soft); color: var(--wf-muted); width: 28px; height: 28px; }
 .vue-flow__controls-button:hover { background: color-mix(in srgb, var(--p-text-color) 6%, transparent); color: var(--p-text-color); }
 .vue-flow__controls-button svg { fill: currentColor; }
+
+/* Neutral crisp minimap — zero pink/rose wash. */
 .vue-flow__minimap {
-  border: 1px solid var(--p-content-border-color); border-radius: var(--wf-radius-sm); overflow: hidden;
-  background: var(--wf-panel); box-shadow: 0 4px 14px color-mix(in srgb, var(--p-text-color) 12%, transparent);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--wf-panel);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--p-text-color) 12%, transparent);
 }
-.vue-flow__minimap-mask { fill: color-mix(in srgb, var(--p-primary-color) 10%, transparent); }
+.vue-flow__minimap-mask { fill: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .vue-flow__selection { background: color-mix(in srgb, var(--p-primary-color) 8%, transparent); border: 1px solid color-mix(in srgb, var(--p-primary-color) 34%, transparent); }
 .vue-flow__connectionline path { stroke-linecap: round; }
 
@@ -107,13 +151,10 @@
   .wfn.is-running .wfn-ring, .wfn.is-awaiting .wfn-ring { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--wfn-hue) 40%, transparent); }
   .wfn-await-pulse { animation: none; }
   .vue-flow__edge.wf-edge--active .vue-flow__edge-path { animation: none; stroke-dasharray: none; }
-  /* Reduced motion: the pending edge holds a static dash instead of flowing. */
   .vue-flow__edge.wf-edge--pending .vue-flow__edge-path { animation: none; }
   .wf-automap-card, .wf-automap-trace, .wf-intent { animation: none; }
   .wfn--selected::after { animation: none; }
   .wf-row-skeleton { animation: none; }
-  /* .spin is handled by @kickside/ui-kit/spin.css, which carries its own
-     reduced-motion block. */
   .kx-modal { animation: none; }
 }
 
@@ -121,7 +162,7 @@
 .wf-panel-how {
   margin: 2px 2px 4px; padding: 8px 10px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--p-primary-color) 6%, var(--wf-surface));
+  background: color-mix(in srgb, var(--p-primary-color) 5%, var(--wf-surface));
   border: 1px solid var(--wf-line-soft);
   font-size: var(--wf-fs-meta); color: var(--wf-muted); line-height: 1.5;
 }
@@ -154,18 +195,14 @@
   border-color: color-mix(in srgb, var(--p-success-500) 34%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-success-500) 8%, var(--wf-surface));
 }
-/* Neutral: no schema basis for any claim, so no card, no color — just the plain
-   assist action, unstyled as a status. */
 .wf-assist--neutral { margin: 8px 2px 4px; padding: 0; border: 0; background: transparent; }
 .wf-assist-row { display: flex; align-items: flex-start; gap: 6px; font-size: var(--wf-fs-meta); color: var(--p-text-color); line-height: 1.45; }
 .wf-assist-row svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--wf-accent-fg); }
 .wf-assist--mismatch .wf-assist-row svg { color: var(--wf-danger); }
-.wf-assist--ok .wf-assist-row svg { color: var(--p-success-500); }
+.wf-assist--ok .wf-assist-row svg { color: var(--kx-ink-success); }
 .wf-assist-err { margin: 8px 0 0; font-size: var(--wf-fs-meta); color: var(--kx-ink-warn); line-height: 1.4; }
 
-/* ── Responsive rails. The palette may overlay while browsing; the inspector retains
-   layout width so opening configuration never covers graph content. Component state
-   keeps the two rails mutually exclusive at this tier. ── */
+/* ── Responsive rails ── */
 @container (max-width: 1180px) {
   .wf-palette { position: absolute; left: 0; top: 0; bottom: 0; width: min(244px, calc(100% - 56px)); z-index: var(--wf-layer-palette); box-shadow: 0 0 22px color-mix(in srgb, var(--p-text-color) 22%, transparent); }
   .wf-panel { width: min(312px, calc(100% - 44px)); box-shadow: -8px 0 22px color-mix(in srgb, var(--p-text-color) 10%, transparent); }

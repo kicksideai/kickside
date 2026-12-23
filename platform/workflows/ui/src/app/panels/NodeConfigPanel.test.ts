@@ -94,4 +94,35 @@ describe('NodeConfigPanel — canonical Flow authoring', () => {
     expect(wrapper.text()).toContain('Optional fixed values override matching inputs from the connection.')
     expect(wrapper.text()).toContain('Leave them empty to use incoming data.')
   })
+
+  it('provides 4 inspector tabs (Settings, Input, Output, Retries) and supports Pin test output', async () => {
+    const node = {
+      id: 'agent-1', kind: 'block', ref: 'kickside.agents:block.agent', title: 'Screen for Red Flags', config: {},
+    } as WfNode
+    const wrapper = mount(NodeConfigPanel, {
+      props: {
+        workflowId: 'wf-1',
+        node,
+        edge: null,
+        note: null,
+        catalog: [],
+        latestRunOutput: { high_or_critical: 2, confidence: 0.94 },
+        hasPinnedOutput: false,
+        nodeOutEdges: [
+          { edgeId: 'e1', portId: 'failed', portLabel: 'Failed', targetId: 'err', targetTitle: 'Monitor Error', tone: 'err' },
+        ],
+      },
+      global: { stubs: { SchemaEditor: true, FlowPicker: true, ConfigAssist: true } },
+    })
+
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text().trim())
+    expect(tabs).toEqual(['Settings', 'Input', 'Output', 'Retries'])
+    expect(wrapper.text()).toContain('Connected Ports')
+    expect(wrapper.text()).toContain('→ Monitor Error')
+
+    await wrapper.findAll('[role="tab"]')[2].trigger('click')
+    expect(wrapper.text()).toContain('Pin test output')
+    await wrapper.get('.wf-pin-btn').trigger('click')
+    expect(wrapper.emitted('toggle-pin')).toEqual([['agent-1', { high_or_critical: 2, confidence: 0.94 }]])
+  })
 })

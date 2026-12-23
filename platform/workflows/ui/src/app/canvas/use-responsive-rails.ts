@@ -63,10 +63,15 @@ export function useResponsiveRails(ctx: ResponsiveRailsCtx) {
   onMounted(() => {
     const root = rootEl.value
     if (!root || typeof ResizeObserver === 'undefined') return
+    let measured = false
     const update = (width: number) => {
       if (width <= 0) return
       compact.value = width <= 1180
       narrow.value = width <= 640
+      if (!measured) {
+        measured = true
+        if (narrow.value && paletteOpen.value) paletteOpen.value = false
+      }
     }
     update(root.getBoundingClientRect().width)
     observer = new ResizeObserver((entries) => update(entries[0]?.contentRect.width || 0))
