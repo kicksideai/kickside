@@ -375,3 +375,940 @@ test('the application is published only as its released version', () => {
   assert.match(steps[position('resolve-release-commit.py') + 1],
     new RegExp(`^true publish --config \\. --version "${version.replaceAll('.', '\\.')}" --registry "https://hub\\.wippy\\.ai" --embed app:app_fs$`))
 })
+
+// ---- Minimal dependency-free YAML parser for Wippy manifests, configs, and _index.yaml ----
+function stripYamlComment(line) {
+  let quote = null
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i += 1; continue }
+      if (quote === "'" && ch === "'" && line[i + 1] === "'") { i += 1; continue }
+      if (ch === quote) quote = null
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+    } else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i)
+    }
+  }
+  return line
+}
+
+function unquoteScalar(raw) {
+  const s = raw.trim()
+  if (s === '' || s === 'null' || s === '~') return null
+  if (s === 'true') return true
+  if (s === 'false') return false
+  if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) {
+    return s.slice(1, -1).replace(/''/g, "'")
+  }
+  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+    try { return JSON.parse(s) } catch { return s.slice(1, -1) }
+  }
+  if (/^-?\d+(?:\.\d+)?$/.test(s)) return Number(s)
+  return s
+}
+
+function splitTopLevel(text, sep) {
+  const parts = []
+  let depth = 0
+  let quote = null
+  let start = 0
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i += 1; continue }
+      if (quote === "'" && ch === "'" && text[i + 1] === "'") { i += 1; continue }
+      if (ch === quote) quote = null
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+    } else if (ch === '{' || ch === '[') {
+      depth += 1
+    } else if (ch === '}' || ch === ']') {
+      depth -= 1
+    } else if (ch === sep && depth === 0) {
+      parts.push(text.slice(start, i))
+      start = i + 1
+    }
+  }
+  parts.push(text.slice(start))
+  return parts
+}
+
+function findMappingColon(line) {
+  let depth = 0
+  let quote = null
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') { i += 1; continue }
+      if (quote === "'" && ch === "'" && line[i + 1] === "'") { i += 1; continue }
+      if (ch === quote) quote = null
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+    } else if (ch === '{' || ch === '[') {
+      depth += 1
+    } else if (ch === '}' || ch === ']') {
+      depth -= 1
+    } else if (ch === ':' && depth === 0 && (i + 1 === line.length || /\s/.test(line[i + 1]))) {
+      return i
+    }
+  }
+  return -1
+}
+
+function parseFlow(raw, anchors) {
+  const s = raw.trim()
+  if (s.startsWith('&')) {
+    const m = s.match(/^&([A-Za-z0-9_.-]+)\s+([\s\S]*)$/)
+    if (m) {
+      const val = parseFlow(m[2], anchors)
+      anchors.set(m[1], val)
+      return val
+    }
+  }
+  if (s.startsWith('*')) {
+    const name = s.slice(1).trim()
+    return anchors.has(name) ? structuredClone(anchors.get(name)) : null
+  }
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1).trim()
+    if (!inner) return []
+    return splitTopLevel(inner, ',').filter(p => p.trim() !== '').map(p => parseFlow(p, anchors))
+  }
+  if (s.startsWith('{') && s.endsWith('}')) {
+    const inner = s.slice(1, -1).trim()
+    const obj = {}
+    if (!inner) return obj
+    for (const part of splitTopLevel(inner, ',')) {
+      if (!part.trim()) continue
+      const idx = findMappingColon(part)
+      if (idx < 0) continue
+      const key = String(unquoteScalar(part.slice(0, idx)))
+      const val = parseFlow(part.slice(idx + 1), anchors)
+      if (key === '<<') {
+        if (Array.isArray(val)) for (const item of val) if (item && typeof item === 'object') Object.assign(obj, item)
+        else if (val && typeof val === 'object') Object.assign(obj, val)
+      } else {
+        obj[key] = val
+      }
+    }
+    return obj
+  }
+  return unquoteScalar(s)
+}
+
+function parseYaml(text) {
+  const rawLines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
+  const tokens = []
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const stripped = stripYamlComment(rawLines[i]).trimEnd()
+    if (stripped.trim() === '' || stripped.trim() === '---' || stripped.trim() === '...') continue
+    const indent = stripped.match(/^ */)[0].length
+    tokens.push({ indent, text: stripped.slice(indent), raw: rawLines[i], index: i })
+  }
+  const anchors = new Map()
+  let pos = 0
+
+  function consumeBlockScalar(parentIndent) {
+    const startRawIdx = tokens[pos - 1].index + 1
+    const parts = []
+    let blockIndent = null
+    for (let i = startRawIdx; i < rawLines.length; i += 1) {
+      const rl = rawLines[i]
+      if (rl.trim() === '') { parts.push(''); continue }
+      const ind = rl.match(/^ */)[0].length
+      if (ind <= parentIndent) break
+      if (blockIndent === null) blockIndent = ind
+      parts.push(rl.slice(Math.min(ind, blockIndent)))
+      while (pos < tokens.length && tokens[pos].index <= i) pos += 1
+    }
+    while (parts.length && parts.at(-1) === '') parts.pop()
+    return parts.join('\n')
+  }
+
+  function parseInline(rest, parentIndent) {
+    let s = rest.trim()
+    let anchor = null
+    if (s.startsWith('&')) {
+      const m = s.match(/^&([A-Za-z0-9_.-]+)(?:\s+([\s\S]*))?$/)
+      if (m) {
+        anchor = m[1]
+        s = (m[2] ?? '').trim()
+      }
+    }
+    let val
+    if (s === '' || s === '|' || s === '>-' || s === '|-' || s === '>' || s === '|+' || s === '>+') {
+      if (s.startsWith('|') || s.startsWith('>')) {
+        val = consumeBlockScalar(parentIndent)
+      } else if (pos < tokens.length && tokens[pos].indent > parentIndent) {
+        val = parseNode(tokens[pos].indent)
+      } else if (pos < tokens.length && tokens[pos].indent === parentIndent && /^-(?:\s|$)/.test(tokens[pos].text)) {
+        val = parseSequence(parentIndent)
+      } else {
+        val = null
+      }
+    } else if (s.startsWith('[') && !s.endsWith(']')) {
+      let buf = s
+      while (pos < tokens.length && !buf.trimEnd().endsWith(']')) {
+        buf += ' ' + tokens[pos].text.trim()
+        pos += 1
+      }
+      val = parseFlow(buf, anchors)
+    } else if (s.startsWith('{') && !s.endsWith('}')) {
+      let buf = s
+      while (pos < tokens.length && !buf.trimEnd().endsWith('}')) {
+        buf += ' ' + tokens[pos].text.trim()
+        pos += 1
+      }
+      val = parseFlow(buf, anchors)
+    } else {
+      val = parseFlow(s, anchors)
+      if (typeof val === 'string' && !s.startsWith("'") && !s.startsWith('"') && !s.startsWith('*') && !s.startsWith('[' ) && !s.startsWith('{')) {
+        while (pos < tokens.length && tokens[pos].indent > parentIndent) {
+          val += ' ' + tokens[pos].text.trim()
+          pos += 1
+        }
+      }
+    }
+    if (anchor) anchors.set(anchor, val)
+    return val
+  }
+
+  function parseSequence(indent) {
+    const arr = []
+    while (pos < tokens.length) {
+      const tok = tokens[pos]
+      if (tok.indent < indent) break
+      if (tok.indent > indent) break
+      if (!/^-(?:\s|$)/.test(tok.text)) break
+      pos += 1
+      const afterDash = tok.text.slice(1)
+      const trimmed = afterDash.trim()
+      if (!trimmed) {
+        if (pos < tokens.length && tokens[pos].indent > indent) arr.push(parseNode(tokens[pos].indent))
+        else arr.push(null)
+        continue
+      }
+      const colon = findMappingColon(trimmed)
+      if (colon > 0 && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+        const leadingSpaces = afterDash.match(/^ */)[0].length
+        const itemIndent = indent + 1 + leadingSpaces
+        const obj = {}
+        const key = String(unquoteScalar(trimmed.slice(0, colon)))
+        const val = parseInline(trimmed.slice(colon + 1), itemIndent)
+        if (key === '<<') {
+          if (Array.isArray(val)) for (const it of val) if (it && typeof it === 'object') Object.assign(obj, it)
+          else if (val && typeof val === 'object') Object.assign(obj, val)
+        } else {
+          obj[key] = val
+        }
+        if (pos < tokens.length && tokens[pos].indent === itemIndent && !/^-(?:\s|$)/.test(tokens[pos].text)) {
+          Object.assign(obj, parseMap(itemIndent))
+        }
+        arr.push(obj)
+      } else {
+        arr.push(parseInline(trimmed, indent))
+      }
+    }
+    return arr
+  }
+
+  function parseMap(indent) {
+    const obj = {}
+    const merges = []
+    while (pos < tokens.length) {
+      const tok = tokens[pos]
+      if (tok.indent < indent) break
+      if (tok.indent > indent) break
+      if (/^-(?:\s|$)/.test(tok.text)) break
+      const colon = findMappingColon(tok.text)
+      if (colon < 0) { pos += 1; continue }
+      pos += 1
+      const key = String(unquoteScalar(tok.text.slice(0, colon)))
+      const val = parseInline(tok.text.slice(colon + 1), indent)
+      if (key === '<<') merges.push(val)
+      else obj[key] = val
+    }
+    for (const m of merges) {
+      const list = Array.isArray(m) ? m : [m]
+      for (const item of list) {
+        if (item && typeof item === 'object') {
+          for (const [k, v] of Object.entries(item)) {
+            if (!(k in obj)) obj[k] = v
+          }
+        }
+      }
+    }
+    return obj
+  }
+
+  function parseNode(indent) {
+    if (pos >= tokens.length) return null
+    return /^-(?:\s|$)/.test(tokens[pos].text) ? parseSequence(indent) : parseMap(indent)
+  }
+
+  if (!tokens.length) return {}
+  return parseNode(tokens[0].indent) ?? {}
+}
+
+// ---- Pure rule helpers (each accepts a root dir so planted-fault tests stay isolated) ----
+const EXACT_VERSION_RE = /^v?\d+\.\d+\.\d+(?:[-+].+)?$/
+const FLOATING_VERSION_RE = /^(\*|>=\d+\.\d+\.\d+[0-9A-Za-z.-]*)$/
+const PUBLIC_FORBIDDEN_APP_COMPONENTS = new Set(['kickside/orders', 'kickside/pim'])
+const VALID_VALUE_KINDS = new Set([
+  'db.sql', 'env.storage', 'fs.directory', 'function.lua', 'http.router',
+  'http.service', 'library.lua', 'process.host', 'security.policy', 'security.scope',
+])
+const NON_RESOURCE_REQUIREMENTS = new Set([
+  'admin_lifecycle_grant', 'bot_account_consumers', 'credential_eligibility', 'host_credential_guard',
+  'membership_aliases', 'archive_max_zip_bytes', 'database_resource', 'component_lifecycle_impl',
+  'document_image_artifacts_enabled', 'encryption_key', 'facade_static_no_store', 'lifecycle_impl',
+  'login_role_resource', 'storage_s3', 'target_db', 'user_lifecycle_grant',
+])
+const CONTRACT_EXCLUDED_PARTS = new Set([
+  'test', 'tests', 'live-test', 'lint-harness', 'migration-test', 'fixtures',
+  'testing', 'node_modules', '.wippy', 'static', 'dist', 'migrations',
+])
+const WORKFLOWS_IDENT_RE = /kickside(?:\/|\.)workflows(?=[:./\s'"]|$)/
+const KNOWN_SIBLING_REPOS = new Set(['providers', 'converters', 'components', 'crm', 'chestor'])
+
+function walkAt(root, relDir, predicate, { skipDirs = SKIP_DIRS } = {}) {
+  const start = join(root, relDir)
+  if (!existsSync(start)) return []
+  const out = []
+  function visit(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (skipDirs.has(entry.name)) continue
+      const full = join(dir, entry.name)
+      const rel = full.slice(root.length + 1).replaceAll('\\', '/')
+      if (entry.isDirectory()) visit(full)
+      else if (!predicate || predicate(rel)) out.push(rel)
+    }
+  }
+  visit(start)
+  return out.sort()
+}
+
+function listModules(root) {
+  const out = []
+  for (const group of ['core', 'platform']) {
+    const dir = join(root, group)
+    if (!existsSync(dir)) continue
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory() && existsSync(join(dir, entry.name, 'wippy.yaml'))) {
+        out.push(`${group}/${entry.name}`)
+      }
+    }
+  }
+  if (existsSync(join(root, 'app/wippy.yaml'))) out.push('app')
+  return out.sort()
+}
+
+function loadYamlFile(root, rel) {
+  const val = parseYaml(readFileSync(join(root, rel), 'utf8'))
+  return (val && typeof val === 'object' && !Array.isArray(val)) ? val : {}
+}
+
+function makeValue(makefilePath, key) {
+  if (!existsSync(makefilePath)) return null
+  const text = readFileSync(makefilePath, 'utf8')
+  const re = new RegExp(`^${key}\\s*[:?]?=\\s*([^#\\s]+)`, 'm')
+  const m = text.match(re)
+  if (m) return m[1]
+  const flag = { TYPE: '--module-type', VIS: '--module-visibility' }[key]
+  if (flag) {
+    const fm = text.match(new RegExp(`${flag}\\s+([^#\\s]+)`))
+    if (fm && !fm[1].startsWith('$(')) return fm[1]
+  }
+  return null
+}
+
+function checkTestLocks(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    for (const rel of walkAt(root, mod, p => p.endsWith('/wippy.lock') && p.slice(mod.length + 1).split('/').includes('test'))) {
+      const lock = loadYamlFile(root, rel)
+      if (lock.replacements) errors.push(`${rel}: test replacements belong in .wippy.yaml workspace.replacements, not the lock`)
+      const mods = Array.isArray(lock.modules) ? lock.modules : []
+      if (!mods.length) errors.push(`${rel}: test lock must retain a non-empty module graph`)
+      for (const row of mods) {
+        if (!row || typeof row !== 'object') { errors.push(`${rel}: test lock modules must be maps`); continue }
+        const version = row.version
+        if (typeof version !== 'string' || !EXACT_VERSION_RE.test(version.trim())) {
+          errors.push(`${rel}:${row.name || '<unnamed>'}: test lock must pin an exact Hub version, not ${JSON.stringify(version)}`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+function isWithin(target, base) {
+  const t = resolve(target)
+  const b = resolve(base)
+  return t === b || t.startsWith(b + '/')
+}
+
+function declaredSiblingSource(root, siblingsRoot, target, component) {
+  if (!existsSync(siblingsRoot)) return false
+  for (const entry of readdirSync(siblingsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const sibling = join(siblingsRoot, entry.name)
+    if (resolve(sibling) === resolve(root)) continue
+    const rpPath = join(sibling, 'release-please-config.json')
+    if (!existsSync(rpPath)) continue
+    const packages = JSON.parse(readFileSync(rpPath, 'utf8')).packages ?? {}
+    for (const rel of Object.keys(packages)) {
+      const dir = resolve(sibling, rel)
+      if (dir === resolve(target)) {
+        const mf = join(dir, 'wippy.yaml')
+        if (!existsSync(mf)) return false
+        const m = parseYaml(readFileSync(mf, 'utf8'))
+        return `${m.organization}/${m.module}` === component
+      }
+    }
+  }
+  return false
+}
+
+function checkTestReplacements(root, siblingsRoot = process.env.REPO_SIBLINGS_DIR ?? dirname(root)) {
+  const hasAnySiblingCheckout = existsSync(siblingsRoot) && readdirSync(siblingsRoot, { withFileTypes: true })
+    .some(e => e.isDirectory() && resolve(join(siblingsRoot, e.name)) !== resolve(root) && existsSync(join(siblingsRoot, e.name, 'release-please-config.json')))
+  const errors = []
+  for (const mod of listModules(root)) {
+    for (const rel of walkAt(root, mod, p => p.endsWith('/.wippy.yaml') && p.slice(mod.length + 1).split('/').some(s => s === 'test' || s.startsWith('test-') || s === 'live-test' || s === 'eval'))) {
+      const cfg = loadYamlFile(root, rel)
+      const replacements = cfg.workspace?.replacements
+      if (!replacements || typeof replacements !== 'object') continue
+      for (const [component, replacement] of Object.entries(replacements)) {
+        if (typeof replacement !== 'string') {
+          errors.push(`${rel}:${component}: replacement path must be a string`)
+          continue
+        }
+        const target = resolve(dirname(join(root, rel)), replacement)
+        if (isWithin(target, root)) continue
+        if (declaredSiblingSource(root, siblingsRoot, target, component)) continue
+        if (!hasAnySiblingCheckout) {
+          const siblingName = resolve(target).slice(resolve(siblingsRoot).length + 1).split('/')[0]
+          if (isWithin(target, siblingsRoot) && KNOWN_SIBLING_REPOS.has(siblingName)) continue
+        }
+        errors.push(`${rel}:${component}: test replacement '${replacement}' escapes the repository`)
+      }
+    }
+  }
+  return errors
+}
+
+function checkManifestVersions(root) {
+  const errors = []
+  const rpPath = join(root, 'release-please-config.json')
+  const packages = existsSync(rpPath) ? (JSON.parse(readFileSync(rpPath, 'utf8')).packages ?? {}) : {}
+  for (const mod of listModules(root)) {
+    const manifest = loadYamlFile(root, `${mod}/wippy.yaml`)
+    if (!('version' in manifest)) continue
+    const extraFiles = packages[mod]?.['extra-files'] ?? []
+    if (!extraFiles.includes('wippy.yaml')) {
+      errors.push(`${mod}: a manifest version must be managed by Release Please`)
+      continue
+    }
+    const marker = join(root, mod, 'version.txt')
+    if (typeof manifest.version !== 'string' || !EXACT_VERSION_RE.test(manifest.version) || !existsSync(marker) || readFileSync(marker, 'utf8').trim() !== manifest.version) {
+      errors.push(`${mod}: manifest version must match version.txt`)
+    }
+  }
+  return errors
+}
+
+function checkApplicationType(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    const manifest = loadYamlFile(root, `${mod}/wippy.yaml`)
+    const makeType = makeValue(join(root, mod, 'Makefile'), 'TYPE')
+    if (mod === 'app' && manifest.type !== 'application') errors.push(`${mod}: root app must be type application`)
+    if (mod !== 'app' && (manifest.type === 'application' || makeType === 'application')) {
+      errors.push(`${mod}: only the root app may be type application`)
+    }
+  }
+  return errors
+}
+
+function checkMakefileEmbeds(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    const mfPath = join(root, mod, 'Makefile')
+    if (!existsSync(mfPath)) continue
+    const manifest = loadYamlFile(root, `${mod}/wippy.yaml`)
+    const embeddedIds = new Set((manifest.embed ?? []).map(String))
+    const text = readFileSync(mfPath, 'utf8')
+    const assignMatch = text.match(/^EMBED\s*[:?]?=\s*(.*)$/m)
+    const values = []
+    if (assignMatch) for (const m of assignMatch[1].matchAll(/--embed\s+([^\s]+)/g)) values.push(m[1])
+    for (const line of text.split('\n')) {
+      if (line.startsWith('\t') && line.includes('publish') && line.includes('--embed')) {
+        for (const m of line.matchAll(/--embed\s+([^\s]+)/g)) values.push(m[1])
+      }
+    }
+    if (!values.length) continue
+    const suffixMap = new Map()
+    for (const id of embeddedIds) {
+      const suffix = id.split(':').at(-1)
+      if (!suffixMap.has(suffix)) suffixMap.set(suffix, [])
+      suffixMap.get(suffix).push(id)
+    }
+    const overrideIds = new Set(values.map(v => {
+      if (v.includes(':')) return v
+      const matches = suffixMap.get(v) ?? []
+      return matches.length === 1 ? matches[0] : v
+    }))
+    const same = overrideIds.size === embeddedIds.size && [...overrideIds].every(v => embeddedIds.has(v))
+    if (!same) errors.push(`${mod}: Makefile publish --embed ${JSON.stringify([...overrideIds].sort())} != wippy.yaml embed ${JSON.stringify([...embeddedIds].sort())}`)
+  }
+  return errors
+}
+
+function checkAppManifestAndLock(root) {
+  const errors = []
+  const manifest = loadYamlFile(root, 'app/wippy.yaml')
+  const excluded = new Set(manifest.exclude ?? [])
+  if (!excluded.has('wippy.lock')) errors.push('app: published application must exclude wippy.lock')
+  const sections = manifest.publish?.runtime?.sections ?? []
+  if (!sections.includes('registry')) errors.push('app: published application must include registry in publish.runtime.sections')
+  for (const name of readdirSync(join(root, 'app'))) {
+    if (!name.startsWith('wippy.lock') || name === 'wippy.lock') continue
+    const full = join(root, 'app', name)
+    const st = lstatSync(full)
+    if (!(name === 'wippy.lock.runtime.lock' && st.isFile() && !st.isSymbolicLink() && st.size === 0)) {
+      errors.push(`app: remove alternate application lock ${name}`)
+    }
+  }
+  const lock = loadYamlFile(root, 'app/wippy.lock')
+  if (lock.replacements) errors.push('app: application lock must not contain replacements')
+  const locked = new Set((lock.modules ?? []).filter(r => r && typeof r.name === 'string').map(r => r.name))
+  const declared = new Set()
+  for (const rel of walkAt(root, 'app/src', p => p.endsWith('.yaml') && !p.includes('/static/'))) {
+    const doc = loadYamlFile(root, rel)
+    for (const entry of doc.entries ?? []) {
+      if (entry?.kind === 'ns.dependency' && typeof entry.component === 'string') declared.add(entry.component)
+    }
+  }
+  const missingRoots = [...declared].filter(c => !locked.has(c)).sort()
+  if (missingRoots.length) errors.push(`app: lock is missing declared roots: ${missingRoots.join(', ')}`)
+  return errors
+}
+
+function checkAppRootsAndForbidden(root) {
+  const errors = []
+  const forbidden = new Set(PUBLIC_FORBIDDEN_APP_COMPONENTS)
+  const extraPath = join(root, 'release/private-app-components.txt')
+  if (existsSync(extraPath)) {
+    for (const line of readFileSync(extraPath, 'utf8').split('\n')) {
+      const val = line.split('#')[0].trim()
+      if (val) forbidden.add(val)
+    }
+  }
+  for (const rel of walkAt(root, 'app/src', p => p.endsWith('.yaml') && !p.includes('/static/'))) {
+    const doc = loadYamlFile(root, rel)
+    for (const entry of doc.entries ?? []) {
+      if (entry?.kind !== 'ns.dependency') continue
+      const { component, version, name } = entry
+      if (typeof component === 'string' && component.startsWith('kickside/') && !FLOATING_VERSION_RE.test(String(version ?? ''))) {
+        errors.push(`${rel}:${name}: KickSide app root ${component} must float ('*' or '>=' floor), got ${JSON.stringify(version)}`)
+      }
+      if (forbidden.has(component)) errors.push(`${rel}: lean app must not include ${component}`)
+    }
+  }
+  return errors
+}
+
+function checkApplicationHistory(root) {
+  const errors = []
+  const config = loadYamlFile(root, 'app/.wippy.yaml')
+  const profiles = { application: config, postgres: {}, ...(config.profiles ?? {}) }
+  for (const [name, profile] of Object.entries(profiles)) {
+    const registry = { ...(config.registry ?? {}), ...(profile?.registry ?? {}) }
+    const storage = registry.history_type
+    if (!['memory', 'sqlite', 'postgres'].includes(storage)) {
+      errors.push(`${name} registry history must select memory, sqlite or postgres`)
+    } else if (storage === 'memory') {
+      for (const k of ['history_dsn', 'history_path', 'history_schema']) {
+        if (k in registry) errors.push(`${name} memory history must not configure ${k}`)
+      }
+    } else if (storage === 'sqlite') {
+      if (!registry.history_path) errors.push(`${name} sqlite history must configure history_path`)
+    } else if (storage === 'postgres') {
+      const dsn = registry.history_dsn
+      const derived = typeof dsn === 'string' && ['host', 'port', 'database', 'username', 'password', 'sslmode'].every(f => dsn.includes(`\${postgres_${f}}`))
+      if (dsn !== '${postgres_history_dsn}' && !derived) {
+        errors.push(`${name} postgres history DSN must derive from connection vars or \${postgres_history_dsn}`)
+      } else if (dsn === '${postgres_history_dsn}' && !(config.vars && 'postgres_history_dsn' in config.vars)) {
+        errors.push(`${name} explicit postgres_history_dsn must be declared in vars`)
+      }
+      if (registry.history_schema !== '${postgres_history_schema}') {
+        errors.push(`${name} postgres history must map \${postgres_history_schema}`)
+      }
+    }
+    const overrides = profile?.override ?? {}
+    if ((name === 'postgres' || overrides['app:db:kind'] === 'db.sql.postgres') && storage !== 'postgres') {
+      errors.push(`${name} must select postgres history`)
+    }
+  }
+  return errors
+}
+
+function checkLuaContractUsage(root) {
+  const errors = []
+  const forwardRe = /local\s+function\s+([A-Za-z_][A-Za-z0-9_]*)\(([^)]*)\)(?:\s*:\s*[^\n]+)?\n\s*return\s+([A-Za-z_][A-Za-z0-9_.:]*)\(([^()]*)\)\s*\nend/g
+  const reqRe = /^\s*local\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*require\(["'][^"']+["']\)/gm
+  const errShapeRe = /type\([^\n]*(?:\.message|\.kind|\.code)\)\s*(?:==|~=)\s*["']function["']/
+  const paramsOf = s => s.trim() ? s.split(',').map(p => p.trim().split(':')[0].trim()) : []
+  const argsOf = s => s.trim() ? s.split(',').map(p => p.trim()) : []
+  for (const mod of listModules(root)) {
+    const srcRel = `${mod}/src`
+    if (!existsSync(join(root, srcRel))) continue
+    for (const rel of walkAt(root, srcRel, p => p.endsWith('.lua') && !p.endsWith('_test.lua') && !p.slice(srcRel.length + 1).split('/').includes('testing'))) {
+      const text = readFileSync(join(root, rel), 'utf8')
+      const aliases = new Set([...text.matchAll(reqRe)].map(m => m[1]))
+      for (const alias of aliases) {
+        const esc = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        if (new RegExp(`type\\(\\s*\\(?${esc}(?:\\s*::\\s*[^)]+)?\\)?\\.[A-Za-z_][A-Za-z0-9_]*\\s*\\)\\s*(?:==|~=)\\s*["']function["']`).test(text)) {
+          errors.push(`${rel}: required module '${alias}' must not be probed for method existence`)
+        }
+        const availRe = new RegExp(`\\bif\\s+not\\s+${esc}\\s+(?:then|and|or)`, 'g')
+        for (const m of text.matchAll(availRe)) {
+          const before = text.slice(0, m.index)
+          const fnIdx = Math.max(before.lastIndexOf('\nfunction '), before.lastIndexOf('\nlocal function '))
+          const scope = fnIdx >= 0 ? before.slice(fnIdx) : ''
+          const shadowedByLocal = new RegExp(`\\blocal\\s+${esc}\\s*=\\s*(?!require\\()`).test(scope)
+          const fnHeader = scope.match(/\bfunction[^(]*\(([^)]*)\)/)?.[1] ?? ''
+          const shadowedByParam = new RegExp(`(?:^|,)\\s*${esc}\\s*(?::|,|$)`).test(fnHeader)
+          if (!shadowedByLocal && !shadowedByParam) {
+            errors.push(`${rel}: required module '${alias}' cannot be optional at runtime`)
+            break
+          }
+        }
+      }
+      if (errShapeRe.test(text)) errors.push(`${rel}: error method-shape probing is forbidden`)
+      for (const m of text.matchAll(forwardRe)) {
+        const ps = paramsOf(m[2])
+        const as = argsOf(m[4])
+        if (ps.length === as.length && ps.every((p, i) => p === as[i])) {
+          errors.push(`${rel}: remove trivial ${m[1]} wrapper forwarding to ${m[3]}`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+function checkRequirementValueKinds(root) {
+  const errors = []
+  for (const area of ['core', 'platform']) {
+    for (const rel of walkAt(root, area, p => p.endsWith('/_index.yaml') && !p.split('/').some(s => s === 'node_modules' || s === '.wippy' || s === 'dist' || s === '.git'))) {
+      const doc = loadYamlFile(root, rel)
+      for (const entry of doc.entries ?? []) {
+        if (!entry || entry.kind !== 'ns.requirement') continue
+        const name = String(entry.name ?? '')
+        const vk = entry.meta?.value_kind
+        if (vk === undefined || vk === null) {
+          if (!NON_RESOURCE_REQUIREMENTS.has(name)) errors.push(`${rel}: requirement '${name}' declares no meta.value_kind`)
+        } else if (!VALID_VALUE_KINDS.has(vk)) {
+          errors.push(`${rel}: requirement '${name}' declares invalid value_kind '${vk}'`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+function uncommentSource(source) {
+  return source.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|--\[(=*)\[[\s\S]*?\]\2\]|\/\*[\s\S]*?\*\/|--[^\n]*|\/\/[^\n]*/g, (_, quoted) => quoted ?? '')
+}
+
+function checkContractSurface(root) {
+  const errors = []
+  const definitions = new Map()
+  const requirements = new Set()
+  const defaults = new Set()
+  const parameters = new Set()
+  const sources = new Map()
+  const shortParameters = []
+  const moduleRequirements = new Map()
+  const declaredComponents = new Set()
+
+  for (const base of ['core', 'platform', 'app/src']) {
+    for (const rel of walkAt(root, base, p => p.endsWith('.yaml') && p.split('/').includes('src') && !p.split('/').some(s => CONTRACT_EXCLUDED_PARTS.has(s)))) {
+      const doc = loadYamlFile(root, rel)
+      const ns = doc.namespace ?? ''
+      const inApp = rel.startsWith('app/src/')
+      for (const entry of doc.entries ?? []) {
+        if (!entry || typeof entry !== 'object') continue
+        const entryId = `${ns}:${entry.name ?? ''}`
+        if (entry.meta?.type === 'test' || entry.meta?.type === 'test_dependency') continue
+        if (entry.kind === 'contract.definition' && !inApp) {
+          definitions.set(entryId, new Set((entry.methods ?? []).map(m => m.name)))
+        } else if (entry.kind === 'ns.requirement' && !inApp) {
+          requirements.add(entryId)
+          if (entry.default !== undefined && entry.default !== null) defaults.add(entryId)
+          const pkg = `kickside/${rel.split('/')[1]}`
+          if (!moduleRequirements.has(pkg)) moduleRequirements.set(pkg, new Set())
+          moduleRequirements.get(pkg).add(entryId)
+        }
+        if (inApp && entry.kind === 'ns.dependency') {
+          declaredComponents.add(entry.component)
+          for (const param of entry.parameters ?? []) {
+            if (param?.value === undefined || param?.value === null) continue
+            if (String(param.name).includes(':')) parameters.add(param.name)
+            else shortParameters.push([entry.component, param.name])
+          }
+        }
+        if (inApp) {
+          for (const pkg of entry.packages ?? []) {
+            declaredComponents.add(pkg.component)
+            for (const param of pkg.parameters ?? []) {
+              if (param?.value === undefined || param?.value === null) continue
+              if (String(param.name).includes(':')) parameters.add(param.name)
+              else shortParameters.push([pkg.component, param.name])
+            }
+          }
+        }
+        if (['library.lua', 'function.lua', 'process.lua'].includes(entry.kind) && typeof entry.source === 'string' && entry.source.startsWith('file://')) {
+          const full = resolve(dirname(join(root, rel)), entry.source.slice(7))
+          if (existsSync(full) && isWithin(full, root)) {
+            const srcRel = full.slice(resolve(root).length + 1).replaceAll('\\', '/')
+            sources.set(srcRel, uncommentSource(readFileSync(full, 'utf8')))
+          }
+        }
+      }
+    }
+  }
+  const activeReqs = new Set()
+  for (const comp of declaredComponents) {
+    for (const r of moduleRequirements.get(comp) ?? []) if (requirements.has(r)) activeReqs.add(r)
+  }
+  const activeDefaults = new Set([...defaults].filter(r => activeReqs.has(r)))
+  for (const [pkg, name] of shortParameters) {
+    for (const r of moduleRequirements.get(pkg) ?? []) if (r.split(':').at(-1) === name) parameters.add(r)
+  }
+  const allSources = [...sources.values()]
+  const invoked = new Set()
+  for (const [contract, methods] of definitions) {
+    const re = new RegExp(`["']${contract.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`)
+    if (allSources.some(s => re.test(s))) {
+      for (const method of methods) invoked.add(`${contract}.${method}`)
+    }
+  }
+  const dispatchPath = join(root, 'scripts/contract-dispatch.json')
+  const dispatches = existsSync(dispatchPath) ? JSON.parse(readFileSync(dispatchPath, 'utf8')) : []
+  const methodErrors = []
+  for (const dispatch of dispatches) {
+    if ((!sources.has(dispatch.source) && !dispatch.module) || !String(dispatch.reason ?? '').trim()) {
+      methodErrors.push(`invalid generic dispatch declaration: ${dispatch.source}`)
+      continue
+    }
+    for (const [contract, methods] of Object.entries(dispatch.contracts ?? {})) {
+      for (const method of methods) {
+        if (!definitions.get(contract)?.has(method)) methodErrors.push(`unknown dispatched method: ${contract}.${method}`)
+        else invoked.add(`${contract}.${method}`)
+      }
+    }
+  }
+  for (const [contract, methods] of [...definitions.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    for (const method of [...methods].sort()) {
+      if (!invoked.has(`${contract}.${method}`)) methodErrors.push(`no production invocation: ${contract}.${method}`)
+    }
+  }
+  const reqErrors = [...activeReqs].filter(r => !activeDefaults.has(r) && !parameters.has(r)).sort().map(r => `unbound app requirement: ${r}`)
+  return { methodErrors, reqErrors }
+}
+
+function checkJobsLayering(root) {
+  const errors = []
+  for (const rel of walkAt(root, 'core/jobs/src', p => p.endsWith('.yaml'))) {
+    const doc = loadYamlFile(root, rel)
+    for (const entry of doc.entries ?? []) {
+      if (!entry || typeof entry !== 'object') continue
+      if (entry.kind === 'ns.dependency' && entry.component === 'kickside/core') {
+        errors.push(`${rel}: Jobs must not declare a dependency on Core`)
+      }
+      for (const target of Object.values(entry.imports ?? {})) {
+        if (typeof target === 'string' && /^kickside\.core(?:[.:/]|$)/.test(target) && !/^kickside\.core\.jobs(?:[.:/]|$)/.test(target)) {
+          errors.push(`${rel}: Jobs must not import Core: ${target}`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+function checkWorkflowFreeLayers(root) {
+  const errors = []
+  const skip = new Set(['node_modules', 'static', 'dist', 'coverage', 'test', 'live-test', '.wippy'])
+  const suffixes = /\.(?:lua|yaml|yml|ts|vue|js|md)$/
+  for (const [title, relDir] of [['Core', 'core'], ['Automation', 'platform/automation'], ['Blocks', 'platform/blocks'], ['Sync', 'platform/sync']]) {
+    for (const rel of walkAt(root, relDir, p => suffixes.test(p), { skipDirs: skip })) {
+      const lines = readFileSync(join(root, rel), 'utf8').split('\n')
+      for (let i = 0; i < lines.length; i += 1) {
+        if (WORKFLOWS_IDENT_RE.test(lines[i])) errors.push(`${rel}:${i + 1}: ${title} must not reference Workflows`)
+      }
+    }
+  }
+  return errors
+}
+
+function checkImportsWithinDependencyClosure(root) {
+  const mods = new Map()
+  for (const group of ['core', 'platform']) {
+    const dir = join(root, group)
+    if (!existsSync(dir)) continue
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const mf = join(dir, entry.name, 'wippy.yaml')
+      if (entry.isDirectory() && existsSync(mf)) {
+        const m = parseYaml(readFileSync(mf, 'utf8'))
+        mods.set(`${m.organization}/${m.module}`, `${group}/${entry.name}`)
+      }
+    }
+  }
+  const deps = new Map()
+  const nsToMod = new Map()
+  for (const [name, relDir] of mods) {
+    const ds = new Set()
+    for (const rel of walkAt(root, `${relDir}/src`, p => p.endsWith('.yaml'))) {
+      const doc = loadYamlFile(root, rel)
+      if (doc.namespace) nsToMod.set(doc.namespace, name)
+      for (const entry of doc.entries ?? []) {
+        if (entry?.kind === 'ns.dependency' && typeof entry.component === 'string') ds.add(entry.component)
+      }
+    }
+    deps.set(name, ds)
+  }
+  const resolveMod = target => {
+    const ns = target.split(':')[0]
+    let best = null
+    for (const [knownNs, m] of nsToMod) {
+      if (ns === knownNs || ns.startsWith(`${knownNs}.`)) {
+        if (!best || knownNs.length > best[0].length) best = [knownNs, m]
+      }
+    }
+    return best ? best[1] : null
+  }
+  const closureOf = name => {
+    const seen = new Set([name])
+    const stack = [...(deps.get(name) ?? [])]
+    while (stack.length) {
+      const cur = stack.pop()
+      if (!seen.has(cur)) { seen.add(cur); stack.push(...(deps.get(cur) ?? [])) }
+    }
+    return seen
+  }
+  const errors = []
+  for (const [name, relDir] of mods) {
+    const closure = closureOf(name)
+    for (const rel of walkAt(root, `${relDir}/src`, p => p.endsWith('.yaml'))) {
+      const doc = loadYamlFile(root, rel)
+      for (const entry of doc.entries ?? []) {
+        if (!entry?.imports || typeof entry.imports !== 'object') continue
+        for (const [key, target] of Object.entries(entry.imports)) {
+          if (typeof target !== 'string' || !target.startsWith('kickside.')) continue
+          const targetMod = resolveMod(target)
+          if (targetMod && !closure.has(targetMod)) {
+            errors.push(`${rel}:${entry.name ?? '<unnamed>'}.imports.${key}: ${target} (${targetMod}) is outside ${name} dependency closure`)
+          }
+        }
+      }
+    }
+  }
+  return errors
+}
+
+function checkWorkflowDependencies(root) {
+  const counts = new Map([['kickside/automation', 0], ['kickside/blocks', 0]])
+  for (const rel of walkAt(root, 'platform/workflows/src', p => p.endsWith('.yaml'))) {
+    const doc = loadYamlFile(root, rel)
+    for (const entry of doc.entries ?? []) {
+      if (entry?.kind === 'ns.dependency' && counts.has(entry.component)) {
+        counts.set(entry.component, counts.get(entry.component) + 1)
+      }
+    }
+  }
+  const errors = []
+  for (const [dep, count] of counts) {
+    if (count !== 1) errors.push(`platform/workflows: expected exactly 1 dependency on ${dep}, found ${count}`)
+  }
+  return errors
+}
+
+function checkNoLatestFlowFallback(root) {
+  const rel = 'platform/workflows/src/runs/launch.lua'
+  const full = join(root, rel)
+  if (!existsSync(full)) return []
+  return readFileSync(full, 'utf8').includes('versions.head(workflow_id)')
+    ? [`${rel}: published execution must not substitute the latest Flow version`]
+    : []
+}
+
+// ---- Repository rule tests (Rules 9-12, 14-19, 21-26) ----
+test('rule 9: test locks pin exact Hub versions, are non-empty, and have no replacements', () => {
+  assert.deepEqual(checkTestLocks(ROOT), [])
+})
+
+test('rule 10: test replacements stay in the repo or target a declared sibling release', () => {
+  assert.deepEqual(checkTestReplacements(ROOT), [])
+})
+
+test('rule 11: manifest versions are managed by Release Please and match version.txt', () => {
+  assert.deepEqual(checkManifestVersions(ROOT), [])
+})
+
+test('rule 12: only the root app has type application', () => {
+  assert.deepEqual(checkApplicationType(ROOT), [])
+})
+
+test('rule 14: Makefile publish --embed overrides match wippy.yaml embed', () => {
+  assert.deepEqual(checkMakefileEmbeds(ROOT), [])
+})
+
+test('rule 15: app manifest excludes wippy.lock, publishes registry, and lock covers declared roots', () => {
+  assert.deepEqual(checkAppManifestAndLock(ROOT), [])
+})
+
+test('rule 16: app kickside/* roots float and lean app excludes forbidden components', () => {
+  assert.deepEqual(checkAppRootsAndForbidden(ROOT), [])
+})
+
+test('rule 17: all application profiles configure valid registry history settings', () => {
+  assert.deepEqual(checkApplicationHistory(ROOT), [])
+})
+
+test('rule 18: Lua avoids required-module probes, error-shape probes, and trivial forwarding wrappers', () => {
+  assert.deepEqual(checkLuaContractUsage(ROOT), [])
+})
+
+test('rule 19: every requirement declares a known meta.value_kind or is a named non-resource exception', () => {
+  assert.deepEqual(checkRequirementValueKinds(ROOT), [])
+})
+
+test('rule 21: every contract method has a production call or declared dispatch', () => {
+  assert.deepEqual(checkContractSurface(ROOT).methodErrors, [])
+})
+
+test('rule 22: every requirement needed by the app has a default or bound value', () => {
+  assert.deepEqual(checkContractSurface(ROOT).reqErrors, [])
+})
+
+test('rule 23: Jobs neither depends on nor imports Core', () => {
+  assert.deepEqual(checkJobsLayering(ROOT), [])
+})
+
+test('rule 24: Core, Automation, Blocks and Sync never name Workflows; imports stay in declared dependency closure', () => {
+  assert.deepEqual(checkWorkflowFreeLayers(ROOT), [])
+  assert.deepEqual(checkImportsWithinDependencyClosure(ROOT), [])
+})
+
+test('rule 25: Workflows declares exactly one dependency each on Automation and Blocks', () => {
+  assert.deepEqual(checkWorkflowDependencies(ROOT), [])
+})
+
+test('rule 26: published flow runs never fall back to versions.head(workflow_id)', () => {
+  assert.deepEqual(checkNoLatestFlowFallback(ROOT), [])
+})

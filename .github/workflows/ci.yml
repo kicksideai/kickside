@@ -44,6 +44,12 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - name: Check repository contracts
+      run: node --test scripts/repo-contracts.test.mjs
+    - uses: kicksideai/.github/actions/repo-rules@0f1002eb9f99ecb1e44a9b937cafa7c7a3798c97
     - uses: kicksideai/.github/actions/legal-check@71d7df6662ffe171c9a626dfd36ab54f1ac3b5f9
       with:
         base: ${{ github.event.pull_request.base.sha }}
