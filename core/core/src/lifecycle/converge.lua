@@ -20,13 +20,8 @@ local EXCLUSION_POLL = "25ms"
 local RAFT_READY_POLL = "100ms"
 local RAFT_READY_MAX_ATTEMPTS = 150
 
-local function is_transient_raft_error(err: any): boolean
-    if err == nil then return false end
-    local msg = string.lower(tostring(err))
-    return msg:find("no raft leader", 1, true) ~= nil
-        or msg:find("raft leader", 1, true) ~= nil
-        or msg:find("not leader", 1, true) ~= nil
-        or msg:find("not ready", 1, true) ~= nil
+local function is_transient_raft_error(err: error): boolean
+    return errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT)
 end
 
 function M.response_error(field: string): error
