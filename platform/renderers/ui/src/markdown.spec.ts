@@ -34,4 +34,14 @@ describe('markdown renderer', () => {
     const html = renderMarkdown('```mermaid\ngraph TD; A-->B\n```\n\n$x$ <img src=x onerror=alert(1)>')
     expect(html).not.toMatch(/<img|<script|<[^>]*\son\w+=/)
   })
+
+  it('preserves unordered, ordered, and nested list markup', () => {
+    const html = renderMarkdown('- Alpha\n  - Beta\n    - Gamma\n\n1. One\n   1. Two\n      1. Three')
+    expect(html).toContain('<ul>')
+    expect(html).toContain('<ol>')
+    expect(html.match(/<ul>/g)).toHaveLength(3)
+    expect(html.match(/<ol>/g)).toHaveLength(3)
+    expect(html).toContain('<li>Alpha')
+    expect(html).toContain('<li>One')
+  })
 })

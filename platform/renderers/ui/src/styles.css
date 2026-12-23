@@ -100,7 +100,15 @@
 }
 .md a:hover { border-bottom-color: var(--p-primary-color); }
 .md ul, .md ol { margin: 0 0 14px; padding-left: 22px; }
+.md ul { list-style-type: disc; }
+.md ul ul { list-style-type: circle; }
+.md ul ul ul { list-style-type: square; }
+.md ol { list-style-type: decimal; }
+.md ol ol { list-style-type: lower-alpha; }
+.md ol ol ol { list-style-type: lower-roman; }
+.md li > ul, .md li > ol { margin: 4px 0; }
 .md li { margin: 4px 0; }
+.md li > p:last-child { margin-bottom: 0; }
 .md li::marker { color: var(--rv-faint); }
 .md blockquote {
   margin: 0 0 16px; padding: 2px 16px;
