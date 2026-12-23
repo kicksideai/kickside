@@ -92,13 +92,13 @@ header.wf-head-unified .wf-group-select.p-select,
 .wf-list-skeleton-row { display: flex; align-items: center; gap: 12px; padding: 12px; }
 .wf-list-skeleton-row + .wf-list-skeleton-row { border-top: 1px solid var(--p-content-border-color); }
 
-/* Folder color dots (theme semantic palette, zero hardcoded hex) */
+/* Folder color dots (canvas & host semantic tokens) */
 .wf-folder-dot { width: 9px; height: 9px; border-radius: 99px; flex: none; display: inline-block; }
 .wf-dot--coral { background: var(--p-primary-color); }
-.wf-dot--blue { background: var(--p-info-500, var(--p-blue-500, var(--p-primary-color))); }
-.wf-dot--emerald { background: var(--p-success, var(--p-green-500, var(--p-primary-color))); }
-.wf-dot--amber { background: var(--p-warn-500, var(--p-yellow-500, var(--p-primary-color))); }
-.wf-dot--violet { background: var(--p-purple-500, var(--p-indigo-500, var(--p-primary-color))); }
+.wf-dot--blue { background: var(--wf-blue); }
+.wf-dot--emerald { background: var(--p-success); }
+.wf-dot--amber { background: var(--wf-amber); }
+.wf-dot--violet { background: var(--wf-violet); }
 .wf-dot--slate { background: var(--p-text-muted-color); }
 
 .wf-color-picker { display: flex; align-items: center; gap: 8px; }
@@ -272,11 +272,11 @@ header.wf-head-unified .wf-group-select.p-select,
   color: var(--p-text-color);
 }
 .wf-fs-node svg { width: 11px; height: 11px; }
-.wf-fs--tool { color: var(--kx-ink-info, var(--p-blue-500)); background: color-mix(in srgb, var(--p-info-500, #3b82f6) 12%, transparent); }
-.wf-fs--agent { color: var(--p-purple-500, var(--p-indigo-500, var(--p-primary-color))); background: color-mix(in srgb, var(--p-purple-500, #8b5cf6) 13%, transparent); }
-.wf-fs--condition { color: var(--p-teal-500, var(--p-cyan-500, var(--kx-ink-info))); background: color-mix(in srgb, var(--p-teal-500, #14b8a6) 13%, transparent); }
+.wf-fs--tool { color: var(--wf-blue); background: color-mix(in srgb, var(--wf-blue) 14%, transparent); }
+.wf-fs--agent { color: var(--wf-violet); background: color-mix(in srgb, var(--wf-violet) 15%, transparent); }
+.wf-fs--condition { color: var(--wf-teal); background: color-mix(in srgb, var(--wf-teal) 15%, transparent); }
 .wf-fs--review, .wf-fs--action { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
-.wf-fs--end { color: var(--kx-ink-success, var(--p-green-500)); background: color-mix(in srgb, var(--p-success, #22c55e) 12%, transparent); }
+.wf-fs--end { color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success) 14%, transparent); }
 .wf-fs-arrow { width: 10px; height: 10px; color: var(--p-text-muted-color); flex: none; opacity: 0.7; }
 .wf-fs-extra { margin-left: 3px; font-size: 10.5px; font-weight: 700; color: var(--p-text-muted-color); }
 .wf-flow-empty { font-size: 12px; color: var(--p-text-muted-color); }
@@ -363,8 +363,8 @@ header.wf-head-unified .wf-group-select.p-select,
   color: var(--p-text-muted-color); min-width: 0;
 }
 .wf-card-run svg { width: 13px; height: 13px; flex: none; }
-.wf-card-run--ok { color: var(--kx-ink-success, var(--p-green-600, var(--p-text-color))); }
-.wf-card-run--error { color: var(--kx-ink-danger, var(--p-danger-500)); }
+.wf-card-run--ok { color: var(--kx-ink-success); }
+.wf-card-run--error { color: var(--kx-ink-danger); }
 .wf-card-runs-cnt { font-weight: 500; color: var(--p-text-muted-color); }
 
 /* ── PURE DECLARATIVE SVG MINI-DAG STYLING (100% theme tokens!) ─────────── */
@@ -372,26 +372,26 @@ header.wf-head-unified .wf-group-select.p-select,
 .wf-dag-svg { width: 100%; height: 100%; display: block; }
 .wf-dag-empty { font-size: 11.5px; color: var(--p-text-muted-color); }
 .wf-dag-edge { stroke: color-mix(in srgb, var(--p-text-color) 28%, transparent); stroke-width: 1.5; stroke-linecap: round; }
-.wf-dag-edge--ok { stroke: color-mix(in srgb, var(--p-success, #16a34a) 52%, transparent); }
-.wf-dag-edge--err { stroke: color-mix(in srgb, var(--p-danger-500, #dc2626) 65%, transparent); stroke-dasharray: 3 2.5; }
+.wf-dag-edge--ok { stroke: color-mix(in srgb, var(--p-success) 55%, transparent); }
+.wf-dag-edge--err { stroke: color-mix(in srgb, var(--p-danger-500) 65%, transparent); stroke-dasharray: 3 2.5; }
 .wf-dag-node-bg { fill: var(--p-content-background); stroke: var(--p-content-border-color); stroke-width: 1; }
 .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .wf-dag-node-ico { color: var(--p-text-color); }
-.wf-dag-node--tool .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-info-500, #3b82f6) 14%, transparent); }
-.wf-dag-node--tool .wf-dag-node-ico { color: var(--kx-ink-info, #3b82f6); }
-.wf-dag-node--agent .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-purple-500, #8b5cf6) 15%, transparent); }
-.wf-dag-node--agent .wf-dag-node-ico { color: var(--p-purple-500, #8b5cf6); }
-.wf-dag-node--condition .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-teal-500, #14b8a6) 15%, transparent); }
-.wf-dag-node--condition .wf-dag-node-ico { color: var(--p-teal-500, #14b8a6); }
+.wf-dag-node--tool .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--wf-blue) 15%, transparent); }
+.wf-dag-node--tool .wf-dag-node-ico { color: var(--wf-blue); }
+.wf-dag-node--agent .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--wf-violet) 16%, transparent); }
+.wf-dag-node--agent .wf-dag-node-ico { color: var(--wf-violet); }
+.wf-dag-node--condition .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--wf-teal) 16%, transparent); }
+.wf-dag-node--condition .wf-dag-node-ico { color: var(--wf-teal); }
 .wf-dag-node--review .wf-dag-node-ico-bg,
 .wf-dag-node--action .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-primary-color) 14%, transparent); }
 .wf-dag-node--review .wf-dag-node-ico,
 .wf-dag-node--action .wf-dag-node-ico { color: var(--p-primary-color); }
-.wf-dag-node--end .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-success, #22c55e) 14%, transparent); }
-.wf-dag-node--end .wf-dag-node-ico { color: var(--kx-ink-success, #22c55e); }
+.wf-dag-node--end .wf-dag-node-ico-bg { fill: color-mix(in srgb, var(--p-success) 15%, transparent); }
+.wf-dag-node--end .wf-dag-node-ico { color: var(--kx-ink-success); }
 .wf-dag-node-lbl { fill: var(--p-text-color); font-size: 8.4px; font-weight: 600; font-family: inherit; }
-.wf-dag-run-dot--ok { fill: var(--p-success, #22c55e); }
-.wf-dag-run-dot--err { fill: var(--p-danger-500, #ef4444); }
+.wf-dag-run-dot--ok { fill: var(--p-success); }
+.wf-dag-run-dot--err { fill: var(--p-danger-500); }
 
 /* ── ANCHORED POPOVERS (Filter / Labels / Mini-DAG / Row Menu) ───────────── */
 .wf-popover {
