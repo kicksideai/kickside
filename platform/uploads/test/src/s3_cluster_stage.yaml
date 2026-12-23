@@ -99,3 +99,4 @@ entries:
       adapter: app:packed_cloud_adapter
       query_repo: kickside.uploads.persist:upload_query_repo
       types: kickside.uploads:types
+      provision: kickside.core.threads:provision

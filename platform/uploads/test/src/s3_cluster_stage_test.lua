@@ -13,7 +13,7 @@ local resources = require("resources")
 local cloud = require("cloud")
 local adapter = require("adapter")
 local query_repo = require("query_repo")
-local types = require("types")
+local provision = require("provision")
 
 local function count_files_with_prefix(volume: any, prefix: string): number
     local count = 0
@@ -26,13 +26,18 @@ local function count_files_with_prefix(volume: any, prefix: string): number
 end
 
 local function ensure_container_access(actor_id: string)
-    local container = types.component_id_for_owner(actor_id)
     local db = assert(sql.get("app:db"))
-    assert(db:execute([[INSERT INTO kickside_components(component_id,impl_id,private_context,created_at,updated_at)
-        VALUES($1,'kickside.uploads:uploads_component','{}',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING]], { container }))
-    assert(db:execute([[INSERT INTO kickside_component_access(access_id,subject_id,subject_type,component_id,source_component_id,access_mask,created_at)
-        VALUES($1,$2,'user',$3,$4,15,CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING]], { uuid.v4(), actor_id, container, container }))
+    assert(db:execute([[INSERT INTO app_users (user_id, email, full_name, password_hash, status)
+        VALUES ($1, $2, $1, 'test-only', 'active') ON CONFLICT DO NOTHING]], { actor_id, actor_id .. "@uploads.test" }))
+    for _, group_id in ipairs({ "app:uploads_test", "wippy.security:process" }) do
+        assert(db:execute([[INSERT INTO app_user_groups (user_id, group_id)
+            VALUES ($1, $2) ON CONFLICT DO NOTHING]], { actor_id, group_id }))
+    end
     db:release()
+    local actor = assert(security.actor())
+    local scope = security.named_scope("wippy.security:process")
+    local _, ensure_err = provision.ensure_user(actor, scope, actor_id)
+    test.is_nil(ensure_err, tostring(ensure_err))
 end
 
 return {
@@ -226,8 +231,10 @@ return {
                 local req, err = registry.get("kickside.uploads:storage_runtime_policy")
                 test.is_nil(err)
                 test.not_nil(req)
+                local raw: any = req
+                local list = (type(raw.data) == "table" and raw.data.targets) or raw.targets or {}
                 local targets = {}
-                for _, t in ipairs((req :: any).targets or {}) do
+                for _, t in ipairs(list) do
                     targets[tostring(t.entry)] = true
                 end
                 test.is_true(targets["kickside.uploads.api:token_raw_handler"])
