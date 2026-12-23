@@ -247,7 +247,7 @@ local function define_tests()
                         get_managed_namespaces = function() return {"app"} end,
                         is_namespace_managed = function(ns) return ns == "app" end,
                     },
-                })
+                }) :: any
                 local graph = {
                     {module = "kickside/users", namespace = "kickside.users", version = "*", depth = 0, path = {},
                         requirements = {}, resource_kinds = {}, installed = true, direct = true},
