@@ -47,6 +47,7 @@ return {run = test.run_cases(function()
         test.it("retains the captured lease pair, execution ceiling and retry delays after an edit before dispatch", function()
             local db, dialect, fixture_err = fixture.private_queue("app:private_queue_claim_policy")
             test.is_nil(fixture_err)
+            if not db or not dialect then error("private queue unavailable") end
             local id = assert(lifecycle.enqueue_job(db, dialect,
                 {job_identity = {namespace = "policy", scope = "claim", key = "capture"}, job_type = "policy.capture", owner_locator = {kind = "test", id = "policy.capture"}, payload = {}}))
             local old = assert(cfg.runtime({["lease.timeout"] = "60s", ["lease.heartbeat"] = "40s",

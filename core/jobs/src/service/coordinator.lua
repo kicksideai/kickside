@@ -337,7 +337,7 @@ local function construct(dependencies: any): any
                 retry_count = 0
             end
             if wake_count > 0 then
-                wake_workers(wake_count)
+                wake_workers(math.floor(wake_count) :: integer)
             end
         end
 
