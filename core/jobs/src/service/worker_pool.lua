@@ -635,7 +635,7 @@ local function construct(dependencies: any): any
                 end
             end
 
-            return recheck ~= nil or (#claimed > 0 and has_general_idle()), recheck
+            return recheck ~= nil or (#claimed > 0 and has_current_idle()), recheck
         end
 
         local function dispatch_idle(from_wake: boolean?): ()
