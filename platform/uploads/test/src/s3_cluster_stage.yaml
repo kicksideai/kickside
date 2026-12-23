@@ -83,6 +83,12 @@ entries:
     source: file://s3_cluster_stage_test.lua
     method: run
     modules: [fs, uuid, time, security, sql, registry]
+    security:
+      actor:
+        id: "11111111-1111-4111-8111-111111111111"
+        meta:
+          security_groups:
+            - app:uploads_test
     imports:
       test: wippy.test:test
       uploads: app:s3_cluster_uploads

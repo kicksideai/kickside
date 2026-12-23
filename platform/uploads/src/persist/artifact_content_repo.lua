@@ -51,16 +51,33 @@ end
 -- Each attempted blob owns a distinct storage path. Deduplication still happens on
 -- (storage_id, checksum) in the database, but a losing concurrent writer can now
 -- remove only the bytes it wrote without risking the winning blob's content.
-local function artifact_path(checksum: string, blob_id: string, requested_path: string?): string
+-- When S3 cloud storage is configured for the default uploads store, blobs land
+-- directly under s3://<s3_id>/artifacts/... so headless workers and any node can
+-- read derived artifacts with zero local disk affinity.
+local function artifact_path(storage_id: string, checksum: string, blob_id: string, requested_path: string?): string
+    local relative: string
     if type(requested_path) == "string" and requested_path ~= "" then
-        return requested_path .. ".artifact-" .. blob_id
+        if requested_path:find("://", 1, true) then
+            return requested_path .. ".artifact-" .. blob_id
+        end
+        relative = requested_path .. ".artifact-" .. blob_id
+    else
+        relative = "artifact-sha256-" .. checksum .. "-" .. blob_id
     end
-    return "artifact-sha256-" .. checksum .. "-" .. blob_id
+    if storage_id == resources.get_storage_id() then
+        local s3_id = resources.get_s3_id()
+        if type(s3_id) == "string" and s3_id ~= "" then
+            return "s3://" .. s3_id .. "/artifacts/" .. relative
+        end
+    end
+    return relative
 end
 
 local function remove_blob_bytes(storage, storage_path: string): string?
     local _, remove_err = storage:remove(storage_path)
-    if remove_err ~= nil and not tostring(remove_err):find("no such file or directory", 1, true) then
+    if remove_err ~= nil
+        and not errors.is(remove_err, errors.NOT_FOUND)
+        and not tostring(remove_err):find("no such file or directory", 1, true) then
         return "artifact blob cleanup failed: " .. tostring(remove_err)
     end
     return nil
@@ -177,7 +194,7 @@ function artifact_content_repo.create_blob(mime_type, content, metadata, options
     if type(options.storage_path) == "string" then
         requested_path = options.storage_path :: string
     end
-    local storage_path = artifact_path(checksum, blob_id, requested_path)
+    local storage_path = artifact_path(storage_id, checksum, blob_id, requested_path)
 
     local storage, storage_err = resources.get_storage(storage_id, db)
     if storage_err or not storage then

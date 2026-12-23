@@ -203,6 +203,19 @@ paths name their native resource directly. Bind
 `kickside.uploads:storage_runtime_policy` to the exact resources the host permits.
 Packed locations are trusted storage metadata, not arbitrary client input.
 
+Three deployment modes are supported with zero code changes:
+1. **Local single-box (default):** `kickside.uploads.env:storage_s3` is empty; uploads,
+   component assets, and derived artifacts persist on `storage_id` (`app:uploads`).
+2. **Cluster with shared filesystem:** `storage_s3` stays empty and every node mounts
+   a shared RWX volume at `app:uploads:directory`.
+3. **Cloud cluster with S3 (zero node affinity for headless workers):** when
+   `kickside.uploads.env:storage_s3` is set, Stage 1 (`upload_file`, `store_file`,
+   `upload_delivery_file`, archive children, and `store_component_file`) and Stage 2
+   derived artifacts (`artifact_content_repo.create_blob`) write directly to
+   `s3://<storage_s3>/...`. Non-string streams (HTTP multipart) spool through ephemeral
+   `.upload-write-*` scratch and stream to S3 as an `io.Reader` with guaranteed cleanup;
+   headless workers read `s3://` via ephemeral `.upload-read-*` scratch deleted on close.
+
 Successful processing stages may return `relocation = { storage_path = ..., blobs =
 { { blob_id = ..., storage_path = ... } } }`. Uploads rejects directories and
 size mismatches, checks blob ownership, and commits new locations and private
