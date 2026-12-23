@@ -62,6 +62,7 @@ function M.run(dependencies: any?): (any?, any?)
     end
 
     local self_pid = type(proc.pid) == "function" and tostring(proc.pid()) or ""
+    local self_node = self_pid:match("^%{([^@]+)@") or ""
     while true do
         local result = chan.select({
             inbox:case_receive(),
@@ -85,7 +86,7 @@ function M.run(dependencies: any?): (any?, any?)
             end
         elseif result.channel == inbox then
             local msg = result.value
-            if type(msg) == "table" and tostring(msg.origin or "") ~= self_pid then
+            if type(msg) == "table" and tostring(msg.origin_node or "") ~= self_node then
                 local _, rerr = repo.reload()
                 if rerr then
                     log:error("models keeper reload failed", { error = tostring(rerr) })
@@ -98,9 +99,12 @@ function M.run(dependencies: any?): (any?, any?)
                 end
             end
         elseif type(result.value) == "table" and result.value.kind == "member.joined" then
-            local _, rerr = repo.reload()
-            if rerr then
-                log:error("models keeper member.joined reload failed", { error = tostring(rerr) })
+            local joined_pid = tostring(result.value.pid or "")
+            if joined_pid ~= "" and joined_pid ~= self_pid then
+                local _, rerr = repo.reload()
+                if rerr then
+                    log:error("models keeper member.joined reload failed", { error = tostring(rerr) })
+                end
             end
         end
     end

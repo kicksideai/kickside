@@ -6,24 +6,13 @@
 local sql = require("sql")
 local uuid = require("uuid")
 local funcs = require("funcs")
-local pg = require("pg")
 local models_types = require("models_types")
 local models_cache = require("models_cache")
 local policy = require("catalog_policy")
 local card_policy = require("catalog_card_policy")
 
-local MODELS_CHANGE_SCOPE = "kickside.models:changes"
-local MODELS_CHANGE_GROUP = "kickside.models.keepers"
-local MODELS_CHANGE_TOPIC = "kickside.models.changed"
-
 local function broadcast_peer_change(payload: table): ()
-    if not pg or type(pg.open) ~= "function" then return end
-    local ok, scope, err = pcall(pg.open, MODELS_CHANGE_SCOPE)
-    if not ok or err or not scope then return end
-    pcall(function()
-        scope:broadcast(MODELS_CHANGE_GROUP, MODELS_CHANGE_TOPIC, payload)
-        scope:release()
-    end)
+    pcall(funcs.call, "kickside.models.persist:cache_changed_signal", payload)
 end
 
 local M = {}
@@ -121,7 +110,7 @@ end
 function M.reload_profiles(args: any?): any
     local snapshot, err = reload_snapshot()
     if not err and type(args) == "table" and (args :: any).notify_peers == true then
-        broadcast_peer_change({ origin = tostring(process.pid()) })
+        broadcast_peer_change({})
     end
     return { snapshot = snapshot, error = err }
 end
@@ -197,7 +186,7 @@ function M.deliver_profile_changed(change: table): (boolean, error?)
         local forwarded: { [string]: any } = {}
         for k, v in pairs(change) do forwarded[k] = v end
         forwarded._from_keeper = true
-        broadcast_peer_change({ origin = tostring(process.pid()), change = forwarded })
+        broadcast_peer_change({ change = forwarded })
     end
     local pid, lookup_err = process.registry.lookup(models_types.VERTEX_TOKEN_SUPERVISOR_PROCESS, process.registry.LOCAL)
     if lookup_err then
