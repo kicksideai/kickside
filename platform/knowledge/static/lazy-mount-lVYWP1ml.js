@@ -1,5 +1,5 @@
 import { B as Ke, s as qe, f as Ge, u as Qe, P as Xe } from "./wc-runtime-CPT3aEO7.js";
-import { openBlock as d, createElementBlock as f, mergeProps as ce, createElementVNode as k, defineComponent as $e, computed as ue, withModifiers as _e, Fragment as ee, createTextVNode as Z, toDisplayString as z, createCommentVNode as h, createVNode as j, unref as a, watch as we, onBeforeUnmount as Se, createBlock as q, resolveDynamicComponent as Ze, renderSlot as Oe, renderList as Ee, ref as L, nextTick as Le, normalizeStyle as et, withCtx as V, onMounted as tt, withDirectives as nt, isRef as at, vModelText as ot, normalizeClass as G } from "vue";
+import { openBlock as d, createElementBlock as f, mergeProps as ce, createElementVNode as k, defineComponent as $e, computed as ue, withModifiers as _e, Fragment as ee, createTextVNode as Z, toDisplayString as z, createCommentVNode as h, createVNode as j, unref as a, watch as we, onBeforeUnmount as Se, createBlock as q, resolveDynamicComponent as Ze, renderSlot as Oe, renderList as Ce, ref as L, nextTick as Le, normalizeStyle as et, withCtx as V, onMounted as tt, withDirectives as nt, isRef as at, vModelText as ot, normalizeClass as G } from "vue";
 import { s as Q, e as pe, _ as st } from "./KbDialog.vue_vue_type_script_setup_true_lang-RJ-sF_if.js";
 import { on as Ve, api as X, loadByTagName as We, host as it } from "@wippy-fe/proxy";
 import { c as rt, a as lt, s as dt, u as ct, b as ut } from "./constants-CBuugbZG.js";
@@ -181,8 +181,8 @@ const ht = { key: 0 }, bt = /* @__PURE__ */ $e({
 });
 function kt(e, o, s, x) {
   const g = /* @__PURE__ */ new Set(), r = /* @__PURE__ */ new Map();
-  function D(E, _) {
-    const m = e.value.find((A) => o(A) === E), c = r.get(E), b = _?.job_id || c?.state.deletion_job_id || m?.deletion_job_id, M = c ? c.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
+  function D(C, _) {
+    const m = e.value.find((A) => o(A) === C), c = r.get(C), b = _?.job_id || c?.state.deletion_job_id || m?.deletion_job_id, M = c ? c.state.deletion_job_id : m?.deleting_at ? m.deletion_job_id : void 0;
     if ((c || m?.deleting_at) && b === M || b && c?.superseded.has(b)) return;
     const $ = {
       deleting_at: c?.state.deleting_at || m?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
@@ -190,17 +190,17 @@ function kt(e, o, s, x) {
     }, P = new Set(c?.superseded);
     for (const A of [c?.state.deletion_job_id, m?.deletion_job_id])
       A && A !== b && P.add(A);
-    r.set(E, { state: $, superseded: P }), m && (Object.assign(m, $), m.deletion_job = void 0);
+    r.set(C, { state: $, superseded: P }), m && (Object.assign(m, $), m.deletion_job = void 0);
   }
-  const I = we(() => e.value, (E, _ = []) => {
-    const m = E.filter((c) => !g.has(o(c)));
+  const I = we(() => e.value, (C, _ = []) => {
+    const m = C.filter((c) => !g.has(o(c)));
     for (const c of _)
       g.has(o(c)) || m.some((b) => o(b) === o(c)) || (s?.(o(c)), c.deleting_at && x?.(o(c)));
-    if (m.length !== E.length) {
+    if (m.length !== C.length) {
       e.value = m;
       return;
     }
-    for (const c of E) {
+    for (const c of C) {
       c.deleting_at && c.deletion_job === void 0 && !_.includes(c) && (c.deletion_job = null);
       const b = r.get(o(c));
       if (b) {
@@ -210,8 +210,8 @@ function kt(e, o, s, x) {
       const M = _.find(($) => o($) === o(c));
       c.deletion_job === void 0 && M?.deletion_job_id === c.deletion_job_id && (c.deletion_job = M?.deletion_job);
     }
-  }, { immediate: !0 }), O = Ve("@message", (E) => {
-    const _ = rt(E);
+  }, { immediate: !0 }), O = Ve("@message", (C) => {
+    const _ = rt(C);
     if (!_) return;
     const m = e.value.find((c) => o(c) === _.component_id);
     _.event === "component.deleted" ? (m && !g.has(_.component_id) && (s?.(_.component_id), x?.(_.component_id)), g.add(_.component_id), r.delete(_.component_id), e.value = e.value.filter((c) => o(c) !== _.component_id)) : m && D(_.component_id, { job_id: _.deletion_job_id });
@@ -318,13 +318,13 @@ function xe(e) {
   }, xe(e);
 }
 function St(e, o, s) {
-  return (o = Ct(o)) in e ? Object.defineProperty(e, o, { value: s, enumerable: !0, configurable: !0, writable: !0 }) : e[o] = s, e;
+  return (o = Et(o)) in e ? Object.defineProperty(e, o, { value: s, enumerable: !0, configurable: !0, writable: !0 }) : e[o] = s, e;
 }
-function Ct(e) {
-  var o = Et(e, "string");
+function Et(e) {
+  var o = Ct(e, "string");
   return xe(o) == "symbol" ? o : o + "";
 }
-function Et(e, o) {
+function Ct(e, o) {
   if (xe(e) != "object" || !e) return e;
   var s = e[Symbol.toPrimitive];
   if (s !== void 0) {
@@ -379,7 +379,7 @@ const Lt = {
   },
   setup(e) {
     return (o, s) => e.items.length ? (d(), f("span", Lt, [
-      (d(!0), f(ee, null, Ee(e.items, (x, g) => (d(), f(ee, { key: g }, [
+      (d(!0), f(ee, null, Ce(e.items, (x, g) => (d(), f(ee, { key: g }, [
         g ? (d(), f("span", Mt, " · ")) : h("", !0),
         k("span", Pt, [
           x.icon ? (d(), q(a(R), {
@@ -394,7 +394,7 @@ const Lt = {
   }
 }), At = 2e3;
 function Te(e) {
-  const o = e.margin ?? 8, s = e.gap ?? 4, x = Math.max(0, e.viewportWidth), g = Math.max(0, e.viewportHeight), r = Math.max(0, x - o * 2), D = Math.min(Math.max(0, e.requestedWidth), r), I = e.align === "right" ? e.anchor.right - D : e.anchor.left, O = Math.max(o, Math.min(I, x - o - D)), E = Math.max(0, g - e.anchor.bottom - s - o), _ = Math.max(0, e.anchor.top - s - o), m = E < e.requestedMaxHeight && _ > E ? "above" : "below", c = m === "above" ? _ : E, b = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), c)), M = Math.min(Math.max(0, e.panelHeight ?? b), b), $ = m === "above" ? e.anchor.top - s - M : e.anchor.bottom + s, P = e.containingBlockOrigin ?? { left: 0, top: 0 };
+  const o = e.margin ?? 8, s = e.gap ?? 4, x = Math.max(0, e.viewportWidth), g = Math.max(0, e.viewportHeight), r = Math.max(0, x - o * 2), D = Math.min(Math.max(0, e.requestedWidth), r), I = e.align === "right" ? e.anchor.right - D : e.anchor.left, O = Math.max(o, Math.min(I, x - o - D)), C = Math.max(0, g - e.anchor.bottom - s - o), _ = Math.max(0, e.anchor.top - s - o), m = C < e.requestedMaxHeight && _ > C ? "above" : "below", c = m === "above" ? _ : C, b = Math.round(Math.min(Math.max(0, e.requestedMaxHeight), c)), M = Math.min(Math.max(0, e.panelHeight ?? b), b), $ = m === "above" ? e.anchor.top - s - M : e.anchor.bottom + s, P = e.containingBlockOrigin ?? { left: 0, top: 0 };
   return {
     left: Math.round(O - P.left),
     width: Math.round(D),
@@ -458,13 +458,13 @@ const zt = /* @__PURE__ */ $e({
       r.value = J;
     }
     let I = null, O = !1;
-    function E() {
+    function C() {
       O || !s.open || (O = !0, requestAnimationFrame(() => {
         O = !1, s.open && D();
       }));
     }
     function _() {
-      typeof ResizeObserver > "u" || (I = new ResizeObserver(E), g.value && I.observe(g.value), s.anchor && I.observe(s.anchor));
+      typeof ResizeObserver > "u" || (I = new ResizeObserver(C), g.value && I.observe(g.value), s.anchor && I.observe(s.anchor));
     }
     function m() {
       I?.disconnect(), I = null, O = !1;
@@ -563,7 +563,7 @@ function je(e, o) {
 }
 const Be = "No knowledge engine installed. Install a KB engine to create and browse knowledge bases.";
 function Tt({ detail: e }) {
-  const o = L(!1), s = L(""), x = L(""), g = L(!1), r = L(""), D = L([]), I = L(""), O = L([]), E = L([]), _ = L("");
+  const o = L(!1), s = L(""), x = L(""), g = L(!1), r = L(""), D = L([]), I = L(""), O = L([]), C = L([]), _ = L("");
   let m = !0;
   const c = Nt();
   let b = !1, M = !1, $ = 0, P = !1;
@@ -608,13 +608,13 @@ function Tt({ detail: e }) {
   async function Y() {
     try {
       const { data: n } = await X.get("/api/v1/knowledge/engines");
-      E.value = n?.success ? n.engines || [] : [];
+      C.value = n?.success ? n.engines || [] : [];
     } catch {
-      E.value = [];
+      C.value = [];
     }
   }
   function J(n) {
-    return E.value.find((t) => t.kb_type === n);
+    return C.value.find((t) => t.kb_type === n);
   }
   async function de() {
     _.value = "";
@@ -625,9 +625,9 @@ function Tt({ detail: e }) {
       ]);
       if (!n.data?.success) throw new Error(n.data?.error || "Could not load knowledge engines.");
       if (!t.data?.success) throw new Error(t.data?.error || "Could not load embedding models.");
-      E.value = n.data.engines || [], O.value = t.data.models || [];
+      C.value = n.data.engines || [], O.value = t.data.models || [];
     } catch (n) {
-      E.value = [], O.value = [], _.value = pe(n, "Could not load knowledge engines.");
+      C.value = [], O.value = [], _.value = pe(n, "Could not load knowledge engines.");
     }
   }
   function ne(n) {
@@ -722,7 +722,7 @@ function Tt({ detail: e }) {
     }
   }
   function p() {
-    m = !1, M = !1, A.clear(), C?.(), oe.value?.(), oe.value = null;
+    m = !1, M = !1, A.clear(), E?.(), oe.value?.(), oe.value = null;
   }
   async function S() {
     if (m) {
@@ -740,7 +740,7 @@ function Tt({ detail: e }) {
       }
     }
   }
-  const C = Ve("@message", (n) => {
+  const E = Ve("@message", (n) => {
     const t = lt(n, void 0, Re);
     if (!t) return;
     const v = D.value.some((y) => y.id === t.component_id);
@@ -756,7 +756,7 @@ function Tt({ detail: e }) {
     query: I,
     filtered: H,
     models: O,
-    engines: E,
+    engines: C,
     dialogLoadError: _,
     load: U,
     loadModels: W,
@@ -769,7 +769,7 @@ function Tt({ detail: e }) {
   };
 }
 function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, applyComponentMetaEvent: r, route: D, navigate: I, loadEngines: O }) {
-  const E = L(!1), _ = L(""), m = L(null);
+  const C = L(!1), _ = L(""), m = L(null);
   let c = null, b = 0, M = 0;
   const $ = ue(() => e.value ? g(e.value.kb_type || "")?.manage_ui_id : void 0), P = ue(() => (e.value ? g(e.value.kb_type || "")?.manage_views : void 0) || []), A = ue(() => P.value.length > 1), H = L(""), B = L("");
   let U = !1, W = 0;
@@ -783,13 +783,13 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
       return;
     }
     const S = p.map((t) => t.id);
-    let C = "";
+    let E = "";
     try {
       const t = Y();
-      C = t && localStorage.getItem(t) || "";
+      E = t && localStorage.getItem(t) || "";
     } catch {
     }
-    const n = S.includes(C) ? C : S[0];
+    const n = S.includes(E) ? E : S[0];
     n !== H.value && (H.value = n);
   }, { immediate: !0 });
   function J() {
@@ -814,7 +814,7 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
     p.stopPropagation();
     const S = e.value?.id;
     if (!S || U) return;
-    const C = typeof p.detail == "string" ? p.detail : p.detail?.path ?? p.detail?.route ?? "", n = String(C || "").replace(/^\/+/, "");
+    const E = typeof p.detail == "string" ? p.detail : p.detail?.path ?? p.detail?.route ?? "", n = String(E || "").replace(/^\/+/, "");
     B.value = n, F(n ? `${S}/${n}` : S);
   }
   function fe(p) {
@@ -826,20 +826,20 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
   async function ae() {
     const p = ++M;
     te(!1);
-    const S = $.value, C = m.value, n = e.value?.id;
-    if (!S || !C || !n) return;
+    const S = $.value, E = m.value, n = e.value?.id;
+    if (!S || !E || !n) return;
     try {
       await We(S, { timeoutMs: 8e3 });
     } catch {
     }
-    if (p !== M || e.value?.id !== n || $.value !== S || m.value !== C) return;
-    C.replaceChildren();
+    if (p !== M || e.value?.id !== n || $.value !== S || m.value !== E) return;
+    E.replaceChildren();
     const t = document.createElement(S);
     try {
       t.setAttribute("config", J());
     } catch {
     }
-    t.addEventListener("kb-changed", fe), t.addEventListener("navigate", ne), C.appendChild(t), c = t;
+    t.addEventListener("kb-changed", fe), t.addEventListener("navigate", ne), E.appendChild(t), c = t;
   }
   function F(p) {
     U || I(p);
@@ -848,22 +848,22 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
     return b === p && e.value?.id === S;
   }
   async function ve(p, S = !0) {
-    const C = ++b, n = p.id;
-    e.value = { ...p }, o.value?.(), o.value = n ? dt(n, (t) => r(n, t), Re) : null, _.value = "", E.value = !0, te(), S && F(n);
+    const E = ++b, n = p.id;
+    e.value = { ...p }, o.value?.(), o.value = n ? dt(n, (t) => r(n, t), Re) : null, _.value = "", C.value = !0, te(), S && F(n);
     try {
       const { data: t } = await X.get(`/api/v1/knowledge/${n}`);
-      if (!K(C, n)) return;
+      if (!K(E, n)) return;
       if (t?.success) {
         const v = { ...e.value, ...t };
         e.value = t.stats_from_store ? je(v, t) : v;
       } else _.value = t?.error || "could not load knowledge base";
     } catch (t) {
-      if (!K(C, n)) return;
+      if (!K(E, n)) return;
       _.value = pe(t, "could not load knowledge base");
     } finally {
-      K(C, n) && (E.value = !1);
+      K(E, n) && (C.value = !1);
     }
-    K(C, n) && (x.value.length || await O(), K(C, n) && (await Le(), K(C, n) && await ae()));
+    K(E, n) && (x.value.length || await O(), K(E, n) && (await Le(), K(E, n) && await ae()));
   }
   async function ge() {
     const p = e.value?.id;
@@ -871,15 +871,15 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
     const S = ++b;
     _.value = "";
     try {
-      const { data: C } = await X.get(`/api/v1/knowledge/${p}`);
+      const { data: E } = await X.get(`/api/v1/knowledge/${p}`);
       if (!K(S, p)) return;
-      if (C?.success) {
-        const n = { ...e.value, ...C };
-        e.value = C.stats_from_store ? je(n, C) : n;
-      } else _.value = C?.error || "could not load knowledge base";
-    } catch (C) {
+      if (E?.success) {
+        const n = { ...e.value, ...E };
+        e.value = E.stats_from_store ? je(n, E) : n;
+      } else _.value = E?.error || "could not load knowledge base";
+    } catch (E) {
       if (!K(S, p)) return;
-      _.value = pe(C, "could not load knowledge base");
+      _.value = pe(E, "could not load knowledge base");
     }
     if (K(S, p) && (await Le(), !!K(S, p)))
       try {
@@ -899,7 +899,7 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
     b++, te(), o.value?.(), o.value = null, e.value = null, B.value = "", p && F("");
   }
   async function ie(p) {
-    const S = ++W, C = String(p || "").split("/").filter(Boolean), n = C[0] || "", t = C.slice(1).join("/");
+    const S = ++W, E = String(p || "").split("/").filter(Boolean), n = E[0] || "", t = E.slice(1).join("/");
     U = !0;
     try {
       if (S !== W) return;
@@ -925,7 +925,7 @@ function It({ detail: e, detailUnsub: o, kbs: s, engines: x, engineFor: g, apply
   }), Se(() => {
     te(), o.value?.(), o.value = null;
   }), {
-    detailLoading: E,
+    detailLoading: C,
     detailError: _,
     detailHost: m,
     detailManageTag: $,
@@ -1001,16 +1001,16 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
 }, Sn = {
   key: 0,
   class: "kx-loading"
-}, Cn = {
+}, En = {
   key: 0,
   class: "kx-detail-meta"
-}, En = {
+}, Cn = {
   key: 0,
   class: "kx-detail-desc"
 }, jn = { class: "kx-stats" }, Dn = {
   key: 0,
   class: "kx-stat"
-}, be = 2, ke = 4, Ce = 8, Ln = /* @__PURE__ */ $e({
+}, be = 2, ke = 4, Ee = 8, Ln = /* @__PURE__ */ $e({
   __name: "knowledge",
   setup(e) {
     const o = (u) => (u ?? 0).toLocaleString();
@@ -1018,7 +1018,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
       return ((u.access_level ?? 0) & l) !== 0;
     }
     function x(u) {
-      return typeof u.access_level == "number" && !s(u, be | ke | Ce);
+      return typeof u.access_level == "number" && !s(u, be | ke | Ee);
     }
     function g(u) {
       if (u === "neutral") return "secondary";
@@ -1028,7 +1028,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
     const r = L(null), D = Tt({ detail: r }), {
       loading: I,
       error: O,
-      catalogError: E,
+      catalogError: C,
       catalogLoaded: _,
       notice: m,
       kbs: c,
@@ -1065,7 +1065,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
       openDetail: ie,
       refreshOpenDetail: p,
       closeDetail: S,
-      backDetail: C,
+      backDetail: E,
       applyRoute: n
     } = fe;
     function t(u) {
@@ -1131,7 +1131,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
     }
     const ye = L(!1), De = L(null), me = L(null);
     function Ae(u) {
-      s(u, Ce) && (De.value = u, ye.value = !0);
+      s(u, Ee) && (De.value = u, ye.value = !0);
     }
     function ze() {
       ye.value = !1, De.value = null;
@@ -1182,7 +1182,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               variant: "ghost",
               small: "",
               icon: "tabler:arrow-left",
-              onClick: l[1] || (l[1] = (i) => a(C)())
+              onClick: l[1] || (l[1] = (i) => a(E)())
             }, {
               default: V(() => [...l[15] || (l[15] = [
                 Z("Back", -1)
@@ -1265,7 +1265,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
           ]),
           k("div", _n, [
             a(ge) ? (d(), f("div", wn, [
-              (d(!0), f(ee, null, Ee(a(ve), (i) => (d(), f("button", {
+              (d(!0), f(ee, null, Ce(a(ve), (i) => (d(), f("button", {
                 key: i.id,
                 class: G(["kx-viewseg-btn", { on: a(oe) === i.id }]),
                 role: "tab",
@@ -1286,6 +1286,8 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               severity: "secondary",
               outlined: "",
               label: "Edit",
+              title: "Edit",
+              "aria-label": "Edit",
               onClick: l[5] || (l[5] = (i) => w(r.value))
             }, {
               icon: V(({ class: i }) => [
@@ -1297,12 +1299,14 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               ]),
               _: 1
             })) : h("", !0),
-            s(r.value, Ce) ? (d(), q(a(Q), {
+            s(r.value, Ee) ? (d(), q(a(Q), {
               key: 2,
               type: "button",
               severity: "secondary",
               outlined: "",
               label: "Share",
+              title: "Share",
+              "aria-label": "Share",
               onClick: l[6] || (l[6] = (i) => Ae(r.value))
             }, {
               icon: V(({ class: i }) => [
@@ -1320,6 +1324,8 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               severity: "danger",
               outlined: "",
               label: "Delete",
+              title: "Delete",
+              "aria-label": "Delete",
               onClick: l[7] || (l[7] = (i) => le(r.value))
             }, {
               icon: V(({ class: i }) => [
@@ -1345,8 +1351,8 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
             }),
             l[17] || (l[17] = Z(" Loading… ", -1))
           ])) : (d(), f(ee, { key: 1 }, [
-            a(K) ? h("", !0) : (d(), f("div", Cn, [
-              r.value.description ? (d(), f("div", En, z(r.value.description), 1)) : h("", !0),
+            a(K) ? h("", !0) : (d(), f("div", En, [
+              r.value.description ? (d(), f("div", Cn, z(r.value.description), 1)) : h("", !0),
               k("div", jn, [
                 r.value.embedding_model ? (d(), f("span", Dn, [
                   j(a(R), {
@@ -1413,7 +1419,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
           ])
         ]),
         a(O) ? (d(), f("div", Yt, z(a(O)), 1)) : h("", !0),
-        a(E) ? (d(), f("div", Jt, z(a(E)), 1)) : h("", !0),
+        a(C) ? (d(), f("div", Jt, z(a(C)), 1)) : h("", !0),
         a(m) ? (d(), f("div", Ft, [
           j(a(R), {
             icon: "tabler:info-circle",
@@ -1432,7 +1438,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               "aria-hidden": "true"
             }),
             l[11] || (l[11] = Z(" Loading… ", -1))
-          ])) : a(E) ? (d(), q(a(Q), {
+          ])) : a(C) ? (d(), q(a(Q), {
             key: 1,
             type: "button",
             label: "Retry",
@@ -1469,7 +1475,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
             k("div", { class: "kx-empty-title" }, "No matches", -1),
             k("div", { class: "kx-empty-sub" }, "No knowledge bases match the current search.", -1)
           ])])) : a(M).length ? (d(), f("div", tn, [
-            (d(!0), f(ee, null, Ee(a(M), (i) => (d(), f("div", {
+            (d(!0), f(ee, null, Ce(a(M), (i) => (d(), f("div", {
               key: i.id,
               class: "kx-card"
             }, [
@@ -1532,7 +1538,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
                     ]),
                     _: 1
                   }, 8, ["aria-label", "onClick", "disabled"])) : h("", !0),
-                  s(i, Ce) ? (d(), q(a(Q), {
+                  s(i, Ee) ? (d(), q(a(Q), {
                     key: 1,
                     type: "button",
                     severity: "secondary",
@@ -1576,7 +1582,7 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
               ]),
               k("div", un, z(i.description || "No description"), 1),
               i.stat_items && i.stat_items.length ? (d(), f("div", pn, [
-                (d(!0), f(ee, null, Ee(i.stat_items, (T, Fe) => (d(), f("span", {
+                (d(!0), f(ee, null, Ce(i.stat_items, (T, Fe) => (d(), f("span", {
                   key: Fe,
                   class: "kx-stat",
                   title: `${o(T.value)} ${T.label}`,
@@ -1619,4 +1625,4 @@ const Bt = { class: "kx" }, Kt = { class: "kx-head" }, qt = { class: "kx-head-ic
 export {
   Hn as mountConfig
 };
-//# sourceMappingURL=lazy-mount-BuNPw6pW.js.map
+//# sourceMappingURL=lazy-mount-lVYWP1ml.js.map

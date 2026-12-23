@@ -373,13 +373,13 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
               @click="setDetailView(mode.id)"
             ><Icon v-if="mode.icon" :icon="mode.icon" aria-hidden="true" /> {{ mode.label }}</button>
           </div>
-          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Edit" @click="openEdit(detail)">
+          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Edit" title="Edit" aria-label="Edit" @click="openEdit(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:pencil" :class="iconClass" aria-hidden="true" /></template>
           </Button>
-          <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
+          <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" title="Share" aria-label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
           </Button>
-          <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">
+          <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" title="Delete" aria-label="Delete" @click="askRemove(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" aria-hidden="true" /></template>
           </Button>
         </div>

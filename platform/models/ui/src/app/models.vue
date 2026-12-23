@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { host } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import type { ImportChanges, ModelCard, ModelProbeState, Preset, Profile, TestState } from '../types.ts'
-import { Drawer, IconButton, Notice, RailHeader, Shell, Spinner } from './shared'
+import { Drawer, IconButton, Notice, Pill, RailHeader, Shell, Spinner } from './shared'
 import ProviderList from './ProviderList.vue'
 import ModelPool from './ModelPool.vue'
 import ModelClasses from './ModelClasses.vue'
@@ -240,6 +240,16 @@ async function askDeleteModel(model: ModelCard) {
   await store.deleteCard(model.name)
 }
 
+const sourceCounts = computed(() => {
+  let registry = 0, discovered = 0, overlay = 0
+  for (const m of models.value) {
+    if (m.source === 'registry') registry++
+    else if (m.source === 'discovered') discovered++
+    else overlay++
+  }
+  return { registry, discovered, overlay }
+})
+
 // Classes are derived from the live catalog, so refresh them whenever the Classes
 // view is shown.
 watch(view, (v) => { if (v === 'classes') store.loadClasses() })
@@ -251,10 +261,20 @@ useHostVisibilityRefresh(async () => {
 
 <template>
   <div class="km">
-    <SystemTabs :value="view" label="Model sections" :items="[
-      { value: 'models', label: 'Models', count: models.length },
-      { value: 'classes', label: 'Classes', count: classes.length },
-    ]" @update:value="view = $event as typeof view" />
+    <div class="km-subbar">
+      <SystemTabs :value="view" label="Model sections" :items="[
+        { value: 'models', label: 'Models', count: models.length },
+        { value: 'classes', label: 'Classes', count: classes.length },
+      ]" @update:value="view = $event as typeof view" />
+      <div v-if="view === 'models'" class="km-subbar-meta">
+        <span class="km-pool-label">Model pool</span>
+        <span class="km-pool-counts">
+          <Pill severity="info">{{ sourceCounts.registry }} built-in</Pill>
+          <Pill severity="success">{{ sourceCounts.discovered }} discovered</Pill>
+          <Pill severity="warn">{{ sourceCounts.overlay }} overlay</Pill>
+        </span>
+      </div>
+    </div>
     <Notice v-if="error" severity="danger" class="km-top-notice" @dismiss="error = ''">{{ error }}</Notice>
     <Notice v-if="importSummary" class="km-top-notice" @dismiss="importSummary = ''">{{ importSummary }}</Notice>
 

@@ -296,22 +296,22 @@ useHostVisibilityRefresh(async () => {
 
 <template>
   <div class="ku">
-    <SystemTabs :value="accountTab" label="Account type" :items="[
-      { value: 'users', label: 'All users', controls: 'users-accounts' },
-      { value: 'bots', label: 'Bots', controls: 'users-bots' },
-    ]" @update:value="selectTab($event as 'users' | 'bots')" />
+    <div class="ku-subbar">
+      <SystemTabs :value="accountTab" label="Account type" :items="[
+        { value: 'users', label: 'All users', controls: 'users-accounts' },
+        { value: 'bots', label: 'Bots', controls: 'users-bots' },
+      ]" @update:value="selectTab($event as 'users' | 'bots')" />
+      <div class="ku-subbar-actions">
+        <span class="ku-count">{{ users.length }} {{ accountTab === 'bots' ? 'bot' : 'user' }}{{ users.length !== 1 ? 's' : '' }}</span>
+        <Button type="button" :aria-label="accountTab === 'bots' ? 'Create bot' : 'Create user'" class="ku-btn-primary" :label="accountTab === 'bots' ? 'Create bot' : 'Create user'" @click="openCreate">
+          <template #icon="{ class: iconClass }"><Icon icon="tabler:user-plus" :class="iconClass" aria-hidden="true" /></template>
+        </Button>
+      </div>
+    </div>
     <div class="kx-system-pane">
-      <div class="kx-system-tools">
-        <div class="ku-bar kx-system-toolbar">
-          <span class="ku-count">{{ users.length }} {{ accountTab === 'bots' ? 'bot' : 'user' }}{{ users.length !== 1 ? 's' : '' }}</span>
-          <Button type="button" :aria-label="accountTab === 'bots' ? 'Create bot' : 'Create user'" class="ku-btn-primary" :label="accountTab === 'bots' ? 'Create bot' : 'Create user'" @click="openCreate">
-            <template #icon="{ class: iconClass }"><Icon icon="tabler:user-plus" :class="iconClass" aria-hidden="true" /></template>
-          </Button>
-        </div>
-
+      <div v-if="(error || rolesError) && !editorOpen" class="kx-system-tools ku-alerts">
         <div v-if="error && !editorOpen" role="alert" class="kx-err">{{ error }}</div>
         <div v-if="rolesError && !editorOpen" class="kx-err">{{ rolesError }}</div>
-
       </div>
       <div class="ku-body kx-system-body" role="tabpanel" :id="accountTab === 'bots' ? 'users-bots' : 'users-accounts'">
         <div v-if="loading" class="kx-loading"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading…</div>
