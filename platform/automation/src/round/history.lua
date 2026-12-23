@@ -252,8 +252,11 @@ function M.prune_tx(tx: any, cutoff: string, limit: integer): (integer?,error?)
     if read_err then return nil,internal("delivery history prune owners fails",read_err) end
     local count=0
     for _,owner in ipairs(owners) do
+        -- Wrapping the bounded page query in a derived table keeps SQLite 3.55+ on
+        -- indexed primary-key probes instead of falling back to a full-table Bloom-filter scan.
         local deleted,err=tx:execute("DELETE FROM " .. TABLE .. " WHERE (" .. KEY .. ") IN (SELECT " .. KEY
-            .. " FROM " .. TABLE .. " WHERE automation_id=$1 AND round_at <= $2 ORDER BY round_at,drive_key,round_token,source_port,item_key,identity_key LIMIT $3)",
+            .. " FROM (SELECT " .. KEY .. " FROM " .. TABLE
+            .. " WHERE automation_id=$1 AND round_at <= $2 ORDER BY round_at,drive_key,round_token,source_port,item_key,identity_key LIMIT $3) AS doomed)",
             {owner.automation_id,cutoff,limit-count})
         local affected=deleted and tonumber(deleted.rows_affected) or nil
         if err or affected == nil then return nil,internal("delivery history prune fails",err or "missing affected-row count") end
