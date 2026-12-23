@@ -62,11 +62,18 @@ entries:
       policy_groups: kickside.security.service:policy_groups
       policy_composition: kickside.security:policy_composition
 
+  - name: scope_changes
+    kind: pg.scope
+    meta:
+      comment: Process-group scope that propagates custom-scope DB updates across all cluster nodes.
+    lifecycle:
+      auto_start: true
+
   - name: scope_loop
     kind: library.lua
-    meta: { comment: Custom-scope projection loop; waits for the module migrations, boot-reconciles, then reconciles on admin write messages. }
+    meta: { comment: Custom-scope projection loop; waits for the module migrations, boot-reconciles, then reconciles on admin write messages and peer node broadcasts. }
     source: file://scope_loop.lua
-    modules: [logger, channel, events, time, registry, process]
+    modules: [logger, channel, events, time, registry, process, pg]
     imports:
       error_envelope: kickside.contract:error_envelope
       security_consts: kickside.security:security_consts

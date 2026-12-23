@@ -49,9 +49,12 @@ entries:
     policy:
       resources:
         - session.*
+        - session_plugin.*
       actions:
         - process.registry.register
         - process.registry.unregister
+        - process.registry.register.eventual
+        - process.registry.unregister.eventual
       effect: allow
 
   - name: user.runtime_oauth_spawn
@@ -135,6 +138,8 @@ entries:
       actions:
         - process.registry.register
         - process.registry.unregister
+        - process.registry.register.eventual
+        - process.registry.unregister.eventual
       effect: allow
       conditions:
         - field: resource

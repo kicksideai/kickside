@@ -8,7 +8,7 @@ entries:
     meta:
       comment: Persistence for model provider profiles and DB-backed cards -- SQL, the write-through snapshot, and the profile.changed broadcast.
     source: file://repo.lua
-    modules: [sql, uuid, funcs, process]
+    modules: [sql, uuid, funcs, process, pg]
     imports:
       models_types: kickside.models:models_types
       models_cache: kickside.models.service:models_cache
@@ -32,10 +32,10 @@ entries:
     kind: function.lua
     meta:
       private: true
-      comment: Delivers one committed profile change to the registered profile.changed subscriber.
+      comment: Delivers one committed profile change to the registered profile.changed subscriber and broadcasts to peer nodes.
     source: file://repo.lua
     method: deliver_profile_changed
-    modules: [sql, uuid, funcs, process]
+    modules: [sql, uuid, funcs, process, pg]
     imports:
       models_types: kickside.models:models_types
       models_cache: kickside.models.service:models_cache
@@ -46,6 +46,26 @@ entries:
         id: kickside.models.persist:profile_changed_signal
       policies:
         - kickside.models.persist:profile_changed_transport
+        - kickside.models:change_publisher
+
+  - name: cache_changed_signal
+    kind: function.lua
+    meta:
+      private: true
+      comment: Broadcasts a committed model/card cache reload notice to every peer node's keeper.
+    source: file://repo.lua
+    method: deliver_cache_changed
+    modules: [sql, uuid, funcs, process, pg]
+    imports:
+      models_types: kickside.models:models_types
+      models_cache: kickside.models.service:models_cache
+      catalog_policy: kickside.models.catalog:policy
+      catalog_card_policy: kickside.models.catalog:card_policy
+    security:
+      actor:
+        id: kickside.models.persist:cache_changed_signal
+      policies:
+        - kickside.models:change_publisher
 
   - name: models_secrets
     kind: library.lua
@@ -62,7 +82,7 @@ entries:
     meta: {private: true}
     source: file://repo.lua
     method: reload_profiles
-    modules: [sql, uuid, funcs, process]
+    modules: [sql, uuid, funcs, process, pg]
     imports:
       models_types: kickside.models:models_types
       models_cache: kickside.models.service:models_cache
@@ -73,6 +93,7 @@ entries:
         - kickside.models.catalog:catalog_database
         - kickside.models.persist:publish_profile_cache
         - kickside.models.persist:decode_profiles_call
+        - kickside.models:change_publisher
 
   - name: load_profile
     kind: function.lua

@@ -111,6 +111,47 @@ entries:
         path: .meta.default_host
       - entry: kickside.models.providers.google_vertex:vertex_token_supervisor.service
         path: .host
+      - entry: kickside.models.service:keeper.service
+        path: .host
+
+  # ─── Change propagation (process groups) ─────────────────────────────
+
+  - name: changes
+    kind: pg.scope
+    meta:
+      comment: Process-group scope that propagates committed model profile/card changes to every node.
+    lifecycle:
+      auto_start: true
+
+  - name: change_publisher
+    kind: security.policy
+    meta:
+      private: true
+      comment: Lets model writes broadcast cache-reload notices to every node's keeper.
+    policy:
+      resources:
+        - kickside.models:changes
+        - kickside.models.keepers
+      actions:
+        - pg.open
+        - pg.broadcast
+      effect: allow
+
+  - name: change_keeper_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Lets the per-node models keeper join and monitor the models change group.
+    policy:
+      resources:
+        - kickside.models:changes
+        - kickside.models.keepers
+      actions:
+        - pg.open
+        - pg.join
+        - pg.leave
+        - pg.monitor
+      effect: allow
 
   # ─── Runtime cache and resolver ──────────────────────────────────────
 

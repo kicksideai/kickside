@@ -28,3 +28,35 @@ entries:
     modules: [store, json]
     imports:
       models_types: kickside.models:models_types
+
+  - name: keeper
+    kind: process.lua
+    meta:
+      comment: Per-node models cache change keeper; reloads local snapshot on peer writes and member join.
+    source: file://keeper.lua
+    method: main
+    modules: [pg, process, channel, logger]
+    imports:
+      models_repo: kickside.models.persist:repo
+      await: wippy.migration:await
+
+  - name: keeper.service
+    kind: process.service
+    meta:
+      comment: Supervised models cache change keeper, one per node.
+    process: kickside.models.service:keeper
+    host: ""
+    lifecycle:
+      depends_on: [wippy.bootloader:bootloader.service]
+      auto_start: true
+      restart:
+        initial_delay: 2s
+        max_delay: 30s
+        max_attempts: 0
+      security:
+        actor:
+          id: kickside.models.service:keeper
+        policies:
+          - kickside.models:change_keeper_access
+          - kickside.models:reload_profiles_call
+          - kickside.models.persist:profile_changed_transport
