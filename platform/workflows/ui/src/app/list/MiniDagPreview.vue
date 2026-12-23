@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-// Pure declarative SVG Mini-DAG renderer — zero VueFlow, zero v-html (XSS-safe),
+// Pure declarative SVG Mini-DAG renderer — zero VueFlow, zero raw HTML injection (XSS-safe),
 // 100% inherited from @wippy-fe/theme CSS custom properties, and IntersectionObserver
 // viewport-gated when `lazy` is enabled so 500+ workflow pages never blow up DOM size.
 

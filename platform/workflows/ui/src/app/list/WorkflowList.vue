@@ -356,7 +356,7 @@ async function load() {
   loading.value = true
   listError.value = ''
   try {
-    const listed = await listWorkflows({ includeInterfaces: false, limit: 100 })
+    const listed = await listWorkflows({ includeInterfaces: false, includePreviews: true, limit: 100 })
     if (!current()) return
     rows.value = listed
     listLoaded.value = true

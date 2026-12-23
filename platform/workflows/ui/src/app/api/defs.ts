@@ -57,6 +57,7 @@ export interface ListWorkflowsOptions {
   limit?: number
   offset?: number
   includeInterfaces?: boolean
+  includePreviews?: boolean
   singlePage?: boolean
 }
 
@@ -64,16 +65,19 @@ export async function listWorkflowsPage(options: ListWorkflowsOptions = {}): Pro
   const params = new URLSearchParams()
   if (options.filter === 'published') params.set('published', 'true')
   if (options.groupId) params.set('group_id', options.groupId)
-  const fields = [
-    'labels', 'head_seq', 'published_def_seq', 'has_draft_changes',
-    'parent_id', 'parent_name', 'breadcrumb', 'last_run', 'node_count', 'run_count',
-    'group_id', 'group_name', 'group_color', 'description', 'preview',
-  ]
+  const fields = ['labels', 'head_seq']
   if (options.includeInterfaces !== false) {
     fields.push('interface', 'published_interface')
   }
+  fields.push(
+    'published_def_seq', 'has_draft_changes',
+    'parent_id', 'parent_name', 'breadcrumb', 'last_run', 'node_count', 'run_count',
+  )
+  if (options.includePreviews) {
+    fields.push('group_id', 'group_name', 'group_color', 'description', 'preview')
+  }
   params.set('fields', fields.join(','))
-  params.set('limit', String(options.limit ?? 50))
+  params.set('limit', String(options.limit ?? 100))
   params.set('offset', String(options.offset ?? 0))
   const data = await get(`/api/v1/workflows?${params}`)
   if (!Array.isArray(data.workflows)) throw new Error('The server returns no workflow page.')
