@@ -99,3 +99,39 @@ describe('WorkflowTable last run', () => {
     wrapper.unmount()
   })
 })
+
+describe('WorkflowTable single-line tooltips', () => {
+  it('exposes full label and group names as tooltips when truncated', () => {
+    const [base] = items
+    if (base.kind !== 'row') throw new Error('fixture is a row')
+    const longLabel = 'Customer onboarding quarterly review'
+    const grouped: ListItem[] = [
+      { kind: 'header', key: 'h:long', header: longLabel, empty: false, count: 1 },
+      { ...base, row: { ...base.row, labels: [longLabel] } },
+    ]
+    const wrapper = mount(WorkflowTable, { props: { items: grouped } })
+    expect(wrapper.get('.wf-group-title').attributes('title')).toBe(longLabel)
+    expect(wrapper.get('.wf-label-chip-text').attributes('title')).toBe(longLabel)
+    expect(wrapper.find('.wf-label-more').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows a +N overflow toggle with hidden label names and expands all chips in edit mode', async () => {
+    const [base] = items
+    if (base.kind !== 'row') throw new Error('fixture is a row')
+    const multi: ListItem[] = [{
+      ...base,
+      row: { ...base.row, labels: ['CRM', 'Sales', 'Billing'] },
+    }]
+    const wrapper = mount(WorkflowTable, { props: { items: multi } })
+    const more = wrapper.get('.wf-label-more')
+    expect(more.text()).toBe('+2')
+    expect(more.attributes('title')).toBe('Sales, Billing')
+    expect(wrapper.findAll('.wf-label-chip--overflow')).toHaveLength(2)
+
+    await more.trigger('click')
+    expect(wrapper.get('.wf-labels-cell').classes()).toContain('is-editing')
+    expect(wrapper.find('.wf-label-more').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

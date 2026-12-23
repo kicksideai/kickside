@@ -220,7 +220,7 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
     <template v-for="item in items" :key="item.key">
       <div v-if="item.kind === 'header'" class="wf-group-head" role="row">
         <Icon :icon="item.empty ? 'tabler:tag-off' : 'tabler:tag'" aria-hidden="true" />
-        <span class="wf-group-title">{{ item.header }}</span>
+        <span class="wf-group-title" :title="item.header">{{ item.header }}</span>
         <span class="wf-group-count">{{ item.count }}</span>
       </div>
       <div
@@ -242,13 +242,22 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
             <span v-if="item.row.subline" class="wf-row-sub">{{ item.row.subline }}</span>
           </span>
         </span>
-        <span class="wf-labels-cell" role="cell" data-label="Labels" @click.stop>
-          <span v-for="l in item.row.labels" :key="l" class="wf-label-chip">
-            <span class="wf-label-chip-text">{{ l }}</span>
+        <span class="wf-labels-cell" :class="editingLabelsFor === item.row.id && 'is-editing'" role="cell" data-label="Labels" @click.stop>
+          <span v-for="(l, idx) in item.row.labels" :key="l" class="wf-label-chip" :class="idx > 0 && 'wf-label-chip--overflow'">
+            <span class="wf-label-chip-text" :title="l">{{ l }}</span>
             <Button class="wf-label-x" text rounded severity="secondary" :aria-label="`Remove label ${l}`" :disabled="!!item.row.deleting_at || labelBusy === item.row.id" @click.stop="removeRowLabel(item.row, l, $event)">
               <Icon icon="tabler:x" aria-hidden="true" />
             </Button>
           </span>
+          <button
+            v-if="item.row.labels.length > 1 && editingLabelsFor !== item.row.id"
+            type="button"
+            class="wf-label-more"
+            :title="item.row.labels.slice(1).join(', ')"
+            :aria-label="`Show ${item.row.labels.length - 1} more label${item.row.labels.length - 1 === 1 ? '' : 's'}`"
+            :disabled="!!item.row.deleting_at || labelBusy === item.row.id"
+            @click.stop="openLabelEditor(item.row.id, $event)"
+          >+{{ item.row.labels.length - 1 }}</button>
           <template v-if="editingLabelsFor === item.row.id">
             <InputText
               ref="labelInputRef"

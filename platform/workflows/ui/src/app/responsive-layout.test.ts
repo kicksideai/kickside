@@ -105,6 +105,22 @@ describe('compact workflow editor layout', () => {
     expect(table).not.toContain("primevue/menu")
   })
 
+  it('keeps workflow headers, toolbar controls, table cells and notices single-line', () => {
+    const list = source('../styles/list.css')
+    const canvas = source('../styles/canvas.css')
+    const runs = source('../styles/runs.css')
+
+    expect(list).toMatch(/\.wf-list \.kx-head\s*\{[^}]*flex-wrap:\s*nowrap/s)
+    expect(list).toMatch(/\.wf-label-select \.p-select-label\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s)
+    expect(list).toMatch(/\.wf-table-head span\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s)
+    expect(list).toMatch(/\.wf-labels-cell\s*\{[^}]*flex-wrap:\s*nowrap[^}]*overflow:\s*hidden/s)
+    expect(list).toMatch(/\.wf-list \.kx-head-actions \.p-button[^}]*white-space:\s*nowrap/s)
+    expect(canvas).toMatch(/\.wf-top\s*\{[^}]*flex-wrap:\s*nowrap/s)
+    expect(canvas).toMatch(/\.wf-top \.p-button\s*\{[^}]*flex-shrink:\s*0[^}]*white-space:\s*nowrap/s)
+    expect(runs).toMatch(/\.wf-run-notice-text\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s)
+    expect(runs).toMatch(/\.wf-runs-time\s*\{[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s)
+  })
+
   it('keeps the shared trigger builder viewport-bound with one scroll owner', () => {
     const dialogs = source('../styles/dialogs.css')
     const panel = source('panels/AddTriggerPanel.vue')
