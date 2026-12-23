@@ -13,6 +13,7 @@ ops/
 scripts/
 helm/
 app/.wippy/
+app/node_modules/
 app/.env
 app/.env.*
 app/wippy-run*.log
