@@ -551,10 +551,10 @@ end
 local function child(args: table): boolean
     local finish = process.listen("termination_test_finish")
     assert(process.registry.register(proc_supervisor.child_name(args.job_id, args.token), nil,
-        process.registry.CONSISTENT))
+        process.registry.EVENTUAL))
     assert(process.send(args.parent, "termination_test_ready", {}))
     finish:receive()
-    assert(process.registry.unregister(proc_supervisor.child_name(args.job_id, args.token), process.registry.CONSISTENT))
+    assert(process.registry.unregister(proc_supervisor.child_name(args.job_id, args.token), process.registry.EVENTUAL))
     return true
 end
 

@@ -252,7 +252,7 @@ local function run_job_child(args: table): table
     -- Register before the start fence reads the row: recovery settles a fence
     -- only while this name is absent, and a fence it settled fails the read.
     local registered, register_err = process.registry.register(
-        proc_supervisor.child_name(tostring(job.id), tostring(job.lease_token)), nil, process.registry.CONSISTENT)
+        proc_supervisor.child_name(tostring(job.id), tostring(job.lease_token)), nil, process.registry.EVENTUAL)
     if register_err then return child_failure(errors.wrap(register_err, "job child liveness registration failed")) end
     if registered ~= true then
         return child_failure(child_response_error("registration"))

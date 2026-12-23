@@ -274,10 +274,10 @@ entries:
     kind: security.policy
     meta:
       private: true
-      comment: Lets the Jobs pool notifier message the registered worker pool.
+      comment: Lets the Jobs pool notifier message worker pools and inspect idle capacity via pg.
     policy:
       resources: '*'
-      actions: process.send
+      actions: [process.send, pg.open]
       effect: allow
 
   - name: pool_nudge_access
@@ -289,14 +289,24 @@ entries:
       actions: funcs.call
       effect: allow
 
+  - name: pool_nudge_lib
+    kind: library.lua
+    meta:
+      private: true
+      comment: Idle-pool and coordinator wake helpers shared by worker pools and the coordinator.
+    source: file://pool_nudge.lua
+    modules: [process, pg]
+    imports:
+      config: kickside.core.jobs:config
+
   - name: pool_nudge
     kind: function.lua
     meta:
       private: true
-      comment: Notifies the registered job worker pool after committed wake demand.
+      comment: Notifies the local worker pool or an idle peer pool after committed wake demand.
     source: file://pool_nudge.lua
     method: run
-    modules: [process]
+    modules: [process, pg]
     security:
       actor:
         id: kickside.core.jobs.persist:pool_nudge

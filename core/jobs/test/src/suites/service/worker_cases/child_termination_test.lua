@@ -247,7 +247,7 @@ local function define_tests()
 
             local topic = process.listen(proc_supervisor.CONTROL_TOPIC)
             local name = proc_supervisor.execution_name(job.id, job.lease_token)
-            local registered, register_err = process.registry.register(name, nil, process.registry.CONSISTENT)
+            local registered, register_err = process.registry.register(name, nil, process.registry.EVENTUAL)
             test.is_true(registered, tostring(register_err))
             for _ = 1, 10 do
                 local reported, report_err = jobs.heartbeat(job.id, fence)
@@ -258,7 +258,7 @@ local function define_tests()
                 test.eq(signal.value.kind, "heartbeat")
                 test.eq(signal.value.execution_seq, job.execution_seq)
             end
-            process.registry.unregister(name, process.registry.CONSISTENT)
+            process.registry.unregister(name, process.registry.EVENTUAL)
             process.unlisten(topic)
             local renewed = assert(db:query("SELECT heartbeat_at FROM kickside_job WHERE id=$1", { job.id }))[1]
             test.eq(renewed.heartbeat_at, before.heartbeat_at, "progress does not write ownership state")

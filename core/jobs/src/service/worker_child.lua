@@ -42,7 +42,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
     local events_ch = lifecycle_events or process.events()
     local control_ch = process.listen(proc_supervisor.CONTROL_TOPIC)
     local supervisor_name = proc_supervisor.execution_name(tostring(job.id), tostring(job.lease_token))
-    local registered, register_err = process.registry.register(supervisor_name, nil, process.registry.CONSISTENT)
+    local registered, register_err = process.registry.register(supervisor_name, nil, process.registry.EVENTUAL)
     if not registered then
         process.unlisten(control_ch)
         return register_err and errors.wrap(register_err, "job supervisor registration failed") or response_error("registration"), nil, false
@@ -73,7 +73,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
     if initial_err or not initially_active then
         local settle_db, settle_err = sql.get(cfg.db_id())
         if settle_err or not settle_db then
-            process.registry.unregister(supervisor_name, process.registry.CONSISTENT)
+            process.registry.unregister(supervisor_name, process.registry.EVENTUAL)
             process.unlisten(control_ch)
             return settle_err or (errors.new({ message = "job cancellation settle db unavailable", kind = errors.UNAVAILABLE, retryable = true }) :: error), nil, false
         end
@@ -86,7 +86,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
         end
         local settle_cause = settle_type_err and errors.wrap(settle_type_err, "job cancellation settle dialect unavailable") or finish_err
         local release_err = boundary.release(settle_db, settle_cause, "job cancellation settle db release failed")
-        process.registry.unregister(supervisor_name, process.registry.CONSISTENT)
+        process.registry.unregister(supervisor_name, process.registry.EVENTUAL)
         process.unlisten(control_ch)
         if release_err then return release_err, nil, false end
         if initial_err then return initial_err, nil, false end
@@ -95,7 +95,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
     end
     lease_deadline, initial_err = proc_supervisor.parse_deadline(initial_until)
     if initial_err or not lease_deadline then
-        process.registry.unregister(supervisor_name, process.registry.CONSISTENT)
+        process.registry.unregister(supervisor_name, process.registry.EVENTUAL)
         process.unlisten(control_ch)
         return initial_err or (errors.new({ message = "job lease deadline missing", kind = errors.INTERNAL }) :: error), nil, false
     end
@@ -160,7 +160,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
     }
     local pid, spawn_err = hooks.spawn()
     if spawn_err or not pid then
-        process.registry.unregister(supervisor_name, process.registry.CONSISTENT)
+        process.registry.unregister(supervisor_name, process.registry.EVENTUAL)
         process.unlisten(control_ch)
         return spawn_err, nil, false
     end
@@ -206,7 +206,7 @@ local function supervise_job_child(job: table, run_id: string?, heartbeat_pid: s
             logger:error("job termination fence recovery exhausted: " .. tostring(fence_err))
         end,
     })
-    process.registry.unregister(supervisor_name, process.registry.CONSISTENT)
+    process.registry.unregister(supervisor_name, process.registry.EVENTUAL)
     process.unlisten(control_ch)
     return err, control or (output and output.control), retire
 end

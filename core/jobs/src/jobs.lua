@@ -74,14 +74,14 @@ end
 
 -- Demand commits before the direct registered-pool message. If delivery fails,
 -- return the failure so the caller can retry the idempotent enqueue.
-local function nudge_after_enqueue(db: sql.DB, dbtype: string, parked: boolean): error?
+local function nudge_after_enqueue(db: sql.DB, dbtype: string, parked: boolean, future: boolean?): error?
     if parked then return nil end
-    local _, nudge_err = wake.nudge_workers(db, dbtype)
+    local _, nudge_err = wake.nudge_workers(db, dbtype, future and { future = true } or nil)
     return nudge_err
 end
 
-local function nudge_after_transition(db: sql.DB, dbtype: string): error?
-    local _, nudge_err = wake.nudge_workers(db, dbtype)
+local function nudge_after_transition(db: sql.DB, dbtype: string, future: boolean?): error?
+    local _, nudge_err = wake.nudge_workers(db, dbtype, future and { future = true } or nil)
     return nudge_err
 end
 
@@ -177,7 +177,8 @@ function jobs.enqueue(params: table?): (table?, error?)
         if commit_err then return nil, errors.wrap(commit_err, "job enqueue commit failed") end
         local notify_err: error? = nil
         if job_params.demand or value.existing ~= true then
-            notify_err = nudge_after_enqueue(db, dbtype, job_params.parked == true and not job_params.demand)
+            notify_err = nudge_after_enqueue(db, dbtype, job_params.parked == true and not job_params.demand,
+                job_params.scheduled_at ~= nil)
         end
         if value.replaced_job_id then
             notify_err = error_envelope.cleanup(function(): (any, error?)
@@ -303,7 +304,7 @@ function jobs.complete(id: string, lease: table, options: table): (table?, error
         local release_err = lease_release.notify(id, lease.execution_seq, result.owner_locator)
         if release_err then return nil, release_err end
         if result.scheduled_at ~= nil then
-            local nudge_err = nudge_after_transition(db, dbtype)
+            local nudge_err = nudge_after_transition(db, dbtype, true)
             if nudge_err then return nil, nudge_err end
         end
         return result, nil

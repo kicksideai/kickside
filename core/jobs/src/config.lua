@@ -371,9 +371,13 @@ function M.policy(): (Resolved?, error?)
     return policy_copy(resolved), nil
 end
 
--- Direct demand notices are delivered to the registered pool process.
+-- Direct demand notices are delivered to the per-node worker pool or idle peers.
 M.WAKE_TOPIC = "kickside.core.jobs:wake"
 M.POOL_NAME = "kickside.core.jobs.worker_pool"
+M.COORDINATOR_NAME = "kickside.core.jobs.coordinator"
+M.COORDINATOR_WAKE_TOPIC = "kickside.core.jobs:coordinator_wake"
+M.IDLE_POOLS_SCOPE = "kickside.core.jobs:idle_pools"
+M.IDLE_POOLS_GROUP = "kickside.core.jobs.idle_pools"
 M.IDLE_TOPIC = "kickside.core.jobs:worker_idle"
 M.ASSIGN_TOPIC = "kickside.core.jobs:worker_assign"
 M.SHUTDOWN_TOPIC = "kickside.core.jobs:worker_shutdown"

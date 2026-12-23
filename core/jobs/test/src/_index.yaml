@@ -886,6 +886,28 @@ entries:
       jobs: kickside.core.jobs:jobs
       config: kickside.core.jobs:config
 
+  - name: distributed_jobs_test
+    kind: function.lua
+    meta:
+      title: Distributed Jobs Coordinator & Per-Node Pools
+      type: test
+      suite: kickside_core
+      group: KickSide Core / Jobs
+      comment: Verifies thin CONSISTENT coordinator, LOCAL per-node pools, idle_pools spillover, and EVENTUAL execution signals.
+    source: file://suites/service/distributed_jobs_test.lua
+    method: run
+    modules: [sql, process, time, uuid, channel]
+    imports:
+      test: wippy.test:test
+      config: kickside.core.jobs:config
+      proc_supervisor: kickside.core.jobs:proc_supervisor
+      coordinator: kickside.core.jobs.service:coordinator_lib
+      worker_pool: kickside.core.jobs.service:worker_pool
+      pool_nudge: kickside.core.jobs.persist:pool_nudge_lib
+      claim: kickside.core.jobs.persist:claim
+      jobs: kickside.core.jobs:jobs
+      job_fixture: app:job_fixture
+
   - name: worker_pool_claim_test
     kind: function.lua
     meta:

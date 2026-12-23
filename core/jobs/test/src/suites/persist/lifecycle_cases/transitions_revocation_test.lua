@@ -73,7 +73,7 @@ local function define_tests()
                 local job = make_running_job(db, dbtype, make_thread(db), 1, 3)
                 local name = proc_supervisor.execution_name(job.id, job.lease_token)
                 local control_ch = process.listen(proc_supervisor.CONTROL_TOPIC)
-                local registered, register_err = process.registry.register(name, nil, process.registry.CONSISTENT)
+                local registered, register_err = process.registry.register(name, nil, process.registry.EVENTUAL)
                 test.is_nil(register_err)
                 test.is_true(registered)
 
@@ -91,7 +91,7 @@ local function define_tests()
                 test.eq(notice.value.lease_token, job.lease_token)
                 test.eq(notice.value.execution_seq, job.execution_seq)
 
-                process.registry.unregister(name, process.registry.CONSISTENT)
+                process.registry.unregister(name, process.registry.EVENTUAL)
                 process.unlisten(control_ch)
                 local settled, settle_err = reclaim.finish_cancellation(db, dbtype, {
                     id = job.id, token = job.lease_token, execution_seq = job.execution_seq,

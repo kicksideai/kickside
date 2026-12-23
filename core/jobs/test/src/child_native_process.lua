@@ -1,6 +1,6 @@
 local native = require("process")
 local fixture = require("fixture")
-local M = {registry = {CONSISTENT = native.registry.CONSISTENT}}
+local M = {registry = {CONSISTENT = native.registry.CONSISTENT, EVENTUAL = native.registry.EVENTUAL}}
 function M.registry.register(...) return fixture.result("register", true) end
 function M.registry.unregister(...) return true, nil end
 function M.listen(...) return {} end

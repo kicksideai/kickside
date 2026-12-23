@@ -207,16 +207,23 @@ entries:
     meta:
       comment: Post-commit lease-release handoff to the registered cleanup consumer.
 
+  - name: idle_pools
+    kind: pg.scope
+    meta:
+      comment: Process-group scope tracking per-node job worker pools that currently have idle execution capacity.
+    lifecycle:
+      auto_start: true
+
   # Lease releases and execution controls run under Jobs identities: settling,
   # revoking and renewing principals need no process messaging authority.
   - name: signal_transport
     kind: security.policy
     meta:
       private: true
-      comment: Lets the Jobs lease-release and execution signals message their registered recipients.
+      comment: Lets the Jobs lease-release, wake, and execution signals message their registered recipients and inspect idle pools.
     policy:
       resources: '*'
-      actions: process.send
+      actions: [process.send, pg.open]
       effect: allow
 
   - name: lease_release_signal
@@ -255,7 +262,7 @@ entries:
     kind: function.lua
     source: file://persist/pool_nudge.lua
     method: run
-    modules: [process]
+    modules: [process, pg]
     imports:
       config: kickside.core.jobs:config
     security:

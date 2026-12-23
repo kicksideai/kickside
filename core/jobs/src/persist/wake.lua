@@ -542,8 +542,8 @@ end
 -- to the producer instead of being hidden behind pulse-row discovery. The
 -- notification runs through a Jobs-owned notification entry under its own
 -- identity, independent of the producer's process authority.
-function wake.notify_workers(entry_id: string): (integer, error?)
-    local sent, nudge_err = funcs.call(entry_id)
+function wake.notify_workers(entry_id: string, opts: table?): (integer, error?)
+    local sent, nudge_err = funcs.call(entry_id, opts)
     if nudge_err then return 0, nudge_err end
     local count, count_err = boundary.number_value(sent, "nudge", 0, true, false, function(field: string): error
         return errors.new({kind = errors.INTERNAL, retryable = false, message = "Worker notification response is invalid",
@@ -553,8 +553,8 @@ function wake.notify_workers(entry_id: string): (integer, error?)
     return count :: integer, nil
 end
 
-function wake.nudge_workers(_db: sql.DB?, _dbtype: string?): (integer, error?)
-    return wake.notify_workers(POOL_NUDGE)
+function wake.nudge_workers(_db: sql.DB?, _dbtype: string?, opts: table?): (integer, error?)
+    return wake.notify_workers(POOL_NUDGE, opts)
 end
 
 return wake
