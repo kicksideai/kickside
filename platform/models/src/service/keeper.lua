@@ -61,7 +61,7 @@ function M.run(dependencies: any?): (any?, any?)
         log:warn("models keeper initial reload failed", { error = tostring(boot_err) })
     end
 
-    local self_pid = tostring(proc.pid())
+    local self_pid = type(proc.pid) == "function" and tostring(proc.pid()) or ""
     while true do
         local result = chan.select({
             inbox:case_receive(),

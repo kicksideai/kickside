@@ -118,7 +118,7 @@ function M.run(dependencies: any?)
         logger:error("boot reconcile failed", { error = err })
     end
 
-    local self_pid = tostring(process.pid())
+    local self_pid = type(process.pid) == "function" and tostring(process.pid()) or ""
     while true do
         local select_cases = {
             events_ch:case_receive(),
