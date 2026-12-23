@@ -47,10 +47,10 @@ local function define_tests()
                 release = function() end,
                 query = function()
                     if not reclaimed then
-                        return { { deadline = epoch:add(200 * time.MILLISECOND):utc():format(time.RFC3339), kind = "lease" } }, nil
+                        return { { deadline = epoch:add(200 * time.MILLISECOND):utc():format("2006-01-02T15:04:05.000000Z"), kind = "lease" } }, nil
                     end
                     if not due_done then
-                        return { { deadline = epoch:add(500 * time.MILLISECOND):utc():format(time.RFC3339), kind = "due" } }, nil
+                        return { { deadline = epoch:add(500 * time.MILLISECOND):utc():format("2006-01-02T15:04:05.000000Z"), kind = "due" } }, nil
                     end
                     return {}, nil
                 end,
@@ -407,8 +407,19 @@ local function define_tests()
 
             local pool_a_workers = { "pool-a-1-" .. scope_id, "pool-a-2-" .. scope_id, "pool-a-3-" .. scope_id }
             local pool_b_workers = { "pool-b-1-" .. scope_id, "pool-b-2-" .. scope_id, "pool-b-3-" .. scope_id }
+            for _, list in ipairs({ pool_a_workers, pool_b_workers }) do
+                for _, wid in ipairs(list) do
+                    local _, werr = db:execute("INSERT INTO kickside_job_worker(id,registry_version,last_seen_at) VALUES($1,'v1',CURRENT_TIMESTAMP)", { wid })
+                    test.is_nil(werr, tostring(werr))
+                end
+            end
             local batch_a, err_a = claim.claim_batch(db, dbtype, 3, nil, nil, pool_a_workers)
             local batch_b, err_b = claim.claim_batch(db, dbtype, 3, nil, nil, pool_b_workers)
+            for _, list in ipairs({ pool_a_workers, pool_b_workers }) do
+                for _, wid in ipairs(list) do
+                    db:execute("DELETE FROM kickside_job_worker WHERE id=$1", { wid })
+                end
+            end
             db:release()
 
             test.is_nil(err_a, tostring(err_a))

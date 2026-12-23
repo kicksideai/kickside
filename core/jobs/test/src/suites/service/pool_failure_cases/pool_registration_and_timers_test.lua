@@ -63,14 +63,24 @@ local function run_deadline_case(kind: string, reclaim_failure: boolean?): (inte
         query = function(_, statement: string)
             test.not_nil((string.find(statement, "scheduled_at", 1, true)))
             test.not_nil((string.find(statement, "lease_until", 1, true)))
-            if kind == "due" and not did_wake then
-                return { { deadline = epoch:add(deadline_ms * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "due" } }, nil
+            if kind == "due" then
+                if now_ms < deadline_ms then
+                    return { { deadline = epoch:add(deadline_ms * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "due" } }, nil
+                end
+                return { { deadline = epoch:add((now_ms + 45000) * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil
             end
-            if (kind == "lease" or kind == "renewed") and not did_wake then
-                if kind == "renewed" and now_ms >= deadline_ms then return { { deadline = epoch:add((now_ms + 45000) * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil end
+            if kind == "lease" then
+                if not reclaimed_job then
+                    return { { deadline = epoch:add(deadline_ms * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil
+                end
+                return { { deadline = epoch:add((now_ms + 45000) * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil
+            end
+            if kind == "renewed" then
+                if now_ms >= deadline_ms then
+                    return { { deadline = epoch:add((now_ms + 45000) * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil
+                end
                 return { { deadline = epoch:add(deadline_ms * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil
             end
-            if did_wake then return { { deadline = epoch:add((now_ms + 45000) * time.MILLISECOND):format("2006-01-02 15:04:05.000000"), kind = "lease" } }, nil end
             return {}, nil
         end,
     }

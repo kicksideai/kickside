@@ -178,7 +178,8 @@ local function pool_driver(script: any, options: table?): (any, table)
                 outcome.spawned[#outcome.spawned + 1] = pid
                 return pid
             end,
-            send = function(pid: string, _, message: any)
+            send = function(pid: string, topic: string, message: any)
+                if topic ~= "kickside.core.jobs:worker_assign" then return true, nil end
                 outcome.assignments[#outcome.assignments + 1] = { pid = pid, epoch = message.epoch }
                 if opts.exited_slot == pid then
                     return nil, errors.new({ kind = errors.NOT_FOUND, message = "process not found" })

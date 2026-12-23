@@ -279,7 +279,8 @@ local function construct(dependencies: any): any
                 return
             end
             local dbtype = tostring(raw_type)
-            local dispatch_at = clock.format(coord_time.now(), dbtype)
+            local now_t = coord_time.now()
+            local dispatch_at = type((now_t :: any).format) == "function" and clock.format(now_t, dbtype) or clock.now(dbtype)
             local reclaim_err: error? = nil
             local reclaimed_jobs = 0
 
@@ -454,9 +455,10 @@ local function construct(dependencies: any): any
             if retry_ns ~= nil and now >= retry_ns then
                 local do_reclaim = retry_reclaim
                 retry_ns = nil
+                deadline_ns = nil
+                deadline_kind = nil
                 housekeeping_pass(do_reclaim, true)
-            end
-            if admitted and deadline_ns ~= nil and deadline_ns <= now
+            elseif admitted and deadline_ns ~= nil and deadline_ns <= now
                 and not (deadline_kind == "lease" and retry_ns ~= nil and retry_reclaim) then
                 local do_reclaim = deadline_kind == "lease"
                 local do_wake = deadline_kind == "due"
