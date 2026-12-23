@@ -130,6 +130,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.workflows.migrations:14_workload_identity
         path: .meta.target_db
+      - entry: kickside.workflows.migrations:15_workflow_groups
+        path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources
       - entry: kickside.workflows:db_config
@@ -204,6 +206,18 @@ entries:
       - entry: kickside.workflows.api:assist_config.endpoint
         path: .meta.router
       - entry: kickside.workflows.api:blocks_api.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:list_workflow_groups.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:create_workflow_group.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:update_workflow_group.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:delete_workflow_group.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:set_workflow_group.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:set_workflow_description.endpoint
         path: .meta.router
 
   - name: ui_server

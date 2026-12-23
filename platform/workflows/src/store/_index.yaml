@@ -14,6 +14,23 @@ entries:
       store_projection: kickside.workflows.store:store_projection
       store_purge: kickside.workflows.store:store_purge
       store_history: kickside.workflows.store:store_history
+      store_groups: kickside.workflows.store:store_groups
+
+  - name: store_preview
+    kind: library.lua
+    meta:
+      comment: Strict structural-allowlist Mini-DAG preview builder computed on save/publish.
+    source: file://preview.lua
+    modules: [json]
+
+  - name: store_groups
+    kind: library.lua
+    meta:
+      comment: User-defined workflow folders (groups) and ACL-scoped folder counts.
+    source: file://groups.lua
+    modules: [uuid]
+    imports:
+      store_state: kickside.workflows.store:store_state
 
   - name: store_state
     kind: library.lua
@@ -48,6 +65,7 @@ entries:
     source: file://projection.lua
     imports:
       store_state: kickside.workflows.store:store_state
+      store_preview: kickside.workflows.store:store_preview
 
   - name: store_purge
     kind: library.lua

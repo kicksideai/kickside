@@ -145,44 +145,54 @@ function M.enrich_locations(rows: { any }): (boolean, error?)
     return true, nil
 end
 
-local function enrich_rows(rows: { any }): (boolean, error?)
+local function enrich_rows(rows: { any }, opts: any?): (boolean, error?)
     if #rows == 0 then return true, nil end
-    local db, db_err = store.open_db()
-    if not db then return false, db_err end
+    local ids: { string } = {}
     for _, item in ipairs(rows) do
         local target: any = item
         local id = tostring(target.id or "")
         if id ~= "" and target.deleting_at == nil then
-            local current, cerr = store.params_and_head(db, id)
-            if cerr then db:release(); return false, cerr end
-            local published, perr = store.latest_published_interface(db, id)
-            if perr then db:release(); return false, perr end
-            local last_run, rerr = store.latest_run_summary(db, id)
-            if rerr then db:release(); return false, rerr end
+            ids[#ids + 1] = id
+        end
+    end
+    if #ids == 0 then return true, nil end
 
-            local cur = type(current) == "table" and current or {}
-            local pub = type(published) == "table" and published or {}
-            local iface = (cur :: any).interface
-            local pub_iface = (pub :: any).interface
-            local pub_version = tonumber((pub :: any).version) or nil
-            local pub_def_seq = tonumber((pub :: any).def_seq) or nil
-            local head_seq = tonumber((cur :: any).head_seq) or 0
-            local definition_edit_seq = tonumber((cur :: any).definition_edit_seq) or 0
+    local db, db_err = store.open_db()
+    if not db then return false, db_err end
+    local batch, berr = store.list_enrich_batch(db, ids, opts)
+    db:release()
+    if berr or type(batch) ~= "table" then return false, berr end
+
+    for _, item in ipairs(rows) do
+        local target: any = item
+        local id = tostring(target.id or "")
+        if id ~= "" and target.deleting_at == nil then
+            local info: any = (batch :: any)[id] or {}
+            local pub_version = tonumber(info.published_version) or nil
+            local pub_def_seq = tonumber(info.published_def_seq) or nil
+            local head_seq = tonumber(info.head_seq) or 0
+            local definition_edit_seq = tonumber(info.definition_edit_seq) or 0
 
             target.head_seq = head_seq
-            target.labels = type((cur :: any).labels) == "table" and (cur :: any).labels or {}
-            target.interface = iface
+            target.node_count = tonumber(info.node_count) or 0
+            target.run_count = tonumber(info.run_count) or 0
+            target.labels = type(info.labels) == "table" and info.labels or {}
+            target.group_id = info.group_id
+            target.group_name = info.group_name
+            target.group_color = info.group_color
+            target.description = type(info.description) == "string" and info.description or ""
+            target.preview = info.preview
+            target.interface = info.interface
             target.published_version = pub_version
             target.published_def_seq = pub_def_seq
-            target.published_interface = pub_iface
+            target.published_interface = info.published_interface
             target.has_draft_changes = pub_def_seq ~= nil and definition_edit_seq > pub_def_seq
-            if last_run then target.last_run = last_run end
+            if info.last_run then target.last_run = info.last_run end
             if target.status == nil then
                 target.status = pub_version and pub_version > 0 and "published" or "draft"
             end
         end
     end
-    db:release()
     return true, nil
 end
 
@@ -290,18 +300,66 @@ function M.list(options: any?): (any?, error?, integer?)
     end
     local component_ids: { string } = {}
     if type(opts.id) == "string" then component_ids[#component_ids + 1] = opts.id :: string end
-    local rows, err = query({
-        impl_ids = { types.WORKFLOW_IMPL },
-        component_ids = component_ids,
-        include = { meta = true, placement = true },
-        order_by = { field = "created_at", direction = "DESC" },
-        limit = (limit + 1) :: integer,
-        offset = offset :: integer,
-    })
-    if err then return nil, errors.wrap(err, "workflow list failed") end
-    local batch: { any } = rows or {}
-    local next_offset = #batch > limit and (offset + limit) :: integer or nil
-    if #batch > limit then table.remove(batch) end
+
+    local group_filter = type(opts.group_id) == "string" and opts.group_id ~= "" and (opts.group_id :: string) or nil
+    local batch: { any } = {}
+    local next_offset: integer? = nil
+
+    if group_filter then
+        -- Collect all ACL-accessible workflow component IDs (bounded pages of 100), intersect
+        -- with the requested folder via one indexed SQL query, then slice the requested page.
+        local accessible_rows: { any } = {}
+        local accessible_by_id: { [string]: any } = {}
+        local accessible_ids: { string } = {}
+        local page_off = 0
+        while true do
+            local page_rows, perr = query({
+                impl_ids = { types.WORKFLOW_IMPL },
+                component_ids = component_ids,
+                include = { meta = true, placement = true },
+                order_by = { field = "created_at", direction = "DESC" },
+                limit = 100,
+                offset = page_off,
+            })
+            if perr then return nil, errors.wrap(perr, "workflow list failed") end
+            local chunk: { any } = page_rows or {}
+            for _, r in ipairs(chunk) do
+                local id = tostring((r :: any).component_id or "")
+                if id ~= "" and not accessible_by_id[id] then
+                    accessible_by_id[id] = r
+                    accessible_ids[#accessible_ids + 1] = id
+                end
+            end
+            if #chunk < 100 then break end
+            page_off = page_off + 100
+        end
+        local db, db_err = store.open_db()
+        if not db then return nil, db_err end
+        local matched_ids, ferr = store.filter_ids_by_group(db, accessible_ids, group_filter)
+        db:release()
+        if ferr then return nil, errors.wrap(ferr, "workflow folder filter failed") end
+        local matched: { string } = matched_ids or {}
+        local start_i = offset + 1
+        local end_i = math.min(#matched, offset + limit)
+        for i = start_i, end_i do
+            batch[#batch + 1] = accessible_by_id[matched[i]]
+        end
+        if #matched > offset + limit then next_offset = (offset + limit) :: integer end
+    else
+        local rows, err = query({
+            impl_ids = { types.WORKFLOW_IMPL },
+            component_ids = component_ids,
+            include = { meta = true, placement = true },
+            order_by = { field = "created_at", direction = "DESC" },
+            limit = (limit + 1) :: integer,
+            offset = offset :: integer,
+        })
+        if err then return nil, errors.wrap(err, "workflow list failed") end
+        batch = rows or {}
+        next_offset = #batch > limit and (offset + limit) :: integer or nil
+        if #batch > limit then table.remove(batch) end
+    end
+
     local out: { any } = {}
     for _, row in ipairs(batch) do
         local r: any = row
@@ -330,7 +388,13 @@ function M.list(options: any?): (any?, error?, integer?)
     if progress_err then return nil, progress_err end
     local located, location_err = M.enrich_locations(out)
     if not located then return nil, errors.wrap(location_err :: error, "workflow location summary failed") end
-    local enriched, enrich_err = enrich_rows(out)
+    local enrich_opts = {
+        include_interface = opts.include_interface ~= false,
+        include_published_interface = opts.include_published_interface ~= false,
+        include_preview = opts.include_preview ~= false,
+        include_runs = opts.include_runs ~= false,
+    }
+    local enriched, enrich_err = enrich_rows(out, enrich_opts)
     if not enriched then return nil, errors.wrap(enrich_err :: error, "workflow interface summary failed") end
 
     if type(options) == "table" and (options :: any).published_only == true then
@@ -344,6 +408,108 @@ function M.list(options: any?): (any?, error?, integer?)
     end
 
     return out, nil, next_offset
+end
+
+-- List user-defined workflow folders with ACL-scoped workflow counts via a single GROUP BY query.
+function M.list_groups(): (any?, error?)
+    local aid = actor_id()
+    if not aid then return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "no authenticated actor" }) end
+    local query = M._component_query or component.query
+    local accessible_ids: { string } = {}
+    local seen: { [string]: boolean } = {}
+    local page_off = 0
+    while true do
+        local rows, err = query({
+            impl_ids = { types.WORKFLOW_IMPL },
+            include = { meta = false },
+            limit = 100,
+            offset = page_off,
+        })
+        if err then return nil, errors.wrap(err, "workflow access scan failed") end
+        local chunk: { any } = rows or {}
+        for _, r in ipairs(chunk) do
+            local id = tostring((r :: any).component_id or "")
+            if id ~= "" and not seen[id] then
+                seen[id] = true
+                accessible_ids[#accessible_ids + 1] = id
+            end
+        end
+        if #chunk < 100 then break end
+        page_off = page_off + 100
+    end
+
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local groups, gerr = store.list_groups(db)
+    if gerr then db:release(); return nil, gerr end
+    local counts, cerr = store.group_counts(db, accessible_ids)
+    db:release()
+    if cerr then return nil, cerr end
+
+    local by_group = type(counts) == "table" and type((counts :: any).by_group) == "table" and (counts :: any).by_group or {}
+    local out_groups: { any } = {}
+    for _, g in ipairs(groups or {}) do
+        local gr: any = g
+        gr.workflow_count = tonumber(by_group[gr.id]) or 0
+        out_groups[#out_groups + 1] = gr
+    end
+    return {
+        groups = out_groups,
+        ungrouped_count = tonumber(type(counts) == "table" and (counts :: any).ungrouped) or 0,
+    }, nil
+end
+
+function M.create_group(name: any, color: any?): (any?, error?)
+    local aid = actor_id()
+    if not aid then return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "no authenticated actor" }) end
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local group, err = store.create_group(db, name, color, aid)
+    db:release()
+    if err then return nil, err end
+    if type(group) == "table" then (group :: any).workflow_count = 0 end
+    return group, nil
+end
+
+function M.update_group(group_id: string, patch: any): (any?, error?)
+    local aid = actor_id()
+    if not aid then return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "no authenticated actor" }) end
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local group, err = store.update_group(db, group_id, patch)
+    db:release()
+    return group, err
+end
+
+function M.delete_group(group_id: string): (boolean, error?)
+    local aid = actor_id()
+    if not aid then return false, errors.new({ kind = errors.PERMISSION_DENIED, message = "no authenticated actor" }) end
+    local db, db_err = store.open_db()
+    if not db then return false, db_err end
+    local tx, tx_err = db:begin()
+    if tx_err then db:release(); return false, tx_err end
+    local ok, err = store.delete_group(tx, group_id)
+    if not ok then tx:rollback(); db:release(); return false, err end
+    local _, cerr = tx:commit()
+    db:release()
+    if cerr then return false, cerr end
+    return true, nil
+end
+
+function M.set_workflow_group(workflow_id: string, group_id: any): (string?, error?)
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local assigned, err = store.set_workflow_group(db, workflow_id, group_id)
+    db:release()
+    return assigned, err
+end
+
+function M.set_workflow_description(workflow_id: string, description: any): (string?, error?)
+    local db, db_err = store.open_db()
+    if not db then return nil, db_err end
+    local saved, err = store.set_workflow_description(db, workflow_id, description)
+    db:release()
+    return saved, err
 end
 
 -- delete(workflow_id) -> (ok, err, receipt). Routes through the component service so
