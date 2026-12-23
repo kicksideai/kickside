@@ -170,7 +170,7 @@ local function define_tests()
         test.it("preserves the copy, order, and suggestions for each signup journey card", function()
             local expected = {
                 { id = "knowledge", order = 10, included = true, title = "Knowledge base",
-                    description = "Search your documents, images, and scans." },
+                    description = "Write, edit, and search your documents, images, and scans." },
                 { id = "mcp", order = 20, included = true, title = "Claude connection",
                     description = "Use this workspace from Claude and other MCP clients." },
                 { id = "sales", order = 30, title = "Run my sales pipeline",

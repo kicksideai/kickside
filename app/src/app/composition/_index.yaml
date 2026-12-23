@@ -84,13 +84,13 @@ entries:
     public_only: true
     profile: documents
     placement: offer
-    title: Read and search documents
-    description: Build a searchable library or a linked wiki from your files.
+    title: Write, edit and search documents
+    description: Write and collaboratively edit live documents with people and agents, track version history, and build a searchable library or linked wiki.
     icon: tabler:file-search
     order: 20
     packages:
       - component: kickside/kb10
-        title: Documents and wiki
+        title: Live documents and wiki
         parameters:
           - name: kickside.kb10:api_router
             value: app:api
@@ -434,12 +434,12 @@ entries:
     profile: knowledge
     placement: included
     title: Knowledge
-    description: Knowledge bases for your files.
+    description: Searchable knowledge bases for live documents and files.
     icon: tabler:brain
     order: 100
     journey:
       title: Knowledge base
-      description: Search your documents, images, and scans.
+      description: Write, edit, and search your documents, images, and scans.
       order: 10
       included: true
     packages:
