@@ -84,6 +84,19 @@ local function without(base: any, name: string): any
     return out
 end
 
+local function example_text(contract: string, method: string, index: number): string
+    local contract_examples = EXAMPLES[contract]
+    test.not_nil(contract_examples, contract)
+    if not contract_examples then error("missing examples for " .. contract) end
+    local pair = contract_examples[method]
+    test.not_nil(pair, contract .. "." .. method)
+    if not pair then error("missing example for " .. contract .. "." .. method) end
+    local text = pair[index]
+    test.not_nil(text, contract .. "." .. method .. "[" .. index .. "]")
+    if not text then error("missing example text for " .. contract .. "." .. method) end
+    return text
+end
+
 local function methods_of(contract: string): { [string]: any }
     local entry, err = registry.get("kickside.data:" .. contract)
     test.is_nil(err, tostring(err))
@@ -176,7 +189,7 @@ local function define_tests()
             each_schema(function(contract, method, side, text)
                 local label = contract .. "." .. method .. " " .. side
                 local schema = decode(text)
-                local example = decode(EXAMPLES[contract][method][side == "input_schemas" and 1 or 2])
+                local example = decode(example_text(contract, method, side == "input_schemas" and 1 or 2))
                 if side == "output_schemas" then example = merged(example, { success = true }) end
                 accepts(text, example, label)
                 refuses(text, merged(example, { unexpected = true }), label .. " with an extra field")
@@ -226,7 +239,7 @@ local function define_tests()
                         { code = "provider_unavailable", details = { reason = "query_failed" } }) },
                 }
                 for index, payload in ipairs(invalid) do refuses(text, payload, label .. " payload " .. index) end
-                for key, value in pairs(decode(EXAMPLES[contract][method][2])) do
+                for key, value in pairs(decode(example_text(contract, method, 2))) do
                     refuses(text, { success = false, error = failure, [key] = value }, label .. " refusal with " .. key)
                 end
             end)
@@ -288,7 +301,7 @@ local function define_tests()
                         .. TARGET .. '","replace_scope":' .. scope .. "}]}")
                     test.is_false(ok, name .. " scope " .. index)
                 end
-                local invalid = decode(EXAMPLES.loadable[name][1])
+                local invalid = decode(example_text("loadable", name, 1))
                 invalid.targets[1].expect.owners[1].run_ids = nil
                 refuses(text, invalid, name .. " owner without run_ids")
             end
