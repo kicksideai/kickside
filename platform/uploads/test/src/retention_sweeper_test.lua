@@ -19,9 +19,11 @@ local upload_read_model = require("upload_read_model")
 local process_job = require("process_job")
 local threads_writer = require("threads_writer")
 local jobs_retention = require("jobs_retention")
+local jobs = require("jobs")
 
 local DB = "app:db"
 local WAIT_MS = 15000
+local PROCESS_JOB = "kickside.uploads.service:process_job_proc"
 
 local function exec(statement: string, params: { any }): ()
     local db = assert(sql.get(DB))
@@ -185,6 +187,199 @@ return test.run_cases(function()
             test.eq(#events, 2)
             test.eq(events[2].external_version, job_id)
             test.eq(events[2].type, upload_types.EVENT.COMPLETED)
+        end)
+
+        -- finished_job records a finished job of the user, as Jobs keeps it at release.
+        local function finished_job(component_id: string, owner: string, job_type: string, payload: table): string
+            local db = assert(sql.get(DB))
+            local tx = assert(db:begin())
+            local job, enqueue_err = jobs.enqueue_tx(tx, tostring(db:type()), {
+                namespace = "uploads", scope = uuid.v4(), key = "process", owner_locator = { kind = "user", id = owner },
+                thread_id = component_id, job_type = job_type, immutable_payload = payload })
+            local failure = enqueue_err
+            if not failure then
+                failure = select(2, tx:execute("UPDATE kickside_job SET status='done' WHERE id=$1", { job.id }))
+            end
+            if failure then tx:rollback() else failure = select(2, tx:commit()) end
+            db:release()
+            test.is_nil(failure, tostring(failure))
+            return tostring(job.id)
+        end
+
+        -- quiet returns once the live sweeper has answered every earlier wake of the
+        -- container: its jobs are finished and a removable row sent last is gone.
+        local function quiet(component_id: string): ()
+            local _, nudge_err = jobs.nudge_workers()
+            test.is_nil(nudge_err, tostring(nudge_err))
+            local deadline = time.now():unix_nano() + WAIT_MS * 1000000
+            local function active(): integer
+                return #query("SELECT id FROM kickside_job WHERE thread_id=$1 AND status IN ('pending','running')", { component_id })
+            end
+            while active() > 0 and time.now():unix_nano() < deadline do time.sleep("20ms") end
+            test.eq(active(), 0)
+            exec("UPDATE kickside_thread SET max_pruned_seq=5 WHERE id=$1", { component_id })
+            local last = model(component_id, 3)
+            local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
+            test.is_nil(wake_err, tostring(wake_err))
+            while count(last) > 0 and time.now():unix_nano() < deadline do time.sleep("20ms") end
+            test.eq(count(last), 0)
+        end
+
+        local function release(kind: string, id: string, job: string, cursor: string?): any
+            local result, err = funcs.call("kickside.uploads:retention", { cursor = cursor,
+                change = { kind = "lease_released", job_id = job, owner_locator = { kind = kind, id = id } } })
+            test.is_nil(err, tostring(err))
+            test.is_true(result.success, tostring(result.error))
+            return result
+        end
+
+        for _, intent in ipairs({ "recorded", "missing" }) do
+            test.it("settles the upload of a released job with a " .. intent
+                .. " job id and leaves the others to the regular walk", function()
+                local component_id, owner = user_container()
+                local released, other = uuid.v4(), uuid.v4()
+                local job_id = finished_job(component_id, owner, PROCESS_JOB, { upload_id = released, max_execution_ms = 1000 })
+                for upload_id, job in pairs({ [released] = job_id, [other] = uuid.v4() }) do
+                    checkpoint(component_id, owner, upload_id, intent == "recorded" and job or nil, "{}", "uploaded")
+                    lifecycle_event(component_id, upload_id, upload_types.EVENT.QUEUED, upload_types.EVENT.QUEUED)
+                end
+                quiet(component_id)
+                exec("UPDATE kickside_uploads SET storage_state='completed' WHERE uuid=$1 OR uuid=$2", { released, other })
+                local cursor = uuid.v4()
+                release("automation", "slot", job_id, cursor)
+                test.eq(#terminal_events(component_id, released), 0, "a job of another owner releases no upload")
+                local result = release("user", owner, job_id, cursor)
+                test.eq(result.cursor, cursor, "a release keeps the position of a running walk")
+                test.is_true(result.needs_continue)
+                test.eq(#terminal_events(component_id, released), 1)
+                test.eq(#terminal_events(component_id, other), 0)
+                local pass = assert(funcs.call("kickside.uploads:retention", {}))
+                test.is_true(pass.success, tostring(pass.error))
+                test.eq(#terminal_events(component_id, other), 1, "the walk settles an upload whose release is lost")
+            end)
+        end
+
+        test.it("leaves an upload alone when the released job is no processing job", function()
+            local component_id, owner = user_container()
+            local upload_id = uuid.v4()
+            checkpoint(component_id, owner, upload_id, uuid.v4(), "{}", "uploaded")
+            lifecycle_event(component_id, upload_id, upload_types.EVENT.QUEUED, upload_types.EVENT.QUEUED)
+            local unrelated = finished_job(component_id, owner, "app:unrelated_job", { upload_id = upload_id })
+            quiet(component_id)
+            exec("UPDATE kickside_uploads SET storage_state='completed' WHERE uuid=$1", { upload_id })
+            release("user", owner, unrelated)
+            local pruned = uuid.v4()
+            release("user", owner, pruned)
+            test.eq(#terminal_events(component_id, upload_id), 0)
+            assert(funcs.call("kickside.uploads:retention", {}))
+            test.eq(#terminal_events(component_id, upload_id), 1)
+        end)
+
+        test.it("reports a processing job that names no upload as a permanent failure", function()
+            local component_id, owner = user_container()
+            local job = finished_job(component_id, owner, "kickside.uploads.service:process_job_proc", {})
+            local result, err = funcs.call("kickside.uploads:retention", {
+                change = { kind = "lease_released", job_id = job, owner_locator = { kind = "user", id = owner } } })
+            test.is_nil(err, tostring(err))
+            test.is_false(result.success)
+            test.is_true(errors.is(result.error, errors.INVALID))
+            test.is_false(result.error:retryable())
+            test.is_nil(result.deadline_ms)
+        end)
+
+        test.it("reads one of 100000 finished uploads for a released job", function()
+            local _, owner = user_container()
+            local db = assert(sql.get(DB))
+            local postgres = tostring(db:type()) == sql.type.POSTGRES
+            local prefix = "30000000-0000-4000-8000-"
+            local ident = postgres and "($1 || LPAD(CAST(n AS TEXT),12,'0'))" or "($1 || PRINTF('%012d', n))"
+            exec("WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<100000) "
+                .. [[INSERT INTO kickside_uploads (uuid,actor_id,mime_type,size,storage_id,storage_path,type_id,
+                    storage_state,metadata,processing_intent_state,processing_job_id)
+                SELECT ]] .. ident .. ",$2,'text/plain',1,'app:uploads'," .. ident
+                .. ",'text','completed','{}','acknowledged'," .. ident .. " FROM seq", { prefix, owner })
+            if postgres then exec("ANALYZE kickside_uploads", {}) end
+            local details: { string } = {}
+            local function planned(handle: any, statement: string, params: { any }): (any, error?)
+                for _, row in ipairs(assert(handle:query((postgres and "EXPLAIN (ANALYZE, BUFFERS) " or "EXPLAIN QUERY PLAN ")
+                    .. statement, params))) do
+                    details[#details + 1] = tostring(postgres and row["QUERY PLAN"] or row.detail)
+                end
+                return handle:query(statement, params)
+            end
+            local probe = {
+                type = function() return db:type() end,
+                query = function(_: any, statement: string, params: { any }): (any, error?) return planned(db, statement, params) end,
+                begin = function(): (any, error?)
+                    local tx = assert(db:begin())
+                    return {
+                        execute = function(_: any, statement: string): (any, error?) return tx:execute(statement) end,
+                        query = function(_: any, statement: string, params: { any }): (any, error?) return planned(tx, statement, params) end,
+                        rollback = function(): (any, error?) return tx:rollback() end,
+                    }, nil
+                end,
+            }
+            local rows, err = upload_query_repo.list_checkpoints(1, nil, probe, prefix .. "000000099999")
+            db:release()
+            exec("DELETE FROM kickside_uploads WHERE actor_id=$1", { owner })
+            test.is_nil(err, tostring(err))
+            test.eq(#rows, 1)
+            test.eq(rows[1].uuid, prefix .. "000000099999")
+            local plan, seek = table.concat(details, "\n"), false
+            for _, detail in ipairs(details) do
+                if postgres then
+                    local returned, loops = detail:match("actual time=[^ ]+ rows=([%d%.]+) loops=(%d+)")
+                    if returned then test.is_true(assert(tonumber(returned)) * assert(tonumber(loops)) <= 1, plan) end
+                    test.is_nil(detail:match("Rows Removed by"), plan)
+                    seek = seek or detail:find("Index Cond: %(+uuid") ~= nil
+                else
+                    seek = seek or detail:find("SEARCH u .*uuid=%?") ~= nil
+                    test.is_nil(detail:match("^SCAN u"), plan)
+                end
+            end
+            test.is_true(seek, plan)
+        end)
+
+        test.it("wakes when the next deleted upload reaches its retention age", function()
+            local component_id = user_container()
+            exec("UPDATE kickside_thread SET max_pruned_seq=5 WHERE id=$1", { component_id })
+            exec("DELETE FROM kickside_upload_read_model WHERE status='deleted'", {})
+            local window_ms = 30 * 86400000
+            local protected, next_due, later = model(component_id, 9), model(component_id, 3), model(component_id, 4)
+            local due_at = time.now():add((2000 - window_ms) * time.MILLISECOND)
+            exec("UPDATE kickside_upload_read_model SET deleted_at=$1 WHERE upload_id=$2", { due_at:utc():format_rfc3339(), next_due })
+            exec("UPDATE kickside_upload_read_model SET deleted_at=$1 WHERE upload_id=$2", { stamp(-1), later })
+            local result = assert(funcs.call("kickside.uploads:retention", {}))
+            test.is_true(result.success, tostring(result.error))
+            test.eq(count(next_due), 1)
+            local now_ms = math.floor(time.now():unix_nano() / 1000000)
+            test.is_true(result.deadline_ms ~= nil and result.deadline_ms > now_ms and result.deadline_ms <= now_ms + 2000,
+                "the deadline is the age of the next deleted upload")
+            time.sleep(tostring(result.deadline_ms - now_ms) .. "ms")
+            result = assert(funcs.call("kickside.uploads:retention", {}))
+            test.is_true(result.success, tostring(result.error))
+            test.eq(count(next_due), 0, "the row is due at its deadline")
+            test.eq(count(protected), 1)
+            test.is_true(result.deadline_ms > now_ms + 28 * 86400000, "a row behind the Core boundary arms no wake")
+            exec("DELETE FROM kickside_upload_read_model WHERE component_id=$1", { component_id })
+        end)
+
+        test.it("reads the age of a deleted upload as its projection stores it", function()
+            local component_id = user_container()
+            local upload_id = uuid.v4()
+            exec("DELETE FROM kickside_upload_read_model WHERE status='deleted'", {})
+            lifecycle_event(component_id, upload_id, upload_types.EVENT.DELETED, upload_types.EVENT.DELETED)
+            local events = query("SELECT * FROM kickside_event WHERE thread_id=$1 AND external_id=$2", { component_id, upload_id })
+            if type(events[1].body) == "string" then events[1].body = assert(json.decode(events[1].body)) end
+            local _, apply_err = upload_read_model.apply_events(component_id, events)
+            test.is_nil(apply_err, tostring(apply_err))
+            local rows = query("SELECT status,deleted_at FROM kickside_upload_read_model WHERE upload_id=$1", { upload_id })
+            test.eq(rows[1] and rows[1].status, "deleted")
+            local result = assert(funcs.call("kickside.uploads:retention", {}))
+            test.is_true(result.success, tostring(result.error) .. " " .. tostring(rows[1].deleted_at))
+            local expected = math.floor(time.now():unix_nano() / 1000000) + 30 * 86400000
+            test.is_true(math.abs(result.deadline_ms - expected) < 60000, tostring(rows[1].deleted_at))
+            exec("DELETE FROM kickside_upload_read_model WHERE upload_id=$1", { upload_id })
         end)
 
         test.it("recovers intentless completed uploads with a present or pruned parent and fails invalid checkpoints", function()

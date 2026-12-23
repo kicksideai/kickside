@@ -15,14 +15,14 @@ local function invalid_response(message: string, field: string): error
         details = {code = "retention_pass_response", field = field}})
 end
 
-local function perform(db: sql.DB, pid: string, change: table?, traversal: table?): (PassResult?, error?)
-    local stats, sweep_err = sweeper.run(db, traversal or {})
-    if sweep_err or not stats then
-        local err = sweep_err or invalid_response("retention sweep returned no result", "sweeper.run")
-        logger:error("retention sweep failed: " .. tostring(err))
-        return nil, err
-    end
+local function hand_off(pid: string, topic: string, change: table): error?
+    local _, send_err = process.send(pid, topic, change)
+    if send_err then return errors.wrap(send_err, "retention continuation handoff failed") end
+    return nil
+end
 
+-- run_owners completes a pass whose Core share is described by stats.
+local function run_owners(db: sql.DB, stats: table, change: table?): (PassResult?, error?)
     -- Core passes no foreign table names, cutoff or batch. Each owner callback
     -- applies its own public retention operation and its own policy.
     local owners, owner_err = owner_hooks.run(change)
@@ -48,11 +48,6 @@ local function perform(db: sql.DB, pid: string, change: table?, traversal: table
     end
 
     s.needs_continue = s.needs_continue or (owners :: table).needs_continue == true
-    if s.needs_continue then
-        local _, send_err = process.send(pid, "kickside.core.retention.changed", { kind = "continue", owner_locator = change and change.owner_locator })
-        if send_err then return nil, errors.wrap(send_err, "retention continuation handoff failed") end
-    end
-
     local deadline_ms = s.deadline_ms
     if deadline_ms ~= 0 and not s.needs_continue then
         -- A caller can commit a pending receipt while an owner hook runs.
@@ -67,6 +62,23 @@ local function perform(db: sql.DB, pid: string, change: table?, traversal: table
         deadline_ms = deadline_ms == nil and owner_deadline or math.min(deadline_ms, owner_deadline)
     end
     return { stats = s, deadline_ms = deadline_ms, owner_failures = (owners :: table).failures, owner_blocked = (owners :: table).blocked }, nil
+end
+
+local function perform(db: sql.DB, pid: string, change: table?, traversal: table?): (PassResult?, error?)
+    local stats, sweep_err = sweeper.run(db, traversal or {})
+    if sweep_err or not stats then
+        local err = sweep_err or invalid_response("retention sweep returned no result", "sweeper.run")
+        logger:error("retention sweep failed: " .. tostring(err))
+        return nil, err
+    end
+    local result, err = run_owners(db, stats, change)
+    if err or not result then return nil, err end
+    if result.stats.needs_continue then
+        local send_err = hand_off(pid, "kickside.core.retention.changed",
+            { kind = "continue", owner_locator = change and change.owner_locator })
+        if send_err then return nil, send_err end
+    end
+    return result, nil
 end
 
 local function note_change(traversal: table?): ()
@@ -89,16 +101,16 @@ end
 
 -- Unscoped changes are durable recovery hints. One full recovery covers them;
 -- scoped owner requests keep their original context and order.
-function M.on_wakes(db: sql.DB, pid: string, changes: table[], traversal: table?): (PassResult?, error?)
+local function requests(changes: table[]): ({ { change: table? } }?, boolean, error?)
     if #changes == 0 then
-        return nil, (errors.new({ message = "retention wakes require changes", kind = errors.INVALID }) :: error)
+        return nil, false, (errors.new({ message = "retention wakes require changes", kind = errors.INVALID }) :: error)
     end
-    local pending: table[] = {}
+    local pending: { { change: table? } } = {}
     local recovered = false
     local changed = false
     for _, change in ipairs(changes) do
         if type(change.kind) ~= "string" or change.kind == "" then
-            return nil, (errors.new({ message = "retention wake requires a change kind", kind = errors.INVALID }) :: error)
+            return nil, false, (errors.new({ message = "retention wake requires a change kind", kind = errors.INVALID }) :: error)
         end
         changed = changed or change.kind ~= "continue"
         if change.owner_locator ~= nil then
@@ -108,21 +120,47 @@ function M.on_wakes(db: sql.DB, pid: string, changes: table[], traversal: table?
             recovered = true
         end
     end
+    return pending, changed, nil
+end
+
+local function merge(aggregate: PassResult?, result: PassResult): PassResult
+    if aggregate == nil then return result end
+    aggregate.stats.events = aggregate.stats.events + result.stats.events
+    aggregate.stats.write_receipts = aggregate.stats.write_receipts + result.stats.write_receipts
+    aggregate.stats.needs_continue = aggregate.stats.needs_continue or result.stats.needs_continue
+    aggregate.deadline_ms = result.deadline_ms
+    for _, failure in ipairs(result.owner_failures) do aggregate.owner_failures[#aggregate.owner_failures + 1] = failure end
+    for _, blocked in ipairs(result.owner_blocked) do aggregate.owner_blocked[#aggregate.owner_blocked + 1] = blocked end
+    return aggregate
+end
+
+function M.on_wakes(db: sql.DB, pid: string, changes: table[], traversal: table?): (PassResult?, error?)
+    local pending, changed, pending_err = requests(changes)
+    if pending_err or not pending then return nil, pending_err end
     if changed then note_change(traversal) end
     local aggregate: PassResult? = nil
     for _, request in ipairs(pending) do
         local result, err = perform(db, pid, request.change, traversal)
         if err or not result then return nil, err or invalid_response("retention recovery returned no result", "runner.perform") end
-        if aggregate == nil then
-            aggregate = result
-        else
-            aggregate.stats.events = aggregate.stats.events + result.stats.events
-            aggregate.stats.write_receipts = aggregate.stats.write_receipts + result.stats.write_receipts
-            aggregate.stats.needs_continue = aggregate.stats.needs_continue or result.stats.needs_continue
-            aggregate.deadline_ms = result.deadline_ms
-            for _, failure in ipairs(result.owner_failures) do aggregate.owner_failures[#aggregate.owner_failures + 1] = failure end
-            for _, blocked in ipairs(result.owner_blocked) do aggregate.owner_blocked[#aggregate.owner_blocked + 1] = blocked end
-        end
+        aggregate = merge(aggregate, result)
+    end
+    return aggregate, nil
+end
+
+-- A released job can unblock an owner's cleanup. Event floors come from pins,
+-- projection cursors and policies, so the thread rotation keeps its place.
+function M.on_releases(db: sql.DB, pid: string, changes: table[]): (PassResult?, error?)
+    local pending, _, pending_err = requests(changes)
+    if pending_err or not pending then return nil, pending_err end
+    local aggregate: PassResult? = nil
+    for _, request in ipairs(pending) do
+        local result, err = run_owners(db, { events = 0, write_receipts = 0, needs_continue = false }, request.change)
+        if err or not result then return nil, err end
+        aggregate = merge(aggregate, result)
+    end
+    if aggregate and aggregate.stats.needs_continue then
+        local send_err = hand_off(pid, "kickside.jobs.lease_released", { kind = "continue" })
+        if send_err then return nil, send_err end
     end
     return aggregate, nil
 end

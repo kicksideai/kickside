@@ -96,14 +96,16 @@ end
 -- The component row and this pointer commit together. A failed post-commit
 -- purge, or a crash before it, therefore leaves an address for the existing
 -- retention tick to retry. Core's purge is idempotent after a prior success.
-function M.reap_pending(limit: integer): (integer?, error?, boolean?, table[]?)
+function M.reap_pending(limit: integer, owner_id: string?): (integer?, error?, boolean?, table[]?)
     if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 50 then
         return nil, (errors.new({ message = "thread reap limit must be in [1,50]", kind = errors.INVALID }) :: error)
     end
     local db, db_err = sql.get(ops.db_id())
     if db_err or not db then return nil, internal("thread reap database unavailable", db_err) end
-    local rows, read_err = db:query("SELECT component_id FROM " .. REAP_TABLE
-        .. " ORDER BY last_attempt_at,created_at,component_id LIMIT $1", { limit })
+    local owned, params, limit_arg = "", { limit } :: { any }, "$1"
+    if owner_id ~= nil then owned, params, limit_arg = " WHERE component_id=$1", { owner_id, limit }, "$2" end
+    local rows, read_err = db:query("SELECT component_id FROM " .. REAP_TABLE .. owned
+        .. " ORDER BY last_attempt_at,created_at,component_id LIMIT " .. limit_arg, params)
     local scan_err = read_err and internal("thread reap scan failed", read_err) or nil
     if not scan_err and type(rows) ~= "table" then
         scan_err = internal("thread reap scan returned no rows result", "missing result")

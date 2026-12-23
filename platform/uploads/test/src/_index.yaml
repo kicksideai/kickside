@@ -742,6 +742,7 @@ entries:
       process_job: kickside.uploads.service:process_dead
       threads_writer: kickside.core.threads.persist:writer
       jobs_retention: kickside.core.jobs.persist:retention
+      jobs: kickside.core.jobs:jobs
 
   - name: delete_stage_failure_test
     kind: function.lua

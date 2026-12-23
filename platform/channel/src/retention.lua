@@ -11,7 +11,10 @@ local function missing(what: string): error
     return (errors.new({ message = "channel retention " .. what .. " returned no result",
         kind = errors.INTERNAL, retryable = true }) :: error)
 end
-function M.run(): any
+function M.run(input: table?): any
+    -- Channel rows expire by age; a released job frees none of them.
+    local change = type(input) == "table" and input.change or nil
+    if type(change) == "table" and change.kind == "lease_released" then return { success = true, deleted = 0 } end
     local db_id, db_err = consts.db_id()
     if db_err or type(db_id) ~= "string" or db_id == "" then
         return { success = false, error = errors.new({

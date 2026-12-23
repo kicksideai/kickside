@@ -456,7 +456,9 @@ function sweeper.run(db: DB, traversal: EventTraversal?): (RunStats?, error?)
 
     -- Receipt timestamps are canonical RFC3339 UTC text on both dialects;
     -- event.created_at follows the database timestamp layout instead.
-    local cutoff = now:add(-(policy :: table).receipts_orphan_ms * time.MILLISECOND)
+    -- Round up to the next whole second: the text cutoff then covers a receipt
+    -- completed on a whole second from the millisecond its deadline names.
+    local cutoff = now:add((999 - (policy :: table).receipts_orphan_ms) * time.MILLISECOND)
         :utc():format(time.RFC3339)
     local purged, purge_err = receipt_purge.run(db, cutoff, (policy :: table).batch_receipts)
     if purge_err then return nil, purge_err end

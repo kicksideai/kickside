@@ -82,5 +82,12 @@ return {run = test.run_cases(function()
             fixture.reset("", nil); local result = retention.run({change = {owner_locator = {id = "owner"}}})
             test.is_true(result.success); test.eq(fixture.limit, 1); test.eq(fixture.owner, "owner")
         end)
+        test.it("answers a released job with the cleanup of its owner", function()
+            fixture.reset("", nil); fixture.pending_continue, fixture.reap_continue = false, false
+            local result = retention.run({change = {kind = "lease_released", job_id = "job", owner_locator = {kind = "component", id = "owner"}}})
+            test.is_true(result.success); test.eq(result.deleted, 5); test.is_false(result.needs_continue); test.eq(#result.blocked, 2)
+            test.eq(fixture.owner, "owner"); test.eq(fixture.reap_owner, "owner")
+            test.eq(fixture.audit_calls, 0); test.eq(fixture.migration_calls, 0)
+        end)
     end)
 end)}

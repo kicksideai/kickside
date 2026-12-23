@@ -1219,6 +1219,7 @@ entries:
       teardown: app:cleanup_teardown_probe
       notifier: app:cleanup_notifier_probe
       component: kickside.component:component
+      jobs: kickside.core.jobs:jobs
 
   - name: provision_retention_failure_test
     kind: function.lua
