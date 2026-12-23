@@ -63,7 +63,7 @@ local function define_tests()
                 { id = "mcp", packages = "kickside/mcp" },
                 { id = "documents", packages = "kickside/kb10",
                     addons = "kickside/llm-ocr kickside/docscout" },
-                { id = "work", packages = "kickside/work kickside/work-kanban",
+                { id = "work", packages = "kickside/work kickside/work-kanban kickside/work-admin",
                     addons = "kickside/work-search kickside/work-planning kickside/work-time kickside/work-templates kickside/work-agent-queue" },
                 { id = "automation", packages = "kickside/workflows",
                     addons = "kickside/webhooks kickside/code-execution" },
@@ -88,6 +88,12 @@ local function define_tests()
                 test.eq(components(entry.data.addons, row.id), row.addons or "", row.id)
                 test.eq(choices(entry), row.choose_one or "", row.id)
             end
+        end)
+
+        test.it("binds Work administration host requirements alongside Work and Kanban", function()
+            local work = profile("work")
+            test.eq(profile_binding(work, "kickside/work-admin", "kickside.work.admin:api_router"), "app:api")
+            test.eq(profile_binding(work, "kickside/work-admin", "kickside.work.admin:ui_server"), "app:gateway")
         end)
 
         test.it("offers scan reading only as an add-on that needs a vision model", function()
