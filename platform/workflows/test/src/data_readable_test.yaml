@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+entries:
+  - name: dashboard_snapshot_block_fn
+    kind: function.lua
+    meta: { type: test_helper, private: true, environment: test }
+    source: file://suites/data_readable_test.lua
+    method: snapshot_block
+
+  - name: block.dashboard_snapshot
+    kind: registry.entry
+    meta: { type: kickside.block, private: true, environment: test, test_only: true }
+    data:
+      block:
+        api_version: kickside.block/v1
+        input: { type: object, additionalProperties: true }
+        config: { type: object, additionalProperties: false }
+        output: { type: object, additionalProperties: true }
+        ports: [{ id: result, direction: out }]
+        execution: { kind: function, function_id: app:dashboard_snapshot_block_fn }
+
+  - name: data_readable_actor_seam
+    kind: function.lua
+    meta: { type: test_helper, private: true, environment: test }
+    source: file://suites/data_readable_test.lua
+    method: actor_seam
+    modules: [contract, security, json, uuid]
+    imports:
+      workflow_repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+      store: kickside.workflows.store:store
+      dataflow: userspace.dataflow:client
+      admission: kickside.workflows.runs:admission
+      compiler: kickside.workflows.compiler:compiler
+      version_read: kickside.workflows.repo:version_read
+
+  - name: data_readable_test
+    kind: function.lua
+    meta: { type: test, suite: workflows, group: Workflows kickside.data:readable }
+    source: file://suites/data_readable_test.lua
+    method: run
+    modules: [contract, security, funcs, json, uuid]
+    imports:
+      test: wippy.test:test
+      readable: kickside.workflows.data:readable_lib
+      schema_extract: kickside.workflows.data:schema_extract
+      query_engine: kickside.workflows.data:query_engine
+      store: kickside.workflows.store:store
