@@ -1,4 +1,4 @@
-import { g as _, p as E, T as F } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-DDh3ys2Z.js";
+import { g as _, p as E, Y as T } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-BuzQSP4D.js";
 import { defineComponent as L, computed as S, ref as R, openBlock as y, createBlock as A, unref as l, withCtx as f, createElementBlock as I, Fragment as M, createElementVNode as p, toDisplayString as h, createVNode as v, createCommentVNode as O } from "vue";
 import C from "primevue/button";
 import W from "primevue/panel";
@@ -135,11 +135,11 @@ function m(e, t) {
   for (let n = e.length - 1; n >= 0; n--)
     if (e[n].type === t && e[n].content != null) return e[n];
 }
-function G(e) {
+function Y(e) {
   const t = m(e, "node.input");
   return t ? t.content : null;
 }
-function Y(e) {
+function G(e) {
   const t = m(e, "node.output");
   if (t) return t.content;
   const n = m(e, "node.result")?.content;
@@ -264,22 +264,22 @@ function Ne(e, t = {}) {
   }
   return {
     dataUnavailable: e.some((r) => r.data_unavailable === !0),
-    input: G(e),
-    output: Y(e),
+    input: Y(e),
+    output: G(e),
     error: n,
     agentActions: te(e),
     timing: ne(e)
   };
 }
-function T(e) {
+function F(e) {
   const t = e.toLowerCase();
   return t === "completed" || t === "complete" || t === "success" || t === "succeeded" ? "ok" : t === "failed" || t === "error" || t === "cancelled" || t === "canceled" || t === "terminated" ? "error" : "pending";
 }
 function ke(e) {
-  return T(e.status) === "pending" && e.dataflow_status === "waiting" ? "waiting" : e.status;
+  return F(e.status) === "pending" && e.dataflow_status === "waiting" ? "waiting" : e.status;
 }
 function Ae(e) {
-  return T(e.status) === "error" ? D(e.error) : "";
+  return F(e.status) === "error" ? D(e.error) : "";
 }
 function Ie(e) {
   const t = e.trim();
@@ -334,7 +334,7 @@ function Ue(e, t, n, r = !1) {
   for (const s of t) {
     if (!s.def_node_id || !(s.def_node_id in e.nodes)) continue;
     let d = se(s.status);
-    a && F(e.nodes[s.def_node_id].kind, e.nodes[s.def_node_id].ref) && (d === "running" || d === "pending") && (d = "awaiting"), i[s.def_node_id] = d;
+    a && T(e.nodes[s.def_node_id].kind, e.nodes[s.def_node_id].ref) && (d === "running" || d === "pending") && (d = "awaiting"), i[s.def_node_id] = d;
   }
   for (const s of Object.values(e.nodes))
     s.kind === "start" && n ? i[s.id] = "completed" : s.kind === "finish" ? o === "completed" ? i[s.id] = "completed" : a && (i[s.id] = "pending") : s.kind === "error" && o === "failed" && r && (i[s.id] = "failed");
@@ -348,10 +348,10 @@ function Ue(e, t, n, r = !1) {
 function De() {
   return { active: !1, node: {}, edge: {} };
 }
-function Te(e) {
+function Fe(e) {
   return Object.values(e.nodes).find((t) => t.kind === "start")?.id || "";
 }
-const ue = { class: "wf-payload-title" }, de = ["source"], ce = { class: "wf-run-output wf-mono" }, Fe = /* @__PURE__ */ L({
+const ue = { class: "wf-payload-title" }, de = ["source"], ce = { class: "wf-run-output wf-mono" }, Te = /* @__PURE__ */ L({
   __name: "RunPayload",
   props: {
     value: {},
@@ -440,8 +440,8 @@ function Le(e) {
 }
 export {
   Se as A,
-  Fe as _,
-  T as a,
+  Te as _,
+  F as a,
   Ie as b,
   Ae as c,
   ae as d,
@@ -459,12 +459,12 @@ export {
   ee as p,
   $e as q,
   xe as r,
-  Te as s,
+  Fe as s,
   we as t,
   Ne as u,
   ve as v,
   Ce as w,
   Le as x,
-  Y as y,
+  G as y,
   D as z
 };
