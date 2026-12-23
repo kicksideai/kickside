@@ -19,7 +19,7 @@ export interface WorkflowRowStatus {
   hasDraft: boolean
   label: string
   tone: 'published' | 'draft'
-  filterKey: 'published' | 'edits' | 'draft'
+  filterKey?: 'published' | 'edits' | 'draft'
 }
 
 export interface WorkflowRowLastRun {
@@ -27,7 +27,7 @@ export interface WorkflowRowLastRun {
   tone: RunTone
   icon: string
   label: string
-  duration: string
+  duration?: string
   status: string
   cause: string
   title: string
@@ -42,14 +42,14 @@ export interface WorkflowRowLocation {
 export interface WorkflowRow extends ComponentDeletionState {
   id: string
   title: string
-  description: string
+  description?: string
   steps: number
   runs: number
   labels: string[]
-  groupId: string | null
-  groupName: string
-  groupColor: WorkflowGroupColor
-  preview: WorkflowPreview | null
+  groupId?: string | null
+  groupName?: string
+  groupColor?: WorkflowGroupColor
+  preview?: WorkflowPreview | null
   location: WorkflowRowLocation
   subline: string
   status: WorkflowRowStatus

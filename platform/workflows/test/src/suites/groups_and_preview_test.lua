@@ -126,7 +126,7 @@ local function define_tests()
             local wf_id = "test-preview-save-001"
             local grp, gerr = store.create_group(db, "Compliance Monitors", "coral", "actor-1")
             test.is_nil(gerr)
-            test.is_not_nil(grp)
+            test.not_nil(grp)
 
             local assigned, aerr = store.set_workflow_group(db, wf_id, grp.id)
             test.is_nil(aerr)
@@ -144,20 +144,20 @@ local function define_tests()
                 { type = "layout.set-position", body = { node_id = "fin", x = 100, y = 320 } },
             }, "actor-1")
             test.is_nil(apply_err)
-            test.is_not_nil(res)
+            test.not_nil(res)
 
             local db2, db2_err = store.open_db()
             test.is_nil(db2_err)
             local batch, berr = store.list_enrich_batch(db2, { wf_id }, { include_interface = false, include_published_interface = false, include_preview = true })
             test.is_nil(berr)
             local info = batch[wf_id]
-            test.is_not_nil(info)
+            test.not_nil(info)
             test.eq(info.group_id, grp.id)
             test.eq(info.group_name, "Compliance Monitors")
             test.eq(info.group_color, "coral")
             test.eq(info.description, "Monitors documents for legal red flags")
             test.eq(info.node_count, 2)
-            test.is_not_nil(info.preview)
+            test.not_nil(info.preview)
             test.eq(info.preview.n, 2)
             test.eq(info.preview.e, 1)
             test.eq(#info.preview.nodes, 2)
@@ -170,7 +170,7 @@ local function define_tests()
             test.is_nil(berr2)
             test.is_nil(batch_after[wf_id].group_id)
             test.eq(batch_after[wf_id].node_count, 2)
-            test.is_not_nil(batch_after[wf_id].preview)
+            test.not_nil(batch_after[wf_id].preview)
 
             -- Cleanup
             db2:execute("DELETE FROM workflow_def_events WHERE workflow_id = $1", { wf_id })
@@ -221,8 +221,8 @@ local function define_tests()
                 test.is_nil(err1)
                 if i <= 100 then
                     local _, err2 = tx:execute(
-                        "INSERT INTO workflow_versions (workflow_id, version, def_seq, document, compiled, created_by, created_at) "
-                        .. "VALUES ($1, 2, 5, '{}', '{}', 'bench-actor', '2026-12-23T00:00:00Z')",
+                        "INSERT INTO workflow_versions (workflow_id, version, def_seq, document, compiled_commands, created_by, created_at) "
+                        .. "VALUES ($1, 2, 5, '{}', '[]', 'bench-actor', '2026-12-23T00:00:00Z')",
                         { wid })
                     test.is_nil(err2)
                     local _, err3 = tx:execute(
@@ -265,7 +265,7 @@ local function define_tests()
             test.eq(batch["bench-wf-0001"].published_version, 2)
             test.eq(batch["bench-wf-0001"].run_count, 1)
             test.eq(batch["bench-wf-0001"].preview.n, 4)
-            test.is_not_nil(batch["bench-wf-0001"].group_name)
+            test.not_nil(batch["bench-wf-0001"].group_name)
 
             -- Folder counts across ALL 500 workflows via chunked GROUP BY
             query_count = 0

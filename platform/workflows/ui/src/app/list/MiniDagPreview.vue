@@ -8,13 +8,14 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { WorkflowPreview, WorkflowPreviewKind } from '../types'
 
 const props = withDefaults(defineProps<{
-  preview: WorkflowPreview | null
+  preview?: WorkflowPreview | null
   width?: number
   height?: number
   topPad?: number
   lazy?: boolean
   runTone?: 'ok' | 'error' | 'pending' | ''
 }>(), {
+  preview: null,
   width: 420,
   height: 134,
   topPad: 32,

@@ -478,7 +478,7 @@ function openRow(id: string) {
 }
 
 useHostVisibilityRefresh(load)
-const { acceptDeletion } = useComponentDeletion(rows, (row) => row.id, undefined, load)
+const { acceptDeletion } = useComponentDeletion(rows, (row: WorkflowSummary) => row.id, undefined, load)
 </script>
 
 <template>

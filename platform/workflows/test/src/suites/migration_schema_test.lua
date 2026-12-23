@@ -39,6 +39,10 @@ local TABLE_COLUMNS: { [string]: { string } } = {
     workflow_def_state = {
         "workflow_id", "head_seq", "definition_edit_seq", "node_order", "edge_order",
         "note_order", "params", "labels", "version_lineage", "terminal_runs",
+        "group_id", "description", "preview_json",
+    },
+    workflow_groups = {
+        "id", "name", "color", "sort_order", "created_by", "created_at", "updated_at",
     },
 }
 
@@ -58,6 +62,7 @@ local EXPECTED_INDEXES: { [string]: boolean } = {
     idx_workflow_delete_blockers = true,
     idx_automation_delete_blockers = true,
     idx_workflow_current_automation_failure = true,
+    idx_wf_def_state_group = true,
 }
 
 local function column_names(db: any, table_name: string): { string }
@@ -87,7 +92,7 @@ local function define_tests()
                 or "SELECT name FROM sqlite_master WHERE type='table' AND (name LIKE 'workflow_%' OR name LIKE 'flow_definition_%') ORDER BY name"
             local tables, query_err = db:query(tables_sql)
             test.is_nil(query_err)
-            test.eq(#(tables or {}), 10)
+            test.eq(#(tables or {}), 11)
 
             for table_name, expected in pairs(TABLE_COLUMNS) do
                 local actual = column_names(db, table_name)

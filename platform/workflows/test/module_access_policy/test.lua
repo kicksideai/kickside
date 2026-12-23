@@ -24,7 +24,9 @@ local function define_tests()
                 ["kickside.workflows.api:assist_schema.endpoint"] = true,
                 ["kickside.workflows.api:blocks_api.endpoint"] = true,
                 ["kickside.workflows.api:create_workflow.endpoint"] = true,
+                ["kickside.workflows.api:create_workflow_group.endpoint"] = true,
                 ["kickside.workflows.api:delete_workflow.endpoint"] = true,
+                ["kickside.workflows.api:delete_workflow_group.endpoint"] = true,
                 ["kickside.workflows.api:diff_versions.endpoint"] = true,
                 ["kickside.workflows.api:export_definition.endpoint"] = true,
                 ["kickside.workflows.api:get_events.endpoint"] = true,
@@ -35,6 +37,7 @@ local function define_tests()
                 ["kickside.workflows.api:list_published.endpoint"] = true,
                 ["kickside.workflows.api:list_runs.endpoint"] = true,
                 ["kickside.workflows.api:list_versions.endpoint"] = true,
+                ["kickside.workflows.api:list_workflow_groups.endpoint"] = true,
                 ["kickside.workflows.api:list_workflows.endpoint"] = true,
                 ["kickside.workflows.api:publish.endpoint"] = true,
                 ["kickside.workflows.api:redo.endpoint"] = true,
@@ -43,9 +46,12 @@ local function define_tests()
                 ["kickside.workflows.api:run_events.endpoint"] = true,
                 ["kickside.workflows.api:run_export.endpoint"] = true,
                 ["kickside.workflows.api:run_node_data.endpoint"] = true,
+                ["kickside.workflows.api:set_workflow_description.endpoint"] = true,
+                ["kickside.workflows.api:set_workflow_group.endpoint"] = true,
                 ["kickside.workflows.api:set_workflow_labels.endpoint"] = true,
                 ["kickside.workflows.api:simulate.endpoint"] = true,
                 ["kickside.workflows.api:undo.endpoint"] = true,
+                ["kickside.workflows.api:update_workflow_group.endpoint"] = true,
             }
             local listed = {}
             for _, id in ipairs(declaration.data.policy.resources) do
