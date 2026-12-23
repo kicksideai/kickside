@@ -547,8 +547,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(modules['needs'], 'select-modules')
         self.assertEqual(modules['strategy']['matrix'],
                          '${{ fromJSON(needs.select-modules.outputs.matrix) }}')
-        self.assertEqual(modules['if'], 'fromJSON(needs.select-modules.outputs.matrix).include[0] != null')
+        self.assertIn('fromJSON(needs.select-modules.outputs.matrix).include[0] != null', modules['if'])
+        self.assertIn('fromJSON(needs.select-modules.outputs.matrix).include[0] != null', jobs['modules-fork']['if'])
+        self.assertEqual(jobs['modules-fork']['runs-on'], 'ubuntu-24.04')
+        self.assertNotIn('container', jobs['modules-fork'])
         self.assertIn('fromJSON(needs.select-modules.outputs.modules)', jobs['app-release-assets']['if'])
+        self.assertIn('fromJSON(needs.select-modules.outputs.modules)', jobs['app-release-assets-fork']['if'])
+        self.assertEqual(jobs['app-release-assets-fork']['runs-on'], 'ubuntu-24.04')
+        self.assertNotIn('container', jobs['app-release-assets-fork'])
         selector = jobs['select-modules']
         checkout = next(step for step in selector['steps'] if 'uses' in step)
         self.assertEqual(checkout['with']['fetch-depth'], 0)
