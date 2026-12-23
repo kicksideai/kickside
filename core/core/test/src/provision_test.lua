@@ -223,6 +223,37 @@ local function define_tests()
             assert(d:release())
         end)
 
+        test.it("refuses provisioning while a standalone cleanup page awaits acknowledgement", function()
+            local jobs = require("jobs")
+            local owner_id = "pending-page-" .. uuid.v4()
+            local owner = assert(security.new_actor(owner_id, {}))
+            local id = autoinit.component_id(owner_id, "test_ws")
+            assert(jobs.enqueue({ namespace = "fixture", scope = id, key = "future",
+                owner_locator = { kind = "thread", id = id }, job_type = "func://app:provision_test",
+                scheduled_at = time.now():add("24h"):utc():format(time.RFC3339), immutable_payload = {} }))
+            local pending = assert(jobs.cleanup_thread_page(id, 0))
+            test.is_true(pending.done)
+            test.eq(pending.discarded.kickside_job, 1)
+
+            local ids, refused = provision.ensure_user(owner, scope(), owner_id)
+            test.is_nil(ids)
+            test.not_nil(refused)
+            local d = db()
+            test.eq(count(d, "kickside_thread", "id", id), 0)
+            local receipt = assert(d:query([[SELECT acknowledged_at FROM kickside_job_thread_cleanup_receipt
+                WHERE thread_id=$1 AND page_seq=0]], { id }))
+            test.eq(#receipt, 1)
+            test.is_nil(receipt[1].acknowledged_at)
+            local actual = assert(json.encode(assert(jobs.cleanup_thread_page(id, 0))))
+            local expected = assert(json.encode(pending))
+            test.eq(actual, expected)
+
+            assert(jobs.ack_thread_cleanup_page(id, 0, true))
+            assert(provision.ensure_user(owner, scope(), owner_id))
+            test.eq(count(d, "kickside_thread", "id", id), 1)
+            assert(d:release())
+        end)
+
         test.it("concurrent first provisioning converges on one owned thread", function()
             local id = "prov-race-" .. uuid.v4()
             local owner = security.new_actor(id, { security_groups = {} })

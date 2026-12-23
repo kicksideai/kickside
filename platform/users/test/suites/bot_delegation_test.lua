@@ -735,7 +735,84 @@ local function define_delegation_cases()
         end)
 end
 
+-- What a bot run must leave alone on its root: the stored identity, the audit trail and the grants.
+local function root_record(id, without_subject)
+    local stored, audits = selection_state(id)
+    local db = assert(sql.get("app:db"))
+    local grants, err = db:query("SELECT subject_type,subject_id,access_mask FROM kickside_component_access"
+        .. " WHERE component_id=$1 ORDER BY subject_type,subject_id", {id})
+    db:release()
+    assert(not err, tostring(err))
+    local lines = { "identity " .. tostring(stored.identity_generation) .. " " .. tostring(stored.identity_hash)
+        .. " " .. tostring(stored.context_revision) .. " " .. tostring(stored.private_context) }
+    for _, row in ipairs(audits) do
+        lines[#lines + 1] = "audit " .. tostring(row.identity_generation) .. " " .. tostring(row.request_id) .. " " .. tostring(row.record_json)
+    end
+    for _, row in ipairs(grants) do
+        if row.subject_id ~= without_subject then
+            lines[#lines + 1] = "grant " .. row.subject_type .. " " .. row.subject_id .. " " .. tostring(row.access_mask)
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+local function stored_bot_root()
+    local id = selectable_root()
+    local _, err = select_identity(id)
+    test.is_nil(err, tostring(err))
+    return id, assert(component.get_identity_receipt(id)).execution_identity
+end
+
 local function define_effect_cases()
+        test.it("a bot keeps its owner, rights and audit trail when its creator is deleted", function()
+            local creator = account(false, {baseline})
+            execute("UPDATE app_user_bot_accounts SET created_by=$1 WHERE user_id=$2", {creator, bot})
+            local id, stored = stored_bot_root()
+            local before = root_record(id)
+            test.not_nil((lifecycle.delete(creator)))
+            test.eq(root_record(id), before)
+            test.not_nil((effect(stored)))
+            test.eq(root_record(id), before)
+        end)
+        for _, change in ipairs({"is disabled", "loses a group"}) do
+            test.it("a bot keeps its owner, rights and audit trail when it " .. change .. " between runs", function()
+                local id, stored = stored_bot_root()
+                local before = root_record(id)
+                test.not_nil((effect(stored)))
+                test.eq(root_record(id), before)
+                if change == "is disabled" then
+                    test.not_nil((lifecycle.update(bot, {status = "inactive"})))
+                else
+                    test.not_nil((groups.set_user_groups(bot, {baseline})))
+                end
+                test.eq(root_record(id), before)
+                effect_refused(stored)
+                test.eq(root_record(id), before)
+            end)
+        end
+        test.it("a second administrator confirms a bot after its authorizer is deleted, keeping the rights and audit trail", function()
+            local id, stored = stored_bot_root()
+            local administrator = account(false, {baseline, operator_group})
+            root_access(id, "user", administrator, 8)
+            local before = root_record(id, operator)
+            test.not_nil((lifecycle.delete(operator)))
+            test.eq(root_record(id, operator), before)
+            effect_refused(stored)
+            test.eq(root_record(id, operator), before)
+
+            local _, first_audits = selection_state(id)
+            local result, err = select_identity(id, nil, "confirm-bot", 1, administrator)
+            test.is_nil(err, tostring(err))
+            test.eq(result.identity_generation, 2)
+            local confirmed = assert(component.get_identity_receipt(id)).execution_identity
+            test.eq(confirmed.principal.id, bot)
+            test.eq(confirmed.authorized_by.id, administrator)
+            local _, audits = selection_state(id)
+            test.eq(#audits, 2)
+            test.eq(audits[1].record_json, first_audits[1].record_json)
+            test.contains(audits[2].record_json, "user:" .. administrator)
+            test.eq((effect(confirmed)).actor_id, bot)
+        end)
     for _, revoked in ipairs({"act-as grant", "root ADMIN"}) do
         test.it("converges a delegated child until the authorizer loses " .. revoked, function()
             local root = assert(crypto.random.uuid())

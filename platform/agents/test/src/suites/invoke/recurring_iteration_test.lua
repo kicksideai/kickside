@@ -15,6 +15,19 @@ local function history(id)
 end
 
 local run = test.run_cases(function()
+    test.describe("Agent runs without a chat", function()
+        test.it("gives the agent the name of the running user", function()
+            local name = "Iteration Person " .. uuid.v4():sub(1, 8)
+            local actor = security.new_actor(uuid.v7(), { full_name = name, security_groups = { "agents_test" } })
+            local caller = funcs.new():with_actor(actor):with_scope(security.named_scope("wippy.security:process"))
+            local result, err = caller:call("kickside.agents.invoke:agent_invoke", {
+                config = { agent_id = "app.agent_iteration:named" }, input = { content = "Report the user name." } })
+            test.is_nil(err, tostring(err))
+            test.is_true(result.success, result.error and result.error.message)
+            test.contains(result.content, "Running for " .. name)
+        end)
+    end)
+
     test.describe("Agent turn budgets in recurring tasks", function()
         local function run_task(agent, target)
             local owner = uuid.v7()
