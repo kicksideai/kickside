@@ -17,6 +17,7 @@ registry:
   - security.scope
 vars:
   instance_data_dir: ./.wippy
+  uploads_dir: ''
   local_port: 8085
   local_public_api_url: http://localhost:8085
   local_sqlite_file: ./.wippy/app.db
@@ -32,6 +33,24 @@ vars:
   postgres_sslmode: require
   postgres_history_dsn: ''
   postgres_history_schema: wippy_registry
+  cluster_node_name: ''
+  cluster_bind_addr: 0.0.0.0
+  cluster_advertise_addr: ''
+  cluster_gossip_port: 7946
+  cluster_internode_port: 7947
+  cluster_internode_auto_port: false
+  cluster_peers: ''
+  cluster_secret_key: ''
+  cluster_secret_file: ''
+  cluster_identity_key: ''
+  cluster_identity_key_file: ''
+  cluster_raft_role: server
+  cluster_bootstrap_expect: 3
+  cluster_max_voters: 3
+  cluster_max_standbys: 2
+  cluster_raft_data_dir: ./.wippy/raft
+  cluster_history_type: sqlite
+  cluster_history_path: ./.wippy/registry.db
 override:
   app:data_dir:directory: ${instance_data_dir}
   app:uploads:directory: ${instance_data_dir}/uploads
@@ -153,6 +172,62 @@ profiles:
       app.env:defaults:values.KICKSIDE_PROJECTION_PROC_RELEASE_RETRY_SECONDS: '30'
       app.env:defaults:values.KICKSIDE_UPLOADS_PROCESSING_LEASE_SECONDS: '3600'
       app:db:options.sslmode: ${postgres_sslmode}
+  cluster:
+    relay:
+      node_name: ${cluster_node_name}
+    cluster:
+      enabled: true
+      name: ${cluster_node_name}
+      membership:
+        bind_addr: ${cluster_bind_addr}
+        advertise_addr: ${cluster_advertise_addr}
+        bind_port: ${cluster_gossip_port}
+        join_addrs: ${cluster_peers}
+        secret_key: ${cluster_secret_key}
+        secret_file: ${cluster_secret_file}
+      internode:
+        bind_addr: ${cluster_bind_addr}
+        bind_port: ${cluster_internode_port}
+        auto_port: ${cluster_internode_auto_port}
+        identity_key: ${cluster_identity_key}
+        identity_key_file: ${cluster_identity_key_file}
+      raft:
+        role: ${cluster_raft_role}
+        bootstrap_expect: ${cluster_bootstrap_expect}
+        max_voters: ${cluster_max_voters}
+        max_standbys: ${cluster_max_standbys}
+        data_dir: ${cluster_raft_data_dir}
+    registry:
+      history_type: ${cluster_history_type}
+      history_path: ${cluster_history_path}
+      history_dsn: ${postgres_history_dsn}
+      history_schema: ${postgres_history_schema}
+    override:
+      app:gateway:addr: :${local_port}
+      app.env:defaults:values.PUBLIC_API_URL: ${local_public_api_url}
+      app:uploads:directory: ${uploads_dir}
+      app:db:kind: db.sql.postgres
+      app:db:host: ${postgres_host}
+      app:db:host_env: KICKSIDE_PG_HOST
+      app:db:port: ${postgres_port}
+      app:db:port_env: KICKSIDE_PG_PORT
+      app:db:database: ${postgres_database}
+      app:db:database_env: KICKSIDE_PG_DATABASE
+      app:db:username: ${postgres_username}
+      app:db:username_env: KICKSIDE_PG_USERNAME
+      app:db:password: ${postgres_password}
+      app:db:password_env: KICKSIDE_PG_PASSWORD
+      app:db:pool.max_open: 64
+      app:db:pool.max_idle: 16
+      app:db:options.sslmode: ${postgres_sslmode}
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_WORKERS_POSTGRES: '16'
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_MAX_WORKERS: '256'
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_CLAIMERS_POSTGRES: '1'
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_MAX_CLAIMERS: '128'
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_HEARTBEAT_INTERVAL: 10s
+      app.env:defaults:values.KICKSIDE_PROJECTION_RUNNER_HEARTBEAT_FLUSH_INTERVAL: 15s
+      app.env:defaults:values.KICKSIDE_PROJECTION_PROC_RELEASE_RETRY_SECONDS: '30'
+      app.env:defaults:values.KICKSIDE_UPLOADS_PROCESSING_LEASE_SECONDS: '900'
 workspace:
   replacements:
     kickside/agent-onboarding: ../../components/agent-onboarding

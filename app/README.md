@@ -75,6 +75,51 @@ from the same directory. Module migrations update existing data. Keep the lock,
 databases, uploads, and encryption key together; updates do not require manual
 data conversion.
 
+## Cluster Mode (Multi-Ingress)
+
+Run multiple KickSide ingress nodes behind any standard HTTP + WebSocket load
+balancer using the built-in `cluster` profile. Every node connects to the same
+PostgreSQL database, shares `ENCRYPTION_KEY` and `PUBLIC_API_URL`, and joins
+the Wippy cluster mesh (gossip + internode Ed25519 + Raft):
+
+```sh
+export ENCRYPTION_KEY="<shared-64-hex-key>"
+export KICKSIDE_PG_HOST="pg.internal"
+export KICKSIDE_PG_DATABASE="kickside"
+export KICKSIDE_PG_USERNAME="kickside"
+export KICKSIDE_PG_PASSWORD="<pg-password>"
+
+wippy run kickside/kickside --profile cluster \
+  --set vars.cluster_node_name=node-1 \
+  --set vars.cluster_advertise_addr=10.0.0.1 \
+  --set vars.cluster_peers=10.0.0.1:7946,10.0.0.2:7946,10.0.0.3:7946 \
+  --set vars.cluster_secret_key="$CLUSTER_GOSSIP_SECRET" \
+  --set vars.cluster_identity_key="$NODE1_ED25519_SEED" \
+  --set cluster.internode.trusted_peer_keys.node-1="$NODE1_ED25519_PUB" \
+  --set cluster.internode.trusted_peer_keys.node-2="$NODE2_ED25519_PUB" \
+  --set cluster.internode.trusted_peer_keys.node-3="$NODE3_ED25519_PUB" \
+  --set vars.local_public_api_url=https://kickside.example.com \
+  --set vars.uploads_dir=/mnt/shared/kickside-uploads
+```
+
+Key requirements for multi-node deployments:
+
+- **Shared PostgreSQL:** Set `KICKSIDE_PG_HOST`, `KICKSIDE_PG_DATABASE`,
+  `KICKSIDE_PG_USERNAME`, and `KICKSIDE_PG_PASSWORD` (or `vars.postgres_*`).
+- **Shared secrets & URL:** All nodes must share the same `ENCRYPTION_KEY`,
+  `vars.local_public_api_url`, and 32-byte base64 `vars.cluster_secret_key` (or
+  `vars.cluster_secret_file`).
+- **Per-node identity & local state:** Give each node a unique
+  `vars.cluster_node_name`, Ed25519 `vars.cluster_identity_key` (or
+  `vars.cluster_identity_key_file`), and local `vars.instance_data_dir` /
+  `vars.cluster_raft_data_dir`. Pin every node's public key under
+  `cluster.internode.trusted_peer_keys.<node_name>`.
+- **Shared uploads storage:** Point `vars.uploads_dir` at a shared filesystem
+  (NFS/EFS) or override `app:uploads` with an S3/object-storage adapter so
+  uploads written on one ingress node are readable from every node.
+- **Load balancer:** Standard round-robin HTTP + WebSocket proxy works out of
+  the box (sticky sessions are optional, not required).
+
 ## Where Your Data Lives
 
 Everything is stored under `./.wippy/` in the directory you ran from — that
