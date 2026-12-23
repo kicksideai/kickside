@@ -19,8 +19,10 @@ vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />'
 let view: VueWrapper | undefined
 afterEach(() => { view?.unmount(); view = undefined })
 
-it('names its tab list for assistive tech', async () => {
+it('names its tab list for assistive tech and places it inline in the header bar', async () => {
   view = mount(Inbox, { global: { plugins: [PrimeVuePlugin] } })
   await flushPromises()
-  expect(view.get('[role="tablist"]').attributes('aria-label')).toBe('Inbox folders')
+  const bar = view.get('.kx-head-bar')
+  expect(bar.find('.kx-head-row').exists()).toBe(true)
+  expect(bar.find('.kx-head-tabs [role="tablist"]').attributes('aria-label')).toBe('Inbox folders')
 })

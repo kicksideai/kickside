@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef, watch } from 'vue'
 import type { Adapter, ModelCard, ModelProbeState, Profile } from '../types.ts'
-import { Button, EmptyState, IconButton, Pill, SearchField, SelectField } from './shared'
+import { Button, EmptyState, IconButton, SearchField, SelectField } from './shared'
 import ModelRow from './ModelRow.vue'
 import { useModelFilters } from './useModelFilters.ts'
 import { makeLookups } from './presenters.ts'
@@ -51,16 +51,6 @@ const classOptions = computed(() => [
   ...f.classOptions.value.map(cls => ({ label: cls, value: cls })),
 ])
 
-const counts = computed(() => {
-  let registry = 0, discovered = 0, overlay = 0
-  for (const m of props.models) {
-    if (m.source === 'registry') registry++
-    else if (m.source === 'discovered') discovered++
-    else overlay++
-  }
-  return { registry, discovered, overlay }
-})
-
 // The rail selection scopes the pool by profile.
 watch(() => props.selectedProfileId, (id) => { f.state.profile = id || 'all' }, { immediate: true })
 </script>
@@ -68,19 +58,8 @@ watch(() => props.selectedProfileId, (id) => { f.state.profile = id || 'all' }, 
 <template>
   <div class="km-pool kx-system-pane">
     <header class="km-pool-head kx-system-tools">
-      <div class="km-pool-head-top">
-        <div class="km-pool-title">
-          <span>Model pool</span>
-          <span class="km-pool-counts">
-            <Pill severity="info">{{ counts.registry }} built-in</Pill>
-            <Pill severity="success">{{ counts.discovered }} discovered</Pill>
-            <Pill severity="warn">{{ counts.overlay }} overlay</Pill>
-          </span>
-        </div>
-        <SearchField v-model="f.state.search" placeholder="Search models" />
-      </div>
-
       <div class="km-pool-filters">
+        <SearchField v-model="f.state.search" placeholder="Search models" class="km-pool-search" />
         <SelectField v-model="f.state.source" :options="sourceOptions" aria-label="Source" />
         <SelectField v-model="f.state.provider" :options="providerOptions" aria-label="Provider" />
         <SelectField v-model="f.state.capability" :options="capabilityOptions" aria-label="Capability" />

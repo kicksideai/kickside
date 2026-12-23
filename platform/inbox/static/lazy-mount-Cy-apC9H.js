@@ -8497,6 +8497,7 @@ const Pl = { class: "kx-inbox" }, Tl = { class: "kx-head-bar" }, Fl = { class: "
           ])
         ]),
         j(T(cn), {
+          class: "kx-head-tabs",
           value: k.value,
           "data-kx-separator": "surface",
           "onUpdate:value": S[0] || (S[0] = (w) => Fn(String(w)))
@@ -8649,4 +8650,4 @@ const Pl = { class: "kx-inbox" }, Tl = { class: "kx-head-bar" }, Fl = { class: "
 export {
   iu as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CTNvy2pM.js.map
+//# sourceMappingURL=lazy-mount-Cy-apC9H.js.map

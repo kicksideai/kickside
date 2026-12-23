@@ -236,6 +236,7 @@ describe('knowledge.vue detail + create', () => {
     await w.get('[aria-label="Open Docs KB"]').trigger('click')
     await flushPromises()
     expect(w.get('.kx-bar h1').text()).toBe('Docs KB')
+    expect(w.get('.kx-bar-r button[aria-label="Edit"]').attributes('title')).toBe('Edit')
     w.unmount()
   })
 

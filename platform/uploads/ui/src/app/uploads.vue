@@ -147,6 +147,7 @@ const pendingCount = computed(() => {
 })
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+const isInitialEmpty = computed(() => !loading.value && !listError.value && !total.value && !query.value && statusFilter.value === 'all')
 
 // ── Server-driven list ────────────────────────────────────────────────────────
 function fetchUploads(): Promise<void> {
@@ -405,6 +406,7 @@ onBeforeUnmount(() => {
           aria-label="Filter by status"
         />
         <Button
+          v-if="!isInitialEmpty"
           type="button"
           data-testid="uploads-header-upload"
           :label="uploadingCount > 0 ? 'Uploading…' : 'Upload'"
@@ -430,6 +432,7 @@ onBeforeUnmount(() => {
     <div class="kx-body">
       <div class="kx-main">
         <div
+          v-if="!isInitialEmpty"
           class="kx-drop"
           :class="{ dragover: dragOver, busy: uploadingCount > 0 }"
           role="button"
@@ -455,16 +458,31 @@ onBeforeUnmount(() => {
 
         <div v-if="loading && !uploads.length" class="kx-loading"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading…</div>
 
-        <div v-else-if="!listError && !total && !query && statusFilter === 'all'" class="kx-empty">
-          <div class="kx-empty-ico"><Icon icon="tabler:cloud-upload" aria-hidden="true" /></div>
-          <div class="kx-empty-title">No uploads yet</div>
-          <div class="kx-empty-sub">Upload a document, image, or text file to make it available to your agents.</div>
+        <div
+          v-else-if="isInitialEmpty"
+          class="kx-drop kx-drop-empty kx-empty"
+          :class="{ dragover: dragOver, busy: uploadingCount > 0 }"
+          role="button"
+          tabindex="0"
+          aria-label="Upload files"
+          @click="uploadingCount === 0 && pickFiles()"
+          @keydown.enter="uploadingCount === 0 && pickFiles()"
+          @keydown.space.prevent="uploadingCount === 0 && pickFiles()"
+          @dragover.prevent="dragOver = true"
+          @dragleave="dragOver = false"
+          @drop="onDrop"
+        >
+          <div class="kx-empty-ico"><Icon :icon="uploadingCount > 0 ? 'tabler:loader-2' : 'tabler:cloud-upload'" :class="uploadingCount > 0 && 'spin'" aria-hidden="true" /></div>
+          <div class="kx-empty-title">{{ uploadingCount > 0 ? 'Uploading…' : 'No uploads yet' }}</div>
+          <div class="kx-empty-sub">Drop a document, image, or text file here, or browse to make it available to your agents.</div>
           <Button
             type="button"
             class="kx-empty-cta"
             data-testid="uploads-empty-upload"
-            label="Upload files"
-            @click="pickFiles">
+            :label="uploadingCount > 0 ? 'Uploading…' : 'Upload files'"
+            :loading="uploadingCount > 0"
+            :disabled="uploadingCount > 0"
+            @click.stop="pickFiles">
             <template #icon="{ class: iconClass }">
               <Icon icon="tabler:upload" :class="iconClass" aria-hidden="true" />
             </template>

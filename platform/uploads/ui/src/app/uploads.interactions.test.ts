@@ -73,6 +73,9 @@ describe('uploads.vue interactions', () => {
     }
     const empty = mount(Uploads)
     await flushPromises()
+    expect(empty.find('[data-testid="uploads-header-upload"]').exists()).toBe(false)
+    expect(empty.findAll('.kx-drop')).toHaveLength(1)
+    expect(empty.find('.kx-drop.kx-drop-empty').exists()).toBe(true)
     const emptyAction = empty.find('[data-testid="uploads-empty-upload"]')
     expect(emptyAction.classes()).toContain('p-button')
     expect(emptyAction.text()).toContain('Upload files')

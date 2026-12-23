@@ -346,7 +346,7 @@ onUnmounted(() => {
           <p v-if="hasSnapshot && !listError" class="kx-sub">{{ headerCount }} {{ filter }}<template v-if="connectedComponentId"> · live</template></p>
         </div>
       </div>
-      <Tabs :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
+      <Tabs class="kx-head-tabs" :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
         <TabList :pt="{ tabList: { class: 'kx-tabs-list', 'aria-label': 'Inbox folders' } }">
           <Tab class="kx-tab" v-for="f in FILTERS" :key="f.key" :value="f.key" :data-testid="`inbox-tab-${f.key}`">
             <Icon :icon="f.icon" aria-hidden="true" />

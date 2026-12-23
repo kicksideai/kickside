@@ -19,6 +19,9 @@ it.each(['users', 'bots'])('uses the themed account table and retains actions in
     await view.get('[aria-controls="users-bots"]').trigger('click')
     await flushPromises()
   }
+  expect(view.find('.ku-subbar .kx-system-tabs').exists()).toBe(true)
+  expect(view.find('.ku-subbar .ku-subbar-actions .ku-btn-primary').exists()).toBe(true)
+  expect(view.find('.kx-system-toolbar').exists()).toBe(false)
   expect(view.getComponent(DataTable).props('dataKey')).toBe('user_id')
   expect(view.get('table').attributes('aria-label')).toBe(kind === 'bots' ? 'Bots' : 'All users')
   expect(view.findAll('th').map(th => th.text())).toEqual(['Account', 'Status', 'Roles', 'Created', 'Actions'])
