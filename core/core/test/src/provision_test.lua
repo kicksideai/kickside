@@ -653,7 +653,7 @@ local function define_tests()
             repaired:release()
         end)
 
-        test.it("convergence refuses a changed schedule on the primary thread", function()
+        test.it("convergence applies the declared schedule on the primary thread", function()
             local owner = security.new_actor("schedule-owner-" .. uuid.v4(), {security_groups = {}})
             local threads = (contract.get("kickside.core:threads") :: any):with_actor(owner):with_scope(scope()):open()
             local thread = assert(threads:create({impl_id = "app:converge_test_decl"}))
@@ -676,14 +676,10 @@ local function define_tests()
             local after = assert(d:query([[SELECT generation,debounce_idle_ms,debounce_max_ms
                 FROM kickside_projection_cursor WHERE id=$1]], {before.id}))[1]
             assert(d:release())
-            assert(threads:register_projection({thread_id = thread_id, kind = "test.converge",
-                worker_ref = "func://app:test_count_worker"}))
-            test.not_nil(refusal)
-            test.eq(refusal.details.code, "projection_declaration_requires_registration")
-            test.eq(refusal.details.projection_kind, "test.converge")
+            test.is_nil(refusal, refusal and refusal.message)
             test.eq(after.generation, before.generation)
-            test.eq(tonumber(after.debounce_idle_ms), 15)
-            test.eq(tonumber(after.debounce_max_ms), 30)
+            test.eq(tonumber(after.debounce_idle_ms), 0)
+            test.eq(tonumber(after.debounce_max_ms), 0)
         end)
 
         test.it("converge registers a declared projection missing from a live thread", function()

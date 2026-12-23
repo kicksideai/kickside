@@ -241,6 +241,37 @@ end
 
 local OWNER_PAGE = 256
 
+-- Installed declarations that address one cursor have to agree on its schedule.
+-- Start-up reports the ones that differ and leaves their cursors as stored.
+local function mark_disagreements(kinds: table)
+    local first: { [string]: table } = {}
+    for _, kind in ipairs(kinds) do
+        for _, decl in ipairs(kind.declarations) do
+            local address = table.concat({kind.owner_impl, decl.own and "lifecycle" or "thread", decl.kind,
+                decl.projection_key, decl.cursor_key}, "\0")
+            local other = first[address]
+            if not other then
+                first[address] = {impl_id = kind.impl_id, idle = decl.idle, maximum = decl.maximum, declarations = {decl}}
+            else
+                other.declarations[#other.declarations + 1] = decl
+                if other.idle ~= decl.idle or other.maximum ~= decl.maximum then
+                    other.disagrees = true
+                    kind.disagreements[#kind.disagreements + 1] = errors.new({kind = errors.CONFLICT, retryable = false,
+                        message = "projection " .. decl.kind .. "/" .. decl.projection_key .. " cursor " .. decl.cursor_key
+                            .. " has a different waiting time in " .. other.impl_id .. " and " .. kind.impl_id,
+                        details = {code = "projection_schedule_disagreement", projection_kind = decl.kind,
+                            projection_key = decl.projection_key, cursor_key = decl.cursor_key, other_impl_id = other.impl_id}})
+                end
+            end
+        end
+    end
+    for _, address in pairs(first) do
+        if address.disagrees then
+            for _, decl in ipairs(address.declarations) do decl.disagrees = true end
+        end
+    end
+end
+
 local function current_kinds(): table
     local kinds = {}
     for _, kind in ipairs(autoinit.declared_kinds()) do
@@ -270,17 +301,18 @@ local function current_kinds(): table
         end
         if primary or lifecycle then
             kinds[#kinds + 1] = {impl_id = kind.impl_id, owner_impl = owner_impl, class = kind.class,
-                primary = primary, lifecycle = lifecycle, declarations = declarations, invalid = invalid}
+                primary = primary, lifecycle = lifecycle, declarations = declarations, invalid = invalid, disagreements = {}}
         end
     end
     table.sort(kinds, function(a, b) return a.impl_id < b.impl_id end)
+    mark_disagreements(kinds)
     return kinds
 end
 
 -- The values contain only one owner page. PostgreSQL's lateral LIMIT keeps
 -- the inner probes keyed even when a production table is much larger than
 -- the page. SQLite uses its indexed nested-loop left joins.
-local function inspect_page(db: any, dialect: string, kind: table, owners: table): (table?, error?)
+local function inspect_page(db: any, dialect: string, kind: table, owners: table): (table?, error?, table?)
     local args, values = {}, {}
     local function param(value: string): string
         args[#args + 1] = value
@@ -325,6 +357,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                 or row.component_class ~= kind.class)
         end
     end
+    local schedules = {}
     local owner_arg_count = #args
     for _, decl in ipairs(kind.declarations) do
         local source = decl.own and "owners.lifecycle_id" or "owners.component_id"
@@ -346,14 +379,12 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
             local state = states[tostring(row.component_id)]
             if decl.own or state.has_primary then
                 local refusal: error? = nil
-                local transition, unscheduled = false, false
+                local transition = false
                 if row.cursor_id then
                     local stored, body_err = persisted_json.decode_table(row.declaration_body, "kickside_projection.body")
                     refusal = body_err
-                    local accepted, takes_schedule = proj_register.schedule_accepts(row, decl.idle, decl.maximum)
-                    unscheduled = takes_schedule
-                    if not refusal and (not proj_register.declaration_matches(stored, decl.body) or not accepted) then
-                        if not decl.own and accepted and row.job_id then
+                    if not refusal and not proj_register.declaration_matches(stored, decl.body) then
+                        if not decl.own and row.job_id then
                             if not predecessor_checked then
                                 local _
                                 predecessor, _, predecessor_err = proj_register.transition_predecessor(decl.body)
@@ -366,12 +397,19 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
                                 decl.kind, decl.projection_key, decl.cursor_key)
                         end
                     end
+                    local scheduled = tonumber(row.debounce_idle_ms) == decl.idle and tonumber(row.debounce_max_ms) == decl.maximum
+                    if not refusal and not scheduled and not decl.disagrees then
+                        state.scheduled = true
+                        local ids = schedules[decl] or {}
+                        ids[#ids + 1] = row.cursor_id
+                        schedules[decl] = ids
+                    end
                 end
                 if refusal then
                     state.refusals[#state.refusals + 1] = refusal
                 elseif transition then
                     state.transitions[tostring(decl.index)] = true
-                elseif row.job_id == nil or unscheduled then
+                elseif row.job_id == nil then
                     if decl.own then
                         state.lifecycle_missing[#state.lifecycle_missing + 1] = decl.raw
                     else
@@ -383,7 +421,7 @@ local function inspect_page(db: any, dialect: string, kind: table, owners: table
         end
         for i = #args, owner_arg_count + 1, -1 do args[i] = nil end
     end
-    return states, nil
+    return states, nil, schedules
 end
 
 -- Each pass seeks a bounded page of owners and jobs. Scan without locks, and
@@ -547,13 +585,20 @@ function M.converge(opener_actor: any, opener_scope: any, continuation: table?):
                 skip(nil, kind.impl_id, kind.invalid)
                 positions[kind.impl_id] = false
             elseif #owners > 0 then
-                local states, scan_err = inspect_page(db, tostring(dialect), kind, owners)
+                if not after then
+                    for _, disagreement in ipairs(kind.disagreements) do skip(nil, kind.impl_id, disagreement) end
+                end
+                local states, scan_err, schedules = inspect_page(db, tostring(dialect), kind, owners)
                 if scan_err then return finish(errors.wrap(scan_err, "converge: declaration scan failed")) end
+                for decl, cursor_ids in pairs(schedules or {}) do
+                    local schedule_err = proj_register.apply_schedule(db, cursor_ids, decl.idle, decl.maximum)
+                    if schedule_err then return finish(errors.wrap(schedule_err, "converge: schedule failed")) end
+                end
                 for _, owner in ipairs(owners) do
                     local id = tostring(owner.component_id)
                     local state = states[id]
                     local transition = next(state.transitions) ~= nil
-                    if state.thread or transition or #state.lifecycle_missing > 0 or #state.refusals > 0 then
+                    if state.thread or transition or state.scheduled or #state.lifecycle_missing > 0 or #state.refusals > 0 then
                         summary.checked = summary.checked + 1
                         local failed = #state.refusals > 0
                         for _, refusal in ipairs(state.refusals) do skip(id, kind.impl_id, refusal) end

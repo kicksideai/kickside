@@ -84,9 +84,7 @@ local function matches(row: table, declaration: table): (boolean, error?)
         or declaration.input_mode ~= "prefetch_events"
         or trim(declaration.kind) ~= row.kind
         or register.declaration_key(declaration.projection_key) ~= row.projection_key
-        or register.declaration_key(declaration.cursor_key) ~= row.cursor_key
-        or (declaration.debounce_idle_ms or 0) ~= tonumber(row.debounce_idle_ms)
-        or (declaration.debounce_max_ms or 0) ~= tonumber(row.debounce_max_ms) then
+        or register.declaration_key(declaration.cursor_key) ~= row.cursor_key then
         return false, nil
     end
     local body, err = register.declaration_body({worker_ref = declaration.worker_ref,

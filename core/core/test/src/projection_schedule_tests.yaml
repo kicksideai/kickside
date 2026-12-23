@@ -106,15 +106,16 @@ entries:
           events:
             input: [{type: "kickside.test.threads:trigger"}]
 
-  - name: schedule_adoption_test
+  - name: projection_schedule_test
     kind: function.lua
     meta: {type: test, suite: kickside_core, group: Core Projections}
-    source: file://schedule_adoption_test.lua
+    source: file://projection_schedule_test.lua
     method: run
-    modules: [json, security, sql, uuid]
+    modules: [json, registry, security, sql, time, uuid]
     imports:
       fixture: kickside.core.threads:contract_fixture
       lifecycle: kickside.core.threads.persist:lifecycle
       projections: kickside.core.projections.persist:writer
       provision: kickside.core.threads:provision
+      register: kickside.core.projections.persist:register
       test: wippy.test:test
