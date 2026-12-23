@@ -274,6 +274,36 @@ local function define_tests()
                 }), consts.ERROR_CODE.USER_NOT_FOUND))
             end)
 
+            test.it("maps membership_revision conflicts to HTTP 409 on set_user_groups", function()
+                local conflict = errors.new({
+                    kind = errors.UNAVAILABLE,
+                    retryable = true,
+                    message = "membership authority changes during classification",
+                    details = { error_kind = "membership_revision" },
+                })
+                test.eq(error_response.status(conflict), 409)
+                test.eq(error_response.status(errors.new({
+                    kind = errors.UNAVAILABLE,
+                    retryable = true,
+                    message = "other outage",
+                    details = { error_kind = "other_outage" },
+                })), 500)
+
+                local original_set = user_group_sources_repo.set_user_groups
+                user_group_sources_repo.set_user_groups = function()
+                    return nil, conflict
+                end
+                local ok, status, body = pcall(set_user_groups.process,
+                    "membership-conflict-user",
+                    json.encode({ groups = { "app.security:user" } }))
+                user_group_sources_repo.set_user_groups = original_set
+                test.is_true(ok)
+                test.eq(status, 409)
+                test.is_false(body.success)
+                test.is_true(body.retryable)
+                test.eq(body.details.error_kind, "membership_revision")
+            end)
+
             test.it("rolls back account fields and memberships together", function()
                 local uid = "atomic_update_" .. tostring(os.time())
                 local created, create_err = admin_repo.create({

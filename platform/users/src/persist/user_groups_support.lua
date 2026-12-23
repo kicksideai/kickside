@@ -1,5 +1,6 @@
 -- Shared database lookup and identity resolution for user group repositories.
 local sql = require("sql")
+local time = require("time")
 local consts = require("user_consts")
 local user_repo_support = require("user_repo_support")
 local M = {}
@@ -93,15 +94,20 @@ function M.membership_conflict()
         details = {error_kind = "membership_revision"}})
 end
 
+local MAX_MEMBERSHIP_RETRIES = 8
+
 -- Retry only a rolled-back membership observation. Other errors propagate, and
 -- sustained concurrent changes retain the last retryable refusal.
 function M.retry_membership_change(operation)
     local result, err
-    for _ = 1, 3 do
+    for attempt = 1, MAX_MEMBERSHIP_RETRIES do
         result, err = operation()
         if err == nil or type(err) ~= "userdata" then return result, err end
         local details = err:details()
         if type(details) ~= "table" or details.error_kind ~= "membership_revision" then return result, err end
+        if attempt < MAX_MEMBERSHIP_RETRIES then
+            time.sleep(tostring(attempt * 10) .. "ms")
+        end
     end
     return result, err
 end

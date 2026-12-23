@@ -212,6 +212,37 @@ local function define_tests()
             test.eq(outcome.result.sessions_revoked, 0)
         end)
 
+        test.it("serializes six concurrent set_user_groups edits without exhausting retries", function()
+            local g1 = "app.security:run_as_membership_baseline"
+            local g2 = "app.security:run_as_membership_allow"
+            local uid = fixture(g1)
+            local plans = {
+                { g1, g2 },
+                { g1 },
+                { g1, g2 },
+                { g1 },
+                { g1, g2 },
+                { g1 },
+            }
+            local done = channel.new(#plans)
+            for _, groups in ipairs(plans) do
+                local desired = groups
+                coroutine.spawn(function()
+                    local result, err = user_group_sources_repo.set_user_groups(uid, desired)
+                    done:send({ result = result, err = err })
+                end)
+            end
+            local outcomes = {}
+            for _ = 1, #plans do
+                outcomes[#outcomes + 1] = done:receive()
+            end
+            cleanup(uid)
+            for _, outcome in ipairs(outcomes) do
+                test.is_nil(outcome.err, tostring(outcome.err))
+                test.not_nil(outcome.result)
+            end
+        end)
+
         test.it("default group enrollment waits for an in-flight account deletion and succeeds", function()
             local suffix = crypto.random.uuid()
             local member_group = "race:" .. tostring(suffix)
