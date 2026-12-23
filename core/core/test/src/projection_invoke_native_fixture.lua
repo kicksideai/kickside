@@ -112,6 +112,10 @@ function M.advance(...: any): (any, error?)
     M.advances = M.advances + 1
     return M.outcome("advance", {last_seq = 1})
 end
+function M.notify_checkpoint_progress(_snapshot: any, _first_seq: any): error?
+    M.checkpoint_progress_notifies = (M.checkpoint_progress_notifies or 0) + 1
+    return nil
+end
 function M.format(_due: any, _dialect: any): string return "2099-01-01T00:00:00Z" end
 function M.complete_tx(...: any): (any, error?) return M.outcome("complete", {}) end
 function M.database(): any

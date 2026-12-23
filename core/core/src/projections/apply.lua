@@ -673,9 +673,18 @@ local function advance(db_id: string, job: table, snapshot: table, prefetched_la
     local result, apply_err = advance_tx(db, job, snapshot, prefetched_last, output, writes, checkpoint, empty_scan, owned)
     local finish_err = release(db, apply_err)
     if checkpoint and result then
-        local progressed = result.last_seq > tonumber(snapshot.last_seq)
-        local notify_err = (result.self_completed or progressed)
-            and notify_progress(snapshot, result.last_seq, progressed) or nil
+        -- apply.checkpoint runs inside the member-scoped worker process, whose
+        -- scope intentionally excludes kickside.core.threads:cursor_committed.
+        -- Defer waiter/retention notification to finish_checkpointed (or
+        -- notify_checkpoint_progress on partial error) in advance's privileged
+        -- frame, comparing against checkpoint.first_seq so progress is never lost.
+        local notify_err: error? = nil
+        if not checkpoint.write then
+            local baseline_seq = checkpoint.first_seq ~= nil and checkpoint.first_seq or tonumber(snapshot.last_seq)
+            local progressed = result.last_seq > baseline_seq
+            notify_err = (result.self_completed or progressed)
+                and notify_progress(snapshot, result.last_seq, progressed) or nil
+        end
         if finish_err and notify_err then
             finish_err = error_envelope.wrap_secondary(finish_err, notify_err, "projection checkpoint follow-up failed")
         else
@@ -764,6 +773,16 @@ function M.finish_checkpointed(target_db: string, job: table, snapshot: table, f
         return nil, invalid("projection checkpoint settlement requires the execution's first position")
     end
     return advance(db_id, job, snapshot, position, {last_seq = position}, {first_seq = first_seq, owner = owner})
+end
+
+-- Privileged follow-up notification invoked by kickside.core.projections:advance
+-- when a checkpointed worker committed partial progress before returning an error.
+function M.notify_checkpoint_progress(snapshot: table, first_seq: number): error?
+    local position = tonumber(snapshot.last_seq)
+    if not position or type(first_seq) ~= "number" or position <= first_seq then
+        return nil
+    end
+    return notify_progress(snapshot, position, true)
 end
 
 return M
