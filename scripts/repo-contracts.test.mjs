@@ -1312,3 +1312,54 @@ test('rule 25: Workflows declares exactly one dependency each on Automation and 
 test('rule 26: published flow runs never fall back to versions.head(workflow_id)', () => {
   assert.deepEqual(checkNoLatestFlowFallback(ROOT), [])
 })
+
+// Rule 13: reusable modules must not select host-owned app:* / app.* resources directly,
+// except documented host defaults on ns.requirement entries needed for first-boot / Hub upgrades.
+const HOST_DOC_KEYS = new Set(['comment', 'description', 'title', 'input_schema', 'output_schema'])
+const STANDARD_HOST_DEFAULTS = {
+  'process.host': new Set(['app:processes']),
+  'http.router': new Set(['app:api', 'app:web']),
+  'http.service': new Set(['app:gateway']),
+  'security.scope': new Set(['app.security:admin']),
+  'fs.directory': new Set(['app:data_dir']),
+}
+
+function findHostOwnedBindings(value, path = []) {
+  const out = []
+  if (Array.isArray(value)) {
+    value.forEach((child, i) => out.push(...findHostOwnedBindings(child, [...path, `[${i}]`])))
+  } else if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (HOST_DOC_KEYS.has(key)) continue
+      out.push(...findHostOwnedBindings(child, [...path, key]))
+    }
+  } else if (typeof value === 'string' && /^(?:app:|app\.)/.test(value.trim())) {
+    out.push([path.join('.'), value.trim()])
+  }
+  return out
+}
+
+function checkHostOwnedResources(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    if (mod === 'app' || !existsSync(join(root, mod, 'src'))) continue
+    for (const rel of walkAt(root, `${mod}/src`, p => p.endsWith('.yaml'))) {
+      const doc = loadYamlFile(root, rel)
+      const ns = doc.namespace
+      for (const entry of doc.entries ?? []) {
+        if (!entry || typeof entry !== 'object') continue
+        if (entry.meta?.type === 'test' || entry.meta?.type === 'test_helper') continue
+        const entryId = ns ? `${ns}:${entry.name}` : String(entry.name)
+        for (const [field, value] of findHostOwnedBindings(entry)) {
+          if (entry.kind === 'ns.requirement' && field === 'default' && STANDARD_HOST_DEFAULTS[entry.meta?.value_kind]?.has(value)) continue
+          errors.push(`${rel}:${entryId}:${field}: reusable package must not select host-owned resource '${value}'`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+test('rule 13: reusable modules do not select host-owned resources directly', () => {
+  assert.deepEqual(checkHostOwnedResources(ROOT), [])
+})
