@@ -8,7 +8,56 @@ local function failure(message: string, kind: string, code: string): error
     return (errors.new({message = message, kind = kind, retryable = false, details = {code = code}}) :: error)
 end
 
-local function walk(ids, read, authorize, retained, allow_missing_root)
+local function normalize_id(id: string, namespace: string?): string
+    local parsed = registry.parse_id(id)
+    local ns = parsed.ns ~= "" and parsed.ns or (namespace or "")
+    return ns ~= "" and (ns .. ":" .. parsed.name) or parsed.name
+end
+
+local function targets_policy_groups(path: any): boolean
+    if type(path) ~= "string" then return false end
+    local trimmed = path:match("^%s*(.-)%s*$")
+    if trimmed == ".groups" then return true end
+    if trimmed:sub(1, 7) ~= ".groups" then return false end
+    local next_char = trimmed:sub(8, 8)
+    return next_char:match("[%s%+%[=]") ~= nil
+end
+
+local function inherited_groups(target_group: string, index: any?, declarations: any?): { [string]: boolean }
+    local allowed = { [target_group] = true }
+    local stack = { target_group }
+    while #stack > 0 do
+        local current = stack[#stack]
+        stack[#stack] = nil
+        local list = type(index) == "table" and index[current] or (current == target_group and declarations or nil)
+        for _, declaration in ipairs(list or {}) do
+            local data = type(declaration.data) == "table" and declaration.data or {}
+            local decl_ns = registry.parse_id(tostring(declaration.id)).ns
+            for _, source in ipairs(data.groups or {}) do
+                if type(source) == "string" and source ~= "" then
+                    local resolved = normalize_id(source, decl_ns)
+                    if not allowed[resolved] then
+                        allowed[resolved] = true
+                        stack[#stack + 1] = resolved
+                    end
+                end
+            end
+        end
+    end
+    return allowed
+end
+
+local function policy_matches_groups(entry: any, allowed_groups: { [string]: boolean }): boolean
+    local namespace = registry.parse_id(tostring(entry.id)).ns
+    for _, group in ipairs((entry.data or {}).groups or {}) do
+        if type(group) == "string" and group ~= "" then
+            if allowed_groups[normalize_id(group, namespace)] then return true end
+        end
+    end
+    return false
+end
+
+local function walk(ids, read, authorize, retained, allow_missing_root, allow_entry)
     local out, seen, visiting = {}, {}, {}
     local function visit(id, root)
         if visiting[id] then return failure("policy composition cycle at " .. tostring(id), errors.INVALID, "policy_composition_cycle") end
@@ -30,6 +79,10 @@ local function walk(ids, read, authorize, retained, allow_missing_root)
         if authorize then
             local authorization_err = authorize(entry)
             if authorization_err then return authorization_err end
+        end
+        if allow_entry and not allow_entry(entry) then
+            seen[id] = true
+            return nil
         end
         visiting[id] = true
         seen[id] = true
@@ -91,8 +144,8 @@ end
 -- registry-owned group composition or a stored group selection. A policy that a
 -- module or application update removed is absent from the next projection pass;
 -- invalid present entries and missing transitive includes remain errors.
-function M.expand_available(ids: any, get: ((string) -> (any?, any?))?): (any?, error?)
-    return walk(ids, get or registry.get, nil, false, function() return true end)
+function M.expand_available(ids: any, get: ((string) -> (any?, any?))?, allow_entry: ((any) -> boolean)?): (any?, error?)
+    return walk(ids, get or registry.get, nil, false, function() return true end, allow_entry)
 end
 
 function M.authorize_mutation(ids: any, gate: string, retained: boolean?, saved: { [string]: boolean }?): (any?, error?)
@@ -178,14 +231,59 @@ function M.composition_index(find: (any) -> (any?, any?)): (any?, error?)
     return index, nil
 end
 
--- expand_composition(declarations, find, get?) -> the source groups and policies
--- one group's declarations compose; get defaults to the live registry.
-function M.expand_composition(declarations: any, find: (any) -> (any?, any?), get: ((string) -> (any?, any?))?): (any?, any?, error?)
-    local sources, included, policies = {}, {}, {}
+-- scope_targeted_policies(find) -> set of security.policy IDs whose .groups
+-- field is bound by a security.scope ns.requirement. Dynamic group selectors
+-- only include those policies when the target group (or a group it inherits)
+-- is named in the policy's resolved .groups.
+function M.scope_targeted_policies(find: (any) -> (any?, any?)): ({ [string]: boolean }?, error?)
+    local targeted = {}
+    local requirements, req_err = find({
+        [".kind"] = "ns.requirement",
+        ["meta.value_kind"] = consts.SCOPE_KIND,
+    })
+    if req_err then return nil, req_err end
+    for _, requirement in ipairs(requirements or {}) do
+        local req_ns = registry.parse_id(tostring(requirement.id)).ns
+        local data = type(requirement.data) == "table" and requirement.data or {}
+        for _, target in ipairs(data.targets or {}) do
+            if type(target) == "table" and type(target.entry) == "string" and target.entry ~= ""
+                and targets_policy_groups(target.path) then
+                targeted[normalize_id(target.entry, req_ns)] = true
+            end
+        end
+    end
+    return targeted, nil
+end
+
+-- expand_composition(declarations, find, get?, target_group?, scope_targeted?, index?) ->
+-- the source groups and policies one group's declarations compose; get defaults to the live registry.
+function M.expand_composition(
+    declarations: any,
+    find: (any) -> (any?, any?),
+    get: ((string) -> (any?, any?))?,
+    target_group: string?,
+    scope_targeted: { [string]: boolean }?,
+    index: any?
+): (any?, any?, error?)
+    local sources, included, policies, seen_policy = {}, {}, {}, {}
+    local allowed_groups = target_group and inherited_groups(target_group, index, declarations) or nil
+    local function append_policies(expanded: any)
+        for _, id in ipairs(expanded or {}) do
+            if not seen_policy[id] then
+                seen_policy[id] = true
+                policies[#policies + 1] = id
+            end
+        end
+    end
     for _, declaration in ipairs(declarations) do
         local data = declaration.data
-        local selected = {}
-        for _, id in ipairs(data.policies or {}) do selected[#selected + 1] = id end
+        local explicit = {}
+        for _, id in ipairs(data.policies or {}) do explicit[#explicit + 1] = id end
+        if #explicit > 0 then
+            local expanded, policy_err = M.expand_available(explicit, get)
+            if policy_err then return nil, nil, policy_err end
+            append_policies(expanded)
+        end
         if data.select ~= nil then
             if type(data.select) ~= "table" then
                 return nil, nil, (errors.new({kind = errors.INVALID, retryable = false, message = "group composition select must be a registry filter: " .. tostring(declaration.id)}) :: error)
@@ -195,11 +293,27 @@ function M.expand_composition(declarations: any, find: (any) -> (any?, any?), ge
             filter[".kind"] = consts.POLICY_KIND
             local matches, matches_err = find(filter)
             if matches_err then return nil, nil, matches_err end
+            local selected = {}
             for _, policy in ipairs(matches or {}) do selected[#selected + 1] = tostring(policy.id) end
+            if #selected > 0 then
+                local allow_entry: ((any) -> boolean)? = nil
+                if allowed_groups then
+                    if scope_targeted == nil then
+                        local targeted, targeted_err = M.scope_targeted_policies(find)
+                        if targeted_err then return nil, nil, targeted_err end
+                        scope_targeted = targeted
+                    end
+                    local targeted_set = scope_targeted
+                    allow_entry = function(entry)
+                        if not targeted_set or not targeted_set[tostring(entry.id)] then return true end
+                        return policy_matches_groups(entry, allowed_groups)
+                    end
+                end
+                local expanded, policy_err = M.expand_available(selected, get, allow_entry)
+                if policy_err then return nil, nil, policy_err end
+                append_policies(expanded)
+            end
         end
-        local expanded, policy_err = M.expand_available(selected, get)
-        if policy_err then return nil, nil, policy_err end
-        for _, id in ipairs(expanded) do policies[#policies + 1] = id end
         for _, source in ipairs(data.groups or {}) do
             if not included[source] then
                 sources[#sources + 1] = source
@@ -215,9 +329,12 @@ function M.group_compositions(snap)
     local function get(id: string): (any?, any?) return snap:get(id) end
     local index, index_err = M.composition_index(find)
     if index_err then return nil, index_err end
+    local scope_targeted, targeted_err = M.scope_targeted_policies(find)
+    if targeted_err then return nil, targeted_err end
     local sources, policies_by_group = {}, {}
     for group, declarations in pairs(index) do
-        local groups, policies, expand_err = M.expand_composition(declarations, find, get)
+        local groups, policies, expand_err = M.expand_composition(
+            declarations, find, get, group, scope_targeted, index)
         if expand_err then return nil, expand_err end
         sources[group], policies_by_group[group] = groups, policies
     end

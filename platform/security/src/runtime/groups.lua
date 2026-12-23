@@ -30,6 +30,7 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     local excluded = type(options) == "table" and options.without_rows_of or nil
     local declarations, declaration_err = composition.composition_index(registry.find)
     if declaration_err then return nil, declaration_err end
+    local scope_targeted
     local policies, authored, granted, natives, visited, active, live = {}, {}, {}, {}, {}, {}, {}
     local targets, custom_slugs = {}, {}
     local function read(id)
@@ -48,9 +49,15 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         natives[group] = native_sources
         if declarations[group] then
             live[group] = true
-            local sources, composed_policies, expand_err = composition.expand_composition(declarations[group], registry.find)
+            if scope_targeted == nil then
+                local targeted, targeted_err = composition.scope_targeted_policies(registry.find)
+                if targeted_err then return targeted_err end
+                scope_targeted = targeted
+            end
+            local sources, composed_policies, expand_err = composition.expand_composition(
+                declarations[group], registry.find, nil, group, scope_targeted, declarations)
             if expand_err then return expand_err end
-            for _, policy in ipairs(composed_policies) do policies[policy] = true end
+            for _, policy in ipairs(composed_policies) do granted[policy] = true end
             for _, source in ipairs(sources) do
                 local err = visit(source, depth + 1)
                 if err then return err end

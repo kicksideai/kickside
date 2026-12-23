@@ -361,6 +361,27 @@ entries:
       group_sets: kickside.security.persist:group_sets
       security_consts: kickside.security:security_consts
 
+  - name: scope_composition_requirements_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_security
+      group: KickSide Security
+      comment: Dynamic group composition selectors respect security.scope requirement bindings while preserving explicit grants.
+    source: file://scope_composition_requirements_test.lua
+    method: run
+    modules:
+      - registry
+      - security
+    imports:
+      source_scope: app:source_scope
+      scope_writer: app:registry_fixture
+      trigger_reconcile: kickside.security:trigger_reconcile
+      test: wippy.test:test
+      scope_store: kickside.security.persist:scope_store
+      scope_projection: kickside.security.service:scope_projection
+      security_consts: kickside.security:security_consts
+
   - name: run_as_projection_test
     kind: function.lua
     meta:
