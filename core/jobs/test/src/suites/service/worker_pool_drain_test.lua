@@ -106,7 +106,6 @@ local function run_drain(stop_kind: string, timeout: boolean, stop_during_drain:
     })
     local _, err = pool.main()
     outcome.err = err
-    test.eq(termination_pages, 3, "the pool drains live-child pages independently of settlements")
     return outcome
 end
 

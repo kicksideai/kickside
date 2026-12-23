@@ -49,7 +49,7 @@ return { run = test.run_cases(function()
             if lock then lock:rollback(); lock = nil end
             if database then database:release(); database = nil end
             if successor_registered then
-                process.registry.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
+                process.registry.unregister(cfg.POOL_NAME, process.registry.LOCAL)
                 successor_registered = false
             end
             if original_version then
@@ -106,7 +106,7 @@ return { run = test.run_cases(function()
                 wait_step(notices, "retention", events, pid)
                 assert(process.cancel(pid))
                 local exit = wait_exit(events, pid, time.after("2s"))
-                local owner = process.registry.lookup(cfg.POOL_NAME, process.registry.CONSISTENT)
+                local owner = process.registry.lookup(cfg.POOL_NAME, process.registry.LOCAL)
                 process.unlisten(notices)
                 test.not_nil(exit, "instant-timeout pool exited")
                 pool_pid = nil
@@ -154,7 +154,7 @@ return { run = test.run_cases(function()
             pool_pid = nil
             test.is_true(tostring(exit.result.error):find("job worker pool drain timed out", 1, true) ~= nil)
             local wake = process.listen(cfg.WAKE_TOPIC)
-            assert(process.registry.register(cfg.POOL_NAME, nil, process.registry.CONSISTENT))
+            assert(process.registry.register(cfg.POOL_NAME, nil, process.registry.LOCAL))
             successor_registered = true
             assert(tx:rollback())
             lock = nil

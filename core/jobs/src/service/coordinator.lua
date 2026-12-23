@@ -279,7 +279,7 @@ local function construct(dependencies: any): any
                 return
             end
             local dbtype = tostring(raw_type)
-            local dispatch_at = clock.now(dbtype)
+            local dispatch_at = clock.format(coord_time.now(), dbtype)
             local reclaim_err: error? = nil
             local reclaimed_jobs = 0
 

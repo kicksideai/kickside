@@ -55,7 +55,7 @@ local function construct(dependencies: any): any
     local pool_migrations_ready = dependencies.migrations_ready or migrations_applied
     local pool_settings = dependencies.settings
     local pool_names = pool_process.registry
-    local local_scope = pool_names.LOCAL or process.registry.LOCAL
+    local local_scope = (pool_names and pool_names.LOCAL) or process.registry.LOCAL
     local manage_coordinator = dependencies.manage_coordinator == true
         or (native_lifecycle and dependencies.manage_coordinator ~= false)
     local nudge = dependencies.pool_nudge or pool_nudge.new({

@@ -21,6 +21,7 @@ entries:
   imports:
     test: wippy.test:test
     worker_pool: kickside.core.jobs.service:worker_pool
+    coordinator: kickside.core.jobs.service:coordinator_lib
     lifecycle: kickside.core.jobs.persist:lifecycle
     reclaim: kickside.core.jobs.persist:reclaim
     clock: kickside.core.jobs:clock

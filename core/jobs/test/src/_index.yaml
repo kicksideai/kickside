@@ -922,6 +922,7 @@ entries:
     imports:
       test: wippy.test:test
       worker_pool: kickside.core.jobs.service:worker_pool
+      coordinator: kickside.core.jobs.service:coordinator_lib
       job_fixture: app:job_fixture
       clock: kickside.core.jobs:clock
       claim: kickside.core.jobs.persist:claim

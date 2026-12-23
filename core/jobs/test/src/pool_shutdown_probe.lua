@@ -78,7 +78,9 @@ local function run_pool(observer: string, topic: string, blocked_step: string): 
             end,
         }
     end
+    local announced = false
     return worker_pool.new({
+        manage_coordinator = false,
         time = blocked_step == "instant_timeout" and {
             now = time.now,
             after = function()
@@ -97,29 +99,24 @@ local function run_pool(observer: string, topic: string, blocked_step: string): 
                 release = function() end,
             }, nil
         end,
-        reclaim = {
-            reclaim_expired = function() return 0, nil end,
-            reclaim_terminated = function() return 0, nil, 0 end,
-            close_lost_runs = function() return 0, nil end,
-        },
-        retention_schedule = {
-            new = function()
-                return {
-                    deadline = function() return nil end,
-                    run = function()
-                        if rollback_gate then
-                            announce(tostring(slot))
-                            rollback_gate:receive()
-                        elseif blocked_step == "database" then
-                            announce({ id = job.id, worker = tostring(slot) })
-                        elseif idle_slot then
-                            announce({ assigned = tostring(slot), idle = tostring(idle_slot) })
-                        else
-                            announce("retention")
-                        end
-                        if blocked_step == "retention" or blocked_step == "instant_timeout" then gate:receive() end
-                    end,
-                }
+        job_class = {
+            awaited_types = function() return {}, nil end,
+            dedicated_types = function()
+                if not announced then
+                    announced = true
+                    if rollback_gate then
+                        announce(tostring(slot))
+                        rollback_gate:receive()
+                    elseif blocked_step == "database" then
+                        announce({ id = job.id, worker = tostring(slot) })
+                    elseif idle_slot then
+                        announce({ assigned = tostring(slot), idle = tostring(idle_slot) })
+                    else
+                        announce("retention")
+                    end
+                    if blocked_step == "retention" or blocked_step == "instant_timeout" then gate:receive() end
+                end
+                return {}, nil
             end,
         },
         claim_execution = {

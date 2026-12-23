@@ -4,7 +4,8 @@
 -- no process messaging or process-group authority.
 
 local process = require("process")
-local pg = require("pg")
+local ok_pg, pg_loaded = pcall(require, "pg")
+local pg = ok_pg and pg_loaded or nil
 local cfg = require("config")
 
 local function member_pid(entry: any): string?
@@ -85,7 +86,9 @@ local function construct(dependencies: any?): any
     -- Notify the cluster coordinator so it refreshes its durable future/lease
     -- deadline timer. Absent coordinator leaves durable demand for boot recovery.
     function M.nudge_coordinator(): (integer, error?)
-        local coord_pid, lookup_err = names.lookup(cfg.COORDINATOR_NAME, names.CONSISTENT)
+        if not names or type(names.lookup) ~= "function" then return 0, nil end
+        local scope = names.CONSISTENT or process.registry.CONSISTENT
+        local coord_pid, lookup_err = names.lookup(cfg.COORDINATOR_NAME, scope)
         if lookup_err then
             if errors.is(lookup_err, errors.NOT_FOUND) then return 0, nil end
             return 0, errors.wrap(lookup_err, "job coordinator lookup failed")
@@ -107,14 +110,17 @@ local function construct(dependencies: any?): any
     --    local pool exists; otherwise fall back to CONSISTENT lookup so
     --    isolated test probes registered on POOL_NAME keep working.
     function M.run(opts: table?): (integer, error?)
+        if not names or type(names.lookup) ~= "function" then return 0, nil end
         local local_pid: string? = nil
-        local found_local, local_err = names.lookup(cfg.POOL_NAME, names.LOCAL)
-        if local_err then
-            if not errors.is(local_err, errors.NOT_FOUND) then
-                return 0, errors.wrap(local_err, "local worker pool lookup failed")
+        if names.LOCAL ~= nil then
+            local found_local, local_err = names.lookup(cfg.POOL_NAME, names.LOCAL)
+            if local_err then
+                if not errors.is(local_err, errors.NOT_FOUND) then
+                    return 0, errors.wrap(local_err, "local worker pool lookup failed")
+                end
+            elseif found_local then
+                local_pid = tostring(found_local)
             end
-        elseif found_local then
-            local_pid = tostring(found_local)
         end
 
         local members = read_idle_members()
@@ -144,7 +150,7 @@ local function construct(dependencies: any?): any
             local ok, err = send_wake(local_pid)
             if err then return 0, err end
             if ok then sent_count = 1 end
-        else
+        elseif names.CONSISTENT ~= nil then
             local pool_pid, lookup_err = names.lookup(cfg.POOL_NAME, names.CONSISTENT)
             if lookup_err then
                 if not errors.is(lookup_err, errors.NOT_FOUND) then
