@@ -260,6 +260,15 @@ function writer.debounce(params: table): (number?, number?, error?)
     return idle, maximum, nil
 end
 
+-- Compares a stored cursor's schedule with the declared one. A cursor stored without
+-- a schedule takes the declared one; any other difference needs a registration.
+function writer.schedule_accepts(cursor: table, idle: number, maximum: number): (boolean, boolean)
+    local stored_idle, stored_maximum = tonumber(cursor.debounce_idle_ms), tonumber(cursor.debounce_max_ms)
+    if stored_idle == idle and stored_maximum == maximum then return true, false end
+    local unscheduled = stored_idle == 0 and stored_maximum == 0
+    return unscheduled, unscheduled
+end
+
 function writer.declaration_refusal(thread_id: string, projection_id: string,
     kind: string, projection_key: string, cursor_key: string): error
     return errors.new({kind = errors.CONFLICT, retryable = false,
@@ -377,7 +386,7 @@ local function transition_cursor(tx: sql.Transaction, lock: string, thread: tabl
     if err then return nil, err end
     local cursor = rows[1]
     if #rows ~= 1 or cursor.thread_id ~= thread.id or cursor.cursor_key ~= request.cursor_key
-        or tonumber(cursor.debounce_idle_ms) ~= request.idle or tonumber(cursor.debounce_max_ms) ~= request.maximum
+        or not writer.schedule_accepts(cursor, request.idle, request.maximum)
         or (cursor.continuation or "") ~= "" then
         return nil, transition_error("projection_transition_cursor", "projection transition requires one matching cursor without a continuation")
     end
@@ -516,7 +525,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         types.START_SEQ.MIN, types.START_SEQ.MAX, types.START_SEQ.MIN)
     if start_err then return nil, start_err end
     local debounce_idle_ms, debounce_max_ms, debounce_err = writer.debounce(params)
-    if debounce_err then return nil, debounce_err end
+    if not debounce_idle_ms or not debounce_max_ms then return nil, debounce_err end
     local lifecycle = mode == "lifecycle"
     local observing = mode == "ensure_declared"
     local convergence = lifecycle or mode == "convergence" or observing
@@ -629,8 +638,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         if err then return nil, err end
         if not rows then return nil, response_error("cursor.rows") end
         local row = rows[1]
-        if row and convergence and (tonumber(row.debounce_idle_ms) ~= debounce_idle_ms
-            or tonumber(row.debounce_max_ms) ~= debounce_max_ms) then
+        if row and convergence and not writer.schedule_accepts(row, debounce_idle_ms, debounce_max_ms) then
             return nil, writer.declaration_refusal(thread_id, projection_id, kind, projection_key, cursor_key)
         end
         return row, nil
@@ -812,8 +820,9 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         local cursor = transitioning :: table
         local prior = tonumber(cursor.generation)
         if not prior then return nil, response_error("transition.generation") end
-        local updated, update_err = tx:execute([[UPDATE kickside_projection_cursor SET pending_transition=NULL,pending_transition_seq=NULL,generation=generation+1,updated_at=$1
-            WHERE id=$2 AND generation=$3]], {now, cursor.id, prior})
+        local updated, update_err = tx:execute([[UPDATE kickside_projection_cursor SET pending_transition=NULL,pending_transition_seq=NULL,generation=generation+1,updated_at=$1,
+            debounce_idle_ms=$2,debounce_max_ms=$3
+            WHERE id=$4 AND generation=$5]], {now, debounce_idle_ms, debounce_max_ms, cursor.id, prior})
         local _, proof_err = sql_boundary.exact_row_count(updated, update_err,
             "failed to fence previous projection worker", "transition.fence", 1, response_error)
         if proof_err then return nil, proof_err end
@@ -875,6 +884,18 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
             local _, proof_err = sql_boundary.exact_row_count(updated, update_err,
                 "failed to update cursor", "cursor.update", 1, response_error)
             if proof_err then return nil, proof_err end
+        elseif convergence then
+            local _, unscheduled = writer.schedule_accepts(cursor, debounce_idle_ms, debounce_max_ms)
+            if unscheduled then
+                local updated, update_err = sql.builder.update("kickside_projection_cursor")
+                    :set("debounce_idle_ms", debounce_idle_ms):set("debounce_max_ms", debounce_max_ms)
+                    :set("updated_at", now)
+                    :where(sql.builder.eq({ id = cursor_id, generation = prior_generation }))
+                    :run_with(tx):exec()
+                local _, proof_err = sql_boundary.exact_row_count(updated, update_err,
+                    "failed to schedule cursor", "cursor.schedule", 1, response_error)
+                if proof_err then return nil, proof_err end
+            end
         end
     else
         if cursor_head < pruned_seq then return fail("projection registration would replay pruned history", errors.CONFLICT) end

@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: schedule_kind
+    kind: contract.binding
+    meta:
+      class: [test.schedule]
+      events:
+        input: [{type: "app:threads_cv_trigger"}]
+      thread: {class: test.schedule}
+      projections:
+        - kind: test.schedule
+          projection_key: digest
+          cursor_key: digest
+          worker_ref: "func://app:test_count_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+          events:
+            input: [{type: "app:threads_cv_trigger"}]
+        - kind: test.schedule.lifecycle
+          "on": lifecycle
+          worker_ref: "func://app:test_count_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+          events:
+            input: [{type: "kickside.component.events:created"}]
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: "kickside.core.threads:thread_status"}
+
+  # Two installed declarations of one cursor with different schedules.
+  - name: schedule_shared_kind
+    kind: contract.binding
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: "kickside.core.threads:thread_status"}
+
+  - name: schedule_shared_immediate
+    kind: registry.entry
+    meta:
+      impl_id: app:schedule_shared_kind
+      thread: {class: test.schedule.shared}
+      projections:
+        - kind: test.schedule
+          worker_ref: "func://app:test_count_worker"
+          input_mode: prefetch_events
+
+  - name: schedule_shared_delayed
+    kind: registry.entry
+    meta:
+      impl_id: app:schedule_shared_kind
+      thread: {class: test.schedule.shared}
+      projections:
+        - kind: test.schedule
+          worker_ref: "func://app:test_count_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+
+  - name: schedule_transition_kind
+    kind: contract.binding
+    meta:
+      events:
+        input: [{type: "kickside.test.threads:trigger"}]
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: "kickside.core.threads:thread_status"}
+
+  - name: schedule_transition_descriptor
+    kind: registry.entry
+    meta:
+      impl_id: app:schedule_transition_kind
+      thread: {class: test.schedule.transition}
+      projections:
+        - kind: test.schedule
+          worker_ref: "proc://app:declared_checkpoint_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+          events:
+            input: [{type: "kickside.test.threads:trigger"}]
+
+  - name: schedule_deferred_kind
+    kind: contract.binding
+    meta:
+      events:
+        input: [{type: "kickside.test.threads:trigger"}]
+    contracts:
+      - contract: kickside.contract:component
+        methods: {get_status: "kickside.core.threads:thread_status"}
+
+  - name: schedule_deferred_descriptor
+    kind: registry.entry
+    meta:
+      impl_id: app:schedule_deferred_kind
+      thread: {class: test.schedule.deferred}
+      projections:
+        - kind: test.schedule
+          worker_ref: "proc://app:range_checkpoint_worker"
+          input_mode: prefetch_events
+          debounce_idle_ms: 15000
+          debounce_max_ms: 60000
+          events:
+            input: [{type: "kickside.test.threads:trigger"}]
+
+  - name: schedule_adoption_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_core, group: Core Projections}
+    source: file://schedule_adoption_test.lua
+    method: run
+    modules: [json, security, sql, uuid]
+    imports:
+      fixture: kickside.core.threads:contract_fixture
+      lifecycle: kickside.core.threads.persist:lifecycle
+      projections: kickside.core.projections.persist:writer
+      provision: kickside.core.threads:provision
+      test: wippy.test:test
