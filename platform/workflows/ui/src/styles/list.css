@@ -16,9 +16,9 @@
 }
 .wf-list .kx-head-icon { width: 34px; height: 34px; border-radius: 9px; }
 .wf-list .kx-head-icon svg { width: 18px; height: 18px; }
-.wf-list .kx-head-text { flex: 0 1 auto; min-width: 0; }
+.wf-list .kx-head-text { flex: 0 0 auto; min-width: 0; }
 .wf-head-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.wf-list .kx-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wf-list .kx-title { white-space: nowrap; }
 .wf-count-badge {
   font-size: 11.5px; font-weight: 600; color: var(--p-text-muted-color);
   padding: 1px 8px; border-radius: 99px;
@@ -38,7 +38,7 @@
 
 .kx-search { display: flex; align-items: center; }
 .kx-search-ico { width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.wf-list .kx-search { flex: 0 1 200px; min-width: 116px; width: auto; max-width: 220px; }
+.wf-list .kx-search { flex: 1 1 130px; min-width: 96px; width: auto; max-width: 196px; }
 .kx-search-input { width: 100%; }
 
 .kx-seg { flex: none; }
@@ -283,7 +283,8 @@ header.wf-head-unified .wf-group-select.p-select,
 
 /* Status, Last Run, Updated */
 .wf-status-cell, .wf-lastrun { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.wf-pill-ico { width: 12px; height: 12px; }
+.wf-status-tag, .wf-last-run-tag { white-space: nowrap; flex-shrink: 0; }
+.wf-pill-ico { width: 12px; height: 12px; flex: none; }
 .wf-status-spinner { width: 12px; height: 12px; }
 .wf-last-run-cause {
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -518,10 +519,10 @@ header.wf-head-unified .wf-group-select.p-select,
 }
 
 /* ── CONTAINER-QUERY RESPONSIVE BREAKPOINTS (1024px & 800px Chat Split-View!) ─ */
-@container wf-surface (max-width: 1200px) {
+@container wf-surface (max-width: 1240px) {
   .wf-btn-lbl-xl { display: none; }
 }
-@container wf-surface (max-width: 1140px) {
+@container wf-surface (max-width: 1180px) {
   header.wf-head-unified .wf-group-seg.p-selectbutton,
   .wf-group-seg { display: none; }
   header.wf-head-unified .wf-group-select.p-select,
@@ -533,25 +534,27 @@ header.wf-head-unified .wf-group-select.p-select,
   .wf-btn-lbl-md { display: none; }
   .wf-group-summary { display: none; }
   .wf-list .kx-head { padding: 11px 14px; gap: 7px; }
-  .wf-list .kx-search { flex: 1 1 130px; min-width: 100px; }
+  .wf-list .kx-search { flex: 1 1 110px; min-width: 88px; }
 }
 @container (max-width: 860px) {
   .wf-table { overflow-x: hidden; }
   .wf-table-head { display: none; }
   .wf-row {
     min-width: 0; padding: 12px;
-    grid-template-columns: minmax(0, 1fr) auto 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) 32px;
     grid-template-areas:
       "main status actions"
       "main lastrun actions"
       "flow updated updated";
-    align-items: start; gap: 7px 12px;
+    align-items: start; gap: 7px 10px;
   }
-  .wf-row-main { grid-area: main; }
+  .wf-row-main { grid-area: main; min-width: 0; }
+  .wf-labels-cell { max-width: 100%; }
   .wf-flow-cell { grid-area: flow; }
   .wf-folder-cell { display: none; }
   .wf-status-cell { grid-area: status; align-items: flex-end; }
-  .wf-lastrun { grid-area: lastrun; align-items: flex-end; }
+  .wf-lastrun { grid-area: lastrun; align-items: flex-end; max-width: 132px; }
+  .wf-last-run-cause { max-width: 132px; text-align: right; }
   .wf-row-updated { grid-area: updated; justify-self: end; }
   .wf-row-actions { grid-area: actions; align-self: start; }
 }
