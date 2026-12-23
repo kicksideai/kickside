@@ -23,7 +23,7 @@ local RESULT = '{"targets":[{"target":"example:records","result":"replaced","ins
     .. '"data_version":"data-2"}]}'
 
 -- contract -> method -> { request, response }
-local EXAMPLES = {
+local EXAMPLES: { [string]: { [string]: { string } } } = {
     definable = {
         types = { "{}", '{"types":[{"name":"text","title":"Text","coerces_to":"string"}]}' },
         define = { DEFINE_INPUT, DEFINE_OUTPUT },
