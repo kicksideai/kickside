@@ -283,6 +283,9 @@ local function construct(dependencies: any): any
             coordinator_due_ns = nil
         end
 
+        local class_cache: { awaited: { string }, dedicated: { string } }? = nil
+        local class_cache_version: string? = nil
+
         local function has_current_idle(): boolean
             for _, idle_version in pairs(idle) do
                 if idle_version == current_version then return true end
@@ -290,8 +293,35 @@ local function construct(dependencies: any): any
             return false
         end
 
+        -- General idle capacity excludes slots reserved solely for awaited or
+        -- dedicated classes: once all general slots on this node are busy, the
+        -- node leaves idle_pools and spills wakes to idle headless peers even
+        -- while its reserved awaited slot stays free.
+        local function has_general_idle(): boolean
+            if not has_current_idle() then return false end
+            if not active_policy or not pool_database then return true end
+            local general_limit = pool.general_slots(active_policy :: table, pool_database :: string) or 0
+            if general_limit <= 0 then return false end
+            local awaited_slots = (active_policy :: any).worker_awaited_slots or 0
+            local class_of: { [string]: string } = {}
+            if class_cache and class_cache_version == current_version then
+                for _, job_type in ipairs(class_cache.awaited) do class_of[job_type] = job_types.JOB_CLASS.AWAITED end
+                for _, job_type in ipairs(class_cache.dedicated) do class_of[job_type] = job_types.JOB_CLASS.DEDICATED end
+            end
+            local awaited_busy, dedicated_busy, general_busy = 0, 0, 0
+            for _, assignment in pairs(assigned) do
+                local class = class_of[tostring(assignment.job and assignment.job.job_type)]
+                if class == job_types.JOB_CLASS.AWAITED then awaited_busy = awaited_busy + 1
+                elseif class == job_types.JOB_CLASS.DEDICATED then dedicated_busy = dedicated_busy + 1
+                else general_busy = general_busy + 1 end
+            end
+            general_busy = general_busy + math.max(0, awaited_busy - awaited_slots)
+                + math.max(0, dedicated_busy - general_limit)
+            return general_busy < general_limit
+        end
+
         local function sync_idle_membership(): ()
-            local should_join = admitted and not draining and not shutdown.requested() and has_current_idle()
+            local should_join = admitted and not draining and not shutdown.requested() and has_general_idle()
             if should_join then
                 if not in_idle_group then
                     local scope = open_idle_scope()
@@ -306,8 +336,6 @@ local function construct(dependencies: any): any
             end
         end
 
-        local class_cache: { awaited: { string }, dedicated: { string } }? = nil
-        local class_cache_version: string? = nil
         local function class_types(): (any?, error?)
             if class_cache and class_cache_version == current_version then return class_cache, nil end
             local awaited, awaited_err = pool_job_class.awaited_types()
@@ -587,19 +615,27 @@ local function construct(dependencies: any): any
                     pcall(nudge.nudge_coordinator)
                 end
                 -- Zero-latency cascade spillover: if this batch saturated all
-                -- remaining local slots, wake 1 idle peer pool immediately so
-                -- headless worker nodes join burst processing in milliseconds.
-                if not has_current_idle() then
+                -- general slots on this node (even if a reserved awaited slot
+                -- stays free), wake 1 idle peer pool immediately so headless
+                -- worker nodes join burst processing in milliseconds.
+                if not has_general_idle() then
                     pcall(nudge.wake_idle_pools, 1, pid)
                 end
             elseif from_wake and not claim_err then
-                -- A wake arrived with no immediately due rows (e.g. a future
-                -- scheduled_at job); nudge the coordinator so it refreshes its
-                -- future-deadline timer.
-                pcall(nudge.nudge_coordinator)
+                if general_capacity == 0 then
+                    -- All general slots on this node are busy (only reserved
+                    -- awaited/dedicated slots remained idle); spill the wake
+                    -- to an idle peer pool so headless workers pick up demand.
+                    pcall(nudge.wake_idle_pools, 1, pid)
+                else
+                    -- A wake arrived with idle general capacity and no due rows
+                    -- (e.g. a future scheduled_at job); nudge the coordinator
+                    -- so it refreshes its future-deadline timer.
+                    pcall(nudge.nudge_coordinator)
+                end
             end
 
-            return recheck ~= nil or (#claimed > 0 and has_current_idle()), recheck
+            return recheck ~= nil or (#claimed > 0 and has_general_idle()), recheck
         end
 
         local function dispatch_idle(from_wake: boolean?): ()

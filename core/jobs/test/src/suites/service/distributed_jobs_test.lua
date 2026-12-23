@@ -378,6 +378,131 @@ local function define_tests()
             test.eq(pg_ops[2], "leave")
         end)
 
+        test.it("leaves idle_pools and spills wakes to headless peers when general slots fill while reserved awaited slot stays idle", function()
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local idle_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local pg_ops: { string } = {}
+            local peer_wakes = 0
+            local selections = 0
+            local spawned = 0
+            local claimed = false
+
+            local gate = job_fixture.schema_gate()
+            local pool = worker_pool.new({
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
+                manage_coordinator = false,
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES end,
+                        query = function() return {}, nil end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function()
+                    return job_fixture.pool_policy({
+                        worker_count_postgres = 1,
+                        worker_count_sqlite = 1,
+                        worker_awaited_slots = 1,
+                    }), nil
+                end,
+                job_class = {
+                    awaited_types = function() return {}, nil end,
+                    dedicated_types = function() return {}, nil end,
+                },
+                claim = {
+                    due_backlog = function() return { count = 0, oldest_age_ms = 0, overdue = 0 }, nil end,
+                    claim_batch = function(_, _, _, _, _, worker_ids, _, opts)
+                        if not claimed and opts and opts.general_capacity == 1 and #worker_ids >= 1 then
+                            claimed = true
+                            return { { id = "general-job-1", job_type = "bench.work", worker_id = worker_ids[1], run_ctx = { id = "run-1" } } }, nil
+                        end
+                        return {}, nil
+                    end,
+                },
+                claim_execution = { release_unstarted = function() return true, nil end },
+                pg = {
+                    open = function()
+                        return {
+                            join = function() pg_ops[#pg_ops + 1] = "join"; return true, nil end,
+                            leave = function() pg_ops[#pg_ops + 1] = "leave"; return true, nil end,
+                            release = function() end,
+                        }, nil
+                    end,
+                },
+                pool_nudge = {
+                    nudge_coordinator = function() return 1, nil end,
+                    wake_idle_pools = function(count: integer, exclude: string?)
+                        test.eq(count, 1)
+                        test.eq(exclude, "awaited-spill-pool")
+                        peer_wakes = peer_wakes + 1
+                        return 1, nil
+                    end,
+                    run = function() return 0, nil end,
+                },
+                process = {
+                    event = process.event,
+                    pid = function() return "awaited-spill-pool" end,
+                    events = function() return events_ch end,
+                    set_options = function() end,
+                    listen = function(topic: string) return topic == config.IDLE_TOPIC and idle_ch or wake_ch end,
+                    unlisten = function() end,
+                    registry = {
+                        LOCAL = process.registry.LOCAL,
+                        CONSISTENT = process.registry.CONSISTENT,
+                        register = function() return true, nil end,
+                        unregister = function() return true, nil end,
+                    },
+                    spawn_linked_monitored = function()
+                        spawned = spawned + 1
+                        return "slot-" .. tostring(spawned)
+                    end,
+                    send = function() return true, nil end,
+                    cancel = function() return true, nil end,
+                },
+                registry = { current_version = function() return { id = function() return "v1" end }, nil end },
+                events = {
+                    subscribe = function()
+                        return { channel = function() return registry_ch end, close = function() end }, nil
+                    end,
+                },
+                time = {
+                    now = function() return { unix_nano = function() return 0 end } end,
+                    after = function() return { case_receive = function(self) return self end } end,
+                },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        selections = selections + 1
+                        if selections == 1 then
+                            return { channel = idle_ch, value = { kind = "idle", worker_id = "slot-2", version = "v1", epoch = 0 } }
+                        elseif selections == 2 then
+                            -- Slot-1 reports idle & claims the 1 general job; slot-2 remains idle (reserved awaited).
+                            return { channel = idle_ch, value = { kind = "idle", worker_id = "slot-1", version = "v1", epoch = 0 } }
+                        elseif selections == 3 then
+                            -- A fresh wake arrives while general_capacity == 0 & slot-2 is still idle: must spill to peer!
+                            return { channel = wake_ch, value = { kind = "wake" } }
+                        elseif selections == 4 then
+                            return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                        elseif selections == 5 then
+                            return { channel = events_ch, value = { kind = process.event.EXIT, from = "slot-1" } }
+                        end
+                        return { channel = events_ch, value = { kind = process.event.EXIT, from = "slot-2" } }
+                    end,
+                },
+            })
+
+            local res, err = pool.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.eq(pg_ops[1], "join")
+            test.eq(pg_ops[2], "leave", "saturating general slots must leave idle_pools even while reserved awaited slot is idle")
+            test.eq(peer_wakes, 2, "both saturation cascade and overflow wake must notify headless idle peers")
+        end)
+
         test.it("claims disjoint batches across multiple pools respecting concurrency_key and awaited slots", function()
             local db = assert(sql.get("app:db"))
             local dbtype = tostring(db:type())
