@@ -81,6 +81,9 @@ local function handle(args)
     if trim(args.title) ~= "" then metadata.title = args.title end
     metadata.source = trim(metadata.source) ~= "" and metadata.source or "agent.embed_content"
     local title = trim(args.title or metadata.title or metadata.filename or metadata.source_url)
+    local source_ref = source_ref_for(args, metadata, content_type, title)
+    local version_err = util.reject_delivery_version(args, metadata, source_ref)
+    if version_err then return nil, version_err end
 
     local result, ingest_err = engine:embed_content({
         content = content,
@@ -89,7 +92,7 @@ local function handle(args)
         metadata = metadata,
         external_id = args.external_id,
         external_version = args.external_version,
-        source_ref = source_ref_for(args, metadata, content_type, title),
+        source_ref = source_ref,
         trace_context = type(args.trace_context) == "table" and args.trace_context or nil,
     })
     if ingest_err or not result or result.success ~= true then

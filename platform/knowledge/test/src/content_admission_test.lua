@@ -113,7 +113,8 @@ local function target(user: string, engine: string, without_thread: boolean?): s
     local id = uuid.v7()
     targets[#targets + 1] = id
     local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files",
-        delivery = "app:admission_delivery_engine"})[engine]
+        delivery = "app:admission_delivery_engine",
+        files_unversioned = "knowledge.fixture:test_engine_files_unversioned"})[engine]
         or "test.kb:embeddable"
     execute("INSERT INTO kickside_components (component_id, impl_id, private_context, created_at, updated_at) VALUES ($1, $2, '{}', 0, 0)", { id, impl_id })
     execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 15, 0, 0)", { uuid.v7(), user, id, id })
@@ -124,7 +125,7 @@ local function target(user: string, engine: string, without_thread: boolean?): s
     local def = assert(contract.get("kickside.core:threads"))
     local threads = assert(def:with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process")):open())
     local _, err = threads:ensure_thread({ component_id = id,
-        impl_id = engine == "files" and impl_id or "knowledge.fixture:test_engine_wiki",
+        impl_id = (engine == "files" or engine == "files_unversioned") and impl_id or "knowledge.fixture:test_engine_wiki",
         thread_class = "kickside.knowledge.injection" })
     test.is_nil(err, tostring(err))
     return id
@@ -809,8 +810,195 @@ local function define_retry_tests()
     end)
 end
 
+local KEPT = "This document was changed after the import, so it was kept. Delete it in the knowledge base if you no longer need it."
+local UPSERTED, DELETED = "kickside.knowledge.events:content.upserted", "kickside.knowledge.events:content.deleted"
+
+-- One source per sink that removes documents, delivering its own input shape.
+local SOURCES = {
+    upload = {binding = "kickside.knowledge.sink:kb_upload_sink", input = function(user: string, revision: string): any
+        return {upload_id = upload(user), source_version = revision}
+    end},
+    plain = {binding = "kickside.knowledge.sink:kb_embed_sink", input = function(_: string, revision: string): any
+        return {title = "Reference", content = "The reference, revision " .. revision .. ".", content_type = "text/plain"}
+    end},
+}
+
+local function define_source_delete_tests()
+    for name, source in pairs(SOURCES) do
+        test.describe("source deletion through the " .. name .. " sink", function()
+            test.after_each(cleanup_fixtures)
+            local user, id, identity, delivered = "", "", "", nil :: any
+
+            local function write(origin: string, op: string, key: string, input: any, receipt: any?): any
+                local sink = assert(assert(contract.get("kickside.data:writable"))
+                    :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
+                    :open(source.binding))
+                return assert(sink:write({origin = origin, config = {kb_id = id}, sink_op = op, identity_key = identity,
+                    idempotency_key = key, resume_effect = false, input = input,
+                    dest_ref = receipt and receipt.dest_ref, dest_version = receipt and receipt.dest_version}))
+            end
+
+            local function deliver(origin: string, key: string, revision: string): any
+                local answer = write(origin, "upsert", key, source.input(user, revision))
+                test.is_true(answer.success, tostring(answer.error and answer.error.message))
+                return answer
+            end
+
+            local function prepare(engine: string?): ()
+                user = owner()
+                id = target(user, engine or "files")
+                identity = "fixture:drive:" .. uuid.v7()
+                delivered = deliver("first-automation", "first:1", "1")
+            end
+
+            local function change(): ()
+                local edited = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Reference", content = "The reference, corrected by a person.", content_type = "text/plain",
+                    external_id = identity})))
+                test.eq(edited.status_code, 200, edited.body)
+            end
+
+            local function remove(key: string?): any
+                return write("first-automation", "delete", key or "first:delete", {}, delivered)
+            end
+
+            local function events(kind: string): any
+                return rows("SELECT external_version, body FROM kickside_event WHERE thread_id=$1 AND external_id=$2 AND type=$3 ORDER BY seq",
+                    {id, identity, kind})
+            end
+
+            -- The engine holds the document after its events leave the thread.
+            local function prune(document: any): ()
+                execute("DELETE FROM kickside_event WHERE thread_id=$1 AND external_id=$2", {id, identity})
+                execute("INSERT INTO kickside_component_meta (meta_id, component_id, key, value, created_at, updated_at) VALUES ($1, $2, 'fixture_document', $3, 0, 0)",
+                    {uuid.v7(), id, assert(json.encode(document))})
+            end
+
+            local function kept(answer: any): ()
+                test.is_false(answer.success)
+                test.eq(answer.error.message, KEPT)
+                test.eq(answer.error.code, "conflict")
+                test.is_false(answer.error.retriable)
+                test.eq(answer.error.scope, "item")
+                test.is_nil(answer.dest_ref)
+                test.eq(#events(DELETED), 0)
+            end
+
+            local function removed(answer: any, removals: integer): ()
+                test.is_true(answer.success, tostring(answer.error and answer.error.message))
+                test.eq(answer.result, "deleted")
+                test.eq(answer.dest_ref.external_id, identity)
+                test.eq(#events(DELETED), removals)
+            end
+
+            test.it("removes the document that still holds the delivery", function()
+                prepare()
+                removed(remove(), 1)
+            end)
+            test.it("leaves the document another automation delivered since", function()
+                prepare()
+                local second = deliver("second-automation", "second:1", "2")
+                removed(remove(), 0)
+                local texts = events(UPSERTED)
+                test.eq(texts[#texts].external_version, second.dest_version)
+            end)
+            test.it("keeps a document changed since the delivery and says so on every attempt", function()
+                prepare()
+                change()
+                kept(remove())
+                kept(remove())
+                kept(remove("first:delete-again"))
+                local texts = events(UPSERTED)
+                test.eq(#texts, 2)
+                test.eq(assert(json.decode(texts[2].body)).content, "The reference, corrected by a person.")
+            end)
+            test.it("removes a changed document that the source delivered again", function()
+                prepare()
+                change()
+                delivered = deliver("first-automation", "first:2", "2")
+                removed(remove(), 1)
+            end)
+            test.it("asks the engine when the thread no longer holds the document's events", function()
+                prepare()
+                prune({exists = true, external_version = delivered.dest_version, publication_id = delivered.dest_ref.publication_id})
+                removed(remove(), 1)
+
+                prepare()
+                prune({exists = true, external_version = "delivery:second:1"})
+                removed(remove(), 0)
+
+                prepare()
+                prune({exists = true, external_version = "edited"})
+                kept(remove())
+            end)
+            test.it("keeps its earlier answer for an engine that does not name the version", function()
+                prepare("files_unversioned")
+                prune({exists = true, external_version = delivered.dest_version, publication_id = delivered.dest_ref.publication_id})
+                removed(remove(), 1)
+
+                prepare("files_unversioned")
+                prune({exists = true, external_version = "edited", publication_id = uuid.v7()})
+                local answer = remove()
+                if name == "plain" then return removed(answer, 1) end
+                test.is_false(answer.success)
+                test.contains(answer.error.message, "Upgrade the destination Knowledge engine")
+                test.eq(#events(DELETED), 0)
+            end)
+            test.it("refuses read-only callers even without an idempotency key and avoids redundant deletes when gone", function()
+                prepare()
+                change()
+                local reader = owner()
+                execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 1, 0, 0)",
+                    {uuid.v7(), reader, id, id})
+                local ro_sink = assert(assert(contract.get("kickside.data:writable"))
+                    :with_actor(security.new_actor(reader, {})):with_scope(security.named_scope("wippy.security:process"))
+                    :open(source.binding))
+                local denied = assert(ro_sink:write({origin = "first-automation", config = {kb_id = id},
+                    sink_op = "delete", identity_key = identity, idempotency_key = "", resume_effect = false,
+                    input = {}, dest_ref = delivered.dest_ref, dest_version = delivered.dest_version}))
+                test.is_false(denied.success)
+                if name == "plain" then
+                    test.eq(denied.error.code, "permission_denied")
+                end
+                test.eq(#events(DELETED), 0)
+
+                if name == "plain" then
+                    prepare()
+                    removed(remove("first:delete:1"), 1)
+                    removed(remove("first:delete:2"), 1)
+                end
+            end)
+            test.it("rejects spoofed delivery: external_version from public ingest and tool boundaries", function()
+                prepare()
+                local spoof_http = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted delivery spoof.", content_type = "text/plain",
+                    external_id = identity, external_version = "delivery:spoofed:1"})))
+                test.eq(spoof_http.status_code, 400, spoof_http.body)
+                test.contains(spoof_http.body, "delivery:")
+
+                local spoof_meta = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted metadata delivery spoof.", content_type = "text/plain",
+                    external_id = identity, metadata = {external_version = "delivery:spoofed:2"}})))
+                test.eq(spoof_meta.status_code, 400, spoof_meta.body)
+
+                local tool_res, tool_err = funcs.new()
+                    :with_actor(security.new_actor(user, {}))
+                    :with_scope(security.named_scope("wippy.security:process"))
+                    :with_context({kb_ids = {id}})
+                    :call("kickside.knowledge.traits:kb_embed_tool", {
+                        title = "Spoof", content = "Tool delivery spoof.", external_id = identity,
+                        external_version = "delivery:spoofed:3"})
+                test.is_nil(tool_res)
+                test.not_nil(tool_err)
+                test.is_true(errors.is(tool_err, errors.INVALID))
+            end)
+        end)
+    end
+end
+
 return {
     run = test.run_cases(define_tests),
     run_published = test.run_cases(define_published_tests),
     run_retry = test.run_cases(define_retry_tests),
+    run_source_delete = test.run_cases(define_source_delete_tests),
 }

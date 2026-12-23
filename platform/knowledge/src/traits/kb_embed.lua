@@ -174,6 +174,9 @@ local function handle(args: any, context: any)
     metadata.source = trim(metadata.source) ~= "" and metadata.source or "trait.kb_embed"
     if trim(args.title) ~= "" then metadata.title = args.title end
     local title = trim(args.title or metadata.title or metadata.filename or metadata.source_url)
+    local source_ref = source_ref_for(args, metadata, content_type, title)
+    local version_err = util.reject_delivery_version(args, metadata, source_ref)
+    if version_err then return nil, version_err end
     local result, ingest_err = engine:embed_content({
         content = args.content,
         content_type = content_type,
@@ -181,7 +184,7 @@ local function handle(args: any, context: any)
         metadata = metadata,
         external_id = args.external_id,
         external_version = args.external_version,
-        source_ref = source_ref_for(args, metadata, content_type, title),
+        source_ref = source_ref,
     })
 
     if ingest_err or not result or result.success ~= true then
