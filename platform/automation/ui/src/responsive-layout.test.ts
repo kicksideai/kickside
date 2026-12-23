@@ -7,17 +7,19 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 describe('automation row composition', () => {
-  it('reflows status and the complete action cluster instead of clipping narrow rows', () => {
+  it('reflows health, status, and actions cleanly without clipping narrow rows', () => {
     const css = readFileSync(join(HERE, 'styles.css'), 'utf8')
 
-    // The wide row places identity, status and actions on one line with a
-    // full-width footer for the status message and metric chips beneath.
-    expect(css).toContain('"main status actions"')
+    // Wide rows keep identity, health sparkline, and ruler-aligned controls on one
+    // line with a full-width footer for messages and declarative metrics beneath.
+    expect(css).toContain('"main health controls"')
     expect(css).toContain('"foot foot   foot"')
-    // At a narrow width the status pill drops to its own line instead of the
-    // cluster clipping, and the actions keep their own column.
-    expect(css).toContain('@media (max-width: 560px)')
-    expect(css).toContain('"status status"')
-    expect(css).toMatch(/\.kx-actions\s*\{[^}]*flex-wrap:\s*wrap/)
+    // Intermediate viewports (1024px) wrap the command bar cleanly into two rows.
+    expect(css).toContain('@media (max-width: 1180px)')
+    // Narrow/mobile viewports stack identity, health, controls, and footer cleanly
+    // while keeping row actions wrapping without horizontal clipping.
+    expect(css).toContain('@media (max-width: 760px)')
+    expect(css).toContain('"controls"')
+    expect(css).toMatch(/\.kx-actions\s*\{[^}]*flex-wrap:\s*wrap/s)
   })
 })
