@@ -11,7 +11,7 @@ beforeEach(() => {
       { component_id: 'c1', name: 'Acme Jira', provider: 'atlassian', connection_state: 'connected' },
       { component_id: 'c2', name: 'GH', provider: 'github', connection_state: 'error' },
     ], total: 2 },
-    '/discover': { success: true, providers: [{ key: 'atlassian', label: 'Atlassian', category: 'dev' }] },
+    '/discover': { success: true, providers: [{ provider: 'atlassian', title: 'Atlassian', category: 'dev', available_scopes: [{ scope: 'read' }, { scope: 'write' }] }] },
   }
 })
 
