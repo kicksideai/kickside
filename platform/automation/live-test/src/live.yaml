@@ -16,3 +16,18 @@ entries:
     drive: kickside.automation:drive
     slot: kickside.automation:slot
     round_harness: kickside.automation:round_harness
+- name: round_missing_slot_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: kickside_automation_round
+  source: file://test_src/suites/round/missing_slot_test.lua
+  method: run
+  modules:
+  - json
+  - uuid
+  - time
+  - channel
+  imports:
+    test: wippy.test:test
+    round_harness: kickside.automation:round_harness
