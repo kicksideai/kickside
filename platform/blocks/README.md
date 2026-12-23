@@ -63,6 +63,13 @@ An arm whose wait a person ends declares where they answer in `meta.answer_route
 route with `{dataflow_id}` and `{signal_id}` in place of the wait's ids. An arm without it
 opens a wait that continues without a person.
 
+An arm that leaves something open for the wait, for example an Inbox item, names the
+function that closes it in `meta.close_ref`. Blocks calls it with `{dataflow_id,
+signal_id, reason}` under the Flow's identity when the wait ends without an answer:
+`timed_out`. The owner of a Flow calls it for the waits an ended Flow leaves
+unanswered, with `cancelled`, `failed`, `terminated` or `ended`, as Workflows does for
+its runs. The function must be idempotent.
+
 An arm is also callable directly. Before writing an external request, call
 `kickside.blocks:authorize_arm` through `funcs.call` under the current actor:
 

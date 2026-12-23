@@ -250,6 +250,19 @@ function M.resolve_aggregate(params: any): (string?, any?, string?)
     return id, nil, "updated"
 end
 
+-- Closes one item of the actor's inbox for its producer, with the note of why the
+-- work ended. An answer and a close share one resolution identity: the first wins,
+-- and closing an item that has ended or never existed changes nothing.
+function M.close(id: string, note: any?): (boolean, any?)
+    if not actor_id() then return false, errors.new({ message = "authenticated actor required", kind = errors.PERMISSION_DENIED }) end
+    if type(id) ~= "string" or id == "" then return false, errors.new({ message = "item id is required", kind = errors.INVALID }) end
+    local resolution_id = inbox_types.resolution_id({ id = id })
+    local _, err = append(EV.RESOLVED, { id = id, status = inbox_types.STATUS.RESOLVED, resolution_id = resolution_id,
+        resolved_at = os.time(), metadata = type(note) == "table" and note or nil }, resolution_id)
+    if err then return false, err end
+    return true, nil
+end
+
 function M.create(params: any, deps: any?): (string?, any?, string?)
     local owner = actor_id()
     if not owner then return nil, errors.new({ message = "authenticated actor required", kind = errors.PERMISSION_DENIED }) end

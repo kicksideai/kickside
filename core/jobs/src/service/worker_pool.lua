@@ -114,7 +114,7 @@ end
 local pool_database: string? = nil
 local owner_policy: any = nil
 local owns_name = false
-local function detect_size_policy(candidate: table?): (integer?, table?, error?)
+local function detect_size_policy(has_dedicated: boolean, candidate: table?): (integer?, table?, error?)
     if not pool_database then
         local db, err = sql_get()
         if err or not db then return nil, nil, unavailable("job worker pool database unavailable", err) end
@@ -130,16 +130,20 @@ local function detect_size_policy(candidate: table?): (integer?, table?, error?)
     end
     local general = pool.general_slots(policy :: table, pool_database :: string)
     if not general then return nil, nil, unavailable("job worker pool dialect unsupported: " .. tostring(pool_database), nil) end
-    return (general :: integer) + (policy :: any).worker_awaited_slots, policy :: table, nil
+    return (general :: integer) + (policy :: any).worker_awaited_slots
+        + (has_dedicated and general :: integer or 0), policy :: table, nil
 end
 
 function pool.detect_size(): (integer?, error?)
-    local desired, _, err = detect_size_policy()
+    local dedicated, dedicated_err = pool_job_class.dedicated_types()
+    if dedicated_err or not dedicated then return nil, dedicated_err end
+    local desired, _, err = detect_size_policy(#dedicated > 0)
     return desired, err
 end
 
--- general_slots(policy, dbtype) -> the slots any job may claim; the pool adds
--- worker_awaited_slots more that only awaited job types may claim.
+-- general_slots(policy, dbtype) -> the slots of ordinary jobs. The pool adds
+-- worker_awaited_slots for awaited jobs, and as many slots as the general ones
+-- for dedicated jobs while a dedicated job type is registered.
 function pool.general_slots(policy: table, dbtype: string): integer?
     if dbtype == sql.type.SQLITE then return (policy :: any).worker_count_sqlite end
     if dbtype == sql.type.POSTGRES then return (policy :: any).worker_count_postgres end
@@ -292,15 +296,17 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         fallback_retry_ms = function() return dispatch_retry_delay_ms end,
     })
 
-    -- The awaited job types of the current registry version.
-    local awaited_cache: { string }? = nil
-    local awaited_cache_version: string? = nil
-    local function awaited_types(): ({ string }?, error?)
-        if awaited_cache and awaited_cache_version == current_version then return awaited_cache, nil end
-        local types, types_err = pool_job_class.awaited_types()
-        if types_err or not types then return nil, types_err end
-        awaited_cache, awaited_cache_version = types, current_version
-        return types, nil
+    -- The job classes of the current registry version.
+    local class_cache: { awaited: { string }, dedicated: { string } }? = nil
+    local class_cache_version: string? = nil
+    local function class_types(): (any?, error?)
+        if class_cache and class_cache_version == current_version then return class_cache, nil end
+        local awaited, awaited_err = pool_job_class.awaited_types()
+        if awaited_err or not awaited then return nil, awaited_err end
+        local dedicated, dedicated_err = pool_job_class.dedicated_types()
+        if dedicated_err or not dedicated then return nil, dedicated_err end
+        class_cache, class_cache_version = { awaited = awaited, dedicated = dedicated }, current_version
+        return class_cache, nil
     end
 
     local function reclaim_retry_pending(): boolean
@@ -480,7 +486,8 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             if reclaim_err then logger:warn("job_worker reclaim failed: " .. tostring(reclaim_err)) end
         end
         local claimed: table[] = {}
-        local general_capacity = 0
+        local general_capacity, dedicated_capacity = 0, 0
+        local dedicated_types: { string } = {}
         local claim_err: error? = nil
         local claim_at: string? = nil
         local refused_ids: { string } = {}
@@ -517,20 +524,35 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             end
         end
         if #worker_ids > 0 and not shutdown.requested() then
-            local awaited, awaited_err = awaited_types()
-            if awaited_err or not awaited then
-                claim_err = awaited_err
+            local classes, classes_err = class_types()
+            if classes_err or not classes then
+                claim_err = classes_err
             elseif not shutdown.requested() then
-                local awaited_set: { [string]: boolean } = {}
-                for _, job_type in ipairs(awaited) do awaited_set[job_type] = true end
-                local busy = 0
+                local class_of: { [string]: string } = {}
+                for _, job_type in ipairs(classes.awaited) do class_of[job_type] = job_types.JOB_CLASS.AWAITED end
+                for _, job_type in ipairs(classes.dedicated) do class_of[job_type] = job_types.JOB_CLASS.DEDICATED end
+                local awaited_busy, dedicated_busy, general_busy = 0, 0, 0
                 for _, assignment in pairs(assigned) do
-                    if not awaited_set[tostring(assignment.job and assignment.job.job_type)] then busy = busy + 1 end
+                    local class = class_of[tostring(assignment.job and assignment.job.job_type)]
+                    if class == job_types.JOB_CLASS.AWAITED then awaited_busy = awaited_busy + 1
+                    elseif class == job_types.JOB_CLASS.DEDICATED then dedicated_busy = dedicated_busy + 1
+                    else general_busy = general_busy + 1 end
                 end
-                local capacity = math.max(0, (pool.general_slots(policy :: table, dbtype) or 0) - busy)
-                general_capacity = capacity
+                -- Awaited jobs beyond their reserved slots run in general ones.
+                -- So do jobs of a type that became dedicated while more of them
+                -- ran than the class has slots; the awaited slots stay free.
+                local awaited_slots = (policy :: any).worker_awaited_slots
+                local general = pool.general_slots(policy :: table, dbtype) or 0
+                general_busy = general_busy + math.max(0, awaited_busy - awaited_slots)
+                    + math.max(0, dedicated_busy - general)
+                general_capacity = math.max(0, general - general_busy)
+                dedicated_capacity = #classes.dedicated > 0 and math.max(0, general - dedicated_busy) or 0
+                dedicated_types = classes.dedicated
                 local batch, batch_err, next_step, refused, cutoff = pool_claim.claim_batch(db, dbtype, #worker_ids, nil, nil,
-                    worker_ids, nil, { awaited_types = awaited, general_capacity = capacity, tier_step = tier_step, policy = policy })
+                    worker_ids, nil, { awaited_types = classes.awaited, dedicated_types = classes.dedicated,
+                        general_capacity = general_capacity, dedicated_capacity = dedicated_capacity,
+                        awaited_capacity = math.max(0, awaited_slots - awaited_busy),
+                        tier_step = tier_step, policy = policy })
                 claim_at = cutoff
                 for _, refusal in ipairs(refused or {}) do
                     logger:error("job_worker claim refused job=" .. tostring(refusal.id) .. " execution_seq="
@@ -564,7 +586,8 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                     .. tostring(#worker_ids) .. " due=" .. tostring(due_evidence.count)
                     .. " oldest_due_ms=" .. tostring(due_evidence.oldest_age_ms))
             else
-                local backlog, backlog_err = pool_claim.due_backlog(db, dbtype, 0, claim_at)
+                local backlog, backlog_err = pool_claim.due_backlog(db, dbtype, 0, claim_at,
+                    dedicated_capacity == 0 and dedicated_types or nil)
                 if backlog_err then
                     logger:error("job_worker due backlog read failed: " .. tostring(backlog_err))
                 elseif backlog and backlog.count > 0 then
@@ -716,7 +739,13 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             end
             admitted = true
         end
-        local desired, policy, detect_err = detect_size_policy(candidate)
+        local classes, classes_err = class_types()
+        if classes_err or not classes then
+            logger:error("job_worker pool: job classes unavailable: " .. tostring(classes_err))
+            size_retry_ns = now + delay_ns
+            return classes_err or unavailable("Job classes are unavailable", nil)
+        end
+        local desired, policy, detect_err = detect_size_policy(#(classes :: any).dedicated > 0, candidate)
         if detect_err or not desired or not policy then
             logger:error("job_worker pool: size detection failed: " .. tostring(detect_err))
             size_retry_ns = now + delay_ns

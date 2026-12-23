@@ -115,6 +115,26 @@ local function define_tests()
             test.eq(json.encode(out.body.items.plain.form), "{}")
         end)
 
+        test.it("closes a pending item with its producer's note and keeps the answered one", function()
+            local created = fold({}, {
+                ev(EV.CREATED, { id = "open", item_type = "notice", metadata = { run_id = "run-1" } }),
+                ev(EV.CREATED, { id = "answered", item_type = "notice" }),
+                ev(EV.RESOLVED, { id = "answered", status = inbox_types.STATUS.APPROVED }),
+            }, 3)
+            local close = { status = inbox_types.STATUS.RESOLVED, metadata = { status_label = "Timed out", closing_note = "Too late." } }
+            local out = fold(created.body, {
+                ev(EV.RESOLVED, { id = "open", status = close.status, metadata = close.metadata }),
+                ev(EV.RESOLVED, { id = "answered", status = close.status, metadata = close.metadata }),
+            }, 5)
+            local open, answered = out.body.items.open, out.body.items.answered
+            test.eq(open.status, inbox_types.STATUS.RESOLVED)
+            test.eq(open.metadata.run_id, "run-1")
+            test.eq(open.metadata.closing_note, "Too late.")
+            test.eq(json.decode(open.metadata_json).status_label, "Timed out")
+            test.eq(answered.status, inbox_types.STATUS.APPROVED)
+            test.is_nil(answered.metadata.closing_note)
+        end)
+
         test.it("publishes flat component counts through the post-commit declaration", function()
             local out = fold({}, { ev(EV.CREATED, { id = "i1", priority = inbox_types.PRIORITY.HIGH }) }, 1)
             local writes = {}

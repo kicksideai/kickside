@@ -254,6 +254,74 @@ local function define_tests()
             end)
         end)
 
+        for _, slots in ipairs({ 1, 2, 4 }) do
+            test.it("gives dedicated, ordinary and awaited jobs their own slots at general capacity " .. tostring(slots), function()
+                with_db(function(db: sql.DB)
+                    local dbtype = tostring(db:type())
+                    local thread = make_thread(db)
+                    local function claimed(idle: integer, general: integer, dedicated: integer): { [string]: integer }
+                        local batch, err = claim.claim_batch(db, dbtype, idle, nil, nil, nil, nil,
+                            { awaited_types = { "test.awaited" }, dedicated_types = { "test.dedicated" },
+                                general_capacity = general, dedicated_capacity = dedicated, tier_step = 0 })
+                        test.is_nil(err, tostring(err))
+                        local counts: { [string]: integer } = {}
+                        for _, job in ipairs(batch or {}) do
+                            local kind = tostring(job.job_type):sub(6)
+                            counts[kind] = (counts[kind] or 0) + 1
+                            test.is_nil(lifecycle.complete_job(db, job, dbtype))
+                        end
+                        return counts
+                    end
+                    for _ = 1, 100 do enqueue(db, dbtype, thread, "test.dedicated", "2000-01-01T00:00:00Z") end
+                    local only = claimed(2 * slots + 1, slots, slots)
+                    test.eq(only.dedicated, slots, "dedicated jobs leave the other slots free")
+                    for _ = 1, 40 do enqueue(db, dbtype, thread, "test.awaited") end
+                    local borrowed = claimed(2 * slots + 1, slots, slots)
+                    test.eq(borrowed.awaited, slots + 1, "awaited jobs use the reserved and the unused general slots")
+                    test.eq(borrowed.dedicated, slots)
+                    for _ = 1, 40 do enqueue(db, dbtype, thread, "test.general") end
+                    local full = claimed(2 * slots + 1, slots, slots)
+                    test.eq(full.awaited, 1)
+                    test.eq(full.general, slots)
+                    test.eq(full.dedicated, slots)
+                    local ordinary = claimed(slots, slots, 0)
+                    test.eq(ordinary.general, slots, "ordinary jobs start while every dedicated slot is busy")
+                    test.is_nil(ordinary.dedicated)
+                    local dedicated = claimed(slots, 0, slots)
+                    test.eq(dedicated.dedicated, slots, "dedicated jobs start while every general slot is busy")
+                    test.is_nil(dedicated.general)
+                    test.is_nil(dedicated.awaited)
+                end)
+            end)
+        end
+
+        test.it("fills the free awaited slot when the batch is smaller than the free dedicated slots", function()
+            with_db(function(db: sql.DB)
+                local dbtype = tostring(db:type())
+                local awaited = enqueue(db, dbtype, make_thread(db), "test.awaited")
+                local batch, err = claim.claim_batch(db, dbtype, 1, nil, nil, nil, nil,
+                    { awaited_types = { "test.awaited" }, dedicated_types = { "test.dedicated" }, awaited_capacity = 1,
+                        general_capacity = 0, dedicated_capacity = 4, tier_step = 0 })
+                test.is_nil(err, tostring(err))
+                test.eq(#batch, 1)
+                test.eq(tostring(batch[1].id), awaited)
+            end)
+        end)
+
+        test.it("leaves job types without a free slot out of the due backlog", function()
+            with_db(function(db: sql.DB)
+                local dbtype = tostring(db:type())
+                enqueue(db, dbtype, make_thread(db), "test.dedicated")
+                enqueue(db, dbtype, make_thread(db), "test.general")
+                local all, all_err = claim.due_backlog(db, dbtype, 0)
+                test.is_nil(all_err, tostring(all_err))
+                test.eq(all.count, 2)
+                local claimable, claimable_err = claim.due_backlog(db, dbtype, 0, nil, { "test.dedicated" })
+                test.is_nil(claimable_err, tostring(claimable_err))
+                test.eq(claimable.count, 1)
+            end)
+        end)
+
         test.it("leaves reserved capacity unused when no awaited work is ready", function()
             with_db(function(db: sql.DB)
                 local dbtype = tostring(db:type())

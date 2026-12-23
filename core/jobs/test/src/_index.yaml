@@ -419,6 +419,18 @@ entries:
     imports:
       worker_pool: kickside.core.jobs.service:worker_pool
 
+  - name: jobs_sized_pool_root
+    kind: process.lua
+    meta:
+      type: test_helper
+      comment: Runs the real jobs worker pool with the number of general slots it is given.
+    source: file://jobs_sized_pool_root.lua
+    method: run
+    imports:
+      worker_pool: kickside.core.jobs.service:worker_pool
+      config: kickside.core.jobs:config
+    modules: [sql]
+
   - name: live_job_probe
     kind: function.lua
     meta:
@@ -857,6 +869,22 @@ entries:
       test: wippy.test:test
       config: kickside.core.jobs:config
       jobs: kickside.core.jobs:jobs
+
+  - name: dedicated_slots_test
+    kind: function.lua
+    meta:
+      title: Job Pool Dedicated Slots
+      type: test
+      suite: kickside_core
+      group: KickSide Core / Jobs
+      comment: Dedicated and ordinary jobs run in slots of their own and start at once while the other kind is busy.
+    source: file://suites/service/dedicated_slots_test.lua
+    method: run
+    modules: [sql, uuid, time, registry, process, channel]
+    imports:
+      test: wippy.test:test
+      jobs: kickside.core.jobs:jobs
+      config: kickside.core.jobs:config
 
   - name: worker_pool_claim_test
     kind: function.lua

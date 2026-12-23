@@ -155,6 +155,8 @@ local function define_tests()
                     job_type = "test.owner_listing", payload = {},
                     job_identity = {namespace = "owner-listing", scope = owner, key = spec.key},
                     slot = spec.slot, parked = spec.parked, scheduled_at = spec.scheduled_at,
+                    -- Health samples stranded jobs by priority; the shared queue holds others.
+                    priority = 10000,
                 }))
                 expected[id], ids[#ids + 1] = spec, id
                 if spec.key == "stranded" then

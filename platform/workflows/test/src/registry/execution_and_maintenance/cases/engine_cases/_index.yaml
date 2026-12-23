@@ -129,6 +129,31 @@ entries:
       engine_scaffold: app:engine_scaffold
       wait_answers: kickside.workflows.runs:wait_answers
 
+  - name: parked_run_capacity_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: workflows_live_1_engine
+      group: KickSide Workflows
+      comment: A run parked at a review holds no run slot of its automation.
+    source: file://../../../../suites/parked_run_capacity_test.lua
+    method: run
+    modules: [sql, json, funcs, uuid, time, security]
+    imports:
+      test: wippy.test:test
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+      runs: app:runs_fixture
+      types: kickside.workflows:types
+      client: userspace.dataflow:client
+      consts: userspace.dataflow:consts
+      data_reader: userspace.dataflow.persist:data_reader
+      node_reader: userspace.dataflow.persist:node_reader
+      commit_repo: userspace.dataflow.persist:commit_repo
+      engine_scaffold: app:engine_scaffold
+      store: kickside.workflows.store:store
+      admission: kickside.workflows.runs:admission
+
   - name: silent_arm
     kind: function.lua
     meta:

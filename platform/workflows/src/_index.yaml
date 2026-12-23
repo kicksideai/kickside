@@ -546,7 +546,7 @@ entries:
         type: integer
         minimum: 1
         title: Maximum active runs
-        description: Optional per-trigger admission limit, capped by host policy.
+        description: Optional per-trigger admission limit, capped by host policy. A run that waits only for a person does not count.
       correlation_fields:
         type: array
         title: Terminal correlation fields

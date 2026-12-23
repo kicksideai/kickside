@@ -26,7 +26,7 @@ entries:
   value_type: int
   default: 4
   title: "PostgreSQL workers"
-  description: "General workers on PostgreSQL. A smaller pool lets busy workers finish, then retires them."
+  description: "Workers for ordinary jobs on PostgreSQL; job types with slots of their own get as many more. A smaller pool lets busy workers finish, then retires them."
   scope: global
   editable: true
   visible: true
@@ -44,7 +44,7 @@ entries:
   value_type: int
   default: 2
   title: "SQLite workers"
-  description: "General workers on SQLite."
+  description: "Workers for ordinary jobs on SQLite; job types with slots of their own get as many more."
   scope: global
   editable: true
   visible: true

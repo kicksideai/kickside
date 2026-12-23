@@ -37,6 +37,12 @@ function writer.resolve_aggregate(params: any): (any, any?)
     return { id = id, outcome = outcome }, nil
 end
 
+function writer.close(id: string, note: any?): (any, any?)
+    local ok, err = events().close(id, note)
+    if not ok then return nil, err end
+    return { id = id }, nil
+end
+
 -- Discard pending items whose metadata contains every supplied key/value. This is
 -- a lifecycle cleanup seam for owners that created correlated inbox work (for
 -- example, a deleted import session). It folds the owner's current projection and

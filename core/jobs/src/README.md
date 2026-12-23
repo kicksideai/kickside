@@ -307,7 +307,8 @@ rows. A transaction that wakes several keys wakes them in one `wake_multi` call.
 
 The editable policy paths are Settings definitions in namespace
 `kickside.core.jobs` (`kickside.core.jobs.policy.settings`):
-`worker.count_postgres` (default **4**, range 1–256), `worker.count_sqlite` (1–2),
+`worker.count_postgres` (default **4**, range 1–256), `worker.count_sqlite` (1–2)
+(both count the slots of ordinary jobs; dedicated job types get as many more),
 `worker.awaited_slots` (1–256), `worker.claim_batch` (1–256), `fairness.shares`
 (0–1000 per tier, nonzero total), `lease.timeout`, `lease.heartbeat`,
 `retry.max_attempts` (1–1000000), `retry.retry_after_ms` (1–86400000),

@@ -53,7 +53,8 @@ local function run_pool(claim_batch: (integer) -> (table[]?, error?), queued_wak
     local gate = job_fixture.schema_gate()
     local pool = worker_pool.new({
                 migrations_ready = function() return true, nil end, schema_channel = gate,
-        job_class = { awaited_types = function() return awaited and { "awaited" } or {}, nil end },
+        job_class = { awaited_types = function() return awaited and { "awaited" } or {}, nil end,
+            dedicated_types = function() return {}, nil end },
         retention_schedule = retention_driver,
         jobs = maintenance and {retention_sweep = maintenance.sweep} or nil,
         sql_get = function()

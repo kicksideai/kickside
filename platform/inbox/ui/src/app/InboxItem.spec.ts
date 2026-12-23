@@ -21,6 +21,39 @@ function decisionItem(overrides: Record<string, unknown> = {}) {
   }
 }
 
+describe('InboxItem review closed without an answer', () => {
+  const reason = 'The workflow run was cancelled before this review was answered.'
+  const closed = (metadata: Record<string, unknown>, item: Record<string, unknown> = {}) =>
+    mount(InboxItem, { props: { item: { ...decisionItem({ status_label: 'Cancelled', ...metadata }), status: 'resolved', ...item } } })
+
+  it('shows why the review closed as one quiet line where an answer is shown', () => {
+    const w = closed({ closing_note: reason })
+    const line = w.find('[data-testid="decision-closing-note"]')
+    expect(line.text()).toBe(reason)
+    expect(line.classes()).toContain('kx-form-hint')
+    expect(w.find('.kx-detail-meta').text()).toContain('Cancelled')
+    expect(w.find('[data-testid="decision-outcome"]').exists()).toBe(false)
+    expect(w.text().split(reason)).toHaveLength(2)
+  })
+
+  it.each([undefined, '', '  ', 3])('shows only the label when the stored reason is %j', (closing_note) => {
+    const w = closed({ closing_note })
+    expect(w.find('[data-testid="decision-closing-note"]').exists()).toBe(false)
+    expect(w.find('.kx-detail-meta').text()).toContain('Cancelled')
+  })
+
+  it('shows no reason while the review waits for an answer', () => {
+    const w = closed({ closing_note: reason }, { status: 'pending' })
+    expect(w.text()).not.toContain(reason)
+  })
+
+  it('shows the decision and no reason on an answered review', () => {
+    const w = closed({ closing_note: reason }, { status: 'approved', action: 'approve' })
+    expect(w.find('[data-testid="decision-outcome"]').text()).toContain('Approve refund')
+    expect(w.text()).not.toContain(reason)
+  })
+})
+
 describe('InboxItem flow_decision rendering', () => {
   it('shows no resolution actions without a canonical type declaration', () => {
     const w = mount(InboxItem, { props: { item: decisionItem() } })
