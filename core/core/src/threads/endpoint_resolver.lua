@@ -65,7 +65,7 @@ end
 -- placeholders pass through literally -- a backing may declare context the resolver
 -- does not own.
 local function substitute(value: string, self_id: string): string
-    return (value:gsub("{self}", self_id))
+    return (value:gsub("{self}", function(): string return self_id end))
 end
 
 -- parse_query splits a query-string into a context table, url-decoding and
