@@ -1003,6 +1003,7 @@ local function define_tests()
         for _, checkpoint in ipairs({
             { name = "completed with an intent and a pruned callback", intent = true, delivered = true },
             { name = "completed without an intent" },
+            { name = "completed with an intent and a dead job", intent = true, dead = true },
             { name = "completed without an intent and a dead job", dead = true },
             { name = "failed with an intent", intent = true, failed = true },
             { name = "failed without an intent and a dead job", failed = true, dead = true },
@@ -1105,7 +1106,7 @@ local function define_tests()
                 local published = events()
                 test.eq(#published, 1)
                 if checkpoint.intent or checkpoint.dead then
-                    test.eq(published[1].external_version, recovered_by_owner and "attempt:1" or job.id)
+                    test.eq(published[1].external_version, (recovered_by_owner and not checkpoint.intent) and "attempt:1" or job.id)
                 else
                     -- Either the resumed worker or the Uploads owner can settle this unrecorded intent.
                     test.is_true(published[1].external_version == job.id or published[1].external_version == "attempt:1")
@@ -1129,6 +1130,33 @@ local function define_tests()
                 db:release()
             end)
         end
+
+        test.it("fails a completed upload whose callback token is unreadable", function()
+            local id, owner = uuid_v4(), "unreadable-checkpoint-" .. uuid_v4()
+            ensure_uploads_component(owner)
+            local metadata = upload_metadata(owner, "checkpoint.txt")
+            metadata.__upload_token = "unreadable-token"
+            local upload = assert(upload_record_repo.create(id, owner, 1, "text/plain", "app:uploads", id,
+                "app:types.failing", metadata, "uploaded", nil, nil, true, 600000))
+            local queued = assert(process_worker.enqueue_upload_job(upload, true))
+            local db = assert(sql.get("app:db"))
+            local job = admit_job(db, queued.job_id, 5)
+            test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), "interrupted before publication", "infrastructure"))
+            assert(upload_record_repo.mark_storage_completed(id))
+
+            local settled, settle_err = process_job.dead({payload = {job_id = job.id}})
+            test.is_nil(settle_err, tostring(settle_err))
+            test.is_true(settled.settled)
+
+            test.eq(assert(upload_query_repo.get(id)).storage_state, "failed")
+            local events = assert(db:query("SELECT body FROM kickside_event WHERE external_id=$1 AND type=$2",
+                {id, uploads_events.TYPE.FAILED}))
+            test.eq(#events, 1)
+            test.contains(json.decode(events[1].body).error, "upload token unpack failed")
+            test.eq(#assert(db:query("SELECT id FROM kickside_event WHERE external_id=$1 AND type=$2",
+                {id, uploads_events.TYPE.COMPLETED})), 0)
+            db:release()
+        end)
 
         test.it("records each retried processing job's dead outcome once", function()
             local id, owner = uuid_v4(), "retry-outcome-" .. uuid_v4()
