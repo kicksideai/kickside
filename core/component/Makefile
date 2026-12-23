@@ -5,7 +5,7 @@ VIS    := public
 
 .PHONY: publish lint lint-test test
 lint-test:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 lint: lint-test
 	cd test-key-errors && wippy lint $(WIPPY_LINT_ARGS)
 test:

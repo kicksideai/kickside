@@ -17,7 +17,7 @@ dev:
 	cd ui && npm run dev
 lint:
 	bash test/prepare.sh
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	bash test/prepare.sh
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/users-test.XXXXXXXX.sqlite")" || exit $$?; \

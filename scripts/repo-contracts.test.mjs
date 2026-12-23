@@ -370,9 +370,9 @@ test('the application is published only as its released version', () => {
   const steps = make(['-n']).stdout.split('\n').filter(line => line.trim() !== '')
   const position = text => steps.findIndex(line => line.includes(text))
   assert.ok(position(`kickside-v${version}^{commit}`) >= 0, 'the release tag is compared')
-  assert.ok(position('resolve-release-commit.py --repository .. --require-hosted') > position(`kickside-v${version}^{commit}`))
-  assert.equal(steps.findIndex(line => line.startsWith('true publish')), position('resolve-release-commit.py') + 1)
-  assert.match(steps[position('resolve-release-commit.py') + 1],
+  assert.ok(position('resolve-release-commit.mjs --repository .. --require-hosted') > position(`kickside-v${version}^{commit}`))
+  assert.equal(steps.findIndex(line => line.startsWith('true publish')), position('resolve-release-commit.mjs') + 1)
+  assert.match(steps[position('resolve-release-commit.mjs') + 1],
     new RegExp(`^true publish --config \\. --version "${version.replaceAll('.', '\\.')}" --registry "https://hub\\.wippy\\.ai" --embed app:app_fs$`))
 })
 

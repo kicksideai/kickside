@@ -46,7 +46,7 @@ jobs:
       if: steps.release.outputs.paths_released != '' && steps.release.outputs.paths_released != '[]'
       env:
         RELEASE_OUTPUTS_JSON: ${{ toJSON(steps.release.outputs) }}
-      run: python3 scripts/resolve-release-commit.py --repository .
+      run: node scripts/resolve-release-commit.mjs --repository .
     # Events from GITHUB_TOKEN do not start workflows, so start CI on the release PR branch.
     - name: Run CI on the release PR
       if: ${{ steps.release.outputs.prs_created == 'true' }}
@@ -88,7 +88,7 @@ jobs:
         set -euo pipefail
         test -n "$WIPPY_HUB_TOKEN" || { echo 'WIPPY_HUB_TOKEN is required to publish companion modules' >&2; exit 1; }
         wippy auth login --registry https://hub.wippy.ai --token "$WIPPY_HUB_TOKEN"
-        python3 scripts/publish-release-modules.py --repository . --wippy wippy
+        node scripts/publish-release-modules.mjs --repository . --wippy wippy
   publish-app:
     needs: [release-please, publish-modules]
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.app_created == 'true'

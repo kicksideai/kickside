@@ -23,7 +23,7 @@ test-backend:
 lint: lint-backend
 lint-backend:
 	bash test/prepare.sh
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 lockrefresh:
 	bash test/prepare.sh
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)

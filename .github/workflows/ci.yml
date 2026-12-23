@@ -72,13 +72,11 @@ jobs:
       with:
         node-version: '22'
     - name: Install selector and policy test dependencies
-      run: |
-        python3 -m pip install PyYAML lupa
-        npm ci --prefix app --no-audit --no-fund
+      run: npm ci --prefix app --no-audit --no-fund
     - name: Test module selection
-      run: python3 -m unittest discover -s tests -p test_ci_matrix.py
+      run: node --test tests/ci_matrix.test.mjs
     - name: Check assignable permission descriptions
-      run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
+      run: node --test tests/permission_descriptions.test.mjs
     - name: Check dependency floors
       run: node --test scripts/dependency-floors.test.mjs
     - name: Check provider boundaries
@@ -101,7 +99,7 @@ jobs:
       id: select
       env:
         GITHUB_TOKEN: ${{ github.token }}
-      run: python3 scripts/ci_matrix.py
+      run: node scripts/ci_matrix.mjs
   install-scripts:
     name: Install scripts (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -199,7 +197,7 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check native harness database ownership
-      run: python3 -m unittest discover -s tests -p test_public_harnesses.py
+      run: node --test tests/public_harnesses.test.mjs
     - name: Validate data contract schemas and example payloads
       if: matrix.module == 'core/contract' && matrix.engine == 'sqlite'
       run: make -C core/contract test-schemas
@@ -208,21 +206,16 @@ jobs:
         set -euo pipefail
         export TMPDIR="$PWD/.scratch"
         mkdir -p "$TMPDIR"
-        python3 - <<'PYTHON'
-        from pathlib import Path
-        import os
-        import shutil
-        import sys
-        sys.path.insert(0, 'scripts')
-        from release_artifacts import companion_modules, prepared_artifact
-        repository = Path.cwd()
-        module, = companion_modules(repository, ['platform/ui-kit'])
-        output = repository / '.scratch/ui-kit.wapp'
-        with prepared_artifact(repository, module, 'wippy') as artifact:
-            shutil.copyfile(artifact, output)
-        with open(os.environ['GITHUB_ENV'], 'a') as environment:
-            environment.write('UI_KIT_WAPP=' + str(output) + '\n')
-        PYTHON
+        node --input-type=module -e "
+        import fs from 'node:fs'
+        import path from 'node:path'
+        import { companionModules, withPreparedArtifact } from './scripts/release_artifacts.mjs'
+        const repository = process.cwd()
+        const [mod] = companionModules(repository, ['platform/ui-kit'])
+        const output = path.join(repository, '.scratch/ui-kit.wapp')
+        withPreparedArtifact(repository, mod, 'wippy', (artifact) => fs.copyFileSync(artifact, output))
+        fs.appendFileSync(process.env.GITHUB_ENV, 'UI_KIT_WAPP=' + output + '\n')
+        "
     - name: Build, lint and Lua module tests
       run: ${{ matrix.commands }}
     defaults:
@@ -288,7 +281,7 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check native harness database ownership
-      run: python3 -m unittest discover -s tests -p test_public_harnesses.py
+      run: node --test tests/public_harnesses.test.mjs
     - name: Validate data contract schemas and example payloads
       if: matrix.module == 'core/contract' && matrix.engine == 'sqlite'
       run: make -C core/contract test-schemas
@@ -297,21 +290,16 @@ jobs:
         set -euo pipefail
         export TMPDIR="$PWD/.scratch"
         mkdir -p "$TMPDIR"
-        python3 - <<'PYTHON'
-        from pathlib import Path
-        import os
-        import shutil
-        import sys
-        sys.path.insert(0, 'scripts')
-        from release_artifacts import companion_modules, prepared_artifact
-        repository = Path.cwd()
-        module, = companion_modules(repository, ['platform/ui-kit'])
-        output = repository / '.scratch/ui-kit.wapp'
-        with prepared_artifact(repository, module, 'wippy') as artifact:
-            shutil.copyfile(artifact, output)
-        with open(os.environ['GITHUB_ENV'], 'a') as environment:
-            environment.write('UI_KIT_WAPP=' + str(output) + '\n')
-        PYTHON
+        node --input-type=module -e "
+        import fs from 'node:fs'
+        import path from 'node:path'
+        import { companionModules, withPreparedArtifact } from './scripts/release_artifacts.mjs'
+        const repository = process.cwd()
+        const [mod] = companionModules(repository, ['platform/ui-kit'])
+        const output = path.join(repository, '.scratch/ui-kit.wapp')
+        withPreparedArtifact(repository, mod, 'wippy', (artifact) => fs.copyFileSync(artifact, output))
+        fs.appendFileSync(process.env.GITHUB_ENV, 'UI_KIT_WAPP=' + output + '\n')
+        "
     - name: Build, lint and Lua module tests
       run: ${{ matrix.commands }}
     defaults:
@@ -342,7 +330,7 @@ jobs:
     - name: Test missing and incomplete application bundles
       run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
-      run: python3 -m unittest discover -s tests -p 'test_release_*.py'
+      run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
       run: |
         set -euo pipefail
@@ -382,7 +370,7 @@ jobs:
     - name: Test missing and incomplete application bundles
       run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
-      run: python3 -m unittest discover -s tests -p 'test_release_*.py'
+      run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
       run: |
         set -euo pipefail
