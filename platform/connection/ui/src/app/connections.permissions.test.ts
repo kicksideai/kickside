@@ -36,7 +36,7 @@ afterEach(() => {
 async function render(provider: Provider, reauth?: { componentId: string; scopes?: string[] }) {
   wrapper = mount(ConnectionPicker, {
     props: { providers: [provider], provider: 'fixture', reauth },
-    global: { plugins: [PrimeVuePlugin] },
+    global: { plugins: [PrimeVuePlugin], stubs: { teleport: false } },
   })
   await flushPromises()
   return new DOMWrapper(document.body)
