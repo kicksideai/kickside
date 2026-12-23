@@ -58,6 +58,7 @@ release-build: release-build-app-main build-facade-css
 
 release-check: release-build
 	$(WIPPY) publish --config . --version "$(VERSION)" --registry "$(HUB_REGISTRY)" --dry-run --embed app:app_fs
+	WIPPY="$(WIPPY)" node scripts/check-release-pack.mjs "$(VERSION)"
 
 release-publish: release-build
 	@test "$(VERSION)" = "$$(cat version.txt)" || { echo "Use the Release Please application version" >&2; exit 1; }

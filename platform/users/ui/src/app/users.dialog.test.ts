@@ -39,4 +39,35 @@ describe('account modal editors', () => {
     expect(view.get('[role="dialog"]').attributes('aria-modal')).toBe('true')
     view.unmount()
   })
+
+  it.each(['user', 'bot'])('closes the %s edit dialog on Escape', async kind => {
+    const view = mount(Users, { attachTo: document.body, global: { stubs: { Icon: true } } })
+    await flushPromises()
+    if (kind === 'bot') {
+      await view.get('[role="tab"][aria-controls="users-bots"]').trigger('click')
+      await flushPromises()
+    }
+    await view.get('[aria-label="Edit Test account"]').trigger('click')
+    await flushPromises()
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    await flushPromises()
+    expect(view.find('[role="dialog"]').exists()).toBe(false)
+    view.unmount()
+  })
+
+  it('offers the default Member role for a person and no such control for a bot account', async () => {
+    const view = mount(Users, { global: { stubs: { Icon: true } } })
+    await flushPromises()
+    await view.get('[aria-label="Create user"]').trigger('click')
+    await flushPromises()
+    expect(view.find('[aria-label="Use the default Member role"]').exists()).toBe(true)
+    await view.getComponent(Dialog).vm.$emit('update:visible', false)
+    await view.get('[role="tab"][aria-controls="users-bots"]').trigger('click')
+    await flushPromises()
+    await view.get('[aria-label="Create bot"]').trigger('click')
+    await flushPromises()
+    expect(view.find('[role="dialog"]').exists()).toBe(true)
+    expect(view.find('[aria-label="Use the default Member role"]').exists()).toBe(false)
+    view.unmount()
+  })
 })
