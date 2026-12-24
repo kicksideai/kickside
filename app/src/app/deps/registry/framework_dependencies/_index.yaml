@@ -62,7 +62,7 @@ entries:
     component: wippy/security
 
   # app.deps:session
-  - version: ">=0.8.0"
+  - version: ">=0.9.16"
     name: session
     kind: ns.dependency
     meta: {}
@@ -89,6 +89,10 @@ entries:
       # allows full details. Private tools and sensitive fields stay hidden.
       - name: wippy.session:session_show_tool_details
         value: full
+      # A tool approval no chat window can show (bot, channel, automation
+      # conversations) becomes an Approve / Reject item in the owner's Inbox.
+      - name: wippy.session:approval_delivery
+        value: kickside.sessions:approval_inbox
 
   # app.deps:terminal
   - version: ">=0.4.6"

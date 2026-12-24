@@ -34,7 +34,7 @@
   - **Use:** `kickside.inbox:block.review` in a Flow
   - **Avoid:** custom approval table per feature
 - **Ask before an agent's tool runs**
-  - **Use:** `meta.approval: required` on the tool (06, Ask the person before a tool runs)
+  - **Use:** `meta.approval` with `required`, `summary`, `note` and `when` on the tool (06, Ask the person before a tool runs)
   - **Avoid:** a confirmation argument or a second "confirm" tool
 - **Add a file pipeline**
   - **Use:** uploads type/processor/artifacts
