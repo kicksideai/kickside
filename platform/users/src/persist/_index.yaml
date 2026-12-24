@@ -73,7 +73,7 @@ entries:
     meta:
       comment: Shared database lookup and identity resolution for user group repositories.
     source: file://user_groups_support.lua
-    modules: [sql]
+    modules: [sql, time]
     imports:
       user_consts: kickside.users:consts
       user_repo_support: kickside.users.persist:user_repo_support

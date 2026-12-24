@@ -24,6 +24,12 @@ function M.status(err: any): integer
     if consts.has_error_code(err, consts.ERROR_CODE.INVALID_FIELD_VALUE) then return 400 end
     if consts.has_error_code(err, consts.ERROR_CODE.ADMINISTRATOR_REQUIRED) then return 403 end
     if consts.has_error_code(err, consts.ERROR_CODE.LAST_ADMINISTRATOR) then return 403 end
+    if type(err) == "userdata" and errors.is(err, errors.UNAVAILABLE) then
+        local details = err:details()
+        if type(details) == "table" and details.error_kind == "membership_revision" then
+            return 409
+        end
+    end
     return 500
 end
 
