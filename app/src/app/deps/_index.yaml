@@ -202,7 +202,7 @@ entries:
       - name: allow_additional_tags
         value: |
           {
-            "svg": ["xmlns", "viewBox", "width", "height", "role", "aria-label", "fill", "stroke"],
+            "svg": ["xmlns", "viewBox", "preserveAspectRatio", "x", "y", "width", "height", "role", "aria-label", "fill", "stroke"],
             "g": ["fill", "stroke", "stroke-width", "transform", "font-family", "font-size", "font-weight", "text-anchor"],
             "rect": ["x", "y", "width", "height", "rx", "ry", "fill", "stroke", "stroke-width", "opacity", "data-series"],
             "path": ["d", "fill", "stroke", "stroke-width", "transform", "opacity"],
@@ -214,7 +214,11 @@ entries:
             "text": ["x", "y", "dx", "dy", "fill", "font-family", "font-size", "font-weight", "text-anchor", "transform"],
             "tspan": ["x", "y", "dx", "dy", "fill", "font-size", "font-weight"],
             "title": [],
-            "desc": []
+            "desc": [],
+            "details": [],
+            "summary": [],
+            "th": ["align"],
+            "td": ["align"]
           }
       - name: login_path
         value: /login

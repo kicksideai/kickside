@@ -444,6 +444,19 @@ entries:
     test: wippy.test:test
     list_tools: kickside.agents.api:list_tools
     list_traits: kickside.agents.api:list_traits
+- name: kickside_agents_traits__chart_svg_test
+  kind: function.lua
+  meta:
+    title: Chart Drawing Test
+    type: test
+    suite: kickside_agents
+    group: Agents / Capabilities
+    comment: Every chart kind, scaling, theme, escaping, the data table and refused specs of the CreateArtifact chart drawing.
+  source: file://traits/chart_svg_test.lua
+  method: run
+  imports:
+    test: wippy.test:test
+    chart_svg: kickside.agents.traits:chart_svg
 - name: agents_title_contract_authority_test
   kind: function.lua
   meta:

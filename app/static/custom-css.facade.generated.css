@@ -594,7 +594,7 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   & hr { margin-block: 1em; border: 0; border-block-start: 1px solid var(--chat-prose-line); }
   & img { max-inline-size: 100%; block-size: auto; }
   /* A drawing with a size of its own scales down to the message; the viewBox keeps its proportions. */
-  & svg[viewBox][width] { max-inline-size: 100%; block-size: auto; }
+  & :not(svg) > svg[viewBox][width] { max-inline-size: 100%; block-size: auto; }
 
   /* Inline code. The Host inverts it in dark; here it takes the theme's text colour. */
   & :not(pre) > code {
@@ -672,6 +672,15 @@ body { font-family: 'Inter', system-ui, sans-serif; }
     font-weight: 600;
     white-space: nowrap;
   }
+  & :is(thead, tbody) :is(th, td)[align="right"] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & summary { inline-size: max-content; color: var(--p-text-muted-color); cursor: pointer; }
+  & summary:hover { color: var(--p-text-color); }
+  & svg + details { margin-block-start: .75em; }
+  & details > table { margin-block: .5em 0; }
 }
 
 /* The time under a message: the muted ink, at the smallest size the app uses for text. */

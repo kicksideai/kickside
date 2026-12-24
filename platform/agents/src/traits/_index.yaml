@@ -83,6 +83,12 @@ entries:
       page_registry: wippy.views:page_registry
     method: execute
 
+  - name: chart_svg
+    kind: library.lua
+    meta:
+      comment: Draws a CreateArtifact chart spec into SVG and a data table.
+    source: file://chart_svg.lua
+
   - name: create_artifact
     kind: function.lua
     meta:
@@ -95,7 +101,7 @@ entries:
           "properties": {
             "artifact_id": {
               "type": "string",
-              "description": "Edit an existing text artifact in the current chat. Pass its exact UUID and the replacement title and content. Omit to create a new artifact.",
+              "description": "Edit an existing text or chart artifact in the current chat. Pass its exact UUID and the replacement title and content or chart. Omit to create a new artifact.",
               "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
             },
             "title": {
@@ -106,7 +112,7 @@ entries:
             },
             "content": {
               "type": "string",
-              "description": "Text mode: non-empty HTML or Markdown content. Exactly one mode per call: text mode (content, optional content_type), tag mode (tag_name, optional props), or package mode (resource_kind + resource_id, optional props). Never combine fields of different modes.",
+              "description": "Text mode: non-empty HTML or Markdown content. Exactly one mode per call: text mode (content, optional content_type), chart mode (chart), tag mode (tag_name, optional props), or package mode (resource_kind + resource_id, optional props). Never combine fields of different modes.",
               "minLength": 1,
               "maxLength": 1048576
             },
@@ -114,6 +120,32 @@ entries:
               "type": "string",
               "description": "Text mode only, requires content: text/html for HTML documents, text/markdown (default) for Markdown.",
               "enum": ["text/html", "text/markdown"]
+            },
+            "chart": {
+              "type": "object",
+              "description": "Chart mode: a data chart drawn by the tool as SVG with a data table. It renders inline in the thread and in the panel. Do not combine with content, tag_name or resource fields.",
+              "properties": {
+                "kind": {"type": "string", "enum": ["bar", "line", "area", "pie"], "description": "bar compares categories, line and area show change over ordered points, pie shows shares of one total."},
+                "title": {"type": "string", "maxLength": 80, "description": "Chart title; defaults to the artifact title."},
+                "caption": {"type": "string", "maxLength": 80, "description": "One line under the title."},
+                "labels": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"type": "string", "minLength": 1, "maxLength": 80}, "description": "Category or point labels, in order."},
+                "series": {
+                  "type": "array", "minItems": 1, "maxItems": 8,
+                  "description": "One entry per data series, each with one value per label. A pie takes exactly one series.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {"type": "string", "minLength": 1, "maxLength": 80},
+                      "values": {"type": "array", "items": {"type": "number"}}
+                    },
+                    "required": ["name", "values"],
+                    "additionalProperties": false
+                  }
+                },
+                "units": {"type": "string", "maxLength": 80, "description": "Unit of the values, e.g. USD or %."}
+              },
+              "required": ["kind", "labels", "series"],
+              "additionalProperties": false
             },
             "tag_name": {
               "type": "string",
@@ -193,10 +225,10 @@ entries:
         }
       llm_alias: CreateArtifact
       llm_description: |
-        Create or edit a persistent artifact in chat. To edit existing Markdown
-        or HTML, use its exact artifact_id with the new title and content.
-        For new artifacts, use title + content
-        for Markdown/HTML, title + tag_name + props for an approved
+        Create or edit a persistent artifact in chat. To edit existing Markdown,
+        HTML or a chart, use its exact artifact_id with the new title and content
+        or chart. For new artifacts, use title + content for Markdown/HTML,
+        title + chart for a data chart, title + tag_name + props for an approved
         auto-registered component, or title + resource_kind + resource_id for
         an approved registry-backed package. instructions=false creates a
         standalone artifact; instructions=true yields an opaque inline embed
@@ -210,6 +242,7 @@ entries:
       component_registry: wippy.views:component_registry
       bundled_meta: wippy.views:bundled_meta
       page_registry: wippy.views:page_registry
+      chart_svg: kickside.agents.traits:chart_svg
     method: handler
     pool:
       size: 2
