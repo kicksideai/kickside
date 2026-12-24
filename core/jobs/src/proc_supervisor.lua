@@ -45,17 +45,49 @@ function M.claim_or_owner(name: string, dependencies: any?): (boolean, string?, 
     return claim_or_owner(name, dependencies)
 end
 
+local STANDBY_BACKOFF_BASE_MS = 250
+local STANDBY_BACKOFF_MAX_MS = 2000
+
+local function wait_standby_backoff(events_ch: any, attempt: integer, deps: any): (boolean, string?)
+    local proc = deps.process or process
+    local select = deps.channel or channel
+    local clock_mod = deps.time or time
+    local shift = math.min(math.max(attempt - 1, 0), 3)
+    local delay_ms = math.min(STANDBY_BACKOFF_MAX_MS, STANDBY_BACKOFF_BASE_MS * (2 ^ shift))
+    local timer = clock_mod.after(tostring(delay_ms) .. "ms")
+    while true do
+        local selected = select.select({ events_ch:case_receive(), timer:case_receive() })
+        if selected.ok == false then return true, nil end
+        if selected.channel == timer then return false, nil end
+        local event = selected.value
+        if type(event) == "table" and (event.kind == proc.event.CANCEL or event.kind == proc.event.OUTDATED) then
+            return true, event.kind :: string
+        end
+    end
+end
+
 function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (boolean, boolean, error?, string?)
     local deps = dependencies or {}
     local proc = deps.process or process
     local select = deps.channel or channel
     local monitor_miss: error? = nil
+    local last_owner_pid: string? = nil
+    local same_owner_retries = 0
     while true do
         local claimed, owner, claim_err = claim_or_owner(name, deps, monitor_miss)
         if claim_err then return false, false, claim_err end
         if claimed then return true, false, nil end
         if owner then
-            local monitored, monitor_err = proc.monitor(tostring(owner))
+            local owner_pid = tostring(owner)
+            if owner_pid == last_owner_pid then
+                same_owner_retries = same_owner_retries + 1
+                local cancelled, stop_kind = wait_standby_backoff(events_ch, same_owner_retries, deps)
+                if cancelled then return false, true, nil, stop_kind end
+            else
+                last_owner_pid = owner_pid
+                same_owner_retries = 0
+            end
+            local monitored, monitor_err = proc.monitor(owner_pid)
             if monitor_err then
                 if monitor_miss or not errors.is(monitor_err, errors.NOT_FOUND) then
                     return false, false, monitor_err
@@ -75,7 +107,7 @@ function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (b
                     if type(event) == "table" and (event.kind == proc.event.CANCEL or event.kind == proc.event.OUTDATED) then
                         return false, true, nil, event.kind :: string
                     end
-                    if type(event) == "table" and tostring(event.from) == tostring(owner)
+                    if type(event) == "table" and tostring(event.from) == owner_pid
                         and (event.kind == proc.event.EXIT
                             or event.kind == proc.event.LINK_DOWN
                             or event.kind == proc.event.MONITOR_DOWN) then break end

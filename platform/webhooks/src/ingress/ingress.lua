@@ -70,6 +70,13 @@ function M.process(webhook_id: any, secret: any, payload: any, deps: Deps?, idem
         if errors.is(aerr, errors.PERMISSION_DENIED) then
             return 403, { success = false, error = tostring(aerr) }
         end
+        if errors.is(aerr, errors.INVALID) then
+            local details = aerr:details()
+            if type(details) == "table" and details.reason == "row_too_large" then
+                return 413, { success = false, error = tostring(aerr) }
+            end
+            return 400, { success = false, error = tostring(aerr) }
+        end
         return 500, { success = false, error = tostring(aerr) }
     end
 

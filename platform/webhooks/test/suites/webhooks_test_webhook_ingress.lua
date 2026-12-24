@@ -324,6 +324,7 @@ local function define_tests()
             test.eq(#event_rows(id), 1)
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error(tostring(db_err)) end
             local _, update_err = db:execute("UPDATE webhook_test_principals SET active=0 WHERE id=$1", {owner})
             db:release()
             test.is_nil(update_err)
@@ -340,6 +341,7 @@ local function define_tests()
                 seed_public_ingress(id, owner, "live-secret")
                 local db, db_err = sql.get("app:db")
                 test.is_nil(db_err)
+                if not db then error(tostring(db_err)) end
                 local _, update_err
                 if boundary == "missing" then
                     _, update_err = db:execute("DELETE FROM webhook_test_principals WHERE id=$1", {owner})
@@ -363,6 +365,7 @@ local function define_tests()
             seed_public_ingress(id, owner, "live-secret")
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error(tostring(db_err)) end
             local _, rename_err = db:execute("ALTER TABLE webhook_test_principals RENAME TO webhook_test_principals_held")
             test.is_nil(rename_err)
             local response, request_err = http_client.post(gateway_url("/public/hooks/" .. id), {
@@ -386,6 +389,7 @@ local function define_tests()
                 seed_public_ingress(id, actor_id, "typed-secret")
                 local db, db_err = sql.get("app:db")
                 test.is_nil(db_err)
+                if not db then error(tostring(db_err)) end
                 local _, update_err = db:execute("UPDATE kickside_component_access SET subject_type=$1, subject_id=$2 WHERE component_id=$3", {kind, owner, id})
                 db:release()
                 test.is_nil(update_err)
@@ -550,6 +554,38 @@ local function define_tests()
             local rec = active_record("s3cr3t")
             local status = ingress.process("wh-1", "s3cr3t", nil, { repo = make_repo(rec, {}) })
             test.eq(status, 400)
+        end)
+
+        test.it("returns 413 when append rejects an oversized payload row", function()
+            local rec = active_record("s3cr3t")
+            local oversized_repo = make_repo(rec, {})
+            oversized_repo.append_event = function()
+                return false, errors.new({
+                    kind = errors.INVALID,
+                    retryable = false,
+                    message = "append_events row of 4500000 bytes exceeds the 4194304-byte row limit",
+                    details = { reason = "row_too_large", cap = 4194304, used = 4500000 },
+                })
+            end
+            local status, body = ingress.process("wh-1", "s3cr3t", { data = "huge" }, { repo = oversized_repo })
+            test.eq(status, 413)
+            test.is_false(body.success)
+            test.contains(body.error, "row limit")
+        end)
+
+        test.it("returns 400 when append rejects an invalid payload", function()
+            local rec = active_record("s3cr3t")
+            local invalid_repo = make_repo(rec, {})
+            invalid_repo.append_event = function()
+                return false, errors.new({
+                    kind = errors.INVALID,
+                    retryable = false,
+                    message = "invalid event body",
+                })
+            end
+            local status, body = ingress.process("wh-1", "s3cr3t", { ok = true }, { repo = invalid_repo })
+            test.eq(status, 400)
+            test.is_false(body.success)
         end)
 
         test.it("fails closed when no webhook actor can be synthesized", function()

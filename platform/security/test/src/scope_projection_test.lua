@@ -947,6 +947,55 @@ local function define_tests()
             end
             store.delete(TS_SLUG)
         end)
+
+        test.it("retries reconcile against a fresh snapshot on registry CONFLICT", function()
+            local RETRY_SLUG = "conflict_retry_scope"
+            store.upsert({
+                slug = RETRY_SLUG,
+                label = "Conflict Retry",
+                policies = { "app.security:user.app_shell_access" },
+                enabled = true,
+            }, "tester")
+            local snapshot_calls = 0
+            local ok, err = pcall(function()
+                local stats, rerr = projection.reconcile(nil, nil, function()
+                    snapshot_calls = snapshot_calls + 1
+                    local real_snap, serr = registry.snapshot()
+                    if serr or not real_snap then return real_snap, serr end
+                    if snapshot_calls == 1 then
+                        return {
+                            version = function() return real_snap:version() end,
+                            get = function(_, id) return real_snap:get(id) end,
+                            find = function(_, query) return real_snap:find(query) end,
+                            changes = function()
+                                local ch = real_snap:changes()
+                                return {
+                                    create = function(_, entry) ch:create(entry) end,
+                                    update = function(_, entry) ch:update(entry) end,
+                                    delete = function(_, id) ch:delete(id) end,
+                                    apply = function()
+                                        return nil, errors.new({
+                                            kind = errors.CONFLICT,
+                                            retryable = true,
+                                            message = "registry moved since the plan was computed",
+                                            details = { plan_version = 1, current_version = 2 },
+                                        })
+                                    end,
+                                }
+                            end,
+                        }, nil
+                    end
+                    return real_snap, nil
+                end)
+                test.is_nil(rerr)
+                test.not_nil(stats)
+                test.eq(snapshot_calls, 2)
+                test.not_nil((registry.get(consts.CUSTOM_SCOPE_NS .. ":" .. RETRY_SLUG)))
+            end)
+            store.delete(RETRY_SLUG)
+            trigger_reconcile.trigger()
+            if not ok then error(err) end
+        end)
     end)
 end
 
