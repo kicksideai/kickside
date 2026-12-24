@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.55](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.54...webhooks-v0.1.55) (2026-12-24)
+
+
+### Bug Fixes
+
+* **cluster:** standby backoff, scope reconcile conflict retry, and webhook 413 mapping ([#1524](https://github.com/kicksideai/kickside/issues/1524)) ([d1246df](https://github.com/kicksideai/kickside/commit/d1246dfa19974b4b8a2036adfb07a977284d096e))
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.54](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.53...webhooks-v0.1.54) (2026-12-22)
 
 

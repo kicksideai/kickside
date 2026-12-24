@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.46](https://github.com/kicksideai/kickside/compare/security-v0.2.45...security-v0.2.46) (2026-12-24)
+
+
+### Bug Fixes
+
+* **cluster:** cluster-mode failover hardening, pg cache/scope sync, EVENTUAL policies, and --profile cluster ([#1513](https://github.com/kicksideai/kickside/issues/1513)) ([722f87b](https://github.com/kicksideai/kickside/commit/722f87bf715740ba6c061e06590eea6b9db5ce75))
+* **cluster:** standby backoff, scope reconcile conflict retry, and webhook 413 mapping ([#1524](https://github.com/kicksideai/kickside/issues/1524)) ([d1246df](https://github.com/kicksideai/kickside/commit/d1246dfa19974b4b8a2036adfb07a977284d096e))
+* **security:** respect security.scope requirement bindings in dynamic group composition ([#1484](https://github.com/kicksideai/kickside/issues/1484)) ([3f6020b](https://github.com/kicksideai/kickside/commit/3f6020babdd0100bc46b3c304374c9817aa7f834))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.2.45](https://github.com/kicksideai/kickside/compare/security-v0.2.44...security-v0.2.45) (2026-12-22)
 
 

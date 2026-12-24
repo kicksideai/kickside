@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.28](https://github.com/kicksideai/kickside/compare/mcp-v0.2.27...mcp-v0.2.28) (2026-12-24)
+
+
+### Bug Fixes
+
+* **core:** let retention sleep until something is due ([#1469](https://github.com/kicksideai/kickside/issues/1469)) ([e4c06c9](https://github.com/kicksideai/kickside/commit/e4c06c9f3d91f8286ea3b6c2bee0650e7b060db3))
+* **mcp:** send a failed tool's own MCP text and drop its marker fields ([#1504](https://github.com/kicksideai/kickside/issues/1504)) ([29e97bf](https://github.com/kicksideai/kickside/commit/29e97bfadd58e1c5214d8975353bc5b98438714e))
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.2.27](https://github.com/kicksideai/kickside/compare/mcp-v0.2.26...mcp-v0.2.27) (2026-12-22)
 
 

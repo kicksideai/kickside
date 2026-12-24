@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.110](https://github.com/kicksideai/kickside/compare/sync-v0.1.109...sync-v0.1.110) (2026-12-24)
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+
 ## [0.1.109](https://github.com/kicksideai/kickside/compare/sync-v0.1.108...sync-v0.1.109) (2026-12-22)
 
 

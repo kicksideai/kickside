@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.56](https://github.com/kicksideai/kickside/compare/sessions-v0.1.55...sessions-v0.1.56) (2026-12-24)
+
+
+### Features
+
+* **sessions:** a tool approval no chat window can show waits in the owner's Inbox ([#1373](https://github.com/kicksideai/kickside/issues/1373)) ([5b1a7f5](https://github.com/kicksideai/kickside/commit/5b1a7f53dfb5650b448f9b7b16b57be23fcea80d))
+* **sessions:** Artifacts stays at the bottom of the chat list ([334b733](https://github.com/kicksideai/kickside/commit/334b733db0894ab980491b95a013535acd8c94fc))
+* **sessions:** chats with the same date keep the order of the server ([fb5a4a6](https://github.com/kicksideai/kickside/commit/fb5a4a64f738b789e559b7f7e004117eaefb23e1))
+* **sessions:** the chat list loads older chats at its end ([809de13](https://github.com/kicksideai/kickside/commit/809de1321af74c0c9beebd7323bb7820a6662233))
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **sessions:** the empty chat list speaks of chats ([1457090](https://github.com/kicksideai/kickside/commit/1457090960ed078a471c3bb99c66478cf54dff1e))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.55](https://github.com/kicksideai/kickside/compare/sessions-v0.1.54...sessions-v0.1.55) (2026-12-22)
 
 

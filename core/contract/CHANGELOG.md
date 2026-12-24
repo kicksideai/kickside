@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.20](https://github.com/kicksideai/kickside/compare/contract-v0.3.19...contract-v0.3.20) (2026-12-24)
+
+
+### Bug Fixes
+
+* **core:** enforce native error conventions across core modules ([b13811a](https://github.com/kicksideai/kickside/commit/b13811aaaa2aa0b6f2b942647c5a93ea69bf67c0))
+* **execution,automation,contract:** a passing fault in loading an account's groups no longer stops its automations ([#1470](https://github.com/kicksideai/kickside/issues/1470)) ([450623f](https://github.com/kicksideai/kickside/commit/450623f066d56c4f08a200a576f6152fd79f1cba))
+* **inbox,blocks,users:** deliver Inbox reviews from bot-executed runs to the authorizing user ([f7c5a21](https://github.com/kicksideai/kickside/commit/f7c5a21bef72d392cf784542b5749f7625ea63c9))
+
 ## [0.3.19](https://github.com/kicksideai/kickside/compare/contract-v0.3.18...contract-v0.3.19) (2026-12-22)
 
 

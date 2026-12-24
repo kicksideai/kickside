@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.128](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.127...knowledge-v0.1.128) (2026-12-24)
+
+
+### Features
+
+* **knowledge:** ask before content delete tools run ([#1366](https://github.com/kicksideai/kickside/issues/1366)) ([fefc065](https://github.com/kicksideai/kickside/commit/fefc065287333081aa943648cf0dd1e331a79ded))
+
+
+### Bug Fixes
+
+* **knowledge:** preserve locally edited documents on source deletion and enforce write/version guards ([#1481](https://github.com/kicksideai/kickside/issues/1481)) ([e15adbc](https://github.com/kicksideai/kickside/commit/e15adbc026bf2d62834626d852ec96e38bf22816))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** compact headers and eliminate sparse strips across knowledge, users, models, inbox, and uploads ([#1511](https://github.com/kicksideai/kickside/issues/1511)) ([5c68f19](https://github.com/kicksideai/kickside/commit/5c68f19884a20c56253c520a37219112f3a433f2))
+* **users,knowledge:** refine Share popup visuals and remove Sync from an app button ([#1506](https://github.com/kicksideai/kickside/issues/1506)) ([65a3d5d](https://github.com/kicksideai/kickside/commit/65a3d5da9671a8786b84ee518926a0b5862e2cf6))
+
 ## [0.1.127](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.126...knowledge-v0.1.127) (2026-12-22)
 
 

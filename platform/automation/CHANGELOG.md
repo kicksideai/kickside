@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.64](https://github.com/kicksideai/kickside/compare/automation-v0.2.63...automation-v0.2.64) (2026-12-24)
+
+
+### Features
+
+* **automation:** overhaul automations list and unified manage drawer ([#1514](https://github.com/kicksideai/kickside/issues/1514)) ([faf5f77](https://github.com/kicksideai/kickside/commit/faf5f772bcf390e678719b7f6625b056edb33693))
+
+
+### Bug Fixes
+
+* **execution,automation,contract:** a passing fault in loading an account's groups no longer stops its automations ([#1470](https://github.com/kicksideai/kickside/issues/1470)) ([450623f](https://github.com/kicksideai/kickside/commit/450623f066d56c4f08a200a576f6152fd79f1cba))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
+
+### Performance Improvements
+
+* **automation:** materialize drive rows in receipt retention and guard overdue spin ([#1518](https://github.com/kicksideai/kickside/issues/1518)) ([be45bf5](https://github.com/kicksideai/kickside/commit/be45bf58a2e327e1b97741c8956838ea8241bb9d))
+
 ## [0.2.63](https://github.com/kicksideai/kickside/compare/automation-v0.2.62...automation-v0.2.63) (2026-12-21)
 
 

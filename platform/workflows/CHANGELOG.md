@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.44](https://github.com/kicksideai/kickside/compare/workflows-v0.2.43...workflows-v0.2.44) (2026-12-24)
+
+
+### Features
+
+* **workflows:** a run started from chat shows its state inline as a component ([#1367](https://github.com/kicksideai/kickside/issues/1367)) ([0d98ccf](https://github.com/kicksideai/kickside/commit/0d98ccf8eee6c0388c1adcce77807bb5470a83f8))
+* **workflows:** delegated and flow builder runs from a chat show the run state component ([#1382](https://github.com/kicksideai/kickside/issues/1382)) ([b7280f3](https://github.com/kicksideai/kickside/commit/b7280f3e4005d683bcca4dd872ee39172e8ab804))
+* **workflows:** implement kickside.data:readable over published workflow outputs ([#1523](https://github.com/kicksideai/kickside/issues/1523)) ([2092f57](https://github.com/kicksideai/kickside/commit/2092f570de613ade853313e072abbd2c0a9b6ee3))
+* **workflows:** overhaul list page with folders, labels popover, and Mini-DAG previews ([#1512](https://github.com/kicksideai/kickside/issues/1512)) ([d9a6feb](https://github.com/kicksideai/kickside/commit/d9a6feb47749af72a1c7a843cc3be23f89ee836d))
+* **workflows:** overhaul workflow builder canvas cards, port tray, bus routing, and 4-tab inspector ([#1516](https://github.com/kicksideai/kickside/issues/1516)) ([97f2258](https://github.com/kicksideai/kickside/commit/97f2258609f09c570d2653edee29a63f9024dad9))
+
+
+### Bug Fixes
+
+* **blocks,workflows:** align agent retry_policy with wippy/dataflow 0.7.50 ([#1479](https://github.com/kicksideai/kickside/issues/1479)) ([5e02252](https://github.com/kicksideai/kickside/commit/5e022521b2c5827c0daa26b99c4c876e2d406c52))
+* **blocks,workflows:** preserve array allocation for empty Flow artifact arrays ([a786be5](https://github.com/kicksideai/kickside/commit/a786be512795e083ddd06fd1ac840a3631f9cf4c))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **workflows:** a run that waits for a person holds no run slot and closes its reviews when it ends ([#1473](https://github.com/kicksideai/kickside/issues/1473)) ([966eadc](https://github.com/kicksideai/kickside/commit/966eadc5ee273c506cbe93c5aa680f9e73a1db7f))
+* **workflows:** keep headers, toolbar controls, labels and notices single-line ([#1509](https://github.com/kicksideai/kickside/issues/1509)) ([a003982](https://github.com/kicksideai/kickside/commit/a00398217b8b0ce38460e964057819b37211bbb3))
+
 ## [0.2.43](https://github.com/kicksideai/kickside/compare/workflows-v0.2.42...workflows-v0.2.43) (2026-12-22)
 
 

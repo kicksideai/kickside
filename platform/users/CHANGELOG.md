@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.54](https://github.com/kicksideai/kickside/compare/users-v0.2.53...users-v0.2.54) (2026-12-24)
+
+
+### Features
+
+* **users:** let mint_session end a sign-in sooner with max_seconds ([#1262](https://github.com/kicksideai/kickside/issues/1262)) ([a818d2b](https://github.com/kicksideai/kickside/commit/a818d2bbbf0d0f7b7400c0d5329c260c59dabbd6))
+
+
+### Bug Fixes
+
+* **inbox,blocks,users:** deliver Inbox reviews from bot-executed runs to the authorizing user ([f7c5a21](https://github.com/kicksideai/kickside/commit/f7c5a21bef72d392cf784542b5749f7625ea63c9))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** compact headers and eliminate sparse strips across knowledge, users, models, inbox, and uploads ([#1511](https://github.com/kicksideai/kickside/issues/1511)) ([5c68f19](https://github.com/kicksideai/kickside/commit/5c68f19884a20c56253c520a37219112f3a433f2))
+* **users,app:** close account dialog on Escape and verify release pack & nav popup ([#1494](https://github.com/kicksideai/kickside/issues/1494)) ([4bca175](https://github.com/kicksideai/kickside/commit/4bca175232a4d55353b7ca9bbcd0e9a860bf5fbf))
+* **users,knowledge:** refine Share popup visuals and remove Sync from an app button ([#1506](https://github.com/kicksideai/kickside/issues/1506)) ([65a3d5d](https://github.com/kicksideai/kickside/commit/65a3d5da9671a8786b84ee518926a0b5862e2cf6))
+* **users:** enforce single KickSide instance per data folder ([2e4d1a1](https://github.com/kicksideai/kickside/commit/2e4d1a1610181186636b9c0bd5f33263957e036a))
+* **users:** retry concurrent membership revisions and map exhaustion to 409 ([#1515](https://github.com/kicksideai/kickside/issues/1515)) ([2515ec6](https://github.com/kicksideai/kickside/commit/2515ec6b7940252320c3f2008cbfcefd98e9a0a5))
+* **users:** the web server check runs on a process host of its own ([#1448](https://github.com/kicksideai/kickside/issues/1448)) ([e224d27](https://github.com/kicksideai/kickside/commit/e224d271885200e3ef673c4979810e7237a32b87))
+
 ## [0.2.53](https://github.com/kicksideai/kickside/compare/users-v0.2.52...users-v0.2.53) (2026-12-22)
 
 

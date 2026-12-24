@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.46](https://github.com/kicksideai/kickside/compare/component-v0.3.45...component-v0.3.46) (2026-12-24)
+
+
+### Bug Fixes
+
+* **core:** enforce native error conventions across core modules ([b13811a](https://github.com/kicksideai/kickside/commit/b13811aaaa2aa0b6f2b942647c5a93ea69bf67c0))
+* **core:** let retention sleep until something is due ([#1469](https://github.com/kicksideai/kickside/issues/1469)) ([e4c06c9](https://github.com/kicksideai/kickside/commit/e4c06c9f3d91f8286ea3b6c2bee0650e7b060db3))
+
 ## [0.3.45](https://github.com/kicksideai/kickside/compare/component-v0.3.44...component-v0.3.45) (2026-12-21)
 
 

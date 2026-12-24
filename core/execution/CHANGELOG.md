@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.15](https://github.com/kicksideai/kickside/compare/execution-v0.2.14...execution-v0.2.15) (2026-12-24)
+
+
+### Bug Fixes
+
+* **execution,automation,contract:** a passing fault in loading an account's groups no longer stops its automations ([#1470](https://github.com/kicksideai/kickside/issues/1470)) ([450623f](https://github.com/kicksideai/kickside/commit/450623f066d56c4f08a200a576f6152fd79f1cba))
+
 ## [0.2.14](https://github.com/kicksideai/kickside/compare/execution-v0.2.13...execution-v0.2.14) (2026-12-09)
 
 

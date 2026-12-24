@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.114](https://github.com/kicksideai/kickside/compare/jobs-v0.1.113...jobs-v0.1.114) (2026-12-24)
+
+
+### Features
+
+* **core/jobs:** distributed per-node worker pools, thin coordinator, and zero-Raft hot path ([#1521](https://github.com/kicksideai/kickside/issues/1521)) ([26044f2](https://github.com/kicksideai/kickside/commit/26044f26f46fe1b433b08b6eb5da576185a51c69))
+
+
+### Bug Fixes
+
+* **cluster:** cluster-mode failover hardening, pg cache/scope sync, EVENTUAL policies, and --profile cluster ([#1513](https://github.com/kicksideai/kickside/issues/1513)) ([722f87b](https://github.com/kicksideai/kickside/commit/722f87bf715740ba6c061e06590eea6b9db5ce75))
+* **cluster:** standby backoff, scope reconcile conflict retry, and webhook 413 mapping ([#1524](https://github.com/kicksideai/kickside/issues/1524)) ([d1246df](https://github.com/kicksideai/kickside/commit/d1246dfa19974b4b8a2036adfb07a977284d096e))
+* **core/jobs:** restore CONSISTENT lookup fallback and coordinator wakes on deferred/fenced retries ([#1530](https://github.com/kicksideai/kickside/issues/1530)) ([da807fa](https://github.com/kicksideai/kickside/commit/da807faf68bdd6d34c30a2e5fc7098e6db8b42bb))
+* **core:** enforce native error conventions across core modules ([b13811a](https://github.com/kicksideai/kickside/commit/b13811aaaa2aa0b6f2b942647c5a93ea69bf67c0))
+* **workflows:** a run that waits for a person holds no run slot and closes its reviews when it ends ([#1473](https://github.com/kicksideai/kickside/issues/1473)) ([966eadc](https://github.com/kicksideai/kickside/commit/966eadc5ee273c506cbe93c5aa680f9e73a1db7f))
+
 ## [0.1.113](https://github.com/kicksideai/kickside/compare/jobs-v0.1.112...jobs-v0.1.113) (2026-12-22)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.115](https://github.com/kicksideai/kickside/compare/models-v0.1.114...models-v0.1.115) (2026-12-24)
+
+
+### Bug Fixes
+
+* **channel,models:** work whose retry time passed is tried again ([#1471](https://github.com/kicksideai/kickside/issues/1471)) ([d8cde74](https://github.com/kicksideai/kickside/commit/d8cde74d977f317e15a6f34c9f7dce79435c012c))
+* **cluster:** cluster-mode failover hardening, pg cache/scope sync, EVENTUAL policies, and --profile cluster ([#1513](https://github.com/kicksideai/kickside/issues/1513)) ([722f87b](https://github.com/kicksideai/kickside/commit/722f87bf715740ba6c061e06590eea6b9db5ce75))
+* **models:** an unknown model name is a typed not found ([fa225a2](https://github.com/kicksideai/kickside/commit/fa225a2cda4302a1a80eb8ca08ae978b8667bc91))
+* **models:** discovering a provider's models in System, Models fills the empty classes ([#1424](https://github.com/kicksideai/kickside/issues/1424)) ([bee2e77](https://github.com/kicksideai/kickside/commit/bee2e7771db008449aec0180b0ab82551e81952d))
+* **models:** fix keeper.service policies, add monotonic revision tracking, and heal cache misses across cluster nodes ([#1525](https://github.com/kicksideai/kickside/issues/1525)) ([764bc87](https://github.com/kicksideai/kickside/commit/764bc873c6fcaf0eabd2b3b5265c099d630a3715))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** compact headers and eliminate sparse strips across knowledge, users, models, inbox, and uploads ([#1511](https://github.com/kicksideai/kickside/issues/1511)) ([5c68f19](https://github.com/kicksideai/kickside/commit/5c68f19884a20c56253c520a37219112f3a433f2))
+
 ## [0.1.114](https://github.com/kicksideai/kickside/compare/models-v0.1.113...models-v0.1.114) (2026-12-21)
 
 

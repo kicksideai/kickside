@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.54](https://github.com/kicksideai/kickside/compare/oauth-v0.1.53...oauth-v0.1.54) (2026-12-24)
+
+
+### Features
+
+* **oauth:** a refused authorization shows the provider's declared reason ([55499de](https://github.com/kicksideai/kickside/commit/55499de5078cf5491d43010ee16bbea6837c1095))
+* **oauth:** report the public callback address with the providers ([5d2fd8a](https://github.com/kicksideai/kickside/commit/5d2fd8a6d56e1cd6c2fe8ff212bfd3cedf204e0e))
+* **oauth:** say in plain words that a service is not set up yet ([a3620eb](https://github.com/kicksideai/kickside/commit/a3620ebc845bdf5b6dff50738ad09d3ece5ec6d2))
+* **oauth:** say when the service asks the person to confirm access again ([d9972b4](https://github.com/kicksideai/kickside/commit/d9972b4459041a1ca8074a25146e332a8f5376d7))
+* **oauth:** tell the person in plain words why a connection needs a reconnect ([df1fe01](https://github.com/kicksideai/kickside/commit/df1fe0117b948e35307a4c9483d5b64f197e47dc))
+* **oauth:** tenant endpoints, provider error texts and reconnection for interaction and consent codes ([ccd5877](https://github.com/kicksideai/kickside/commit/ccd5877132fb25fd4abde7dc594ee130993ff830))
+
+
+### Bug Fixes
+
+* **oauth:** a refresh releases its connection's name before it ends ([e2fd875](https://github.com/kicksideai/kickside/commit/e2fd8752e88a21e7bb444c0d9b25aead46ed2713))
+* **oauth:** one refresh at a time per connection, declared token fields and idle keep-alive ([ef84017](https://github.com/kicksideai/kickside/commit/ef8401745da5678ed4d95f3264b93e8803251166))
+
 ## [0.1.53](https://github.com/kicksideai/kickside/compare/oauth-v0.1.52...oauth-v0.1.53) (2026-12-21)
 
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.111](https://github.com/kicksideai/kickside/compare/kickside-v0.2.110...kickside-v0.2.111) (2026-12-24)
+
+
+### Features
+
+* **agents,connection:** capabilities that work with several providers ([#1456](https://github.com/kicksideai/kickside/issues/1456)) ([45ae061](https://github.com/kicksideai/kickside/commit/45ae0617850f3152bf0dccfe1cf9802a4544015f))
+* **agents:** describe artifact components to the model and say when to use which form ([#1369](https://github.com/kicksideai/kickside/issues/1369)) ([cb20956](https://github.com/kicksideai/kickside/commit/cb2095607753d24e662d2fadd35a9204528f2411))
+* **agents:** draw data charts from a chart spec in CreateArtifact ([#1368](https://github.com/kicksideai/kickside/issues/1368)) ([86d4913](https://github.com/kicksideai/kickside/commit/86d4913e1b4180d8a539463e726588498ba1317c))
+* **agents:** every agent carries tool approval in its default mode ([#1360](https://github.com/kicksideai/kickside/issues/1360)) ([1fcef35](https://github.com/kicksideai/kickside/commit/1fcef3505b099c904e51e5194a23ce99c73da978))
+* **app:** actualize documents and knowledge onboarding profiles for live collaborative editing ([#1497](https://github.com/kicksideai/kickside/issues/1497)) ([759841e](https://github.com/kicksideai/kickside/commit/759841ea429fb7f9b29b614eb85359b593ede5ce))
+* **app:** include kickside/work-admin in the Work onboarding profile ([#1508](https://github.com/kicksideai/kickside/issues/1508)) ([8c4187b](https://github.com/kicksideai/kickside/commit/8c4187b022a65d32febfdaf3332475df153cf2e2))
+* **uploads:** persist uploads, artifacts, and component assets to S3 when storage_s3 is configured ([#1519](https://github.com/kicksideai/kickside/issues/1519)) ([af7a5d5](https://github.com/kicksideai/kickside/commit/af7a5d59d5d7e2171bbf114ec2eafe0bfc4e873a))
+* **workflows:** implement kickside.data:readable over published workflow outputs ([#1523](https://github.com/kicksideai/kickside/issues/1523)) ([2092f57](https://github.com/kicksideai/kickside/commit/2092f570de613ade853313e072abbd2c0a9b6ee3))
+
+
+### Bug Fixes
+
+* **app:** lock the hub that reports readiness, and start the application from its lock in CI ([#1454](https://github.com/kicksideai/kickside/issues/1454)) ([d2c4350](https://github.com/kicksideai/kickside/commit/d2c43500df1e778021f28c2ba7c122ee281fd589))
+* **cluster:** cluster-mode failover hardening, pg cache/scope sync, EVENTUAL policies, and --profile cluster ([#1513](https://github.com/kicksideai/kickside/issues/1513)) ([722f87b](https://github.com/kicksideai/kickside/commit/722f87bf715740ba6c061e06590eea6b9db5ce75))
+* **platform,app:** remove hardcoded host placeholders and bind explicit host defaults ([ee525e0](https://github.com/kicksideai/kickside/commit/ee525e0949f01d164c6152643ca7ccb6c112bf43))
+* **ui:** the branding form's error box follows the theme ([#1455](https://github.com/kicksideai/kickside/issues/1455)) ([924ea5e](https://github.com/kicksideai/kickside/commit/924ea5eb638ce39f81682b3149815247fe8904d1))
+* **users,app:** close account dialog on Escape and verify release pack & nav popup ([#1494](https://github.com/kicksideai/kickside/issues/1494)) ([4bca175](https://github.com/kicksideai/kickside/commit/4bca175232a4d55353b7ca9bbcd0e9a860bf5fbf))
+* **workflows:** a run that waits for a person holds no run slot and closes its reviews when it ends ([#1473](https://github.com/kicksideai/kickside/issues/1473)) ([966eadc](https://github.com/kicksideai/kickside/commit/966eadc5ee273c506cbe93c5aa680f9e73a1db7f))
+
 ## [0.2.110](https://github.com/kicksideai/kickside/compare/kickside-v0.2.109...kickside-v0.2.110) (2026-12-22)
 
 
