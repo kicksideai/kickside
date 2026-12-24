@@ -91,7 +91,7 @@ return {run = test.run_cases(function()
                 end
                 return ready
             end, "the new Jobs pool settles the probe and becomes idle")
-            local pid = process.registry.lookup("kickside.core.jobs.worker_pool", process.registry.CONSISTENT)
+            local pid = process.registry.lookup("kickside.core.jobs.worker_pool", process.registry.LOCAL)
             test.eq(pid, worker, "the same pool remains registered after the probe")
         end
 

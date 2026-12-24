@@ -648,7 +648,7 @@ local function define_tests()
                 :run_with(db):exec())
             local controls = assert(process.listen(proc_supervisor.CONTROL_TOPIC))
             local name = proc_supervisor.execution_name(job_id, "raster-lease")
-            assert(process.registry.register(name, nil, process.registry.CONSISTENT))
+            assert(process.registry.register(name, nil, process.registry.EVENTUAL))
             local path = scripted_document({total = 16})
             local rendered, err = executor("user-raster"):call(RASTERIZE_STAGE, {
                 upload_id = seed_document(SCRIPTED_MIME, ""), mime_type = SCRIPTED_MIME,
@@ -668,7 +668,7 @@ local function define_tests()
             end
             test.is_true(channel.select({controls:case_receive(), default = true}).default)
             test.is_nil(assert(db:query("SELECT heartbeat_at FROM kickside_job WHERE id=$1", {job_id}))[1].heartbeat_at)
-            assert(process.registry.unregister(name, process.registry.CONSISTENT))
+            assert(process.registry.unregister(name, process.registry.EVENTUAL))
             assert(sql.builder.delete("kickside_job"):where("id = ?", job_id):run_with(db):exec())
             db:release()
         end)
