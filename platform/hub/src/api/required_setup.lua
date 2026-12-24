@@ -212,6 +212,15 @@ local function handler(action: string): (nil?, string?)
         })
         return
     end
+    local endpoint = action == "apply"
+        and "kickside.hub.api:required_setup_apply.endpoint"
+        or "kickside.hub.api:required_setup_status.endpoint"
+    if security_mod.can("access", endpoint) ~= true then
+        response(res, http_mod.STATUS.FORBIDDEN, {
+            success = false, code = "FORBIDDEN", error = "administrator access required",
+        })
+        return
+    end
 
     local descriptor_id = nil
     if action == "status" then
@@ -261,6 +270,12 @@ function M.list(): (nil?, string?)
     if not security_mod.actor() then
         response(res, http_mod.STATUS.UNAUTHORIZED, {
             success = false, code = "UNAUTHORIZED", error = "authentication required",
+        })
+        return
+    end
+    if security_mod.can("access", "kickside.hub.api:required_setup_list.endpoint") ~= true then
+        response(res, http_mod.STATUS.FORBIDDEN, {
+            success = false, code = "FORBIDDEN", error = "administrator access required",
         })
         return
     end
