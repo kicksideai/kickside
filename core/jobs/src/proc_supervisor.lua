@@ -114,11 +114,26 @@ function M.child_name(job_id: string, lease_token: string): string
     return CHILD_PREFIX .. job_id .. ":" .. lease_token
 end
 
+local function lookup_execution_pid(name: string): (any?, error?)
+    local pid, lookup_err = process.registry.lookup(name, process.registry.EVENTUAL)
+    if not lookup_err and pid then return pid, nil end
+    if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then
+        return nil, lookup_err
+    end
+    if process.registry.CONSISTENT ~= nil then
+        local fallback_pid, fallback_err = process.registry.lookup(name, process.registry.CONSISTENT)
+        if not fallback_err and fallback_pid then return fallback_pid, nil end
+        if fallback_err and not errors.is(fallback_err, errors.NOT_FOUND) then
+            return nil, fallback_err
+        end
+    end
+    return nil, nil
+end
+
 function M.child_alive(job_id: string, lease_token: string): (boolean, error?)
     if lease_token == "" then return false, nil end
-    local pid, lookup_err = process.registry.lookup(M.child_name(job_id, lease_token), process.registry.EVENTUAL)
+    local pid, lookup_err = lookup_execution_pid(M.child_name(job_id, lease_token))
     if lookup_err then
-        if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
         return false, (errors.wrap(lookup_err, "job execution child lookup failed") :: error)
     end
     return pid ~= nil, nil
@@ -142,9 +157,8 @@ function M.signal_execution(job_id: string, lease_token: string, execution_seq: 
         return false, (errors.new({ message = "unknown job execution control: " .. tostring(kind), kind = errors.INVALID }) :: error)
     end
     local name = M.execution_name(job_id, lease_token)
-    local pid, lookup_err = process.registry.lookup(name, process.registry.EVENTUAL)
+    local pid, lookup_err = lookup_execution_pid(name)
     if lookup_err then
-        if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
         return false, (errors.wrap(lookup_err, "job execution owner lookup failed") :: error)
     end
     if not pid then return false, nil end

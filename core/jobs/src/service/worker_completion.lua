@@ -136,4 +136,9 @@ local function complete_job(db: sql.DB, dbtype: string, job: table, output: any,
 end
 worker_completion.complete_job = complete_job
 
+function worker_completion.nudge_future(db: sql.DB, dbtype: string): error?
+    local _, nudge_err = wake.nudge_workers(db, dbtype, { future = true })
+    return nudge_err
+end
+
 return worker_completion
