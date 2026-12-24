@@ -36,6 +36,25 @@ describe('ConnectionTraitPicker', () => {
     w.unmount()
   })
 
+  it('offers the connections of several providers', async () => {
+    ;(globalThis as any).__props__ = { config: { connection_id: 'b1' }, provider: 'alpha, beta' }
+    ;(globalThis as any).__api__ = {
+      '/connections?provider=alpha': { success: true, connections: [] },
+      '/connections?provider=beta': {
+        success: true,
+        connections: [{ component_id: 'b1', name: 'Second', provider: 'beta', connection_state: 'connected' }],
+      },
+    }
+    const w = mount(ConnectionTraitPicker)
+    await flushPromises()
+
+    expect(w.element.querySelector('wc-connection-picker')!.getAttribute('providers')).toBe('alpha,beta')
+    expect(w.find('.connpick-field span').text()).toBe('Connection')
+    expect(w.find('.connpick-meta').text()).toBe('beta · Connected')
+
+    w.unmount()
+  })
+
   it('publishes connection_id through the trait config contract and shows its status', async () => {
     const w = mount(ConnectionTraitPicker)
     await flushPromises()

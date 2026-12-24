@@ -1,5 +1,7 @@
 local trim = require("text_trim").trim
+local contract = require("contract")
 local http = require("http")
+local logger = require("logger")
 local security = require("security")
 local registry = require("registry")
 local query_params = require("query_params")
@@ -75,6 +77,44 @@ local function is_default(id: string): boolean
     return false
 end
 
+-- The provider a registry entry declares.
+local function declared_provider(id: string): (string?, error?)
+    local entry, err = registry.get(id)
+    if err then return nil, err end
+    local provider = entry and entry.meta and entry.meta.provider
+    return type(provider) == "string" and provider ~= "" and provider or nil, nil
+end
+
+-- The connection providers a config picker of the trait offers, separated by
+-- commas: the declared one, or every provider with a binding of the contract in
+-- meta.provider_contract that the caller may use. A binding that cannot be read
+-- is logged and offers nothing; the others stay.
+local function trait_providers(id: string, meta: any): string?
+    if type(meta.provider_contract) ~= "string" then return meta.provider end
+    local function unreadable(subject: string, err: error)
+        if errors.is(err, errors.PERMISSION_DENIED) then return end
+        logger:warn("trait provider is not readable", {trait = id, subject = subject, error = tostring(err)})
+    end
+    local bindings, err = contract.find_implementations(meta.provider_contract)
+    if err then
+        unreadable(meta.provider_contract, err)
+        return nil
+    end
+    local providers: {string} = {}
+    local seen: {[string]: boolean} = {}
+    for _, binding in ipairs(bindings or {}) do
+        local provider, provider_err = declared_provider(binding)
+        if provider_err then
+            unreadable(binding, provider_err)
+        elseif provider and not seen[provider] then
+            seen[provider] = true
+            providers[#providers + 1] = provider
+        end
+    end
+    table.sort(providers)
+    return #providers > 0 and table.concat(providers, ",") or nil
+end
+
 -- The catalog row of a trait. `default` marks the traits a new agent starts with.
 function M.describe(entry: any): (any, error?)
     local entry_data = (type(entry.data) == "table" and entry.data) or {}
@@ -91,12 +131,41 @@ function M.describe(entry: any): (any, error?)
         context_requirements = capability_context.summary(entry.meta.context_schema),
         icon = entry.meta.icon,
         web_component = entry.meta.web_component,
-        provider = entry.meta.provider,
+        provider = trait_providers(entry.id or "", entry.meta),
     }
     local details, details_err = M.declared_tools(trait.tools)
     if details_err then return nil, details_err end
     trait.tool_details = details
     return trait, nil
+end
+
+-- The public traits: the wanted ids, or those whose title or description holds q.
+-- Only traits marked public are listed, and private overrides public.
+function M.list(want_ids: {[string]: boolean}?, q: string?, limit: integer?): ({any}?, error?)
+    local entries, err = registry.find({
+        [".kind"] = "registry.entry",
+        ["meta.type"] = TRAIT_TYPE,
+    })
+    if err then return nil, err end
+
+    local function wanted(entry: any): boolean
+        if not entry.meta or not entry.meta.public or entry.meta.private then return false end
+        if want_ids then return want_ids[entry.id or ""] == true end
+        return q == nil
+            or string.find(string.lower(entry.meta.title or ""), q, 1, true) ~= nil
+            or string.find(string.lower(trait_description(entry.meta)), q, 1, true) ~= nil
+    end
+
+    local traits: {any} = {}
+    for _, entry in ipairs(entries or {}) do
+        if wanted(entry) then
+            local trait, trait_err = M.describe(entry)
+            if trait_err then return nil, trait_err end
+            traits[#traits + 1] = trait
+            if limit and #traits >= limit then break end
+        end
+    end
+    return traits, nil
 end
 
 local function handler()
@@ -146,51 +215,11 @@ local function handler()
         end
     end
 
-    local entries, err = registry.find({
-        [".kind"] = "registry.entry",
-        ["meta.type"] = TRAIT_TYPE,
-    })
-
-    if err then
+    local traits, err = M.list(want_ids, q, limit)
+    if not traits then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = err })
+        res:write_json({ success = false, error = tostring(err) })
         return
-    end
-
-    -- Whitelist: the picker only surfaces traits explicitly marked public, so
-    -- internal/system traits and uncurated framework traits stay out. private
-    -- remains a hard override for anything that should never appear.
-    local traits = {}
-    for _, entry in ipairs(entries) do
-        if not entry.meta or not entry.meta.public or entry.meta.private then
-            goto continue
-        end
-
-        local id = entry.id or ""
-        local title = entry.meta.title or ""
-        local description = trait_description(entry.meta)
-
-        if want_ids then
-            if not want_ids[id] then goto continue end
-        else
-            if q then
-                local matched = string.find(string.lower(title), q, 1, true) ~= nil
-                    or string.find(string.lower(description), q, 1, true) ~= nil
-                if not matched then goto continue end
-            end
-        end
-
-        local trait, trait_err = M.describe(entry)
-        if trait_err then
-            res:set_status(http.STATUS.INTERNAL_ERROR)
-            res:write_json({ success = false, error = tostring(trait_err) })
-            return
-        end
-        table.insert(traits, trait)
-
-        if limit and #traits >= limit then break end
-
-        ::continue::
     end
 
     res:set_status(http.STATUS.OK)

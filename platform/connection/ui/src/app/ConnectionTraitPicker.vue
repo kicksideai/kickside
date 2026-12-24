@@ -25,8 +25,10 @@ const connectionId = ref('')
 const loading = ref(false)
 const error = ref('')
 
-const provider = computed(() => props.value.provider || '')
-const label = computed(() => props.value.label || (provider.value ? `${provider.value} connection` : 'Connection'))
+const providers = computed(() => (props.value.provider || '').split(',').map(p => p.trim()).filter(Boolean))
+const provider = computed(() => providers.value.join(','))
+const noun = computed(() => (providers.value.length === 1 ? `${provider.value} connection` : 'connection'))
+const label = computed(() => props.value.label || (providers.value.length === 1 ? noun.value : 'Connection'))
 const selected = computed(() => connections.value.find(c => c.component_id === connectionId.value))
 // wc-connection-picker reads its selection from a JSON {connection_id} value/config string.
 const pickerValue = computed(() => JSON.stringify({ connection_id: connectionId.value }))
@@ -68,8 +70,9 @@ async function loadConnections() {
   loading.value = true
   error.value = ''
   try {
-    const { data } = await api.get(`/api/v1/connections?provider=${encodeURIComponent(provider.value)}&limit=100`)
-    connections.value = ((data?.connections ?? []) as Conn[]).filter(c => !c.deleting_at)
+    const pages = await Promise.all(providers.value.map(p => api.get(`/api/v1/connections?provider=${encodeURIComponent(p)}&limit=100`)))
+    const found = pages.flatMap((page: { data?: { connections?: Conn[] } }) => page.data?.connections ?? [])
+    connections.value = found.filter((c: Conn) => !c.deleting_at)
   } catch (e) {
     error.value = apiError(e)
   } finally {
@@ -98,9 +101,9 @@ onMounted(() => {
     </label>
 
     <div v-if="selected" class="connpick-meta" :class="`state-${connState(selected)}`">
-      {{ statusLabel(selected) }}
+      <template v-if="providers.length > 1 && selected.provider">{{ selected.provider }} · </template>{{ statusLabel(selected) }}
     </div>
-    <p v-if="provider && !connections.length && !loading" class="connpick-hint">No {{ provider }} connection yet.</p>
+    <p v-if="provider && !connections.length && !loading" class="connpick-hint">No {{ noun }} yet.</p>
     <p v-if="!provider" class="connpick-error">Connection provider is not configured for this capability.</p>
     <p v-if="error" class="connpick-error">{{ error }}</p>
   </div>

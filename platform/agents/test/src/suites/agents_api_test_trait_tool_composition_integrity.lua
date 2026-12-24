@@ -189,6 +189,23 @@ local function define_tests()
                 test.is_true(details[2].public)
             end)
 
+            test.it("lists every capability beside a binding with a bad provider", function()
+                local rows, err = list_traits.list()
+                test.is_nil(err, tostring(err))
+                local by_id = {}
+                for _, row in ipairs(rows) do by_id[row.id] = row end
+                test.eq(by_id["app:service_trait_probe"].provider, "alpha,beta")
+                test.not_nil(by_id["app:unserved_trait_probe"])
+                test.is_nil(by_id["app:unserved_trait_probe"].provider)
+                test.not_nil(by_id["app:public_trait_probe"])
+            end)
+
+            test.it("keeps the one provider a capability declares", function()
+                local row, err = list_traits.describe({id = "app:trait", meta = {provider = "discord"}, data = {}})
+                test.is_nil(err, tostring(err))
+                test.eq(row.provider, "discord")
+            end)
+
             test.it("every trait with web_component has the component registered", function()
                 local components = registry.find({
                     [".kind"] = "registry.entry",

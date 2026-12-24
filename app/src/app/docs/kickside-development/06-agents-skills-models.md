@@ -36,6 +36,8 @@ Trait entry fields (`platform/knowledge/src/traits/_index.yaml`):
 - **`meta.public: true`** — Offered in the Capabilities picker
 - **`meta.private: true`** — Never listed; resolver-attached only
 - **`meta.web_component`** — Config UI element for the trait
+- **`meta.provider`** — Connection provider whose connections the config element offers
+- **`meta.provider_contract`** — Contract id; the config element offers the connections of every provider that has a binding of it, instead of one `meta.provider`
 - **`meta.context_schema`** — JSON schema for the trait's `trait_contexts` payload; properties carry `role: picker\|value` and their own `web_component`
 - **`prompt`** — Static prompt injected while the trait is active
 - **`build_func_id`** — Function run once at compile; folds config context into the prompt
