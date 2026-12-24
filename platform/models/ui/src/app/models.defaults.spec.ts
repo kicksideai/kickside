@@ -12,6 +12,7 @@ vi.mock('./shared', () => ({
   Drawer: { name: 'Drawer', template: '<div />' },
   IconButton: { name: 'IconButton', template: '<button />' },
   Notice: { name: 'Notice', template: '<div role="status"><slot /></div>' },
+  Pill: { name: 'Pill', template: '<span />' },
   RailHeader: { name: 'RailHeader', template: '<div />' },
   Shell: { name: 'Shell', template: '<div><slot name="rail" /><slot /></div>' },
   Spinner: { name: 'Spinner', template: '<div />' },
