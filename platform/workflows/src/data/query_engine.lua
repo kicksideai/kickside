@@ -1659,13 +1659,12 @@ function M.execute(plan: Map, target: Map): (Map?, string?)
 
     if plan.is_aggregate == true then
         local group_by = plan.group_by :: { any }
-        local groups_order: { string } = {}
-        local groups_map: { [string]: { rows: { Map }, sample: Map? } } = {}
+        local groups_list: { { rows: { Map }, sample: Map? } } = {}
+        local groups_index: { [string]: integer } = {}
 
         if #group_by == 0 then
             -- Ungrouped aggregate always produces 1 row (even over 0 input rows).
-            groups_order[1] = "__all__"
-            groups_map["__all__"] = { rows = filtered_rows, sample = filtered_rows[1] }
+            groups_list[1] = { rows = filtered_rows, sample = filtered_rows[1] }
         else
             for _, row in ipairs(filtered_rows) do
                 local key_parts: { any } = {}
@@ -1675,49 +1674,48 @@ function M.execute(plan: Map, target: Map): (Map?, string?)
                     key_parts[i] = gv == nil and "__null__" or (type(gv) .. ":" .. tostring(gv))
                 end
                 local gkey = table.concat(key_parts, "\0")
-                local grp = groups_map[gkey]
-                if not grp then
-                    grp = { rows = {}, sample = row }
-                    groups_map[gkey] = grp
-                    groups_order[#groups_order + 1] = gkey
+                local pos = groups_index[gkey]
+                if not pos then
+                    pos = #groups_list + 1
+                    groups_index[gkey] = pos
+                    groups_list[pos] = { rows = {}, sample = row }
                 end
-                grp.rows[#grp.rows + 1] = row
+                local target_rows = groups_list[pos].rows
+                target_rows[#target_rows + 1] = row
             end
         end
 
-        for idx, gkey in ipairs(groups_order) do
-            local grp = groups_map[gkey]
-            if grp then
-                local grp_sample: Map? = grp.sample
-                local grp_rows: { Map } = grp.rows
-                local keep = true
-                if plan.having ~= nil then
-                    local hok, herr = eval_pred(plan.having, grp_sample, grp_rows, params)
-                    if herr then return nil, herr end
-                    keep = hok
+        for idx = 1, #groups_list do
+            local grp = groups_list[idx]
+            local grp_sample: Map? = grp.sample
+            local grp_rows: { Map } = grp.rows
+            local keep = true
+            if plan.having ~= nil then
+                local hok, herr = eval_pred(plan.having, grp_sample, grp_rows, params)
+                if herr then return nil, herr end
+                keep = hok
+            end
+            if keep then
+                local out_row: Map = {}
+                for _, sel in ipairs(planned_select) do
+                    local raw_v, verr = eval_expr(sel.expr, grp_sample, grp_rows, params)
+                    if verr then return nil, verr end
+                    local v, cerr = coerce_output_value(raw_v, sel.type :: string)
+                    if cerr then return nil, cerr end
+                    if v ~= nil then out_row[sel.name :: string] = v end
                 end
-                if keep then
-                    local out_row: Map = {}
-                    for _, sel in ipairs(planned_select) do
-                        local raw_v, verr = eval_expr(sel.expr, grp_sample, grp_rows, params)
-                        if verr then return nil, verr end
-                        local v, cerr = coerce_output_value(raw_v, sel.type :: string)
-                        if cerr then return nil, cerr end
-                        if v ~= nil then out_row[sel.name :: string] = v end
-                    end
-                    local ord_vals: { any } = {}
-                    for oi, ord in ipairs(planned_order) do
-                        local ov, oerr = eval_expr(ord.expr, grp_sample, grp_rows, params)
-                        if oerr then return nil, oerr end
-                        ord_vals[oi] = ov
-                    end
-                    result_entries[#result_entries + 1] = {
-                        row = out_row,
-                        order_vals = ord_vals,
-                        tie = out_row,
-                        seq = idx,
-                    }
+                local ord_vals: { any } = {}
+                for oi, ord in ipairs(planned_order) do
+                    local ov, oerr = eval_expr(ord.expr, grp_sample, grp_rows, params)
+                    if oerr then return nil, oerr end
+                    ord_vals[oi] = ov
                 end
+                result_entries[#result_entries + 1] = {
+                    row = out_row,
+                    order_vals = ord_vals,
+                    tie = out_row,
+                    seq = idx,
+                }
             end
         end
     else
