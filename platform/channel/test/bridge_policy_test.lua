@@ -78,6 +78,21 @@ local function define_tests()
             test.eq(reply_policy.instructions({}), "")
             test.eq(reply_policy.instructions({ system_prompt = "  ", context = "" }), "")
         end)
+
+        test.it("keeps a session that waits for an Inbox approval until its deadline", function()
+            local now, ttl = 1000000, 600000
+            test.eq(reply_policy.idle_due(nil, now, ttl), now + ttl, "nothing waits: the normal idle window")
+            local deadline = now + 3600000
+            test.eq(reply_policy.idle_due(deadline, now, ttl), deadline + ttl, "held until the deadline, then idle")
+            test.eq(reply_policy.idle_due(now - 1, now, ttl), now + ttl, "a past deadline adds nothing")
+        end)
+
+        test.it("tells the sender plainly when a tool did not run for lack of approval", function()
+            test.eq(reply_policy.failure_text("tool_approval_unavailable"),
+                "This needs an approval that no one can give for this chat, so it did not run.")
+            test.eq(reply_policy.failure_text("tool_approval_expired"), "No one approved this in time, so it did not run.")
+            test.eq(reply_policy.failure_text("tool_approval_denied"), "This was not approved, so it did not run.")
+        end)
     end)
 end
 

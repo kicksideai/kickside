@@ -1,0 +1,143 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
+@import "@kickside/ui-kit/kx-cut.css";
+
+/* Body of a tool approval Inbox item, inside the Inbox detail pane (which owns
+   the header and the Approve / Reject footer). The sentence leads; the facts
+   sit on one line each in an aligned column; the clock is the one element
+   that moves. */
+
+:host { display: block; color: var(--p-text-color); font-family: inherit; }
+*, *::before, *::after { box-sizing: border-box; }
+
+.kx-approval {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 640px;
+}
+
+.kx-approval-sentence {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  color: var(--p-text-color);
+}
+
+.kx-approval-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  border-top: 1px solid var(--p-content-border-color);
+}
+.kx-approval-fact { display: contents; }
+.kx-approval-fact > dt,
+.kx-approval-fact > dd {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid var(--p-content-border-color);
+  font-size: 13px;
+  line-height: 20px;
+}
+.kx-approval-fact > dt { padding-right: 20px; color: var(--p-text-muted-color); }
+.kx-approval-fact > dd { margin: 0; min-width: 0; font-weight: 600; }
+
+.kx-approval-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--p-text-color);
+  text-decoration: none;
+  border-radius: 4px;
+}
+.kx-approval-link:hover .kx-cut { text-decoration: underline; text-underline-offset: 3px; }
+.kx-approval-link:focus-visible { outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color); outline-offset: var(--p-focus-ring-offset); }
+.kx-approval-link svg { flex: none; width: 15px; height: 15px; color: var(--p-text-muted-color); }
+.kx-approval-link:hover svg { color: inherit; }
+
+/* The clock: what is left, and a band that drains over the wait. It stays
+   neutral until the last two minutes, so Approve is the one accent. */
+.kx-approval-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--kx-surface-1);
+  border: 1px solid var(--p-content-border-color);
+}
+.kx-approval-clock-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kx-approval-clock-line svg { flex: none; width: 16px; height: 16px; color: var(--p-text-muted-color); }
+.kx-approval-track {
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--p-text-color) 10%, transparent);
+}
+.kx-approval-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  background: var(--p-text-muted-color);
+  transition: transform 1s linear, background-color 0.3s ease;
+}
+.kx-approval-clock.is-urgent { background: var(--kx-wash-warn); border-color: color-mix(in srgb, var(--p-warn-500) 30%, transparent); }
+.kx-approval-clock.is-urgent svg { color: var(--p-warn-600, var(--p-warn-500)); }
+.kx-approval-clock.is-urgent .kx-approval-fill { background: var(--p-warn-500); }
+.kx-approval-clock.is-over .kx-approval-clock-line { font-weight: 500; color: var(--p-text-muted-color); }
+
+/* The outcome: what the decision or the end of the wait means. */
+.kx-approval-outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--kx-surface-1);
+}
+.kx-approval-outcome-icon { flex: none; width: 20px; height: 20px; color: var(--p-text-muted-color); }
+.kx-approval-outcome-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 20px; }
+.kx-approval-outcome-text strong { font-weight: 600; color: var(--p-text-color); }
+.kx-approval-outcome-text span { color: var(--p-text-muted-color); }
+.kx-approval-outcome.is-success { background: var(--kx-wash-success); border-color: color-mix(in srgb, var(--p-success-500) 30%, transparent); }
+.kx-approval-outcome.is-success .kx-approval-outcome-icon { color: var(--p-success-600, var(--p-success-500)); }
+.kx-approval-outcome.is-danger { background: var(--kx-wash-danger); border-color: color-mix(in srgb, var(--p-danger-500) 30%, transparent); }
+.kx-approval-outcome.is-danger .kx-approval-outcome-icon { color: var(--p-danger-600, var(--p-danger-500)); }
+
+.kx-approval-note {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--p-text-muted-color);
+}
+.kx-approval-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+
+@media (max-width: 480px) {
+  .kx-approval { gap: 16px; }
+  .kx-approval-sentence { font-size: 16px; }
+  .kx-approval-fact > dt { padding-right: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-approval-fill { transition: none; }
+}

@@ -1,14 +1,14 @@
-import { u as D, a as B, W as q } from "./wc-runtime-D-UdhneU.js";
+import { a as D, b as B, W as q } from "./wc-runtime-BBSBE2tV.js";
 import { defineComponent as H, ref as N, onMounted as R, onBeforeUnmount as O, openBlock as j, createElementBlock as F } from "vue";
 import { getLayoutManager as W, on as z, define as K } from "@wippy-fe/proxy";
-import { s as b, a as U, l as h, e as V, i as p, C as Z, b as G, m as J, M as Q, c as X, A as i } from "./hostRoute-BJSD5zt1.js";
+import { s as k, a as U, l as h, e as V, i as p, C as Z, b as G, m as J, M as Q, c as X, A as i } from "./hostRoute-BJSD5zt1.js";
 import { e as Y, c as $ } from "./chatStart-CkrD1wpS.js";
 import { u as tt } from "./useHostRoute-L_GuhQLb.js";
 import { u as et } from "./useSessionsApi-BIuCYu5K.js";
 const ot = { "aria-hidden": "true" }, y = "artifact-modal", at = /* @__PURE__ */ H({
   __name: "ArtifactCoordinator",
   setup(w) {
-    const I = { width: "80vw", height: "80vh" }, a = D(), d = B(), P = et(), r = a ? W(a) : null, m = [], g = tt(a, ({ path: t }) => k(b(t))), c = N(b(g.initialPath));
+    const I = { width: "80vw", height: "80vh" }, a = D(), d = B(), P = et(), r = a ? W(a) : null, m = [], g = tt(a, ({ path: t }) => b(k(t))), c = N(k(g.initialPath));
     let u = 0, l = 0, f;
     function M() {
       r?.expandPanel(i), r?.openDrawer(i);
@@ -47,7 +47,7 @@ const ot = { "aria-hidden": "true" }, y = "artifact-modal", at = /* @__PURE__ */
       }
       M(), window.setTimeout(() => d?.broadcast("kickside:artifact-open", { uuid: t }), 0);
     }
-    function k(t) {
+    function b(t) {
       _(), t !== c.value && (c.value = t, A());
     }
     async function x(t) {
@@ -82,7 +82,7 @@ const ot = { "aria-hidden": "true" }, y = "artifact-modal", at = /* @__PURE__ */
     function E(t) {
       if (t.channel === "kickside:artifact-session") {
         if (!U(t.sourcePanelId, h(a), g.hostPath())) return;
-        k(V(t.payload));
+        b(V(t.payload));
         return;
       }
       if (t.channel === "@HOST/intent") {
