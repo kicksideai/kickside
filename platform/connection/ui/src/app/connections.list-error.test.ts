@@ -23,6 +23,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
@@ -62,6 +63,31 @@ it.each([
   expect(card.get('.lc-primary').text()).toBe(status)
   expect(card.get('.lc-desc').text()).toBe(detail)
   expect(card.find('button[aria-label="Reconnect Fixture connection"]').exists()).toBe(canEdit)
+})
+
+it.each([
+  { reason: 'Your password changed (FIX1).', detail: 'Your password changed (FIX1). Reconnect to restore access.' },
+  { reason: 'Token refresh failed: HTTP 400', detail: 'Token refresh failed: HTTP 400. Reconnect to restore access.' },
+  { reason: 'no refresh token', detail: 'No refresh token. Reconnect to restore access.' },
+  { reason: '', detail: 'This connection must be reauthorized. Reconnect to restore access.' },
+])('names the reason "$reason" once and one action', async ({ reason, detail }) => {
+  serve([{ success: true, connections: [{
+    component_id: 'fixture', name: 'Fixture connection', provider: 'fixture', oauth: true, can_edit: true,
+    connection_state: 'needs_reauth', reauth_reason: reason, scope_count: 3, scopes_granted: ['openid', 'notes.read', 'notes.write'],
+  }] }], [{
+    provider: 'fixture', title: 'Fixture service', default_scopes: ['openid'],
+    available_scopes: [{ scope: 'openid' }, { scope: 'notes.read' }, { scope: 'notes.write' }],
+  }])
+  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin], stubs: { teleport: false } } })
+  await flushPromises()
+  expect(wrapper.get('.lc-desc').text()).toBe(detail)
+  expect(wrapper.findAll('.lc-secondary').map(part => part.text())).toEqual(['· Fixture service', '· 2 permissions'])
+  vi.stubGlobal('open', vi.fn(() => null))
+  await wrapper.get('button[aria-label="Reconnect Fixture connection"]').trigger('click')
+  await flushPromises()
+  const boxes = [...document.body.querySelectorAll<HTMLInputElement>('.kx-scope input')]
+  expect(boxes.map(box => box.checked)).toEqual([true, true])
+  vi.unstubAllGlobals()
 })
 
 it('reports a failed first read as the load error, not as an empty list', async () => {
@@ -139,4 +165,22 @@ it('keeps the reload current when a superseded page settles and load more is pre
   expect(listReads()).toHaveLength(4)
   expect(wrapper.text()).toContain('Next connection')
   expect(wrapper.find('.list-foot button').exists()).toBe(false)
+})
+
+// happy-dom lays nothing out: every element reports more text than it has room for.
+function cutEverything() {
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200)
+}
+
+it('gives a cut connection name and a cut service description their full text as a tooltip', async () => {
+  cutEverything()
+  const name = 'Northwind outreach automation of the autumn dispatch'
+  const description = 'Sign in to a remote MCP server with OAuth, or connect an access token.'
+  serve([{ success: true, connections: [{ component_id: 'fixture', name, provider: 'fixture', connection_state: 'connected' }] }],
+    [{ provider: 'fixture', title: 'Fixture service', description }])
+  wrapper = mount(Connections, { global: { plugins: [PrimeVuePlugin] } })
+  await flushPromises()
+  expect(wrapper.get('.lc-name').attributes('title')).toBe(name)
+  expect(wrapper.get('.setup-desc').attributes('title')).toBe(description)
 })

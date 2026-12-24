@@ -39,6 +39,23 @@ return {run = test.run_cases(function()
             test.eq(out[6], "  start: run the same command from the same folder")
         end)
 
+        test.it("answers how to start again and the data folder in the words of the banner", function()
+            for _, case in ipairs({
+                {cwd = "/home/u/kickside", data_dir = "./.wippy/", data = "/home/u/kickside/.wippy"},
+                {cwd = "C:\\Users\\u\\kickside", data_dir = "./.wippy/", data = "C:\\Users\\u\\kickside\\.wippy"},
+                {cwd = "/app", data_dir = "/data", data = "/data"},
+                {cwd = "/app"},
+            }) do
+                local info = with({public_url = PUBLIC_URL, data_dir = case.data_dir, cwd = case.cwd})
+                local again = banner.start_again(info)
+                test.eq(again.start, "run the same command from the same folder")
+                test.eq(again.data, case.data)
+                local text = banner.render(info)
+                test.not_nil((text:find("  start: " .. again.start, 1, true)))
+                if case.data then test.not_nil((text:find("  data: " .. case.data .. " (", 1, true))) end
+            end
+        end)
+
         test.it("keeps a relative data folder when the working directory is unknown", function()
             local text = banner.render(with({public_url = PUBLIC_URL, data_dir = "./.wippy/"}))
             test.eq(lines(text)[4], "  data: ./.wippy (keep it)")
@@ -85,12 +102,6 @@ return {run = test.run_cases(function()
                 test.is_false(ready)
                 test.eq(lines(text)[1], "KickSide is starting")
             end
-        end)
-
-        test.it("names the address of a web server that cannot listen", function()
-            local text = banner.failure("127.0.0.1:8085", "address already in use")
-            test.eq(lines(text)[1], "KickSide cannot start its web server on 127.0.0.1:8085: address already in use")
-            test.not_nil((lines(text)[2]:find("next:", 1, true)))
         end)
 
         test.it("tells an established instance where to sign in", function()

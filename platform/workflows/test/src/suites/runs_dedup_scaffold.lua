@@ -17,17 +17,19 @@ function M.stub_client(sink: Map, flows: Map): (any?, string?)
             if not flows[dataflow_id] then return nil, "Workflow not found or access denied" end
             return flows[dataflow_id].status, nil
         end,
-        start = function(_self: any, dataflow_id: any, options: any): (any?, string?)
-            sink.started = sink.started + 1
+        activate = function(_self: any, dataflow_id: any, options: any): (any?, string?)
             sink.last_start_options = options
-            flows[tostring(dataflow_id)] = { status = "running" }
-            return dataflow_id, nil
+            return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
         end,
-        execute = function(_self: any, dataflow_id: any, options: any): (any?, string?)
+        release = function(_self: any, activation: any): (any?, string?)
+            sink.started = sink.started + 1
+            flows[tostring(activation.dataflow_id)] = { status = "running" }
+            return true, nil
+        end,
+        wait = function(_self: any, activation: any): (any?, string?)
             sink.executed = (tonumber(sink.executed) or 0) + 1
-            sink.last_start_options = options
-            flows[tostring(dataflow_id)] = { status = "completed" }
-            return { success = true, dataflow_id = dataflow_id, data = sink.execute_output or {} }, nil
+            flows[tostring(activation.dataflow_id)] = { status = "completed" }
+            return { success = true, dataflow_id = activation.dataflow_id, data = sink.execute_output or {} }, nil
         end,
         output = function(_self: any, dataflow_id: any): (any?, string?)
             if type(sink.outputs) == "table" then return (sink.outputs :: Map)[tostring(dataflow_id)], nil end

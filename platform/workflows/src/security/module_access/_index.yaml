@@ -21,7 +21,9 @@ entries:
     - kickside.workflows.api:assist_schema.endpoint
     - kickside.workflows.api:blocks_api.endpoint
     - kickside.workflows.api:create_workflow.endpoint
+    - kickside.workflows.api:create_workflow_group.endpoint
     - kickside.workflows.api:delete_workflow.endpoint
+    - kickside.workflows.api:delete_workflow_group.endpoint
     - kickside.workflows.api:diff_versions.endpoint
     - kickside.workflows.api:export_definition.endpoint
     - kickside.workflows.api:get_events.endpoint
@@ -32,6 +34,7 @@ entries:
     - kickside.workflows.api:list_published.endpoint
     - kickside.workflows.api:list_runs.endpoint
     - kickside.workflows.api:list_versions.endpoint
+    - kickside.workflows.api:list_workflow_groups.endpoint
     - kickside.workflows.api:list_workflows.endpoint
     - kickside.workflows.api:publish.endpoint
     - kickside.workflows.api:redo.endpoint
@@ -42,9 +45,12 @@ entries:
     - kickside.workflows.api:run_node_data.endpoint
     - kickside.workflows.api:run_state.endpoint
     - kickside.workflows.api:run_state_step.endpoint
+    - kickside.workflows.api:set_workflow_description.endpoint
+    - kickside.workflows.api:set_workflow_group.endpoint
     - kickside.workflows.api:set_workflow_labels.endpoint
     - kickside.workflows.api:simulate.endpoint
     - kickside.workflows.api:undo.endpoint
+    - kickside.workflows.api:update_workflow_group.endpoint
     actions: access
     effect: allow
 - name: module_runtime

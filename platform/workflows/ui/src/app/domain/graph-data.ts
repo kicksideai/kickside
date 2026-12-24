@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import type { WfNode } from '../types'
 import type { OutPort } from './node-policy'
 
 export interface WfNodeData {
+  id?: string
   kind: WfNode['kind']
   kindLabel: string
   title: string
@@ -9,20 +11,26 @@ export interface WfNodeData {
   icon: string
   hueVar: string
   runStatus: string
+  runDurationLabel?: string
   outPorts: OutPort[]
   failedPort: boolean
   failedWired: boolean
+  wiredPorts?: string[]
   pinned: boolean
+  pinnedOutput?: boolean
   boundaryRole?: 'start' | 'finish' | 'error'
+  direction?: 'TB' | 'LR'
   awaitingLabel?: string
   awaitingIcon?: string
   sub?: string
+  summary?: string
   issue?: string
 }
 
 export interface GraphRunState {
   node: Record<string, string>
   edge: Record<string, string>
+  durationMs?: Record<string, number>
 }
 
 export interface WfNoteData {

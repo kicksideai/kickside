@@ -1,19 +1,25 @@
-/* ══ NODE CARD ═══════════════════════════════════════════════════════════ */
+/* ══ NODE CARD (Round-7 Vertical 3-Zone Anatomy + Docked Port Tray) ══════ */
 .wfn {
   --wfn-hue: var(--wf-blue);
-  position: relative; display: flex; align-items: center; gap: 12px;
-  width: 216px; min-height: 62px; padding: 11px 14px; box-sizing: border-box;
-  border: 1.5px solid color-mix(in srgb, var(--wfn-hue) 52%, var(--p-content-border-color));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 268px;
+  min-height: 74px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--wfn-hue) 44%, var(--p-content-border-color));
   border-radius: var(--wf-radius);
-  background: color-mix(in srgb, var(--wfn-hue) 4%, var(--wf-panel));
+  background: color-mix(in srgb, var(--wfn-hue) 3.5%, var(--wf-panel));
   box-shadow: var(--wf-elev-1);
-  user-select: none; cursor: grab;
-  transition: box-shadow .16s var(--wf-ease), border-color .16s var(--wf-ease), background-color .16s var(--wf-ease);
+  user-select: none;
+  cursor: grab;
+  transition: box-shadow .15s var(--wf-ease), border-color .15s var(--wf-ease), background-color .15s var(--wf-ease), opacity .15s var(--wf-ease);
 }
 .wfn:active { cursor: grabbing; }
 .wfn:hover {
-  border-color: color-mix(in srgb, var(--wfn-hue) 76%, var(--p-content-border-color));
-  background: color-mix(in srgb, var(--wfn-hue) 7%, var(--wf-panel));
+  border-color: color-mix(in srgb, var(--wfn-hue) 74%, var(--p-content-border-color));
+  background: color-mix(in srgb, var(--wfn-hue) 6%, var(--wf-panel));
   box-shadow: var(--wf-elev-2);
 }
 .wfn--selected {
@@ -23,28 +29,145 @@
     var(--wf-elev-2);
 }
 
+.wfn-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px 8px;
+  flex: 1 1 auto;
+}
+
 .wfn-well {
   position: relative;
-  display: flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; flex: none; border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 8px;
   color: var(--wfn-hue);
-  background: color-mix(in srgb, var(--wfn-hue) 15%, var(--wf-surface));
-  border: 1px solid color-mix(in srgb, var(--wfn-hue) 18%, transparent);
+  background: color-mix(in srgb, var(--wfn-hue) 14%, var(--wf-surface));
+  border: 1px solid color-mix(in srgb, var(--wfn-hue) 26%, transparent);
 }
-.wfn-well svg { width: 18px; height: 18px; }
+.wfn-well svg { width: 15px; height: 15px; }
+
 .wfn-body { min-width: 0; flex: 1; }
-.wfn-kind {
-  font-size: 9.5px; font-weight: 750; letter-spacing: .11em; line-height: 1.2;
-  text-transform: uppercase; color: color-mix(in srgb, var(--wfn-hue) 82%, var(--p-text-color));
+.wfn-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1.2;
 }
-.wfn-title { font-size: 14px; font-weight: 700; line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wfn-sub { font-size: 11px; line-height: 1.25; color: var(--wf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-/* Run status rides on the icon tile itself — a badge on the well's corner, like an
-   avatar's presence dot — instead of a detached bubble over the card's own content. It
-   never competes with the lock badge (boundary cards keep that at the card corner). */
+.wfn-kind {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--wfn-hue) 82%, var(--p-text-color));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wfn-eyebrow-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.wfn-grip {
+  display: inline-flex;
+  color: var(--wf-faint);
+  opacity: 0.45;
+  transition: opacity .12s var(--wf-ease), color .12s var(--wf-ease);
+}
+.wfn-grip svg { width: 11px; height: 11px; }
+.wfn:hover .wfn-grip,
+.wfn--selected .wfn-grip { opacity: 0.95; color: var(--wf-muted); }
+
+.wfn-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--wf-violet);
+  background: color-mix(in srgb, var(--wf-violet) 15%, var(--wf-surface));
+  border: 1px solid color-mix(in srgb, var(--wf-violet) 36%, transparent);
+}
+.wfn-pin-chip svg { width: 9px; height: 9px; flex: none; }
+
+.wfn-inline-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.wfn-inline-run--ok {
+  color: var(--kx-ink-success);
+  background: color-mix(in srgb, var(--p-success-500) 14%, var(--wf-surface));
+  border: 1px solid color-mix(in srgb, var(--p-success-500) 38%, transparent);
+}
+.wfn-inline-run--wait {
+  color: var(--kx-ink-warn);
+  background: color-mix(in srgb, var(--wf-amber) 15%, var(--wf-surface));
+  border: 1px solid color-mix(in srgb, var(--wf-amber) 40%, transparent);
+}
+.wfn-inline-run--fail {
+  color: var(--kx-ink-danger);
+  background: color-mix(in srgb, var(--p-danger-500) 14%, var(--wf-surface));
+  border: 1px solid color-mix(in srgb, var(--p-danger-500) 40%, transparent);
+}
+
+.wfn-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.24;
+  margin-top: 2px;
+  letter-spacing: -0.01em;
+  color: var(--p-text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wfn-sub {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--wf-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--wf-muted);
+  background: var(--wf-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Run status dot on the icon well corner. */
 .wfn-status {
-  position: absolute; bottom: -4px; right: -4px; width: 16px; height: 16px;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 2px solid var(--wf-panel);
 }
 .wfn-status--ok { color: var(--p-button-primary-color); background: var(--p-success-500); }
@@ -55,43 +178,50 @@
 .wfn-ring { position: absolute; inset: -3px; border-radius: calc(var(--wf-radius) + 2px); pointer-events: none; opacity: 0; }
 .wfn.is-running .wfn-ring,
 .wfn.is-awaiting .wfn-ring {
-  opacity: 1; border: 2px solid var(--wfn-hue);
+  opacity: 1;
+  border: 2px solid var(--wfn-hue);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfn-hue) 55%, transparent);
   animation: wf-breathe 1.5s var(--wf-ease) infinite;
 }
 .wfn.is-running, .wfn.is-awaiting { border-color: var(--wfn-hue); }
 
-/* A declared human-wait step is distinct from ordinary running. */
-.wfn-await {
-  position: absolute; right: 12px; top: -10px;
-  display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 24px); white-space: nowrap; z-index: var(--wf-layer-node-label);
-  padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--wfn-hue) 62%, var(--p-content-border-color)); border-radius: 6px;
-  background: var(--wf-panel); color: color-mix(in srgb, var(--wfn-hue) 82%, var(--p-text-color));
-  font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  box-shadow: var(--wf-elev-1);
-}
-.wfn-await > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .wfn-await-pulse {
-  width: 6px; height: 6px; border-radius: 50%; background: var(--wfn-hue); flex: none;
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfn-hue) 70%, transparent);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--wf-amber) 70%, transparent);
   animation: wf-await-pulse 1.3s var(--wf-ease) infinite;
 }
 @keyframes wf-await-pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfn-hue) 65%, transparent); }
-  70% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--wfn-hue) 0%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfn-hue) 0%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wf-amber) 65%, transparent); }
+  70% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--wf-amber) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wf-amber) 0%, transparent); }
 }
-.wfn.is-completed { border-color: color-mix(in srgb, var(--p-success-500) 58%, var(--p-content-border-color)); background: color-mix(in srgb, var(--p-success-500) 5%, var(--wf-panel)); }
+.wfn.is-completed {
+  border-color: color-mix(in srgb, var(--p-success-500) 56%, var(--p-content-border-color));
+  background: color-mix(in srgb, var(--p-success-500) 4.5%, var(--wf-panel));
+}
 .wfn.is-failed .wfn-ring { opacity: 1; border: 2px solid var(--wf-danger); }
 .wfn.is-failed { border-color: var(--wf-danger); }
-/* Publish-gate issue: a danger outline + corner mark on the node the compiler named, so
-   the reason sits where the fix is. Distinct from a run failure (that is is-failed). */
+
 .wfn--issue { border-color: var(--wf-danger); }
 .wfn--issue .wfn-ring { opacity: 1; border: 2px solid color-mix(in srgb, var(--wf-danger) 70%, transparent); }
 .wfn-issue {
-  position: absolute; top: -8px; left: -8px; z-index: var(--wf-layer-selection); width: 18px; height: 18px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--p-button-primary-color); background: var(--wf-danger); box-shadow: 0 1px 4px color-mix(in srgb, var(--p-text-color) 25%, transparent);
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  z-index: var(--wf-layer-selection);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p-button-primary-color);
+  background: var(--wf-danger);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--p-text-color) 25%, transparent);
 }
 .wfn-issue svg { width: 12px; height: 12px; }
 @keyframes wf-breathe {
@@ -100,82 +230,150 @@
   100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfn-hue) 0%, transparent); }
 }
 
-.wfn-port {
-  width: 9px; height: 9px; border: 2px solid var(--wf-panel);
-  background: var(--wfn-hue); opacity: .72; border-radius: 50%;
-  transition: opacity .13s var(--wf-ease), box-shadow .13s var(--wf-ease);
+/* Input socket (clean top dot on spine nodes, left dot on Error / LR nodes). */
+.wfn-port--in {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--wf-line-strong);
+  background: var(--wf-panel);
+  border-radius: 50%;
+  opacity: 0.9;
+  transition: border-color .13s var(--wf-ease), box-shadow .13s var(--wf-ease);
 }
-.wfn:hover .wfn-port, .wfn--selected .wfn-port { opacity: .95; }
-/* Grow via box-shadow, not transform: VueFlow positions the handle with its own
-   transform, so scaling here would drop that offset and make the port jump. */
-.wfn:hover .wfn-port:hover { opacity: 1; box-shadow: 0 0 0 2px var(--wfn-hue), 0 0 0 5px color-mix(in srgb, var(--wfn-hue) 20%, transparent); }
+.wfn:hover .wfn-port--in,
+.wfn--selected .wfn-port--in {
+  border-color: var(--wfn-hue);
+  opacity: 1;
+}
+.wfn:hover .wfn-port--in:hover {
+  box-shadow: 0 0 0 2px var(--wfn-hue), 0 0 0 5px color-mix(in srgb, var(--wfn-hue) 20%, transparent);
+}
 
-/* Boundary contract nodes: the workflow's interface, pinned. A quiet ringed frame and a
-   lock badge set them apart from ordinary steps; the hue is the calm "contract" palette
-   (--wf-contract-*), so Start/Finish/Error read as the interface, not a data node. */
+/* Boundary contract nodes: clean dashed perimeter + calm contract tint (no mystery lock circle). */
 .wfn--boundary {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--wfn-hue) 42%, var(--p-content-border-color));
-  background: color-mix(in srgb, var(--wfn-hue) 7%, var(--wf-panel));
-  box-shadow: var(--wf-elev-1), inset 0 0 0 1px color-mix(in srgb, var(--wfn-hue) 16%, transparent);
+  border-style: dashed;
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--wfn-hue) 48%, var(--p-content-border-color));
+  background: color-mix(in srgb, var(--wfn-hue) 5%, var(--wf-panel));
 }
-.wfn--boundary .wfn-well { border-radius: 11px; }
-/* Locked/IO identity reads through the lock badge and the muted "contract" palette, not
-   through a shape break — the card keeps the same border-radius as every other step. */
-.wfn--boundary-start .wfn-well { border-radius: 50%; }
-.wfn--pinned { cursor: pointer; }
-/* Pinned badge sits on the node's content padding grid (11px 13px), so it aligns
-   with the header rather than floating tight into the rounded corner. */
-.wfn-lock {
-  position: absolute; top: 11px; right: 13px; width: 17px; height: 17px;
-  display: flex; align-items: center; justify-content: center; border-radius: 50%;
-  color: var(--wfn-hue); background: color-mix(in srgb, var(--wfn-hue) 16%, var(--wf-surface));
-  border: 1px solid color-mix(in srgb, var(--wfn-hue) 34%, transparent);
-}
-.wfn-lock svg { width: 10px; height: 10px; }
+.wfn--boundary.wfn--selected { border-style: solid; }
+.wfn--boundary-start .wfn-well { border-radius: 8px; }
+.wfn--pinned { cursor: grab; }
 
-/* Boundary frozen to a published interface: the same pinned
-   frame, muted toward the neutral token so it reads as fixed rather than editable. The lock
-   glyph stays; the hue accent recedes. */
-.wfn--boundary-locked {
-  border-color: color-mix(in srgb, var(--wf-muted) 38%, var(--p-content-border-color));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--wf-muted) 9%, var(--wf-panel)), var(--wf-panel));
-  box-shadow: 0 1px 6px color-mix(in srgb, var(--p-text-color) 8%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--wf-muted) 16%, transparent);
+/* ── Docked Clickable Port Tray (Card Footer) ──────────────────────────── */
+.wfn-ports {
+  display: grid;
+  grid-template-columns: repeat(var(--wfn-port-columns, 1), minmax(0, 1fr));
+  gap: var(--wfn-port-gap, 6px);
+  padding: 6px var(--wfn-port-left, 8px);
+  background: var(--wf-card-foot);
+  border-top: 1px solid var(--wf-line-soft);
+  border-radius: 0 0 calc(var(--wf-radius) - 1.5px) calc(var(--wf-radius) - 1.5px);
 }
-.wfn--boundary-locked .wfn-well {
+
+.wfn-port-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--wf-panel);
   color: var(--wf-muted);
-  background: color-mix(in srgb, var(--wf-muted) 14%, var(--wf-surface));
-  border-color: color-mix(in srgb, var(--wf-muted) 28%, transparent);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .12s var(--wf-ease), border-color .12s var(--wf-ease), box-shadow .12s var(--wf-ease), background-color .12s var(--wf-ease);
 }
-.wfn--boundary-locked .wfn-kind { color: var(--wf-muted); }
-.wfn--boundary-locked .wfn-lock {
-  color: var(--wf-muted);
-  background: color-mix(in srgb, var(--wf-muted) 16%, var(--wf-surface));
-  border-color: color-mix(in srgb, var(--wf-muted) 30%, transparent);
+.wfn-port-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--wf-elev-1);
+}
+.wfn-port-pill.is-active {
+  box-shadow: 0 0 0 2px currentColor;
 }
 
-/* Partial-call named ports: Finished continues the flow, Failed carries the error. */
-.wfn-port--failed { background: var(--wf-danger); }
-.wfn-port--result { background: var(--p-success-500); }
-
-/* Generalized Failed port: a quiet danger-hued recovery route on ordinary steps, anchored
-   at the card's lower-right. Faint until the card is hovered/selected or the route is
-   wired, so it stays discoverable without cluttering every card — drag from it to send a
-   step's failure downstream. */
-.wfn-failport {
-  position: absolute; right: -5px; bottom: -7px;
-  display: flex; flex-direction: row-reverse; align-items: center; gap: 4px;
+.wfn-port-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
   pointer-events: none;
 }
-.wfn-port--failaff {
-  opacity: 0; pointer-events: none; transition: opacity .12s ease;
+.wfn-port-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
-.wfn:hover .wfn-port--failaff,
-.wfn--selected .wfn-port--failaff,
-.wfn--failwired .wfn-port--failaff { opacity: 1; pointer-events: auto; }
-.wfn-faillabel {
-  font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--wf-danger) 82%, var(--p-text-color));
+.wfn-port-socket {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 1.5px solid var(--wf-panel);
+  pointer-events: none;
+}
+.wfn-port--pill-handle {
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wfn-port-pill--ok {
+  color: var(--kx-ink-success);
+  background: color-mix(in srgb, var(--p-success-500) 12%, var(--wf-panel));
+  border-color: color-mix(in srgb, var(--p-success-500) 36%, var(--p-content-border-color));
+}
+.wfn-port-pill--ok:hover {
+  border-color: var(--kx-ink-success);
+}
+.wfn-port-pill--false {
+  color: var(--wf-muted);
+  background: color-mix(in srgb, var(--p-text-muted-color) 11%, var(--wf-panel));
+  border-color: color-mix(in srgb, var(--p-text-muted-color) 32%, var(--p-content-border-color));
+}
+.wfn-port-pill--false:hover {
+  color: var(--p-text-color);
+  border-color: var(--wf-line-strong);
+}
+.wfn-port-pill--reject {
+  color: var(--kx-ink-warn);
+  background: color-mix(in srgb, var(--wf-amber) 13%, var(--wf-panel));
+  border-color: color-mix(in srgb, var(--wf-amber) 38%, var(--p-content-border-color));
+}
+.wfn-port-pill--reject:hover {
+  border-color: var(--kx-ink-warn);
+}
+.wfn-port-pill--err {
+  color: var(--kx-ink-danger);
+  background: color-mix(in srgb, var(--p-danger-500) 12%, var(--wf-panel));
+  border-color: color-mix(in srgb, var(--p-danger-500) 40%, var(--p-content-border-color));
+}
+.wfn-port-pill--err:hover,
+.wfn-port-pill--err.is-active {
+  border-color: var(--kx-ink-danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-danger-500) 20%, transparent);
+}
+.wfn-port-pill--err.is-unwired {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.88;
+}
+.wfn-port-pill--err.is-unwired:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--p-danger-500) 12%, var(--wf-panel));
+  border-style: solid;
 }
 
 /* Compact create/setup surface mounted inside Automation's Add Automation pane. */
@@ -185,49 +383,39 @@
   gap: 14px;
   min-width: 0;
 }
-
 .wf-setup-field {
   display: flex;
   flex-direction: column;
   gap: 7px;
   min-width: 0;
 }
-
 .wf-setup-label {
   font-size: 12px;
   font-weight: 700;
   color: var(--p-text-color);
 }
-
 .wf-setup-req,
 .wf-setup-error {
   color: var(--wf-danger);
 }
-
-.wf-setup-input {
-  width: 100%;
-}
-
+.wf-setup-input { width: 100%; }
 .wf-setup-seg {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
 }
-
 .wf-setup-hint {
   margin: 0;
   color: var(--wf-muted);
   font-size: 12px;
   line-height: 1.45;
 }
-
 .wf-setup-trigger {
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--wf-radius);
   background: color-mix(in srgb, var(--wf-panel) 92%, var(--wf-muted));
   padding: 10px;
 }
-
 .wf-setup-trigger-head {
   display: flex;
   align-items: center;
@@ -237,7 +425,6 @@
   font-weight: 800;
   margin-bottom: 9px;
 }
-
 .wf-setup-trigger-ico {
   width: 24px;
   height: 24px;
@@ -248,7 +435,6 @@
   background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
   color: var(--wf-accent-fg);
 }
-
 .wf-setup-check {
   display: inline-flex;
   align-items: center;
@@ -257,7 +443,6 @@
   font-size: 13px;
   cursor: pointer;
 }
-
 .wf-setup-error {
   margin: 0;
   min-width: 0;
@@ -265,13 +450,14 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
 .wf-hue--amber { --wfn-hue: var(--wf-amber); }
 .wf-hue--violet { --wfn-hue: var(--wf-violet); }
 .wf-hue--blue { --wfn-hue: var(--wf-blue); }
 .wf-hue--teal { --wfn-hue: var(--wf-teal); }
 .wf-hue--rose { --wfn-hue: var(--wf-rose); }
 .wf-hue--slate { --wfn-hue: var(--wf-muted); }
-.wf-hue--ok { --wfn-hue: var(--p-success-500); }
+.wf-hue--ok { --wfn-hue: var(--kx-ink-success); }
 .wf-hue--danger { --wfn-hue: var(--wf-danger); }
 .wf-hue--contract-in { --wfn-hue: var(--wf-contract-in); }
 .wf-hue--contract-out { --wfn-hue: var(--wf-contract-out); }
@@ -282,29 +468,15 @@
 .wfn--cycle, .wfn--for_each, .wfn--parallel, .wfn--signal, .wfn--branch, .wfn--combine, .wfn--join, .wfn--merge { --wfn-hue: var(--wf-teal); }
 .wfn--flow { --wfn-hue: var(--wf-violet); }
 
-/* Cards with named outgoing ports receive their grid and padding measurements from the
-   canonical node-geometry contract through CSS variables. */
-.wfn-portrow {
-  position: absolute; left: var(--wfn-port-left); right: var(--wfn-port-right); bottom: -22px;
-  display: grid; grid-template-columns: repeat(var(--wfn-port-columns, 1), minmax(var(--wfn-port-min-width), var(--wfn-port-cell-width, 1fr)));
-  grid-auto-rows: var(--wfn-port-row-height); gap: 0 var(--wfn-port-gap); align-items: start; pointer-events: none;
-}
-.wfn-portslot { position: relative; display: flex; width: 100%; min-width: var(--wfn-port-min-width); flex-direction: column; align-items: center; pointer-events: auto; }
-.wfn-port--named { opacity: 1; }
-.wfn-portlabel {
-  position: absolute; top: -16px; width: 100%; max-width: var(--wfn-port-cell-width); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
-  font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--wfn-hue) 78%, var(--p-text-color));
-}
-
 /* ══ NOTE (sticky) ═══════════════════════════════════════════════════════ */
 .wf-note {
   width: 100%; height: 100%; overflow: hidden;
   display: flex; flex-direction: column;
   border: 1px solid color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 42%, var(--p-content-border-color));
   border-radius: var(--wf-radius);
-  background: color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 15%, var(--wf-panel));
+  background: color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 13%, var(--wf-panel));
   color: var(--p-text-color);
+  box-shadow: var(--wf-elev-1);
   transition: box-shadow .13s var(--wf-ease), border-color .13s var(--wf-ease);
 }
 .wf-note--amber, .wf-frame--amber { --wfnote-hue: var(--wf-amber); }
@@ -314,19 +486,18 @@
 .wf-note--rose, .wf-frame--rose { --wfnote-hue: var(--wf-rose); }
 .wf-note--slate, .wf-frame--slate { --wfnote-hue: var(--wf-muted); }
 .wf-note::before {
-  content: ""; flex: none; height: 4px;
-  background: color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 72%, transparent);
+  content: ""; flex: none; height: 3.5px;
+  background: color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 78%, transparent);
 }
 .wf-note--selected {
   border-color: color-mix(in srgb, var(--wfnote-hue, var(--wf-amber)) 75%, transparent);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--p-text-color) 16%, transparent);
 }
-.wf-note-md { flex: 1; min-height: 0; overflow: auto; padding: 10px 13px; font-size: 12px; line-height: 1.55; }
+.wf-note-md { flex: 1; min-height: 0; overflow: auto; padding: 10px 13px; font-size: 12px; line-height: 1.5; }
 .wf-note-md :first-child { margin-top: 0; }
 .wf-note-md :last-child { margin-bottom: 0; }
 .wf-note-empty { padding: 12px 13px; color: var(--wf-faint); font-style: italic; font-size: 12px; }
 
-/* PrimeVue owns color selection; these dots are non-interactive option previews. */
 .wf-note-colors { margin-bottom: 10px; }
 .wf-note-color-dot { display: block; width: 16px; height: 16px; border-radius: 999px; background: var(--sw); }
 .wf-note-color-dot.wf-swatch--amber { --sw: var(--wf-amber); }
@@ -337,9 +508,6 @@
 .wf-note-color-dot.wf-swatch--slate { --sw: var(--wf-muted); }
 
 /* ══ FRAME (background region) ═══════════════════════════════════════════ */
-/* A translucent colored zone behind the steps, used to group work. The box is
-   click-through so nodes over it stay interactive; only the title strip (the drag +
-   select handle) and the resize handles react. */
 .wf-frame {
   width: 100%; height: 100%;
   border: 1px solid color-mix(in srgb, var(--wfnote-hue, var(--wf-blue)) 45%, var(--p-content-border-color));

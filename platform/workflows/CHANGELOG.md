@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.2.43](https://github.com/kicksideai/kickside/compare/workflows-v0.2.42...workflows-v0.2.43) (2026-12-22)
+
+
+### Bug Fixes
+
+* **workflows:** a synchronous run shows as running while its caller waits ([#1464](https://github.com/kicksideai/kickside/issues/1464)) ([6c59624](https://github.com/kicksideai/kickside/commit/6c596240aad8f1a402d9f51076b89d793e4651fd))
+* **workflows:** edits made while a workflow is loading are kept ([#1460](https://github.com/kicksideai/kickside/issues/1460)) ([4a3dc07](https://github.com/kicksideai/kickside/commit/4a3dc07f66d1a6ba396e8c76e042f194e94114d1))
+
+## [0.2.42](https://github.com/kicksideai/kickside/compare/workflows-v0.2.41...workflows-v0.2.42) (2026-12-21)
+
+
+### Features
+
+* **workflows:** a wait says whether a person ends it, and where ([#1422](https://github.com/kicksideai/kickside/issues/1422)) ([bebeb55](https://github.com/kicksideai/kickside/commit/bebeb55c0a731f362727cba8c512202523a47a71))
+
+
+### Bug Fixes
+
+* **blocks:** one invalid block declaration no longer empties the catalog ([#1406](https://github.com/kicksideai/kickside/issues/1406)) ([a695cfc](https://github.com/kicksideai/kickside/commit/a695cfc0f022f7e244ac3d161ceabc8395496c4e))
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+* **workflows:** a run ends as failed when an unconnected error exit was taken ([#1405](https://github.com/kicksideai/kickside/issues/1405)) ([e3323a2](https://github.com/kicksideai/kickside/commit/e3323a28224e922dfeddcec6b17a8ca36d500aea))
+* **workflows:** report the true engine status from the Run Workflow tool ([#1417](https://github.com/kicksideai/kickside/issues/1417)) ([e6f31ca](https://github.com/kicksideai/kickside/commit/e6f31ca73657ffd2307521fe1c5fccf842495935))
+* **workflows:** Run Workflow asks in a chat that asks before every tool ([#1404](https://github.com/kicksideai/kickside/issues/1404)) ([a9f5763](https://github.com/kicksideai/kickside/commit/a9f576363cfcedfdd68e46d4ffabbc8877edbbe7))
+
+## [0.2.41](https://github.com/kicksideai/kickside/compare/workflows-v0.2.40...workflows-v0.2.41) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.2.40](https://github.com/kicksideai/kickside/compare/workflows-v0.2.39...workflows-v0.2.40) (2026-12-21)
 
 

@@ -690,4 +690,106 @@ entries:
     func: blocks_api
     path: /workflows/blocks
 
+  - name: list_workflow_groups
+    kind: function.lua
+    meta: { comment: "GET /api/v1/workflow-groups — list user-defined workflow folders with ACL-scoped workflow counts." }
+    source: file://groups_api.lua
+    method: list_groups
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: list_workflow_groups.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: GET
+    func: list_workflow_groups
+    path: /workflow-groups
+
+  - name: create_workflow_group
+    kind: function.lua
+    meta: { comment: "POST /api/v1/workflow-groups — create a user-defined workflow folder." }
+    source: file://groups_api.lua
+    method: create_group
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: create_workflow_group.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: create_workflow_group
+    path: /workflow-groups
+
+  - name: update_workflow_group
+    kind: function.lua
+    meta: { comment: "PATCH /api/v1/workflow-groups/{id} — rename, recolor, or reorder a workflow folder." }
+    source: file://groups_api.lua
+    method: update_group
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: update_workflow_group.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: PATCH
+    func: update_workflow_group
+    path: /workflow-groups/{id}
+
+  - name: delete_workflow_group
+    kind: function.lua
+    meta: { comment: "DELETE /api/v1/workflow-groups/{id} — delete a workflow folder and ungroup its members." }
+    source: file://groups_api.lua
+    method: delete_group
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: delete_workflow_group.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: DELETE
+    func: delete_workflow_group
+    path: /workflow-groups/{id}
+
+  - name: set_workflow_group
+    kind: function.lua
+    meta: { comment: "POST /api/v1/workflows/{id}/group — assign or clear a workflow's folder (WRITE-gated)." }
+    source: file://groups_api.lua
+    method: set_workflow_group
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: set_workflow_group.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: set_workflow_group
+    path: /workflows/{id}/group
+
+  - name: set_workflow_description
+    kind: function.lua
+    meta: { comment: "POST /api/v1/workflows/{id}/description — set optional workflow list description (WRITE-gated)." }
+    source: file://groups_api.lua
+    method: set_workflow_description
+    modules: [http, json, security]
+    imports:
+      http_errors: kickside.contract:http_errors
+      workflow_repo: kickside.workflows.repo:repo
+
+  - name: set_workflow_description.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: set_workflow_description
+    path: /workflows/{id}/description
+
   # Remaining production dependencies

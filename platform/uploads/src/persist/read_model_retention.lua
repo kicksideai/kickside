@@ -83,6 +83,23 @@ function M.new(dependencies: any): any
         return deleted, nil, {needs_continue = deleted >= limit}
     end
 
+    -- Rows at or below the cutoff wait for the Core prune boundary, whose move is
+    -- itself a retention pass. Only a younger row needs a wake at its age.
+    function retention.next_deleted_at(cutoff: string): (string?, error?)
+        local db, open_err = resources.get_db()
+        if open_err or not db then
+            return nil, failure("upload retention database unavailable", open_err, errors.UNAVAILABLE)
+        end
+        local rows, read_err = db:query([[SELECT deleted_at FROM kickside_upload_read_model
+            WHERE status='deleted' AND deleted_at IS NOT NULL AND deleted_at>$1
+            ORDER BY deleted_at,upload_id LIMIT 1]], { cutoff })
+        db:release()
+        if read_err or type(rows) ~= "table" then
+            return nil, failure("next upload tombstone read failed", read_err, errors.INTERNAL)
+        end
+        return rows[1] and tostring(rows[1].deleted_at) or nil, nil
+    end
+
     return retention
 end
 

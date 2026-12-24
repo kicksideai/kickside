@@ -1,0 +1,96 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+-- Which waiting steps of a run a person ends, and where they answer. The function that
+-- opens a wait (its arm) declares the place in meta.answer_route; a step whose arm declares
+-- none, and a step that waits for anything else, continues without a person. The arm names
+-- in meta.close_ref what closes the place when the run ends without an answer.
+
+local registry = require("registry")
+local funcs = require("funcs")
+local node_reader = require("node_reader")
+local consts = require("consts")
+
+type Map = { [string]: any }
+
+local M = {}
+
+local function str(value: any): string
+    return type(value) == "string" and value or ""
+end
+
+local function map(value: any): Map
+    return type(value) == "table" and (value :: Map) or {}
+end
+
+-- What the arm declares under key; an arm that no longer exists declares nothing.
+local function declared(arm_id: string, key: string): (string, error?)
+    local arm, arm_err = registry.get(arm_id)
+    if arm_err then
+        if errors.is(arm_err, errors.NOT_FOUND) then return "", nil end
+        return "", arm_err
+    end
+    return str(map(map(arm).meta)[key]), nil
+end
+
+-- The app route a step is answered at, or nil when its arm declares none.
+local function route_of(arm_id: string, dataflow_id: string, signal_id: string): (string?, error?)
+    local route, arm_err = declared(arm_id, "answer_route")
+    if arm_err then return nil, arm_err end
+    if route == "" then return nil, nil end
+    local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
+    return (route:gsub("{([%w_]+)}", ids)), nil
+end
+
+-- ended_by_person(arm_id) -> whether a person ends the waits this arm opens. An arm the
+-- current identity may not read is not known to wait for a person.
+function M.ended_by_person(arm_id: string): (boolean?, error?)
+    local route, err = route_of(arm_id, "", "")
+    if err and errors.is(err, errors.PERMISSION_DENIED) then return false, nil end
+    if err then return nil, err end
+    return route ~= nil, nil
+end
+
+-- routes(dataflow_id) -> { [node_id] = app route } of the run's steps that wait for a person.
+-- It names the places only: who may answer is the owner's decision there.
+function M.routes(dataflow_id: string): (Map?, error?)
+    local rows, err = node_reader.with_dataflow(dataflow_id):with_statuses("waiting")
+        :fetch_options({ config = true, metadata = false }):all()
+    if err then return nil, errors.new({ kind = errors.UNAVAILABLE, message = tostring(err) }) end
+    local out: Map = {}
+    for _, row in ipairs(rows or {}) do
+        local config, node_id = map((row :: Map).config), str((row :: Map).node_id)
+        if str(config.arm_id) ~= "" then
+            local signal_id = str(config.signal_id) ~= "" and config.signal_id or node_id
+            local route, route_err = route_of(config.arm_id, dataflow_id, signal_id)
+            if route_err then return nil, route_err end
+            out[node_id] = route
+        end
+    end
+    return out, nil
+end
+
+-- close({ dataflow_id, reason }) -> { closed = count }: the steps an ended run leaves
+-- unanswered are closed where their arm opened them. Closing twice changes nothing.
+function M.close(args: Map): (Map?, error?)
+    local dataflow_id = str(args.dataflow_id)
+    local rows, err = node_reader.with_dataflow(dataflow_id)
+        :with_statuses_excluded(consts.STATUS.TEMPLATE, consts.STATUS.PENDING, consts.STATUS.COMPLETED_SUCCESS,
+            consts.STATUS.SKIPPED)
+        :fetch_options({ config = true, metadata = false }):all()
+    if err then return nil, errors.new({ kind = errors.UNAVAILABLE, message = tostring(err) }) end
+    local closed = 0
+    for _, row in ipairs(rows or {}) do
+        local config, node_id = map((row :: Map).config), str((row :: Map).node_id)
+        local close_ref, arm_err = "", nil
+        if str(config.arm_id) ~= "" then close_ref, arm_err = declared(config.arm_id, "close_ref") end
+        if arm_err then return nil, arm_err end
+        if close_ref ~= "" then
+            local _, close_err = funcs.call(close_ref, { dataflow_id = dataflow_id, reason = args.reason,
+                signal_id = str(config.signal_id) ~= "" and config.signal_id or node_id })
+            if close_err then return nil, close_err end
+            closed = closed + 1
+        end
+    end
+    return { closed = closed }, nil
+end
+
+return M

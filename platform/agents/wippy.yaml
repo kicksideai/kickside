@@ -1,7 +1,7 @@
 organization: kickside
 module: agents
 type: plugin
-description: KickSide user agents — agent/tool registries, user-created agent components, the agent resolver, runner, and capability library, with a user-facing CRUD API.
+description: "Create agents, give them tools and chat with them."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

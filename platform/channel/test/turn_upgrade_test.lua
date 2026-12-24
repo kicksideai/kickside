@@ -117,5 +117,31 @@ return { run = test.run_cases(function()
             cleanup:release()
             test.is_nil(delete_err)
         end)
+
+        test.it("tries a stored turn whose retry time passed before the start", function()
+            local id = uuid.v7()
+            local db = assert(sql.get("app:db"))
+            local _, insert_err = db:execute([[INSERT INTO kickside_channel_turns
+                (turn_id,route_json,accepted_at,retry_at) VALUES($1,$2,$3,$4)]], {
+                id, '{"key":"overdue","inbound":{"external_message_id":"overdue"}}',
+                time.now():utc():format_rfc3339(), time.now():unix() - 60,
+            })
+            db:release()
+            test.is_nil(insert_err)
+            local delivered = {}
+            local started = supervisor.new(function(turn_ref) delivered[#delivered + 1] = turn_ref.record_id end,
+                function() end)
+            test.is_true(started.recover())
+            local timer = started.timer()
+            test.not_nil(timer)
+            local selected = channel.select({ timer:case_receive(), time.after("5s"):case_receive() })
+            test.eq(selected.channel, timer, "the overdue turn is tried")
+            started.timer_fired(timer)
+            test.contains(table.concat(delivered, " "), id)
+            local cleanup = assert(sql.get("app:db"))
+            local _, delete_err = cleanup:execute("DELETE FROM kickside_channel_turns WHERE turn_id=$1", { id })
+            cleanup:release()
+            test.is_nil(delete_err)
+        end)
     end)
 end) }

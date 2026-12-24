@@ -69,6 +69,20 @@ return {run = test.run_cases(function()
             test.eq(fixture.sent_change.kind, "continue")
             test.eq(fixture.sent_change.owner_locator.id, "owner")
         end)
+        test.it("continues owner work after releases through one release wake", function()
+            fixture.reset("", nil, false, nil)
+            fixture.owner_continues = true
+            local result, err = runner.on_releases({} :: any, "retention-pid", {
+                {kind = "lease_released", job_id = "first", owner_locator = {id = "first"}},
+                {kind = "lease_released", job_id = "second", owner_locator = {id = "second"}}})
+            test.is_nil(err)
+            test.eq(fixture.sweeps, 0)
+            test.eq(fixture.owners, 2)
+            test.eq(result.stats.needs_continue, true)
+            test.eq(fixture.sends, 1)
+            test.eq(fixture.sent_topic, "kickside.jobs.lease_released")
+            test.eq(fixture.sent_change.kind, "continue")
+        end)
         for _, case in ipairs({{name = "owner before Core", core = 9000, owner = 3000, expected = 3000},
             {name = "Core before owner", core = 3000, owner = 9000, expected = 3000},
             {name = "owner only", owner = 3000, expected = 3000},

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.8.3](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.2...ui-kit-v1.8.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+
+## [1.8.2](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.1...ui-kit-v1.8.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui-kit:** the settings rail on a phone keeps group names on their own line and the open entry in view ([#1415](https://github.com/kicksideai/kickside/issues/1415)) ([cb34d55](https://github.com/kicksideai/kickside/commit/cb34d55965f6de401528ab6c035a7814894b7f1f))
+* **users, security, models, ui-kit:** cut text carries its full text; a model's chips stay on one line ([#1403](https://github.com/kicksideai/kickside/issues/1403)) ([b308acc](https://github.com/kicksideai/kickside/commit/b308accfe9f0ccc7b9ff2f44bbdaa3ab5fe05e41))
+
 ## [1.8.1](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.0...ui-kit-v1.8.1) (2026-12-21)
 
 

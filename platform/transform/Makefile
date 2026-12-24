@@ -6,13 +6,15 @@ TYPE    := plugin
 VIS     := public
 EMBED   := --embed ui_fs
 
-.PHONY: build dev publish lint test
+.PHONY: build dev publish lint test test-ui
 build:
 	$(MAKE) -C ../.. build MOD=$(MODULE)
+test-ui:
+	cd ui && npm test -- $(UI_TEST_ARGS)
 dev:
 	cd ui && npm run dev
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	@output="$$( cd test && wippy test $(WIPPY_TEST_ARGS) 2>&1 )"; status=$$?; \
 	printf '%s\n' "$$output"; \

@@ -1,3 +1,4 @@
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 /* kickside-trigger-config styles. Inlined into the element's shadow stylesheet.
    The flagship trigger editor: a calm vertical rhythm of labelled fields, one
@@ -92,15 +93,15 @@
 
 .kx-tc-note {
   display: flex; align-items: center; gap: 7px; font-size: 11.5px; line-height: 1.4;
-  padding: 8px 10px; border-radius: 10px; color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  padding: 8px 10px; border-radius: 10px; color: var(--kx-ink-primary);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--kx-tint-ground));
 }
 .kx-tc-note svg { width: 15px; height: 15px; flex: none; }
 .kx-tc-note > span, .kx-tc-warn > span, .kx-tc-gate > span { min-width: 0; flex: 1; }
 
 .kx-tc-warn {
   display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 11.5px; line-height: 1.4;
-  padding: 8px 10px; border-radius: 10px; color: var(--p-warn-600, var(--p-warn-500));
+  padding: 8px 10px; border-radius: 10px; color: var(--kx-ink-warn);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
 }
 .kx-tc-warn svg { width: 15px; height: 15px; flex: none; }

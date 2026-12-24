@@ -3,7 +3,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Uploads from './uploads.vue'
-import { failureReason } from './uploads.format'
+import { failureReason, uploadNotice } from './uploads.format'
 import type { Upload } from './uploads.types'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
@@ -108,6 +108,18 @@ describe('the reason a failed upload gives', () => {
     },
   ])('names $kind', ({ upload, reason }) => {
     expect(failureReason(upload)).toBe(reason)
+  })
+})
+
+describe('a file kept without text', () => {
+  it('shows the sentence the server gives', () => {
+    const upload = failed({ status: 'completed', error: undefined, meta: { ocr_error: 'model_missing' }, missing_text_reason: 'Why there is no text.' })
+    expect(uploadNotice(upload)).toEqual({ tone: 'info', text: 'Why there is no text.' })
+  })
+
+  it('does not call a document with text textless', () => {
+    const upload = failed({ status: 'completed', error: undefined, mime_type: 'application/pdf', meta: { ocr_error: 'model_missing' } })
+    expect(uploadNotice(upload)).toEqual({ tone: 'info', text: 'Text recognition did not complete. The extracted text is shown.' })
   })
 })
 

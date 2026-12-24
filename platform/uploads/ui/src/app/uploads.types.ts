@@ -22,6 +22,7 @@ export interface Upload {
   meta?: Record<string, unknown>
   page_failure?: PageFailure
   failure?: UploadFailure
+  missing_text_reason?: string
 }
 
 // The failure a processing stage named for the whole upload, as the server recorded it.

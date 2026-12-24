@@ -14,7 +14,13 @@ local retention_notifier = require("retention_notifier")
 local function run(_: any?): any
     local _, notify_err = retention_notifier.notify({kind = "migrations_applied"})
     if notify_err then
-        return {status = "error", message = "retention migration wake failed: " .. tostring(notify_err)}
+        if errors.is(notify_err, errors.NOT_FOUND) then
+            logger:warn("retention owner unreachable during migration wake; boot sweep will reconcile", {
+                error = tostring(notify_err),
+            })
+        else
+            return {status = "error", message = "retention migration wake failed: " .. tostring(notify_err)}
+        end
     end
     local pid, lookup_err = process.registry.lookup(consts.BOOT_NAME, process.registry.CONSISTENT)
     if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then

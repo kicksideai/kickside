@@ -8,6 +8,9 @@ local resolver = require("resolver")
 local context = require("context")
 local base64 = require("base64")
 local json = require("json")
+local time = require("time")
+local openai_generate = require("openai_generate")
+local llm_transport = require("llm_transport")
 
 local function define_tests()
     test.describe("Cached profile execution", function()
@@ -240,6 +243,32 @@ local function define_tests()
             test.is_nil(delete_err, tostring(delete_err))
             assert(ok, tostring(err))
         end)
+        test.it("forwards profile config timeout through the provider driver", function()
+            local profile = assert(models_repo.create_profile({id = "timeout-profile", name = "Timeout profile",
+                provider_id = "wippy.llm.openai_compat:provider", base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret", config = {timeout = 1}}))
+            assert(models_repo.upsert_card({name = "timeout-profile-model", provider_profile_id = profile.id,
+                provider_id = profile.provider_id, provider_model = "wire-model", capabilities = {"generate"},
+                max_tokens = 8192, output_tokens = 1024, enabled = true}))
+            local get_all, model = registry_models.get_all, fixture.model
+            registry_models.get_all = function() return {{name = "timeout-profile-model", providers = {
+                {id = profile.provider_id, provider_model = "wire-model", provider_profile_id = profile.id}}}} end
+            local original_context = context.context
+            local ok, err = pcall(function()
+                local card, resolve_err = resolver.resolve({model = "timeout-profile-model"})
+                test.is_nil(resolve_err, tostring(resolve_err))
+                context.context = card.providers[1].context
+                fixture.model = "wire-model"
+                local response, call_err = driver.generate({})
+                test.is_nil(call_err, tostring(call_err))
+                test.is_true(response.success)
+                test.eq(fixture.context.timeout, 1)
+            end)
+            context.context, registry_models.get_all, fixture.model = original_context, get_all, model
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err, tostring(delete_err))
+            assert(ok, tostring(err))
+        end)
         test.it("runs a plain chat profile on the upstream driver with string text content", function()
             local profile = assert(models_repo.create_profile({id = "plain-profile", name = "Plain profile",
                 provider_id = "kickside.models:openai_compat_plain.provider", base_url = "https://provider.example.test/v1",
@@ -379,6 +408,139 @@ local function define_tests()
             local _, delete_err = models_repo.delete_profile(profile.id)
             test.is_nil(delete_err, tostring(delete_err))
             assert(ok, tostring(err))
+        end)
+    end)
+
+    test.describe("Managed profile transport retry", function()
+        local function run_transport_case(profile_retry: any, responder: (integer) -> (any, any))
+            local provider = "wippy.llm.openai_compat:provider"
+            local card = "managed-retry-model"
+            local profile = assert(models_repo.create_profile({
+                id = "managed-retry-profile", name = "Managed retry profile",
+                provider_id = provider, base_url = "https://provider.example.test/v1",
+                api_key = "fixture-cache-secret", retry = profile_retry,
+            }))
+            assert(models_repo.upsert_card({
+                name = card, provider_profile_id = profile.id, provider_id = provider,
+                provider_model = "wire-model", capabilities = {"generate"},
+                max_tokens = 8192, output_tokens = 1024, enabled = true,
+            }))
+
+            local client = openai_generate._client
+            local saved_open, saved_ctx = fixture.open, context.context
+            local saved_gen_ctx = openai_generate._ctx
+            local saved_client_ctx, saved_client_env, saved_http = client._ctx, client._env, client._http_client
+            local saved_time = llm_transport._time
+
+            local calls, sleeps = 0, {}
+            local result, call_err
+            local ok, err = pcall(function()
+                context.context = {card = card}
+                llm_transport._time = {
+                    now = time.now,
+                    sleep = function(duration) table.insert(sleeps, duration) end,
+                }
+                fixture.open = function(id, options)
+                    test.eq(id, provider)
+                    return {
+                        generate = function(_, request)
+                            openai_generate._ctx = {get = function(key) return options[key] end}
+                            client._ctx = {all = function() return options end}
+                            client._env = {get = function() return nil end}
+                            client._http_client = {
+                                post = function()
+                                    calls = calls + 1
+                                    return responder(calls)
+                                end,
+                            }
+                            return openai_generate.handler(request)
+                        end,
+                    }
+                end
+                result, call_err = driver.generate({
+                    messages = {{role = "user", content = "hello"}},
+                })
+            end)
+
+            fixture.open, context.context = saved_open, saved_ctx
+            openai_generate._ctx = saved_gen_ctx
+            client._ctx, client._env, client._http_client = saved_client_ctx, saved_client_env, saved_http
+            llm_transport._time = saved_time
+
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err, tostring(delete_err))
+            assert(ok, tostring(err))
+            return result, call_err, calls, sleeps
+        end
+
+        test.it("retries a single 503 and returns the provider answer", function()
+            local result, call_err, calls, sleeps = run_transport_case(nil, function(attempt)
+                if attempt == 1 then
+                    return {status_code = 503, body = '{"error":{"message":"no ready replica"}}'}, nil
+                end
+                return {status_code = 200,
+                    body = '{"choices":[{"message":{"content":"Recovered"},"finish_reason":"stop"}]}'}, nil
+            end)
+            test.is_nil(call_err, tostring(call_err))
+            test.not_nil(result)
+            test.is_true(result.success)
+            test.eq(result.result.content, "Recovered")
+            test.eq(calls, 2)
+            test.eq(table.concat(sleeps, ","), "500ms")
+        end)
+
+        test.it("fails after 3 calls on persistent 503 with the provider message and kind", function()
+            local result, call_err, calls, sleeps = run_transport_case(nil, function()
+                return {status_code = 503, body = '{"error":{"message":"no ready replica"}}'}, nil
+            end)
+            test.is_nil(result)
+            test.not_nil(call_err)
+            test.eq(calls, 3)
+            test.eq(table.concat(sleeps, ","), "500ms,1000ms")
+            test.eq(call_err:kind(), errors.UNAVAILABLE)
+            test.is_true(call_err:retryable())
+            test.not_nil(tostring(call_err):find("no ready replica", 1, true), "provider message")
+            test.eq(call_err:details().status_code, 503)
+            test.eq(call_err:details().error_type, "server_error")
+        end)
+
+        for _, case in ipairs({
+            {status = 400, message = "bad request payload"},
+            {status = 422, message = "unprocessable prompt"},
+        }) do
+            test.it("calls the provider once on HTTP " .. case.status, function()
+                local result, call_err, calls, sleeps = run_transport_case(nil, function()
+                    return {status_code = case.status, body = json.encode({error = {message = case.message}})}, nil
+                end)
+                test.is_nil(result)
+                test.not_nil(call_err)
+                test.eq(calls, 1)
+                test.eq(#sleeps, 0)
+                test.not_nil(tostring(call_err):find(case.message, 1, true), "provider message")
+                test.eq(call_err:details().status_code, case.status)
+            end)
+        end
+
+        test.it("calls the provider once when a profile sets retry attempts to 0", function()
+            local result, call_err, calls, sleeps = run_transport_case({attempts = 0}, function()
+                return {status_code = 503, body = '{"error":{"message":"no ready replica"}}'}, nil
+            end)
+            test.is_nil(result)
+            test.not_nil(call_err)
+            test.eq(calls, 1)
+            test.eq(#sleeps, 0)
+            test.eq(call_err:kind(), errors.UNAVAILABLE)
+            test.not_nil(tostring(call_err):find("no ready replica", 1, true), "provider message")
+        end)
+
+        test.it("uses a profile's own retry attempts and backoff over the default", function()
+            local result, call_err, calls, sleeps = run_transport_case({attempts = 1, backoff_ms = 250}, function()
+                return {status_code = 503, body = '{"error":{"message":"no ready replica"}}'}, nil
+            end)
+            test.is_nil(result)
+            test.not_nil(call_err)
+            test.eq(calls, 2)
+            test.eq(table.concat(sleeps, ","), "250ms")
         end)
     end)
 end

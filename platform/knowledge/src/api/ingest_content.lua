@@ -4,6 +4,7 @@ local security = require("security")
 local component = require("component")
 local http_errors = require("http_errors")
 local kb_access = require("kb_access")
+local util = require("util")
 
 local function shallow_copy(input: any): { [string]: any }
     local out: { [string]: any } = {}
@@ -99,6 +100,12 @@ local function handler()
     metadata.source = metadata.source or "manual"
     local title = body.title or metadata.title
     local source_ref = source_ref_input(body, metadata)
+    local version_err = util.reject_delivery_version(body, metadata, source_ref)
+    if version_err then
+        res:set_status(http.STATUS.BAD_REQUEST)
+        res:write_json({ success = false, error = version_err:message() })
+        return
+    end
     put_default(source_ref, "kind", "manual")
     put_default(source_ref, "origin", "api.ingest_content")
     put_default(source_ref, "title", title)

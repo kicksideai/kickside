@@ -89,6 +89,17 @@ entries:
     method: linear
     modules: [ctx]
 
+  - name: engine_slow_linear
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only step that takes two seconds.
+    source: file://../../suites/slow_step.lua
+    method: run
+    modules: [time]
+
   - name: engine_run_context
     kind: function.lua
     meta:
@@ -133,6 +144,19 @@ entries:
     method: arm_b
     modules: [ctx]
 
+  - name: engine_delegated_effect
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only effect checking manual.effect authority and carried execution identity.
+    source: file://../../suites/engine_delegated_effect.lua
+    method: run
+    modules: [security]
+    imports:
+      execution_identity: kickside.execution:execution_identity
+
   - name: engine_item
     kind: function.lua
     meta:
@@ -153,6 +177,28 @@ entries:
       comment: Test-only for-each item failure helper for the live dataflow engine execution suite.
     source: file://../../suites/engine_execution_helper.lua
     method: item_or_fail
+    modules: [ctx]
+
+  - name: engine_run_code
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only Run Code outcome helper returning ok/error values.
+    source: file://../../suites/engine_execution_helper.lua
+    method: run_code_outcome
+    modules: [ctx]
+
+  - name: engine_review_outcome
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only Review outcome helper returning approve/reject values.
+    source: file://../../suites/engine_execution_helper.lua
+    method: review_outcome
     modules: [ctx]
 
   - name: engine_lane_guard
@@ -215,7 +261,7 @@ entries:
       comment: Live engine execution — runs after fixture-only suites because its durable dataflow actors share the harness process host and DB.
     source: file://../../suites/engine_execution_test.lua
     method: run
-    modules: [sql, json, funcs, uuid, time, security]
+    modules: [sql, json, funcs, uuid, time, security, registry]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow

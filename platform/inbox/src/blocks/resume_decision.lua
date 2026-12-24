@@ -8,6 +8,7 @@ local M = {}
 type Map = { [string]: any }
 
 local RESUME_TARGET = "kickside.blocks:resume"
+local CLOSE_TARGET = "kickside.inbox:close_decision"
 
 local function str(value: any): string
     return type(value) == "string" and value or ""
@@ -20,6 +21,14 @@ local function dependency(name: string): any
     if name == "security" then return security end
     if name == "review_signal" then return review_signal end
     return nil
+end
+
+-- The wait of this review has ended: the review is closed and the answer refused.
+local function refuse_ended(executor: any, dataflow_id: string, signal_id: string): (Map?, any?)
+    local closed, close_err = executor:call(CLOSE_TARGET, { dataflow_id = dataflow_id, signal_id = signal_id,
+        reason = "ended" })
+    if close_err then return nil, close_err end
+    return { refusal = { code = "inbox.closed", message = tostring((closed :: Map).message) } }, nil
 end
 
 function M.resume(args: any): (Map?, any?)
@@ -37,13 +46,15 @@ function M.resume(args: any): (Map?, any?)
     local actor, scope = security_mod.actor(), security_mod.scope()
     if not actor or not scope then return nil, "Block Signal resume requires an authenticated actor and scope" end
 
-    local authorized, review_err = dependency("review_signal").authorize(dataflow_id, signal_id, tostring(actor:id()))
-    if not authorized then return nil, review_err end
+    local authorized, review_err, ended = dependency("review_signal").authorize(dataflow_id, signal_id, tostring(actor:id()))
+    if not authorized and not ended then return nil, review_err end
 
     local funcs_mod = dependency("funcs")
-    local executor, executor_err = funcs_mod.new()
-    if not executor then return nil, executor_err or "workflow resume executor unavailable" end
-    local result, resume_err = executor:with_actor(actor):with_scope(scope):call(RESUME_TARGET, {
+    local base, executor_err = funcs_mod.new()
+    if not base then return nil, executor_err or "workflow resume executor unavailable" end
+    local executor = base:with_actor(actor):with_scope(scope)
+    if ended then return refuse_ended(executor, dataflow_id, signal_id) end
+    local result, resume_err = executor:call(RESUME_TARGET, {
         dataflow_id = dataflow_id,
         signal_id = signal_id,
         arm_id = "kickside.inbox:arm_decision",

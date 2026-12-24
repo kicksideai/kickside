@@ -272,6 +272,7 @@ entries:
       http_errors: kickside.contract:http_errors
       upload_query_repo: kickside.uploads.persist:upload_query_repo
       upload_tokens: kickside.uploads.persist:upload_tokens
+      upload_mime: kickside.uploads:uploads_mime
     method: raw_handler
     modules:
       - http
@@ -294,6 +295,59 @@ entries:
     func: raw_handler
     method: GET
     path: /uploads/{uuid}/raw
+
+  # kickside.uploads.api:token_router
+
+  - name: token_router
+    kind: http.router
+    meta:
+      comment: Router for bearer links. It has no session and no endpoint firewall; each handler requires a valid read token.
+    middleware:
+      - cors
+    options:
+      cors.allow.methods: GET,OPTIONS
+    prefix: /api/public/uploads
+
+  # kickside.uploads.api:token_raw_handler
+
+  - name: token_raw_handler
+    kind: function.lua
+    meta:
+      comment: Serve original upload bytes for a read token, without a session.
+    source: file://get_raw.lua
+    imports:
+      original_read: kickside.uploads:original_read
+      types: kickside.uploads:types
+      uploads_resources: kickside.uploads.binding:uploads_resources
+      http_errors: kickside.contract:http_errors
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+      upload_tokens: kickside.uploads.persist:upload_tokens
+      upload_mime: kickside.uploads:uploads_mime
+    method: token_raw_handler
+    modules:
+      - http
+      - security
+      - fs
+    pool:
+      size: 4
+    security: &token_delivery_security
+      actor:
+        id: system:kickside.uploads.token_delivery
+      policies:
+        - kickside.uploads:token_call
+        - kickside.uploads.security:uploads_resource_access
+        - kickside.uploads.security:token_delivery
+
+  # kickside.uploads.api:token_raw_handler.endpoint
+
+  - name: token_raw_handler.endpoint
+    kind: http.endpoint
+    meta:
+      comment: Raw upload bytes endpoint for bearer links.
+      router: token_router
+    func: token_raw_handler
+    method: GET
+    path: /{uuid}/raw
 
   # kickside.uploads.api:artifacts_handler
 
@@ -378,3 +432,42 @@ entries:
     func: artifact_raw_handler
     method: GET
     path: /uploads/{uuid}/artifacts/{artifact_id}/raw
+
+  # kickside.uploads.api:token_artifact_raw_handler
+
+  - name: token_artifact_raw_handler
+    kind: function.lua
+    meta:
+      comment: Serve stored upload artifact bytes for a read token, without a session.
+    source: file://artifacts.lua
+    imports:
+      upload_response: kickside.uploads.api:upload_response
+      original_read: kickside.uploads:original_read
+      http_errors: kickside.contract:http_errors
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
+      artifact_parts_repo: kickside.uploads.persist:artifact_parts_repo
+      artifact_schema: kickside.uploads.persist:artifact_schema
+      upload_mime: kickside.uploads:uploads_mime
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
+      upload_tokens: kickside.uploads.persist:upload_tokens
+      binding_errors: kickside.uploads.binding:binding_errors
+    method: token_artifact_raw_handler
+    modules:
+      - http
+      - security
+      - logger
+    pool:
+      size: 4
+    security: *token_delivery_security
+
+  # kickside.uploads.api:token_artifact_raw_handler.endpoint
+
+  - name: token_artifact_raw_handler.endpoint
+    kind: http.endpoint
+    meta:
+      comment: Raw upload artifact bytes endpoint for bearer links.
+      router: token_router
+    func: token_artifact_raw_handler
+    method: GET
+    path: /{uuid}/artifacts/{artifact_id}/raw

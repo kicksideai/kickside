@@ -1,3 +1,4 @@
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -11,14 +12,14 @@
 :host *, :host *::before, :host *::after { box-sizing: border-box; }
 
 .kxp-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 16px; color: var(--p-text-muted-color); font-size: 13px; }
-.kxp-state-err { color: var(--p-danger-600, var(--p-danger-500)); }
+.kxp-state-err { color: var(--kx-ink-danger); }
 
 .kxp-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 
 .kxp-id { display: flex; align-items: center; gap: 12px; }
 .kxp-avatar {
   width: 48px; height: 48px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: 700; background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
+  font-size: 16px; font-weight: 700; background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary);
 }
 .kxp-id-text { min-width: 0; flex: 1; }
 .kxp-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -27,7 +28,7 @@
   flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
   background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-muted-color);
 }
-.kxp-role-admin { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.kxp-role-admin { background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 
 .kxp-fields { margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .kxp-field { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--p-content-border-color) 60%, transparent); }
@@ -51,7 +52,7 @@
 
 .kxp-err {
   padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
-  background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-600, var(--p-danger-500));
+  background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger);
 }
 
 .kxp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }

@@ -40,6 +40,7 @@ entries:
 
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide MCP
       comment: >-

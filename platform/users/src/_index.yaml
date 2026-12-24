@@ -279,7 +279,7 @@ entries:
         path: ".policy.resources +="
 
   - name: __dependency.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     meta:
       comment: Migration system dependency.
@@ -500,18 +500,6 @@ entries:
   # ─── Startup banner ──────────────────────────────────────────────────
   # One block per start: address, next step, data folder, stop and start again.
 
-  - name: setup_page
-    kind: ns.requirement
-    default: kickside.first-run.api:page.endpoint
-    meta:
-      value_kind: http.endpoint
-      description: Setup page endpoint; the banner names the setup address once it is registered.
-    targets:
-      - entry: kickside.users:banner_config
-        path: .meta.setup_page
-      - entry: kickside.users.security:banner_read
-        path: ".policy.resources +="
-
   - name: data_dir
     kind: ns.requirement
     default: app:data_dir
@@ -523,12 +511,15 @@ entries:
         path: .meta.data_dir
       - entry: kickside.users.security:banner_read
         path: ".policy.resources +="
+      - entry: kickside.users.security:instance_lock_access
+        path: ".policy.resources +="
 
   - name: banner_config
     kind: registry.entry
     meta:
       private: true
-      setup_page: ""
+      # The setup page is installed only while setup is open; the banner names the setup address while it is.
+      setup_page: kickside.first-run.api:page.endpoint
       data_dir: ""
 
   - name: banner
@@ -542,13 +533,15 @@ entries:
   - name: startup_banner
     kind: function.lua
     meta:
-      comment: Reads the state the startup banner describes and whether the instance is ready for the step it names.
+      comment: Reads the state the startup banner describes, whether the instance is ready for the step it names, and how it is started again.
     source: file://banner_state.lua
     method: read
     modules: [funcs, registry, system]
     imports:
       banner: kickside.users:banner
+      instance_lock: kickside.users:instance_lock
       local_request: kickside.users:local_request
+      web_server: kickside.users:web_server
     security:
       actor: {id: kickside.users:banner_reader}
       policies:
@@ -556,13 +549,14 @@ entries:
         - kickside.users.security:public_url_read
         - kickside.users.security:banner_read
         - kickside.users.security:setup_server_read
+        - kickside.users.security:instance_lock_read
 
   - name: banner_loop
     kind: library.lua
     meta:
       comment: Prints the startup banner once the instance is ready for the step it names.
     source: file://banner_loop.lua
-    modules: [channel, funcs, logger, process, system, time]
+    modules: [channel, funcs, logger, process, time]
     imports:
       await: wippy.migration:await
 
@@ -609,7 +603,143 @@ entries:
         policies:
           - kickside.users:banner_call
           - wippy.migration:await_caller
-          - kickside.users.security:banner_exit
+
+  # ─── Web server check ────────────────────────────────────────────────
+  # A boot gate: a web server that cannot listen ends the start with its reason.
+
+  - name: web_server
+    kind: library.lua
+    meta:
+      comment: Reads whether the web server of the setup configuration listens and names the reason when it cannot.
+    source: file://web_server.lua
+    modules: [registry, system]
+
+  - name: web_server_check
+    kind: library.lua
+    meta:
+      comment: Ends once the web server listens and fails with the reason when it cannot.
+    source: file://web_server_check.lua
+    modules: [channel, process, time]
+    imports:
+      web_server: kickside.users:web_server
+
+  - name: web_server_process
+    kind: process.lua
+    meta:
+      comment: Ends once the web server listens and fails with the reason when it cannot.
+    source: file://web_server_process.lua
+    method: main
+    imports:
+      web_server_check: kickside.users:web_server_check
+
+  - name: boot_checks
+    kind: process.host
+    meta:
+      comment: Runs the boot gates of this module, so a start depends on no host of the app.
+    lifecycle:
+      auto_start: true
+
+  - name: web_server_check.service
+    kind: process.service
+    meta:
+      comment: Stops the start when the web server cannot listen.
+    process: kickside.users:web_server_process
+    host: kickside.users:boot_checks
+    lifecycle:
+      auto_start: true
+      startup: complete
+      security:
+        actor:
+          id: kickside.users:web_server_check
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
+
+  # ─── Single-instance data folder lock ────────────────────────────────
+  # Prevents two KickSide processes from running on the same data folder at the
+  # same time, even when started on different ports.
+
+  - name: instance_host
+    kind: process.host
+    meta:
+      comment: Runs the single-instance lock and boot gate independently of app hosts.
+    lifecycle:
+      auto_start: true
+
+  - name: instance_state
+    kind: store.memory
+    meta:
+      comment: Shares this process's data-folder lock outcome with the boot gate and startup banner.
+    lifecycle:
+      auto_start: true
+
+  - name: instance_lock
+    kind: library.lua
+    meta:
+      comment: Acquires and heartbeats a per-data-folder lock and stops duplicate instances with the running address.
+    source: file://instance_lock.lua
+    modules: [channel, fs, json, process, registry, store, system, time, uuid]
+    imports:
+      banner: kickside.users:banner
+      local_request: kickside.users:local_request
+      web_server: kickside.users:web_server
+
+  - name: instance_lock_process
+    kind: process.lua
+    meta:
+      comment: Holds and heartbeats the per-data-folder lock for the lifetime of this process.
+    source: file://instance_lock_process.lua
+    method: main
+    imports:
+      instance_lock: kickside.users:instance_lock
+
+  - name: instance_lock.service
+    kind: process.service
+    meta:
+      comment: Holds the data-folder lock and removes it on clean shutdown.
+    process: kickside.users:instance_lock_process
+    host: kickside.users:instance_host
+    lifecycle:
+      depends_on: [kickside.users:instance_state]
+      auto_start: true
+      security:
+        actor:
+          id: kickside.users:instance_lock
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
+          - kickside.users.security:public_url_read
+          - kickside.users.security:instance_lock_access
+
+  - name: instance_check_process
+    kind: process.lua
+    meta:
+      comment: Boot gate that fails when another KickSide process already holds the data folder.
+    source: file://instance_check_process.lua
+    method: main
+    imports:
+      instance_lock: kickside.users:instance_lock
+
+  - name: instance_check.service
+    kind: process.service
+    meta:
+      comment: Stops the start when this data folder is already locked by another running KickSide instance.
+    process: kickside.users:instance_check_process
+    host: kickside.users:instance_host
+    lifecycle:
+      depends_on: [kickside.users:instance_state]
+      auto_start: true
+      startup: complete
+      security:
+        actor:
+          id: kickside.users:instance_check
+        groups: []
+        policies:
+          - kickside.users.security:banner_read
+          - kickside.users.security:setup_server_read
+          - kickside.users.security:instance_lock_access
 
   - name: ui_fs
     kind: fs.directory
@@ -695,6 +825,7 @@ entries:
         value: {type: string, default: ""}
         root: {type: string, default: ""}
         disabled: {type: boolean, default: false}
+        default-me: {type: boolean, default: false}
 
   # Self-service profile popup (kickside-profile): a standalone element served
   # from the same bundle. Reads GET /user/me and writes editable fields via
@@ -962,6 +1093,8 @@ entries:
         description: |
           Reload the user fresh and mint a session token mirroring password login
           (same actor metadata, group->scope derivation, and token store).
+          The optional max_seconds ends the session sooner than the configured
+          session lifetime; it never makes the session longer.
           Calling: mint_session(request)
         input_schemas:
           - definition: |
@@ -972,6 +1105,12 @@ entries:
                   "meta": {
                     "type": "object",
                     "description": "Extra actor/token metadata merged into the session"
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "description": "Upper limit of the session lifetime in seconds"
                   }
                 },
                 "required": ["identifier"]
@@ -987,7 +1126,11 @@ entries:
                   "token": {"type": "string"},
                   "is_admin": {"type": "boolean"},
                   "scope": {"type": "string"},
-                  "expiration": {"type": "string"}
+                  "expiration": {"type": "string"},
+                  "expires_at": {
+                    "type": "string",
+                    "description": "End of the session, UTC, RFC 3339"
+                  }
                 },
                 "required": ["ok"]
               }

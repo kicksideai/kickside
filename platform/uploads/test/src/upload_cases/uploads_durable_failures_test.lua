@@ -1003,6 +1003,7 @@ local function define_tests()
         for _, checkpoint in ipairs({
             { name = "completed with an intent and a pruned callback", intent = true, delivered = true },
             { name = "completed without an intent" },
+            { name = "completed with an intent and a dead job", intent = true, dead = true },
             { name = "completed without an intent and a dead job", dead = true },
             { name = "failed with an intent", intent = true, failed = true },
             { name = "failed without an intent and a dead job", failed = true, dead = true },
@@ -1105,7 +1106,7 @@ local function define_tests()
                 local published = events()
                 test.eq(#published, 1)
                 if checkpoint.intent or checkpoint.dead then
-                    test.eq(published[1].external_version, recovered_by_owner and "attempt:1" or job.id)
+                    test.eq(published[1].external_version, (recovered_by_owner and not checkpoint.intent) and "attempt:1" or job.id)
                 else
                     -- Either the resumed worker or the Uploads owner can settle this unrecorded intent.
                     test.is_true(published[1].external_version == job.id or published[1].external_version == "attempt:1")
@@ -1129,6 +1130,33 @@ local function define_tests()
                 db:release()
             end)
         end
+
+        test.it("fails a completed upload whose callback token is unreadable", function()
+            local id, owner = uuid_v4(), "unreadable-checkpoint-" .. uuid_v4()
+            ensure_uploads_component(owner)
+            local metadata = upload_metadata(owner, "checkpoint.txt")
+            metadata.__upload_token = "unreadable-token"
+            local upload = assert(upload_record_repo.create(id, owner, 1, "text/plain", "app:uploads", id,
+                "app:types.failing", metadata, "uploaded", nil, nil, true, 600000))
+            local queued = assert(process_worker.enqueue_upload_job(upload, true))
+            local db = assert(sql.get("app:db"))
+            local job = admit_job(db, queued.job_id, 5)
+            test.is_nil(jobs_lifecycle.fail_job(db, job, tostring(db:type()), "interrupted before publication", "infrastructure"))
+            assert(upload_record_repo.mark_storage_completed(id))
+
+            local settled, settle_err = process_job.dead({payload = {job_id = job.id}})
+            test.is_nil(settle_err, tostring(settle_err))
+            test.is_true(settled.settled)
+
+            test.eq(assert(upload_query_repo.get(id)).storage_state, "failed")
+            local events = assert(db:query("SELECT body FROM kickside_event WHERE external_id=$1 AND type=$2",
+                {id, uploads_events.TYPE.FAILED}))
+            test.eq(#events, 1)
+            test.contains(json.decode(events[1].body).error, "upload token unpack failed")
+            test.eq(#assert(db:query("SELECT id FROM kickside_event WHERE external_id=$1 AND type=$2",
+                {id, uploads_events.TYPE.COMPLETED})), 0)
+            db:release()
+        end)
 
         test.it("records each retried processing job's dead outcome once", function()
             local id, owner = uuid_v4(), "retry-outcome-" .. uuid_v4()
@@ -1329,7 +1357,7 @@ local function define_tests()
 			test.is_nil(assert(upload_query_repo.get(upload_id)).metadata.processing_failure)
 		end)
 
-		local function create_transcription_upload(prefix: string, extra: any): any
+		local function create_transcription_upload(prefix: string, extra: any, kind: string?): any
 			local storage = fs.get("app:uploads")
 			test.not_nil(storage)
 			local upload_id = prefix .. "-" .. uuid_v4()
@@ -1345,10 +1373,11 @@ local function define_tests()
 				upload_id,
 				user_id,
 				#bytes,
-				"application/x-kickside-failing-stage-test",
+				kind == "two_stages" and "application/x-kickside-two-stages-test"
+					or "application/x-kickside-failing-stage-test",
 				"app:uploads",
 				path,
-				"app:types.failing",
+				"app:types." .. (kind or "failing"),
 				metadata,
 				"uploaded"
 			)
@@ -1384,6 +1413,99 @@ local function define_tests()
 				test.is_nil(row_err)
 				test.eq(code, row.metadata.ocr_error)
 			end
+		end)
+
+		test.it("completes an upload without a usable transcriber and keeps the reason public", function()
+			for _, code in ipairs({ "transcriber_missing", "transcriber_unavailable" }) do
+				local upload = create_transcription_upload("transcription-" .. code, {
+					transcription_error_test = "asr_error",
+					transcription_error_code = code,
+				})
+				local success, err = pipeline_lib.process_upload(upload)
+				test.is_nil(err)
+				test.is_true(success)
+				local row, row_err = upload_query_repo.get(upload.uuid)
+				test.is_nil(row_err)
+				test.eq(code, row.metadata.asr_error)
+				test.eq(code, metadata_sanitizer.public(row.metadata).asr_error)
+			end
+		end)
+
+		test.it("completes an upload no model could read and says why", function()
+			local upload = create_transcription_upload("transcription-model-missing", {
+				transcription_error_test = "ocr_error",
+				transcription_error_code = "model_missing",
+			})
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("model_missing", metadata_sanitizer.public(row.metadata).ocr_error)
+			test.contains(tostring(metadata_sanitizer.missing_text_reason(row.metadata)), "System > Models")
+			test.is_true(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
+		test.it("does not call an upload with text textless when a model is missing", function()
+			local upload = create_transcription_upload("transcription-partial", {
+				transcription_error_test = "ocr_error",
+				transcription_error_code = "model_missing",
+			})
+			add_primary_text(upload, "Text layer")
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("model_missing", row.metadata.ocr_error)
+			test.is_nil(metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_true(metadata_sanitizer.awaits_reader(row.metadata))
+		end)
+
+		test.it("decides why text is missing by the text stored after the last stage", function()
+			for _, reported in ipairs({
+				{ ocr_error = "model_missing" },
+				{ asr_error = "transcriber_missing" },
+				{ _missing_text = "handwriting_reader_missing" },
+			}) do
+				for _, text in ipairs({ "Text of a later stage", " \n" }) do
+					local upload = create_transcription_upload("two-stages", {
+						first_stage_metadata = reported,
+						second_stage_text = text,
+					}, "two_stages")
+					local success, err = pipeline_lib.process_upload(upload)
+					test.is_nil(err)
+					test.is_true(success)
+					local row = assert(upload_query_repo.get(upload.uuid))
+					local listed = upload_response.format_list_upload(row)
+					local detail = upload_response.format_get_upload(row)
+					test.eq(listed.missing_text_reason, detail.missing_text_reason)
+					if text:match("%S") then
+						test.is_nil(listed.missing_text_reason)
+					else
+						test.not_nil(listed.missing_text_reason)
+					end
+				end
+			end
+		end)
+
+		test.it("keeps an upload for a reason code it does not know, until a later run reads it", function()
+			local upload = create_transcription_upload("transcription-new-reader", {
+				stage_metadata = { _missing_text = "handwriting_reader_missing" },
+			})
+			local success, err = pipeline_lib.process_upload(upload)
+			test.is_nil(err)
+			test.is_true(success)
+			local row = assert(upload_query_repo.get(upload.uuid))
+			test.eq("No text could be read from this file.", metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_nil(metadata_sanitizer.public(row.metadata)._missing_text)
+
+			row.metadata.stage_metadata = nil
+			row.metadata.transcription_success_test = true
+			success, err = pipeline_lib.process_upload(row)
+			test.is_nil(err)
+			test.is_true(success)
+			row = assert(upload_query_repo.get(upload.uuid))
+			test.is_nil(metadata_sanitizer.missing_text_reason(row.metadata))
+			test.is_false(metadata_sanitizer.awaits_reader(row.metadata))
 		end)
 
 		test.it("classifies transient and permanent transcription codes", function()

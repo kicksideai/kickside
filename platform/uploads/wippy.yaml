@@ -1,7 +1,7 @@
 organization: kickside
 module: uploads
 type: plugin
-description: KickSide uploads — upload API, storage pipeline, preview endpoints, artifact storage, file capabilities, and default text/image/document processors.
+description: "Upload files, look at them and give them to agents."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

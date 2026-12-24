@@ -148,8 +148,7 @@ watch(() => surfaceActive.value && dirty.value, warn => {
 }, { flush: 'sync' })
 watch(surfaceKey, () => { dirty.value = false }, { flush: 'sync' })
 
-watch([active, navTabs, surfaceActive], () => {
-  if (!surfaceActive.value) return
+function showActiveTab() {
   const strip = chrome.value?.querySelector<HTMLElement>('[data-system-tab-strip]')
   const selected = strip?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
   if (!strip || !selected) return
@@ -162,6 +161,13 @@ watch([active, navTabs, surfaceActive], () => {
   if (tab.left < left || tab.right > right) {
     strip.scrollLeft += (tab.left + tab.right - left - right) / 2
   }
+}
+
+watch([active, navTabs, surfaceActive], () => {
+  if (!surfaceActive.value) return
+  showActiveTab()
+  // The first scroll brings the previous arrow, which takes its own place in the row.
+  requestAnimationFrame(showActiveTab)
 }, { flush: 'post' })
 
 function tabLoadMessage(error: unknown): string {
@@ -258,19 +264,21 @@ onUnmounted(() => {
           <h1 class="kx-title">System</h1>
           <p class="kx-head-sub">Users, modules, and configuration.</p>
         </div>
-        <div v-if="headerLinks.length" class="system-head-links">
-          <a
-            v-for="link in headerLinks"
-            :key="link.key"
-            :href="link.url"
-            @click="navigateHeaderLink($event, link.url!)"
-            class="system-head-link"
-          >
-            <Icon :icon="link.icon" class="w-4 h-4" aria-hidden="true" />
-            {{ link.label }}
-            <Icon icon="tabler:external-link" class="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
-          </a>
-        </div>
+      </div>
+      <div v-if="headerLinks.length" class="system-head-links">
+        <a
+          v-for="link in headerLinks"
+          :key="link.key"
+          :href="link.url"
+          :aria-label="link.label"
+          :title="link.label"
+          @click="navigateHeaderLink($event, link.url!)"
+          class="system-head-link"
+        >
+          <Icon :icon="link.icon" class="w-4 h-4" aria-hidden="true" />
+          <span class="system-head-link-label">{{ link.label }}</span>
+          <Icon icon="tabler:external-link" class="system-head-link-out w-3.5 h-3.5" aria-hidden="true" />
+        </a>
       </div>
 
       <Tabs
@@ -295,7 +303,7 @@ onUnmounted(() => {
     </div>
 
     <div class="system-viewport">
-      <div v-if="loadError" class="p-6 text-sm" style="color: var(--p-danger-500)">
+      <div v-if="loadError" class="p-6 text-sm" style="color: var(--p-danger-700)">
         {{ loadError }}
       </div>
       <div v-else-if="unavailableTab" class="p-6 text-sm" role="status">
@@ -330,9 +338,18 @@ onUnmounted(() => {
   margin: 0;
   padding: 20px var(--kickside-system-surface-gutter) 0;
   box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'head links' 'tabs tabs';
+}
+
+.system-tabs {
+  grid-area: tabs;
+  min-width: 0;
 }
 
 .system-head {
+  grid-area: head;
   padding: 0 0 12px;
   flex-wrap: nowrap;
 }
@@ -340,7 +357,8 @@ onUnmounted(() => {
 .system-head .kx-title { line-height: 1.25; }
 
 .system-head-links {
-  margin-left: auto;
+  grid-area: links;
+  padding: 0 0 12px 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -360,6 +378,8 @@ onUnmounted(() => {
   background: var(--p-content-background);
   transition: background-color 0.15s, border-color 0.15s;
 }
+
+.system-head-link-out { color: var(--p-text-muted-color); }
 
 /* Boxed: it draws a border and a fill at rest, so the ring is that border
    going primary plus the halo - never an outline, which would stack with the
@@ -389,5 +409,47 @@ onUnmounted(() => {
   .system-page {
     --kickside-system-surface-gutter: 16px;
   }
+}
+
+/* Phones: the shell's top bar names the page, so the sections and the header links share one row. */
+@media (max-width: 767px) {
+  .system-chrome-inner {
+    padding: 0 8px 0 var(--kickside-system-surface-gutter);
+    grid-template-areas: 'tabs links';
+  }
+  .system-head,
+  .system-head-link-label,
+  .system-head-link-out { display: none; }
+  .system-head-links {
+    padding: 0 0 0 4px;
+    gap: 0;
+  }
+  .system-head-link {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: transparent;
+    color: var(--p-text-muted-color);
+  }
+  .system-head-link :deep(svg) {
+    width: 20px;
+    height: 20px;
+  }
+  .system-tabs :deep(.p-tab) {
+    min-width: 40px;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .system-tabs :deep(.p-tab svg) { display: none; }
+  /* The scroll arrows take their own place at the ends of the row; the next label fades out beside them. */
+  .system-tabs :deep(.p-tablist-nav-button) {
+    width: 40px;
+    box-shadow: 0 0 4px 4px var(--p-content-background);
+  }
+  .system-tabs :deep(.p-tablist-prev-button ~ .p-tablist-content) { margin-inline-start: 44px; }
+  .system-tabs :deep(.p-tablist-content:has(~ .p-tablist-next-button)) { margin-inline-end: 44px; }
 }
 </style>

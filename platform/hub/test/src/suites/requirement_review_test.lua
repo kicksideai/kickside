@@ -209,6 +209,77 @@ local function define_tests()
             test.eq(#result.parameters, 0)
             test.eq(result.requirements[1].resolution_error.code, "INVALID_CHOICE")
         end)
+        test.it("binds transitive Security host requirements under Users on sqlite and postgres", function()
+            local requirements = {
+                {name = "api_router", kind = "ns.requirement", meta = {value_kind = "http.router"},
+                    data = {targets = {{entry = "kickside.security.api:list_scopes.endpoint", path = ".meta.router"}}}},
+                {name = "ui_server", kind = "ns.requirement", meta = {value_kind = "http.service"},
+                    data = {targets = {{entry = "kickside.security:ui_static", path = ".meta.server"}}}},
+                {name = "target_db", kind = "ns.requirement", meta = {value_kind = "db.sql"},
+                    data = {targets = {{entry = "kickside.security:db_config", path = ".meta.db_id"}}}},
+                {name = "process_host", kind = "ns.requirement", meta = {value_kind = "process.host"},
+                    data = {targets = {{entry = "kickside.security.service:scope_projection.service", path = ".host"}}}},
+            }
+            local expected = {api_router = "host:router", ui_server = "host:server",
+                target_db = "host:database", process_host = "host:processes"}
+            for _, db_kind in ipairs({"db.sql.sqlite", "db.sql.postgres"}) do
+                local resources = {
+                    {id = "host:router", kind = "http.router"},
+                    {id = "host:server", kind = "http.service"},
+                    {id = "host:database", kind = db_kind},
+                    {id = "host:processes", kind = "process.host"},
+                }
+                local service = planner.new({
+                    registry = {
+                        find = function(criteria)
+                            local rows = {}
+                            for _, row in ipairs(resources) do
+                                if not criteria[".kind"] or criteria[".kind"] == row.kind then rows[#rows + 1] = row end
+                            end
+                            return rows, nil
+                        end,
+                        get = function() return nil, nil end,
+                        snapshot = function()
+                            return {state = function() return {entries = {}, resolution = {modules = {}}}, nil end}, nil
+                        end,
+                    },
+                    gov = {
+                        get_managed_namespaces = function() return {"app"} end,
+                        is_namespace_managed = function(ns) return ns == "app" end,
+                    },
+                }) :: any
+                local graph = {
+                    {module = "kickside/users", namespace = "kickside.users", version = "*", depth = 0, path = {},
+                        requirements = {}, resource_kinds = {}, installed = true, direct = true},
+                    {module = "kickside/security", namespace = "kickside.security", version = "*", depth = 1,
+                        path = {"kickside/users", "kickside/security"}, requirements = requirements},
+                }
+                local plan, err = service:plan_requirements(graph, {})
+                test.is_nil(err, db_kind)
+                test.eq(#plan.missing, 0, db_kind)
+                local matched = 0
+                for _, row in ipairs(plan.requirements) do
+                    if expected[row.name] then
+                        matched = matched + 1
+                        test.eq(row.value, expected[row.name], db_kind .. ":" .. row.name)
+                        test.eq(row.value_source, "registry", db_kind .. ":" .. row.name)
+                        test.is_true(row.transitive, db_kind .. ":" .. row.name)
+                        test.is_false(row.missing, db_kind .. ":" .. row.name)
+                        test.is_false(row.invalid, db_kind .. ":" .. row.name)
+                    end
+                end
+                test.eq(matched, 4, db_kind)
+                local bindings, bind_err = service:plan_binding_dependencies(plan.requirements,
+                    {id = "app:dep.users", data = {component = "kickside/users"}})
+                test.is_nil(bind_err, db_kind)
+                test.eq(#bindings, 1, db_kind)
+                test.eq(bindings[1].component, "kickside/security", db_kind)
+                test.eq(#bindings[1].parameters, 4, db_kind)
+                for _, param in ipairs(bindings[1].parameters) do
+                    test.eq(param.value, expected[param.name:match(":([^:]+)$")], db_kind .. ":" .. param.name)
+                end
+            end
+        end)
     end)
 end
 

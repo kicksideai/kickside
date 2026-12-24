@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
@@ -27,7 +28,7 @@ const props = defineProps<{
   provider?: string
   // If set, re-authorize this existing connection (grant more scopes) rather than
   // creating a new one — carries the component_id so init updates it in place.
-  reauth?: { componentId: string; name?: string }
+  reauth?: { componentId: string; name?: string; scopes?: string[] }
 }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'connected'): void }>()
 
@@ -55,7 +56,17 @@ const credentialFields = computed(() => selected.value?.credential_schema?.field
 const key = (p: Provider) => p.provider ?? ''
 const label = (p: Provider) => p.title ?? p.name ?? p.oauth_provider ?? 'Provider'
 const icon = (p: Provider) => p.icon || 'tabler:plug'
-const scopeCount = computed(() => selectedScopes.value.size)
+const optionalScopes = computed(() => (selected.value?.available_scopes ?? []).filter(s => !isDefault(selected.value!, s.scope)))
+// One sentence from the labels the service declares; without a label for each
+// permission there is no line.
+const alwaysIncluded = computed(() => {
+  const scopes = (selected.value?.available_scopes ?? []).filter(s => isDefault(selected.value!, s.scope))
+  if (scopes.some(s => !s.name || s.name === s.scope)) return ''
+  const labels = [...new Set(scopes.map(s => s.name!.toLowerCase()))]
+  const last = labels.pop()
+  return labels.length ? `${labels.join(', ')}, and ${last}` : last ?? ''
+})
+const scopeCount = computed(() => optionalScopes.value.filter(s => selectedScopes.value.has(s.scope)).length)
 
 const headTitle = computed(() => {
   if (!selected.value) return 'Connect an app'
@@ -107,7 +118,8 @@ function pick(p: Provider) {
   unmountCustomUi()
   selected.value = p
   connName.value = 'My ' + label(p)
-  selectedScopes.value = new Set(p.default_scopes ?? [])
+  const chosen = props.reauth ? props.reauth.scopes ?? [] : (p.available_scopes ?? []).filter(s => s.preselected).map(s => s.scope)
+  selectedScopes.value = new Set([...(p.default_scopes ?? []), ...chosen])
   credentialValues.value = {}
   for (const field of p.credential_schema?.fields ?? []) {
     credentialValues.value[field.key] = field.type === 'checkbox' ? false : ''
@@ -115,9 +127,14 @@ function pick(p: Provider) {
   connectError.value = ''
   pendingAuthUrl.value = ''
 }
+function chooseAnother() {
+  resetOAuthAttempt()
+  unmountCustomUi()
+  selected.value = null
+  connectError.value = ''
+}
 function isDefault(p: Provider, s: string) { return (p.default_scopes ?? []).includes(s) }
-function toggleScope(s: string, required: boolean) {
-  if (required) return
+function toggleScope(s: string) {
   const next = new Set(selectedScopes.value)
   next.has(s) ? next.delete(s) : next.add(s)
   selectedScopes.value = next
@@ -179,7 +196,7 @@ const oauth = useConnectionOAuth({
   emitConnected: () => emit('connected'),
 })
 const {
-  connecting, connectError, pendingAuthUrl, loadGrantedScopes,
+  connecting, connectError, pendingAuthUrl,
   resetOAuthAttempt, doConnect, openBlockedPopup, dispose: disposeOAuth,
 } = oauth
 
@@ -241,10 +258,7 @@ onMounted(() => {
     if (direct) {
       pickedDirectly = true
       pick(direct)
-      if (props.reauth) {
-        if (props.reauth.name) connName.value = props.reauth.name
-        loadGrantedScopes(direct, props.reauth.componentId)
-      }
+      if (props.reauth?.name) connName.value = props.reauth.name
     }
   }
   // pick() changes selected, whose watcher schedules the mount. Calling
@@ -274,11 +288,11 @@ watch(open, v => { if (!v) emit('close') })
       <span class="kx-modal-head-icon"><Icon :icon="selected ? icon(selected) : 'tabler:plug-connected'" aria-hidden="true" /></span>
       <span class="kx-modal-head-text">
         <span class="kx-modal-head-title">{{ headTitle }}</span>
-        <span class="kx-modal-head-sub">{{ headSub }}</span>
+        <span v-cut-title class="kx-modal-head-sub">{{ headSub }}</span>
       </span>
     </template>
 
-    <div class="kx-2p">
+    <div class="kx-2p" :class="selected && 'picked'">
         <!-- Left: provider catalog -->
         <div class="kx-2p-l">
           <div class="kx-cat-search" role="search">
@@ -306,7 +320,7 @@ watch(open, v => { if (!v) emit('close') })
                 <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
                 <span class="kx-cat-text">
                   <span class="kx-cat-name">{{ label(p) }}</span>
-                  <span class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
+                  <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
                 </span>
                 <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
               </button>
@@ -316,6 +330,9 @@ watch(open, v => { if (!v) emit('close') })
 
         <!-- Right: configuration for the selected provider -->
         <div class="kx-2p-r">
+          <Button v-if="selected && !isReauth" class="kx-2p-back" label="Choose another app" severity="secondary" text size="small" :disabled="connecting" @click="chooseAnother">
+            <template #icon><Icon icon="tabler:arrow-left" aria-hidden="true" /></template>
+          </Button>
           <div class="kx-2p-r-head">{{ selected ? 'Configure' : '' }}</div>
           <div class="kx-2p-r-body">
             <!-- nothing selected yet -->
@@ -382,36 +399,38 @@ watch(open, v => { if (!v) emit('close') })
               </label>
 
               <!-- OAuth permissions -->
-              <div v-if="!isCredentialProvider && selected.available_scopes?.length" class="kx-field">
-                <span class="kx-field-lbl">Permissions <span class="kx-field-hint-inline">— {{ scopeCount }} selected</span></span>
-                <div class="kx-scopes" :class="connecting && 'kx-disabled'">
-                  <label v-for="s in selected.available_scopes" :key="s.scope" class="kx-scope">
+              <div v-if="!isCredentialProvider && (optionalScopes.length || alwaysIncluded)" class="kx-field">
+                <span class="kx-field-lbl kx-scopes-label">Permissions <span v-if="optionalScopes.length" class="kx-field-hint-inline">— {{ scopeCount }} selected</span></span>
+                <div v-if="optionalScopes.length" class="kx-scopes" :class="connecting && 'kx-disabled'">
+                  <label v-for="s in optionalScopes" :key="s.scope" class="kx-scope">
                     <input
                       type="checkbox"
                       :checked="selectedScopes.has(s.scope)"
-                      :disabled="isDefault(selected, s.scope) || connecting"
-                      @change="toggleScope(s.scope, isDefault(selected, s.scope))"
+                      :disabled="connecting"
+                      @change="toggleScope(s.scope)"
                     />
                     <span class="kx-scope-txt">
-                      <span class="kx-scope-nm">{{ s.name || s.scope }}<span v-if="isDefault(selected, s.scope)" class="kx-field-hint-inline"> — required</span></span>
+                      <span class="kx-scope-nm">{{ s.name || s.scope }}</span>
                       <span v-if="s.description" class="kx-scope-desc">{{ s.description }}</span>
                     </span>
                   </label>
                 </div>
+                <span v-if="alwaysIncluded" class="kx-field-hint-inline kx-scopes-always">Always included: {{ alwaysIncluded }}</span>
               </div>
-
-              <!-- waiting / popup-blocked states -->
-              <div v-if="pendingAuthUrl" class="kx-cfg-state warn">
-                <span>Your browser blocked the popup.</span>
-                <button @click="openBlockedPopup">Open authorization</button>
-              </div>
-              <div v-else-if="connecting" class="kx-cfg-state">
-                <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
-                {{ isCredentialProvider ? 'Checking connection…' : 'Complete sign-in in the popup window…' }}
-              </div>
-
-              <div v-if="connectError" class="kx-err inline">{{ connectError }}</div>
             </div>
+          </div>
+          <div v-if="selected && !hasCustomUi && (pendingAuthUrl || connecting || connectError)" class="kx-2p-r-state">
+            <!-- waiting / popup-blocked states -->
+            <div v-if="pendingAuthUrl" class="kx-cfg-state warn">
+              <span>Your browser blocked the popup.</span>
+              <button @click="openBlockedPopup">Open authorization</button>
+            </div>
+            <div v-else-if="connecting" class="kx-cfg-state">
+              <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
+              {{ isCredentialProvider ? 'Checking connection…' : 'Complete sign-in in the popup window…' }}
+            </div>
+
+            <div v-if="connectError" class="kx-err inline">{{ connectError }}</div>
           </div>
         </div>
       </div>

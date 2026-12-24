@@ -5,6 +5,7 @@ local logger = require("logger"):named("kickside.oauth.service.token_refresh")
 local security = require("security")
 local connection_manager = require("connection_manager")
 local refresh_schedule = require("refresh_schedule")
+local provider_errors = require("provider_errors")
 
 -- Constants
 local OAUTH_CONNECTOR_CONTRACT = "kickside.oauth:connector"
@@ -93,13 +94,20 @@ local function handle(request_dto)
     local generation = request_dto.refresh_generation
     if generation == nil then generation = connection_data.refresh_wake_generation end
 
+    -- Another caller has replaced the token this request is about.
+    local superseded = args.superseded_access_token
+    if superseded ~= nil and connection_data.tokens and connection_data.tokens.access_token ~= superseded then
+        return { success = true }
+    end
+
     -- Verify refresh token is available
     if not connection_data.tokens or not connection_data.tokens.refresh_token then
         logger:warn("No refresh token available for connection", {
             component_id = component_id,
             provider = provider_name
         })
-        local mark_err, stale = connection_manager.mark_needs_reauth(component_id, "no refresh token", generation)
+        local mark_err, stale = connection_manager.mark_needs_reauth(component_id,
+            provider_errors.reconnect_reason("no_refresh_token"), generation)
         if stale then return { success = true, stale = true } end
         if mark_err then
             return {
@@ -242,7 +250,8 @@ local function handle(request_dto)
         })
 
         if not is_retriable then
-            local mark_err, stale = connection_manager.mark_needs_reauth(component_id, error_msg, generation)
+            local mark_err, stale = connection_manager.mark_needs_reauth(component_id,
+                refresh_result.reauth_reason or error_msg, generation)
             if stale then return { success = true, stale = true } end
             if mark_err then
                 return {
@@ -273,6 +282,11 @@ local function handle(request_dto)
         new_expires_at = time.now():unix() + (refresh_result.expires_in :: number)
     end
 
+    local refresh_expires_at = nil
+    if type(refresh_result.refresh_expires_in) == "number" then
+        refresh_expires_at = time.now():unix() + (refresh_result.refresh_expires_in :: number)
+    end
+
     -- Prepare updated tokens
     local new_tokens = {
         access_token = refresh_result.access_token,
@@ -290,6 +304,9 @@ local function handle(request_dto)
         connection_name = connection_metadata.connection_name,
         tokens = new_tokens,
         expires_at = new_expires_at,
+        sent_refresh_token = connection_data.tokens.refresh_token,
+        refresh_expires_at = refresh_expires_at,
+        provider_specific = refresh_result.provider_specific,
         actor = actor,
         scope = scope,
         scopes_granted = refresh_result.scope or connection_metadata.scopes_granted or "",

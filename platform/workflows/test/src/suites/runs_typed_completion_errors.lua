@@ -355,8 +355,9 @@ local function define_tests()
             local typed: Map = { kind = "NOT_FOUND", message = "status unknown" }
             local cli: Map = {
                 get_status = function(_self: any, _id: string): (any?, any?) return nil, typed end,
-                start = function() error("unexpected start") end,
-                execute = function() error("unexpected execution") end,
+                activate = function() error("unexpected start") end,
+                release = function() error("unexpected start") end,
+                wait = function() error("unexpected execution") end,
                 output = function() error("unexpected output read") end,
                 create_workflow = function() error("unexpected creation") end,
             }

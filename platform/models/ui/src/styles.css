@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-shell.css";
 @import "@kickside/ui-kit/kx-state.css";
@@ -38,6 +39,39 @@ wippy-loading, wippy-error { height: 100%; }
   background: var(--p-content-background);
   color: var(--p-text-color);
   font-family: inherit;
+}
+
+.km-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  flex: none;
+  padding: 0 var(--system-surface-gutter);
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+.km-subbar .kx-system-tabs.p-tabs {
+  border-bottom: 0;
+  flex: 0 1 auto;
+}
+.km-subbar .kx-system-tabs .p-tablist-tab-list {
+  padding-inline: 0;
+  border-bottom: 0;
+}
+.km-subbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  margin-left: auto;
+  padding-block: 6px;
+}
+.km-pool-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
 }
 
 .km-top-notice {
@@ -158,7 +192,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-notice-text { flex: 1; min-width: 0; }
 .km-notice.is-info { color: var(--p-text-color); background: var(--kx-overlay-subtle); }
 .km-notice.is-danger {
-  color: var(--p-danger-600, var(--p-danger-500));
+  color: var(--kx-ink-danger);
   border-color: color-mix(in srgb, var(--p-danger-500) 32%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-danger-500) 9%, transparent);
 }
@@ -200,8 +234,8 @@ wippy-loading, wippy-error { height: 100%; }
   align-items: center;
   justify-content: center;
   border-radius: var(--kx-radius-8);
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--kx-ink-primary);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 
 .km-avatar svg { width: 18px; height: 18px; }
@@ -231,7 +265,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 .km-plist-all:hover { background: var(--kx-overlay-hover); color: var(--p-text-color); }
-.km-plist-all.on { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
+.km-plist-all.on { background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 
 .km-plist-empty {
   display: flex;
@@ -402,40 +436,33 @@ wippy-loading, wippy-error { height: 100%; }
      The actions column is fixed-width so rows with fewer actions never shift the
      other columns. */
   --km-cols: 32px minmax(0, 1.75fr) minmax(0, 1.3fr) 76px var(--km-acts-w);
-  --km-acts-w: 138px;
+  --km-acts-w: 146px;
+}
+.km-pool.kx-system-pane:has(> .kx-system-body > .kx-empty) {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .km-pool-head {
+  container: km-pool-head / inline-size;
   flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--p-content-border-color);
 }
 
-.km-pool-head-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.km-pool-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 760; }
-.km-pool-counts { display: inline-flex; align-items: center; gap: 5px; }
-.km-pool-head-top .km-search { width: min(280px, 42vw); }
+.km-pool-counts { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
 .km-pool-filters {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(170px, 1.4fr) repeat(4, minmax(110px, 1fr)) auto;
   gap: 8px;
   align-items: center;
 }
+.km-pool-search { min-width: 0; }
 
 
 
-.km-pool-table { flex: 1; min-height: 0; overflow: auto; }
+/* The rows follow the width of the pool, which the navigation and the provider list share with it. */
+.km-pool-table { flex: 1; min-height: 0; overflow: auto; container: km-pool / inline-size; }
 
 .km-pool-more {
   display: flex;
@@ -507,21 +534,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mrow-prov { font-weight: 620; color: var(--p-text-color); }
 .km-mrow-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
-.km-mrow-tags {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 2px 0;
-}
-
-.km-tag-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.km-tag-classes .km-pill {
-  border: 1px solid color-mix(in srgb, var(--p-primary-color) 32%, transparent);
-  font-weight: 700;
-}
-.km-tag-caps .km-pill { font-weight: 600; }
+.km-mrow-tag { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); color: var(--p-text-color); }
 
 .km-mrow-limits { display: flex; flex-direction: column; gap: 2px; justify-self: end; text-align: right; }
 .km-mrow-limits span { color: var(--p-text-muted-color); font-size: 11px; }
@@ -785,8 +798,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-test-result svg { width: 16px; height: 16px; flex: 0 0 auto; }
 .km-test-result span { min-width: 0; overflow-wrap: anywhere; }
 .km-test-result.testing { color: var(--p-text-muted-color); background: var(--kx-overlay-subtle); }
-.km-test-result.ok { color: var(--p-success-600, var(--p-success-500)); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
-.km-test-result.fail { color: var(--p-danger-600, var(--p-danger-500)); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
+.km-test-result.ok { color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 12%, transparent); }
+.km-test-result.fail { color: var(--kx-ink-danger); background: color-mix(in srgb, var(--p-danger-500) 10%, transparent); }
 
 /* ── Model probe result ────────────────────────────────────────────────── */
 .km-probe {
@@ -940,11 +953,12 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 /* ── Responsive ────────────────────────────────────────────────────────── */
-@media (max-width: 1080px) {
-  .km-pool-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container km-pool-head (max-width: 760px) {
+  .km-pool-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .km-pool-search { grid-column: 1 / -1; }
 }
 
-@media (max-width: 860px) {
+@container km-pool (max-width: 760px) {
   .km-pool-cols { display: none; }
   .km-mrow { grid-template-columns: 34px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
   .km-mrow .km-avatar { grid-column: 1; grid-row: 1; }
@@ -977,16 +991,17 @@ wippy-loading, wippy-error { height: 100%; }
   }
   .km-mrow-limit-chips b { color: var(--p-text-color); font-weight: 700; }
   /* Keep classes/caps visible on the row, wrapped under the name. */
-  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .km-mrow-tags .km-tag-group { flex-wrap: wrap; }
+  .km-mrow-tags { grid-column: 2 / -1; grid-row: 3; }
   .km-mrow-probe { grid-column: 1 / -1; padding-left: 10px; }
   .km-mrow-probe-head .p-button { margin-left: 0; }
+}
+
+@media (max-width: 860px) {
   .km-form-grid, .km-form-grid.four { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
-  .km-pool-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .km-pool-head-top .km-search { width: 100%; }
+  .km-pool-label { display: none; }
 }
 
 /* ── Model setup (kickside-model-setup) ──────────────────────────────────
@@ -1005,7 +1020,7 @@ wippy-loading, wippy-error { height: 100%; }
   border: 1px solid color-mix(in srgb, var(--p-warn-500) 30%, transparent);
   border-radius: var(--kx-radius-8);
   background: color-mix(in srgb, var(--p-warn-500) 12%, transparent);
-  color: var(--p-warn-700);
+  color: var(--kx-ink-warn);
   font-size: 12px;
   line-height: 1.45;
   margin-bottom: 20px;
@@ -1030,7 +1045,7 @@ wippy-loading, wippy-error { height: 100%; }
   display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: var(--kx-radius-8); font-size: 12.5px;
 }
-.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--p-danger-700); }
+.ob-result.fail { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
 .ob-result svg { width: 16px; height: 16px; flex: none; }
 .ob-billing-link { margin-left: auto; font-weight: 600; color: inherit; text-decoration: underline; white-space: nowrap; }
 

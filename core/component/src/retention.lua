@@ -12,12 +12,18 @@ function M.run(input: any?): any
     local change = type(input) == "table" and input.change or nil
     local owner = type(change) == "table" and change.owner_locator or nil
     local owner_id = type(owner) == "table" and type(owner.id) == "string" and owner.id or nil
+    local released = owner_id ~= nil and change.kind == "lease_released"
     local resumed, resume_err, needs_continue, blocked = pending_delete.run(owner_id and 1 or 50, owner_id)
     if resume_err or resumed == nil then return { success = false,
         error = resume_err or component_command.response_error("pending_delete") } end
-    local count, err, reap_continue, reap_blocked = teardown.reap_pending(50)
+    local count, err, reap_continue, reap_blocked = teardown.reap_pending(50, released and owner_id or nil)
     if err or count == nil then return { success = false,
         error = err or component_command.response_error("thread_reap") } end
+    -- A released job can unblock only its owner's deletion.
+    if released then
+        for _, item in ipairs(reap_blocked or {}) do blocked[#blocked + 1] = item end
+        return { success = true, deleted = resumed + count, needs_continue = needs_continue or reap_continue, blocked = blocked }
+    end
     local audits, audit_err = audit_retention.run(50)
     if audit_err or not audits then return { success = false,
         error = audit_err or component_command.response_error("audit_retention") } end

@@ -1,5 +1,5 @@
-// Pure presentation helpers for the hub UI — markdown rendering (sanitized),
-// number/byte formatting, and per-module accent/icon derivation.
+// Pure presentation helpers for the hub UI — number/byte formatting and
+// per-module accent/icon derivation.
 // Vue/DOM-free so they are unit-testable and reusable across the catalog and detail views.
 import type {
   HubModuleListItem,
@@ -66,6 +66,11 @@ export function isInstallableCatalogModule(m?: HubModuleListItem | null): boolea
   return true
 }
 
+// A library module is a building block other modules bring along; the manifest says so by its type.
+export function isLibraryModule(m?: HubModuleListItem | null): boolean {
+  return String(m?.type || '').toLowerCase() === 'library'
+}
+
 interface VisibilityCarrier {
   visibility?: unknown
   module_visibility?: unknown
@@ -93,88 +98,6 @@ export function moduleIsPrivate(m?: VisibilityCarrier | null): boolean {
   const hub = meta.hub && typeof meta.hub === 'object' ? meta.hub as Record<string, unknown> : undefined
   const hubVisibility = hub ? stringValue(hub.visibility) || stringValue(hub.module_visibility) || stringValue(hub.access) : ''
   return hubVisibility === 'private'
-}
-
-// ── Minimal, sanitized markdown → HTML for the README ───────────────────────
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-// Group consecutive bullet (-, *, +) or ordered (1. / 1)) lines into <ul>/<ol>.
-function groupLists(text: string): string {
-  const lines = text.split('\n')
-  const out: string[] = []
-  let list: 'ul' | 'ol' | null = null
-  const close = () => { if (list) { out.push('</' + list + '>'); list = null } }
-  for (const line of lines) {
-    const ul = /^[ \t]*[-*+]\s+(.+)$/.exec(line)
-    const ol = /^[ \t]*\d+[.)]\s+(.+)$/.exec(line)
-    if (ul) {
-      if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul' }
-      out.push('<li>' + ul[1] + '</li>')
-    } else if (ol) {
-      if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol' }
-      out.push('<li>' + ol[1] + '</li>')
-    } else {
-      close()
-      out.push(line)
-    }
-  }
-  close()
-  return out.join('\n')
-}
-
-// Render a small, safe subset of markdown. Strips script/style/iframe, inline
-// event handlers, and javascript: URLs before any other transform, so an
-// untrusted README cannot inject active content.
-export function renderMarkdown(src: string): string {
-  if (!src) return ''
-  let html = src
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, '')
-    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, '')
-    .replace(/javascript:/gi, '')
-  const fences: string[] = []
-  html = html.replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/g, (_m, _lang, code) => {
-    fences.push(`<pre class="rm-pre"><code>${escapeHtml(code)}</code></pre>`)
-    return ` FENCE${fences.length - 1} `
-  })
-  html = html.replace(/`([^`\n]+)`/g, (_m, code) => `<code class="rm-code">${escapeHtml(code)}</code>`)
-  html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>')
-    .replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>')
-    .replace(/^####\s+(.+)$/gm, '<h4>$1</h4>')
-    .replace(/^###\s+(.+)$/gm, '<h3>$1</h3>')
-    .replace(/^##\s+(.+)$/gm, '<h2>$1</h2>')
-    .replace(/^#\s+(.+)$/gm, '<h1>$1</h1>')
-    .replace(/^-{3,}$/gm, '<hr />')
-  html = html.replace(/^(\|.+\|)\n(\|[\s:|-]+\|)\n((?:\|.*\|\n?)+)/gm, (_m, header, _sep, body) => {
-    const cells = (row: string) => row.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
-    let out = '<table><thead><tr>'
-    for (const h of cells(header)) out += `<th>${h}</th>`
-    out += '</tr></thead><tbody>'
-    for (const r of body.trim().split('\n').map(cells)) {
-      out += '<tr>'
-      for (const c of r) out += `<td>${c}</td>`
-      out += '</tr>'
-    }
-    return out + '</tbody></table>'
-  })
-  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|\W)\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, '<img src="$2" alt="$1" loading="lazy" />')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-  html = groupLists(html)
-  html = html.replace(/ FENCE(\d+) /g, (_m, i) => fences[Number(i)])
-  const BLOCK_RE = /^\s*<\/?(?:[a-z][a-z0-9]*)\b/i
-  return html.split(/\n{2,}/).map(p => {
-    p = p.trim()
-    if (!p) return ''
-    if (BLOCK_RE.test(p)) return p
-    return '<p>' + p.replace(/\n/g, '<br />') + '</p>'
-  }).join('\n')
 }
 
 // ── Module identity / labels ────────────────────────────────────────────────
@@ -251,6 +174,11 @@ export function dependencyUsedByLabel(dep: Partial<InstalledDependencyRow>): str
   if (count <= 0) return ''
   if (usedBy.length > 0) return `used by ${usedBy.join(', ')}`
   return `used by ${count} root${count === 1 ? '' : 's'}`
+}
+
+export function dependencyUsedByCountLabel(dep: Partial<InstalledDependencyRow>): string {
+  const count = dep.used_by_count ?? (dep.used_by || []).filter(Boolean).length
+  return count > 0 ? `Used by ${count} module${count === 1 ? '' : 's'}` : ''
 }
 
 // Resolved version: prefer the lock's resolved_modules entry, else strip a leading

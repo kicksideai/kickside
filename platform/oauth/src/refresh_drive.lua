@@ -32,7 +32,7 @@ end
 
 function M.read(component_id: string): (Map?, any)
     return with_db(function(db: any): (any?, any)
-        local rows, err = db:query("SELECT component_id,expires_at,refresh_issued_at,refresh_enabled,schedule_id,"
+        local rows, err = db:query("SELECT component_id,expires_at,refresh_expires_at,refresh_issued_at,refresh_enabled,schedule_id,"
             .. " refresh_wake_generation,refresh_wake_applied_generation,refresh_retry_at FROM " .. TABLE .. " WHERE component_id=$1", { component_id })
         if err then return nil, err end
         local row = rows[1]
@@ -41,11 +41,18 @@ function M.read(component_id: string): (Map?, any)
     end)
 end
 
+-- A connection is refreshed before its access token ends and before its unused
+-- refresh token ends, whichever comes first.
 function M.connection_deadline(row: Map): (string?, any)
-    if row.refresh_enabled == false or row.refresh_enabled == 0 or row.expires_at == nil then return nil, nil end
+    if row.refresh_enabled == false or row.refresh_enabled == 0 then return nil, nil end
+    local ends = row.expires_at
+    if ends == nil or (row.refresh_expires_at ~= nil and tonumber(row.refresh_expires_at) < tonumber(ends)) then
+        ends = row.refresh_expires_at
+    end
+    if ends == nil then return nil, nil end
     local issued, err = time.parse(time.RFC3339, row.refresh_issued_at)
     if err or not issued then return nil, unavailable("invalid durable token issue time", err) end
-    return M.deadline(row.expires_at, issued:unix())
+    return M.deadline(ends, issued:unix())
 end
 
 -- Called in the same OAuth transaction as the token or authorization update.

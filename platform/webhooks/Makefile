@@ -14,7 +14,7 @@ test-ui:
 dev:
 	cd ui && npm run dev
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	@output="$$( cd test && wippy test $(WIPPY_TEST_ARGS) 2>&1 )"; status=$$?; \
 	printf '%s\n' "$$output"; \

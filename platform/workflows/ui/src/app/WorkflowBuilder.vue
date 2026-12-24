@@ -28,6 +28,7 @@ const emit = useEvents<{
 
 // ─── Builder view ────────────────────────────────────────────────────────
 const localRoute = ref<string | null>(null)
+const selectedTitle = ref<string>('')
 watch(
   () => props.value?.route,
   () => {
@@ -46,7 +47,9 @@ const workflowId = computed(() => {
 })
 const runId = computed(() => parts.value[1] === 'runs' ? decodeURIComponent(parts.value[2] || '') : '')
 
-function navigate(to: string) {
+function navigate(to: string, title?: string) {
+  if (title !== undefined) selectedTitle.value = title
+  else if (!to) selectedTitle.value = ''
   localRoute.value = to
   emit('navigate', { route: to })
 }
@@ -66,7 +69,7 @@ const isPreview = computed(() => props.value?.mode === 'preview')
 <template>
   <div ref="rootEl" class="wf">
     <WorkflowPreview v-if="isPreview && workflowId" :workflow-id="workflowId" />
-    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
-    <WorkflowList v-else @open="(id: string) => navigate(id)" />
+    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" :workflow-title="selectedTitle" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
+    <WorkflowList v-else @open="(id: string, title?: string) => navigate(id, title)" />
   </div>
 </template>

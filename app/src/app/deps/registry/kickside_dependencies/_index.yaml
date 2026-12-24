@@ -246,6 +246,8 @@ entries:
       # The server whose bind address decides whether local browser setup is open.
       - name: setup_server
         value: app:gateway
+      - name: data_dir
+        value: app:data_dir
       - name: target_db
         value: app:db
       - name: kickside.users:baseline_security_scope

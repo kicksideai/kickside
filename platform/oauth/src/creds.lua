@@ -2,6 +2,7 @@
 -- context, WHERE its client id/secret live:
 --   oauth_client_<field>_setting = "namespace:key"  -> a kickside/settings value
 --   oauth_client_<field>_env     = "<env.variable id>" -> an environment value
+-- and, for endpoints that name a customer directory, oauth_tenant_setting / _env.
 -- We prefer the (encrypted, admin-editable) setting and fall back to env, so a
 -- deployment can move credentials out of .env into settings without code change.
 -- The settings contract id is provider-injectable (context settings_contract),
@@ -53,6 +54,15 @@ local function from_env(ref: string): string?
     return nil
 end
 
+-- configured reads "<name>_setting", then "<name>_env", from the connector context.
+local function configured(name: string): (string?, string?)
+    local from_set = from_settings(ctx_str(name .. "_setting"))
+    if from_set then return from_set, "settings" end
+    local from_e = from_env(ctx_str(name .. "_env"))
+    if from_e then return from_e, "env" end
+    return nil
+end
+
 -- resolve returns (value, source) for field "id" | "secret", preferring the
 -- setting over env. value is nil when configured in neither place (the caller
 -- decides whether that field is required).
@@ -60,11 +70,13 @@ function M.resolve(field: string): (string?, string?)
     if field ~= "id" and field ~= "secret" then
         return nil
     end
-    local from_set = from_settings(ctx_str("oauth_client_" .. field .. "_setting"))
-    if from_set then return from_set, "settings" end
-    local from_e = from_env(ctx_str("oauth_client_" .. field .. "_env"))
-    if from_e then return from_e, "env" end
-    return nil
+    return configured("oauth_client_" .. field)
+end
+
+-- tenant returns the customer directory the provider's endpoints name, or nil.
+function M.tenant(): string?
+    local value = configured("oauth_tenant")
+    return value
 end
 
 return M

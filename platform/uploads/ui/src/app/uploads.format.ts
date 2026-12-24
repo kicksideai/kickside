@@ -176,8 +176,10 @@ export function failureReason(upload: Upload): string {
 
 export function uploadNotice(upload: Upload): UploadNotice | null {
   if (isFailed(upload)) return { tone: 'error', text: failureReason(upload) }
+  if (normStatus(upload.status) !== 'completed') return null
+  if (upload.missing_text_reason) return { tone: 'info', text: upload.missing_text_reason }
   const code = transcriptionCode(upload)
-  if (!code || normStatus(upload.status) !== 'completed') return null
+  if (!code) return null
   if (TRANSCRIPTION_OUTCOMES.has(code)) return { tone: 'info', text: TRANSCRIPTION_MESSAGES[code] }
   return { tone: 'info', text: `${TRANSCRIPTION_MESSAGES[code] || 'Text recognition did not complete.'} The extracted text is shown.` }
 }

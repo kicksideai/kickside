@@ -33,10 +33,10 @@
   --rs-gap: calc(8 * var(--px));
   --rs-quiet: var(--p-text-muted-color);
   --rs-line: color-mix(in srgb, var(--p-text-color) 16%, var(--p-content-background));
-  --rs-running: color-mix(in srgb, var(--p-info-500) 56%, var(--p-text-color));
-  --rs-waiting: color-mix(in srgb, var(--p-warn-600) 58%, var(--p-text-color));
-  --rs-completed: color-mix(in srgb, var(--p-success-500) 40%, var(--p-text-color));
-  --rs-failed: color-mix(in srgb, var(--p-danger-500) 72%, var(--p-text-color));
+  --rs-running: var(--kx-ink-info);
+  --rs-waiting: var(--kx-ink-warn);
+  --rs-completed: var(--kx-ink-success);
+  --rs-failed: var(--kx-ink-danger);
   --rs-stopped: color-mix(in srgb, var(--p-text-muted-color) 50%, var(--p-text-color));
   border: 1px solid var(--rs-line);
   border-radius: .375rem;

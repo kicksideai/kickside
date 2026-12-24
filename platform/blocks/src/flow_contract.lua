@@ -65,7 +65,10 @@ local function copy_tree(value: any, active: Map?, depth: number?, legacy_checks
     if level > MAX_DEPTH then return nil, invalid("value exceeds the Flow artifact nesting limit") end
     if stack[value] then return nil, invalid("cyclic table is not valid Flow data") end
     stack[value] = true
-    local out: Map = not legacy_checksum and next(value) == nil and json.encode(value) == "{}" and table.create(0, 1) or {}
+    local out: Map = {}
+    if not legacy_checksum and next(value) == nil then
+        out = json.encode(value) == "{}" and table.create(0, 1) or table.create(1, 0)
+    end
     for key, child in pairs(value :: Map) do
         local copied, err = copy_tree(child, stack, level + 1, legacy_checksum)
         if err then stack[value] = nil; return nil, err end
@@ -83,7 +86,18 @@ local function normalize_empty_object(value: any): any
     return value
 end
 
+-- Portable array fields retain array shape across JSON encoding and Go bridge validation.
+local function normalize_empty_array(value: any): any
+    if type(value) == "table" and next(value :: Map) == nil then
+        return table.create(1, 0)
+    end
+    return value
+end
+
 local function normalize_document_object_fields(document: Map): Map
+    document.nodes = normalize_empty_array(document.nodes)
+    document.edges = normalize_empty_array(document.edges)
+    if document.notes ~= nil then document.notes = normalize_empty_array(document.notes) end
     document.params = normalize_empty_object(document.params)
     document.layout = normalize_empty_object(document.layout)
     for _, raw_node in ipairs(type(document.nodes) == "table" and (document.nodes :: { any }) or {}) do
@@ -269,8 +283,9 @@ function M.build(args: any): (Map?, error?)
     if document_err then return nil, document_err end
     if type(document) ~= "table" then return nil, invalid("document must be an object", "document") end
     document = normalize_document_object_fields(document :: Map)
-    local refs, refs_err = copy_tree(type(source.refs) == "table" and source.refs or {})
+    local refs, refs_err = copy_tree(type(source.refs) == "table" and source.refs or table.create(1, 0))
     if refs_err then return nil, refs_err end
+    refs = normalize_empty_array(refs)
     local artifact: Map = {
         api_version = API_VERSION,
         key = source.key,

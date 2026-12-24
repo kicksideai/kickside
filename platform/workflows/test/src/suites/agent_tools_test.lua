@@ -11,6 +11,7 @@ local funcs = require("funcs")
 local sql = require("sql")
 local uuid_v4 = require("uuid").v4
 local json = require("json")
+local registry = require("registry")
 
 type Map = { [string]: any }
 
@@ -439,9 +440,18 @@ local function define_tests()
             test.not_nil((exported :: Map).flow)
             local document = ((exported :: Map).flow :: Map).document :: Map
             test.eq(json.encode(document.params), "{}")
+            test.eq(json.encode(document.notes), "[]")
+            test.eq(json.encode(((exported :: Map).flow :: Map).refs), "[]")
             for _, edge in ipairs(document.edges :: { Map }) do
                 test.eq(json.encode(edge.transform), "{}")
             end
+
+            local declared = registry.get(MANAGE_TOOL)
+            local import_payload = { action = "import", flow = (exported :: Map).flow }
+            local accepted, refusal = json.validate(declared.meta.input_schema, import_payload)
+            test.is_true(accepted, "the advertised input schema refuses the export: " .. tostring(refusal))
+            local wire_ok, wire_err = json.validate_string(declared.meta.input_schema, assert(json.encode(import_payload)))
+            test.is_true(wire_ok, "the advertised input schema refuses the JSON-encoded export: " .. tostring(wire_err))
 
             local imported = call_tool(owner, MANAGE_TOOL, { action = "import", flow = (exported :: Map).flow })
             test.is_true(imported.success, tostring(imported.error))

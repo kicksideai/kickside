@@ -27,7 +27,8 @@ entries:
     meta:
       type: tool
       title: Run Workflow
-      private: true
+      description: Run a published workflow with the given input.
+      icon: tabler:player-play
       input_schema:
         type: object
         additionalProperties: false
@@ -49,10 +50,10 @@ entries:
       output_schema:
         type: object
         additionalProperties: true
-        description: The Flow's Finish output; a run waiting for a person returns { status = waiting, run_id }; a run that ends failed returns { success = false, error, run_id }.
+        description: The Flow's Finish output; a run that is still running or waiting returns { status, run_id, message }; a run that ends failed returns { success = false, error, run_id }.
       llm_alias: RunFlow
       llm_description: Run an exact published Workflow selected from the current user's Workflow catalog.
-      comment: Hidden generic Workflow tool. Re-resolves actor-scoped access and Start schema before native Dataflow execution.
+      comment: Generic Workflow tool omitted from discovery by absent meta.public. Re-resolves actor-scoped access and Start schema before native Dataflow execution.
     source: file://agent_tool.lua
     method: flow_run_handler
     modules: [ctx]
@@ -416,7 +417,7 @@ entries:
                           "description": "Instance config from WorkflowsRead catalog. Boundaries use input_schema/output_schema/error_schema; Run Code uses code."
                         },
                         "retry_policy": {
-                          "description": "Top-level block node override for function/tool executions. Replaces the entire declared policy. Omit to retain the current value; false clears the override and restores the Block default. Dataflow validates at publish. Fields: initial_interval (duration or ms, default 1s), backoff_coefficient (default 2), maximum_interval (duration or ms, default 100 times initial), maximum_attempts (default 3, includes first attempt; 0 requires a positive schedule_to_close_timeout), non_retryable_error_types (array of error kind strings). No policy means one attempt.",
+                          "description": "Top-level block node override for function/tool/agent executions. Replaces the entire declared policy. Omit to retain the current value; false clears the override and restores the Block default. Dataflow validates at publish. Fields: initial_interval (duration or ms, default 1s), backoff_coefficient (default 2), maximum_interval (duration or ms, default 100 times initial), maximum_attempts (default 3, includes first attempt; 0 requires a positive schedule_to_close_timeout), non_retryable_error_types (array of error kind strings). No policy means one attempt.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -432,7 +433,7 @@ entries:
                           "anyOf": [{ "type": "string" }, { "type": "number" }, { "const": false }]
                         },
                         "schedule_to_close_timeout": {
-                          "description": "Top-level block node total execution window for function/tool executions. Positive duration string or milliseconds; false clears to the Block default. Omit to retain the current value.",
+                          "description": "Top-level block node total execution window for function/tool/agent executions (on agent nodes, requires retry_policy). Positive duration string or milliseconds; false clears to the Block default. Omit to retain the current value.",
                           "anyOf": [{ "type": "string" }, { "type": "number" }, { "const": false }]
                         },
                         "status": {
@@ -512,7 +513,7 @@ entries:
                           "description": "Instance config from WorkflowsRead catalog. Boundaries use input_schema/output_schema/error_schema; Run Code uses code."
                         },
                         "retry_policy": {
-                          "description": "Top-level block node override for function/tool executions. Replaces the entire declared policy. Omit to retain the current value; false clears the override and restores the Block default. Dataflow validates at publish. Fields: initial_interval (duration or ms, default 1s), backoff_coefficient (default 2), maximum_interval (duration or ms, default 100 times initial), maximum_attempts (default 3, includes first attempt; 0 requires a positive schedule_to_close_timeout), non_retryable_error_types (array of error kind strings). No policy means one attempt.",
+                          "description": "Top-level block node override for function/tool/agent executions. Replaces the entire declared policy. Omit to retain the current value; false clears the override and restores the Block default. Dataflow validates at publish. Fields: initial_interval (duration or ms, default 1s), backoff_coefficient (default 2), maximum_interval (duration or ms, default 100 times initial), maximum_attempts (default 3, includes first attempt; 0 requires a positive schedule_to_close_timeout), non_retryable_error_types (array of error kind strings). No policy means one attempt.",
                           "anyOf": [
                             {
                               "type": "object",
@@ -528,7 +529,7 @@ entries:
                           "anyOf": [{ "type": "string" }, { "type": "number" }, { "const": false }]
                         },
                         "schedule_to_close_timeout": {
-                          "description": "Top-level block node total execution window for function/tool executions. Positive duration string or milliseconds; false clears to the Block default. Omit to retain the current value.",
+                          "description": "Top-level block node total execution window for function/tool/agent executions (on agent nodes, requires retry_policy). Positive duration string or milliseconds; false clears to the Block default. Omit to retain the current value.",
                           "anyOf": [{ "type": "string" }, { "type": "number" }, { "const": false }]
                         },
                         "status": {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
 import { ref, onBeforeUnmount, nextTick } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -35,7 +36,7 @@ const search = ref('')
 const presentation = useConnectionPresentation({ providers, connections, search, confirmId })
 const {
   providerKey, providerLabel, providerIcon, connIcon, canReconnect, statusClass, statusLabel,
-  statusDetail, connectionDescription, filteredProviders, filteredConnections,
+  statusParts, connectionDescription, filteredProviders, filteredConnections,
 } = presentation
 const connectionsTotal = ref(0)
 const connectionsHasMore = ref(false)
@@ -44,7 +45,7 @@ const PAGE_SIZE = 100
 // Picker dialog state.
 const pickerOpen = ref(false)
 const pickerProvider = ref<string | undefined>(undefined)
-const pickerReauth = ref<{ componentId: string; name?: string } | undefined>(undefined)
+const pickerReauth = ref<{ componentId: string; name?: string; scopes?: string[] } | undefined>(undefined)
 
 // Connections are components, so sharing uses the same component access popup as
 // Skills, Knowledge, and Agents.
@@ -207,7 +208,7 @@ function syncComponentSubscriptions() {
   }
 }
 
-function openPicker(provider?: string, reauth?: { componentId: string; name?: string }) {
+function openPicker(provider?: string, reauth?: { componentId: string; name?: string; scopes?: string[] }) {
   pickerProvider.value = provider
   pickerReauth.value = reauth
   pickerOpen.value = true
@@ -254,7 +255,7 @@ function reconnect(c: Connection) {
     return
   }
   openPicker(c.provider, c.oauth || provider?.create_ui_id
-    ? { componentId: c.component_id, name: c.name }
+    ? { componentId: c.component_id, name: c.name, scopes: c.scopes_granted }
     : undefined)
 }
 function onConnected() {
@@ -293,7 +294,7 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
         <p class="kx-head-sub">Connect external services and manage them here.</p>
       </div>
       <div class="kx-head-actions">
-        <label class="kx-search" role="search">
+        <label class="kx-search kx-search-bar" role="search">
           <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
           <input v-model="search" class="kx-search-input" type="search" placeholder="Search services" aria-label="Search services" />
           <button v-if="search" class="kx-search-clear" @click="search = ''" aria-label="Clear search"><Icon icon="tabler:x" aria-hidden="true" /></button>
@@ -351,12 +352,12 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
                   </button>
                 </div>
               </div>
-              <div class="lc-name">{{ c.name || c.provider || 'Connection' }}</div>
-              <div class="lc-desc">{{ connectionDescription(c) }}</div>
+              <div v-cut-title class="lc-name kx-cut">{{ c.name || c.provider || 'Connection' }}</div>
+              <div v-cut-title class="lc-desc">{{ connectionDescription(c) }}</div>
               <div class="lc-status" :class="`state-${statusClass(c)}`">
                 <span class="dot" />
                 <span class="lc-primary">{{ statusLabel(c) }}</span>
-                <span v-if="statusDetail(c)" class="lc-secondary">· {{ statusDetail(c) }}</span>
+                <span v-for="part in statusParts(c)" :key="part" v-cut-title class="lc-secondary kx-cut">· {{ part }}</span>
               </div>
             </div>
           </div>
@@ -389,8 +390,8 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
             <button v-for="p in filteredProviders" :key="providerKey(p)" :data-provider-key="providerKey(p)" class="setup-card" @click="openPicker(providerKey(p))">
               <div class="setup-ico"><Icon :icon="providerIcon(p)" aria-hidden="true" /></div>
               <div class="setup-text">
-                <div class="setup-name">{{ providerLabel(p) }}</div>
-                <div class="setup-desc">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
+                <div v-cut-title class="setup-name kx-cut">{{ providerLabel(p) }}</div>
+                <div v-cut-title class="setup-desc kx-cut">{{ p.description || `Set up ${providerLabel(p)}` }}</div>
               </div>
               <Icon icon="tabler:arrow-right" class="setup-arrow" aria-hidden="true" />
             </button>

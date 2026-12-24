@@ -11,7 +11,7 @@ build:
 dev:
 	cd ui && npm run dev
 lint:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/settings-test.XXXXXXXX.sqlite")" || exit $$?; \
 	trap 'rm -f "$$database" "$$database-wal" "$$database-shm"' EXIT; \

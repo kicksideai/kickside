@@ -15,7 +15,7 @@ import FinishBar from '../steps/FinishBar.vue'
 import { OWNER_API, useSetup } from './useSetup.ts'
 import { useIdentity } from './identity.ts'
 import { finishSetup } from './finish.ts'
-import { includedInstalled, installRunCounts, installRunNeedsAttention, ITEMS, itemState, type ItemId } from './items.ts'
+import { addedInstalled, includedInstalled, installRunCounts, installRunNeedsAttention, ITEMS, itemState, type ItemId } from './items.ts'
 import type { NavLayout } from './identity.ts'
 
 // The Finish setup checklist inside the workspace: the host renders it at its
@@ -126,6 +126,8 @@ function detail(id: ItemId): string {
       if (pending) return `${pending} required ${plural(pending, 'setup', 'setups')} to finish in System → Modules`
       const included = includedInstalled(facts).length
       if (!included) return 'Add modules in System → Modules any time.'
+      const added = addedInstalled(facts).length
+      if (added) return `${included} built in, ${added} added. Add more in System → Modules.`
       return `${included} built-in ${plural(included, 'module', 'modules')} installed. Add more in System → Modules.`
     }
     case 'agent': return facts.agentTokens

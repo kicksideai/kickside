@@ -44,6 +44,25 @@ local function is_text(mime_type)
             and (mime_type:match("%+json$") ~= nil or mime_type:match("%+xml$") ~= nil))
 end
 
+local RASTER_MIME = {
+    ["image/apng"] = true, ["image/avif"] = true, ["image/bmp"] = true, ["image/gif"] = true,
+    ["image/jpeg"] = true, ["image/png"] = true, ["image/tiff"] = true,
+    ["image/vnd.microsoft.icon"] = true, ["image/webp"] = true, ["image/x-icon"] = true,
+}
+
+-- Content type that a browser can show from a bearer link without running the content.
+-- The second result is false when the content must be a download.
+local function inert_type(mime_type): (string, boolean)
+    local mime = base_mime(mime_type)
+    if mime:sub(1, 5) == "text/" or mime == "application/xml" or mime:match("%+xml$") then
+        return "text/plain", true
+    end
+    if mime == "application/pdf" or RASTER_MIME[mime] or mime:match("^audio/") or mime:match("^video/") then
+        return mime, true
+    end
+    return "application/octet-stream", false
+end
+
 local function is_generic(mime)
     return mime == "" or mime == "application/octet-stream"
 end
@@ -139,5 +158,6 @@ return {
     get_file_extension = get_file_extension,
     get_mime_type_from_extension = get_mime_type_from_extension,
     describe = describe,
+    inert_type = inert_type,
     determine_upload_type = determine_upload_type,
 }

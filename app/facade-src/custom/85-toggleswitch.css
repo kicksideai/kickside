@@ -1,3 +1,4 @@
-.p-toggleswitch-input {
-  z-index: auto;
+/* Confines PrimeVue's input z-index to the switch stacking context so menus and dialogs stay above it. */
+.p-toggleswitch {
+  isolation: isolate;
 }

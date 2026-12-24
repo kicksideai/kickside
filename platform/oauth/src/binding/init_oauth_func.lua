@@ -5,6 +5,7 @@ local crypto = require("crypto")
 local base64 = require("base64")
 local logger = require("logger"):named("kickside.oauth.init")
 local creds = require("creds")
+local endpoint = require("endpoint")
 
 -- Percent-encode everything outside the RFC 3986 unreserved set
 -- (A-Z a-z 0-9 - . _ ~).
@@ -45,11 +46,14 @@ local function handle(request_dto)
     if not authorization_endpoint or authorization_endpoint == "" then
         return { success = false, error = "oauth_authorization_endpoint context is required" }
     end
+    local endpoint_err
+    authorization_endpoint, endpoint_err = endpoint.fill(authorization_endpoint, creds.tenant)
+    if endpoint_err then return { success = false, error = endpoint_err } end
 
     -- Resolve client ID — settings (preferred) or environment.
     local client_id = creds.resolve("id")
     if not client_id or client_id == "" then
-        return { success = false, error = "oauth_client_id_env context is required" }
+        return { success = false, error = "This service is not set up yet. An administrator sets it up in Settings." }
     end
 
     local use_pkce = ctx_or("oauth_use_pkce", false)

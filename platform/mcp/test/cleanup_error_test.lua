@@ -51,6 +51,24 @@ return test.run_cases(function()
             end
         end)
 
+        test.it("leaves an expired code to the regular pass when a job is released", function()
+            local original, calls = oauth_repo.prune_expired_codes, 0
+            oauth_repo.prune_expired_codes = function(limit: integer): (any, any, any)
+                calls = calls + 1
+                return original(limit)
+            end
+            local released = retention.run({ change = { kind = "lease_released", job_id = "job",
+                owner_locator = { kind = "automation", id = "slot" } } })
+            local calls_on_release = calls
+            local regular = retention.run()
+            oauth_repo.prune_expired_codes = original
+            test.is_true(released.success, tostring(released.error))
+            test.eq(released.deleted, 0)
+            test.eq(calls_on_release, 0)
+            test.is_true(regular.success, tostring(regular.error))
+            test.eq(calls, 1)
+        end)
+
         test.it("returns a typed principal cleanup failure", function()
             local result = repo.cleanup_principal({})
             test.is_false(result.success)

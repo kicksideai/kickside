@@ -56,7 +56,8 @@ local function fake(options)
     local calls = { plan = {}, install = {}, install_args = {}, setup = {}, writes = {} }
     local setup_ready = options.setup_ready == true
     local function snapshot(value: table): table
-        return assert(json.decode(assert(json.encode(value)))) :: table
+        local encoded = assert(json.encode(value))
+        return assert(json.decode(encoded)) :: table
     end
     local deps: installer.Dependencies = {
         env_modules = function(): (unknown, unknown?) return options.env, options.env_error end,
@@ -197,6 +198,42 @@ local function define_tests()
             test.eq(workspace_setup.remove(unreadable, yes, never), unavailable)
             test.eq(workspace_setup.remove(yes, unreadable, never), unavailable)
             test.eq(workspace_setup.remove(yes, yes, function() return nil, refused end), refused)
+        end)
+
+        test.it("stops workspace setup ensure and remove before dispatching mutations when stopping", function()
+            local component = "kickside/first-run"
+            local stopping = false
+            local installs, uninstalls = 0, 0
+            local ensure_err = workspace_setup.ensure(
+                function() return true end,
+                function()
+                    stopping = true
+                    return { applicable = true, install_payload = { component = component } }
+                end,
+                function()
+                    installs = installs + 1
+                    return { operation_id = "first-run-install", dependency = { component = component } }
+                end,
+                function() return stopping end
+            )
+            test.is_true(errors.is(ensure_err, errors.CANCELED))
+            test.eq(installs, 0)
+
+            stopping = false
+            local remove_err = workspace_setup.remove(
+                function() return true end,
+                function()
+                    stopping = true
+                    return true
+                end,
+                function()
+                    uninstalls = uninstalls + 1
+                    return { operation_id = "first-run-uninstall", dependency = { component = component } }
+                end,
+                function() return stopping end
+            )
+            test.is_true(errors.is(remove_err, errors.CANCELED))
+            test.eq(uninstalls, 0)
         end)
 
         test.it("reads each bootstrap state as open, ended or not managed by this host", function()
@@ -428,10 +465,11 @@ local function define_readiness_tests()
             test.is_false(status.retryable)
             test.is_nil(status.retained)
             local item = status.modules[1]
-            local supported = { component = true, status = true, message = true, descriptors = true }
+            local supported = { component = true, status = true, code = true, message = true, descriptors = true }
             for key in pairs(item) do test.is_true(supported[key]) end
             test.eq(item.component, "acme/crm")
             test.eq(item.status, "failed")
+            test.eq(item.code, "SETUP_APPLY_UNCERTAIN")
             test.eq(item.message, "Check setup")
             test.eq(item.descriptors[1], "acme.crm:setup")
             test.eq(stored.modules[1].operation_id, "keeper:receipt")
@@ -504,7 +542,8 @@ local function admin_status()
     local response = assert(http_client.get(assert(http_address.url("app:gateway")) .. "/api/hub/first-boot",
         { headers = { Authorization = "Bearer " .. token } }))
     test.eq(response.status_code, 200, response.body)
-    return assert(json.decode(assert(response.body)))
+    local body = assert(response.body)
+    return assert(json.decode(body))
 end
 
 local function define_recovery_tests()

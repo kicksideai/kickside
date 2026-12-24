@@ -124,8 +124,10 @@ function M.new(dependencies: types.Object?): types.Client
                     end
                     local detail = redact.body(response.body)
                     local message = "Provider rejected request (HTTP " .. tostring(status) .. ")"
+                    local unavailable = status == 503 and capacity.announced_delay(response) or nil
                     return {success = false, status_code = status, error = detail ~= "" and (message .. ": " .. detail) or message,
-                        retry_after_ms = status == 429 and capacity.retry_after(response) or nil}
+                        error_kind = unavailable and "rate_limited" or nil,
+                        retry_after_ms = status == 429 and capacity.retry_after(response) or unavailable}
                 end
             end
             return nil, errors.new({kind = errors.INTERNAL, message = "Provider authentication retry exhausted"})

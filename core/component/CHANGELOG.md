@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.45](https://github.com/kicksideai/kickside/compare/component-v0.3.44...component-v0.3.45) (2026-12-21)
+
+
+### Features
+
+* **security:** owning modules publish a consumer group for their runtime policies ([#1363](https://github.com/kicksideai/kickside/issues/1363)) ([a5d1805](https://github.com/kicksideai/kickside/commit/a5d1805e0b561c0d32fc0f84f63845267a6778e7))
+
 ## [0.3.44](https://github.com/kicksideai/kickside/compare/component-v0.3.43...component-v0.3.44) (2026-12-21)
 
 

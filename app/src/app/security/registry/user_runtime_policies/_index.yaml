@@ -141,6 +141,45 @@ entries:
           operator: matches
           value: '^dataflow[.][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 
+  - name: user.cluster_session_registry
+    kind: security.policy
+    meta:
+      type: app.security.policy_binding
+      surface: app.runtime.session
+      intent: trusted_product_runtime
+      comment: Per-session and per-user session plugin actors publish cluster-wide EVENTUAL registry names so reconnects across ingress nodes reuse the active session.
+    groups:
+      - app.security:user
+    policy:
+      resources:
+        - session.*
+        - session_plugin.*
+      actions:
+        - process.registry.register.eventual
+        - process.registry.unregister.eventual
+      effect: allow
+
+  - name: user.cluster_dataflow_registry
+    kind: security.policy
+    meta:
+      type: app.security.policy_binding
+      surface: app.runtime.dataflow
+      intent: trusted_product_runtime
+      comment: User-scoped Dataflow orchestrators publish cluster-wide EVENTUAL registry names for UUID workflow runs so cross-node signals, cancels, and revives resolve the active orchestrator.
+    groups:
+      - app.security:user
+    policy:
+      resources:
+        - dataflow.*
+      actions:
+        - process.registry.register.eventual
+        - process.registry.unregister.eventual
+      effect: allow
+      conditions:
+        - field: resource
+          operator: matches
+          value: '^dataflow[.][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+
   - name: user.usage_tracking
     kind: security.policy
     meta:

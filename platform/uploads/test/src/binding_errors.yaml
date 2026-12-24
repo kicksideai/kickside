@@ -36,3 +36,4 @@ entries:
       artifacts: kickside.uploads.persist:artifact_content_repo
       artifact_parts: kickside.uploads.persist:artifact_parts_repo
       reader: kickside.uploads:trusted_reader
+      binding_errors: kickside.uploads.binding:binding_errors

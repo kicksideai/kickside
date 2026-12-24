@@ -46,6 +46,7 @@ end
 local function construct(dependencies: any): any
 local pool = {}
 local pool_time = dependencies.time or time
+local pool_logger = dependencies.logger or logger
 
 -- There is no idle re-scan. Pending jobs at or before the dispatch instant
 -- already had a chance to be claimed. A running lease remains a deadline
@@ -112,7 +113,8 @@ end
 -- the validated policy with the size so dispatch uses the same snapshot.
 local pool_database: string? = nil
 local owner_policy: any = nil
-local function detect_size_policy(candidate: table?): (integer?, table?, error?)
+local owns_name = false
+local function detect_size_policy(has_dedicated: boolean, candidate: table?): (integer?, table?, error?)
     if not pool_database then
         local db, err = sql_get()
         if err or not db then return nil, nil, unavailable("job worker pool database unavailable", err) end
@@ -128,16 +130,20 @@ local function detect_size_policy(candidate: table?): (integer?, table?, error?)
     end
     local general = pool.general_slots(policy :: table, pool_database :: string)
     if not general then return nil, nil, unavailable("job worker pool dialect unsupported: " .. tostring(pool_database), nil) end
-    return (general :: integer) + (policy :: any).worker_awaited_slots, policy :: table, nil
+    return (general :: integer) + (policy :: any).worker_awaited_slots
+        + (has_dedicated and general :: integer or 0), policy :: table, nil
 end
 
 function pool.detect_size(): (integer?, error?)
-    local desired, _, err = detect_size_policy()
+    local dedicated, dedicated_err = pool_job_class.dedicated_types()
+    if dedicated_err or not dedicated then return nil, dedicated_err end
+    local desired, _, err = detect_size_policy(#dedicated > 0)
     return desired, err
 end
 
--- general_slots(policy, dbtype) -> the slots any job may claim; the pool adds
--- worker_awaited_slots more that only awaited job types may claim.
+-- general_slots(policy, dbtype) -> the slots of ordinary jobs. The pool adds
+-- worker_awaited_slots for awaited jobs, and as many slots as the general ones
+-- for dedicated jobs while a dedicated job type is registered.
 function pool.general_slots(policy: table, dbtype: string): integer?
     if dbtype == sql.type.SQLITE then return (policy :: any).worker_count_sqlite end
     if dbtype == sql.type.POSTGRES then return (policy :: any).worker_count_postgres end
@@ -199,7 +205,16 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
     local registry_ch = subscription:channel()
     local idle_ch = pool_process.listen(cfg.IDLE_TOPIC)
     local wake_ch = pool_process.listen(cfg.WAKE_TOPIC)
-    local registered, standby_stopped, register_err, stop_kind = proc_supervisor.claim_singleton(cfg.POOL_NAME, events_ch, { process = pool_process, registry = pool_names, channel = pool_channel })
+    local claim_names: any = native_lifecycle and {
+        register = function(name: string, target: any, scope: any): any
+            local ok, err = pool_names.register(name, target, scope)
+            if ok and not err and name == cfg.POOL_NAME then owns_name = true end
+            return ok, err
+        end,
+        lookup = pool_names.lookup,
+        unregister = pool_names.unregister,
+    } or pool_names
+    local registered, standby_stopped, register_err, stop_kind = proc_supervisor.claim_singleton(cfg.POOL_NAME, events_ch, { process = pool_process, registry = claim_names, channel = pool_channel })
     if standby_stopped or register_err or not registered then
         if stop_kind == pool_process.event.OUTDATED and native_lifecycle then return nil, nil, {} end
         subscription:close()
@@ -209,10 +224,12 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         if standby_stopped then return nil, nil end
         return nil, unavailable("job worker pool process registration failed", register_err)
     end
+    owns_name = true
     -- Subscribe first, then take the initial version snapshot. Registry commits
     -- refresh this cached value and resize the pool.
     local version, version_err = registry_version.id(pool_registry)
     if version_err or not version then
+        owns_name = false
         pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
         subscription:close()
         pool_process.unlisten(idle_ch)
@@ -279,15 +296,17 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         fallback_retry_ms = function() return dispatch_retry_delay_ms end,
     })
 
-    -- The awaited job types of the current registry version.
-    local awaited_cache: { string }? = nil
-    local awaited_cache_version: string? = nil
-    local function awaited_types(): ({ string }?, error?)
-        if awaited_cache and awaited_cache_version == current_version then return awaited_cache, nil end
-        local types, types_err = pool_job_class.awaited_types()
-        if types_err or not types then return nil, types_err end
-        awaited_cache, awaited_cache_version = types, current_version
-        return types, nil
+    -- The job classes of the current registry version.
+    local class_cache: { awaited: { string }, dedicated: { string } }? = nil
+    local class_cache_version: string? = nil
+    local function class_types(): (any?, error?)
+        if class_cache and class_cache_version == current_version then return class_cache, nil end
+        local awaited, awaited_err = pool_job_class.awaited_types()
+        if awaited_err or not awaited then return nil, awaited_err end
+        local dedicated, dedicated_err = pool_job_class.dedicated_types()
+        if dedicated_err or not dedicated then return nil, dedicated_err end
+        class_cache, class_cache_version = { awaited = awaited, dedicated = dedicated }, current_version
+        return class_cache, nil
     end
 
     local function reclaim_retry_pending(): boolean
@@ -467,7 +486,8 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             if reclaim_err then logger:warn("job_worker reclaim failed: " .. tostring(reclaim_err)) end
         end
         local claimed: table[] = {}
-        local general_capacity = 0
+        local general_capacity, dedicated_capacity = 0, 0
+        local dedicated_types: { string } = {}
         local claim_err: error? = nil
         local claim_at: string? = nil
         local refused_ids: { string } = {}
@@ -504,20 +524,35 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             end
         end
         if #worker_ids > 0 and not shutdown.requested() then
-            local awaited, awaited_err = awaited_types()
-            if awaited_err or not awaited then
-                claim_err = awaited_err
+            local classes, classes_err = class_types()
+            if classes_err or not classes then
+                claim_err = classes_err
             elseif not shutdown.requested() then
-                local awaited_set: { [string]: boolean } = {}
-                for _, job_type in ipairs(awaited) do awaited_set[job_type] = true end
-                local busy = 0
+                local class_of: { [string]: string } = {}
+                for _, job_type in ipairs(classes.awaited) do class_of[job_type] = job_types.JOB_CLASS.AWAITED end
+                for _, job_type in ipairs(classes.dedicated) do class_of[job_type] = job_types.JOB_CLASS.DEDICATED end
+                local awaited_busy, dedicated_busy, general_busy = 0, 0, 0
                 for _, assignment in pairs(assigned) do
-                    if not awaited_set[tostring(assignment.job and assignment.job.job_type)] then busy = busy + 1 end
+                    local class = class_of[tostring(assignment.job and assignment.job.job_type)]
+                    if class == job_types.JOB_CLASS.AWAITED then awaited_busy = awaited_busy + 1
+                    elseif class == job_types.JOB_CLASS.DEDICATED then dedicated_busy = dedicated_busy + 1
+                    else general_busy = general_busy + 1 end
                 end
-                local capacity = math.max(0, (pool.general_slots(policy :: table, dbtype) or 0) - busy)
-                general_capacity = capacity
+                -- Awaited jobs beyond their reserved slots run in general ones.
+                -- So do jobs of a type that became dedicated while more of them
+                -- ran than the class has slots; the awaited slots stay free.
+                local awaited_slots = (policy :: any).worker_awaited_slots
+                local general = pool.general_slots(policy :: table, dbtype) or 0
+                general_busy = general_busy + math.max(0, awaited_busy - awaited_slots)
+                    + math.max(0, dedicated_busy - general)
+                general_capacity = math.max(0, general - general_busy)
+                dedicated_capacity = #classes.dedicated > 0 and math.max(0, general - dedicated_busy) or 0
+                dedicated_types = classes.dedicated
                 local batch, batch_err, next_step, refused, cutoff = pool_claim.claim_batch(db, dbtype, #worker_ids, nil, nil,
-                    worker_ids, nil, { awaited_types = awaited, general_capacity = capacity, tier_step = tier_step, policy = policy })
+                    worker_ids, nil, { awaited_types = classes.awaited, dedicated_types = classes.dedicated,
+                        general_capacity = general_capacity, dedicated_capacity = dedicated_capacity,
+                        awaited_capacity = math.max(0, awaited_slots - awaited_busy),
+                        tier_step = tier_step, policy = policy })
                 claim_at = cutoff
                 for _, refusal in ipairs(refused or {}) do
                     logger:error("job_worker claim refused job=" .. tostring(refusal.id) .. " execution_seq="
@@ -551,7 +586,8 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                     .. tostring(#worker_ids) .. " due=" .. tostring(due_evidence.count)
                     .. " oldest_due_ms=" .. tostring(due_evidence.oldest_age_ms))
             else
-                local backlog, backlog_err = pool_claim.due_backlog(db, dbtype, 0, claim_at)
+                local backlog, backlog_err = pool_claim.due_backlog(db, dbtype, 0, claim_at,
+                    dedicated_capacity == 0 and dedicated_types or nil)
                 if backlog_err then
                     logger:error("job_worker due backlog read failed: " .. tostring(backlog_err))
                 elseif backlog and backlog.count > 0 then
@@ -666,6 +702,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
         subscription:close()
         pool_process.unlisten(idle_ch)
         pool_process.unlisten(wake_ch)
+        owns_name = false
         pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
         return nil
     end
@@ -702,7 +739,13 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
             end
             admitted = true
         end
-        local desired, policy, detect_err = detect_size_policy(candidate)
+        local classes, classes_err = class_types()
+        if classes_err or not classes then
+            logger:error("job_worker pool: job classes unavailable: " .. tostring(classes_err))
+            size_retry_ns = now + delay_ns
+            return classes_err or unavailable("Job classes are unavailable", nil)
+        end
+        local desired, policy, detect_err = detect_size_policy(#(classes :: any).dedicated > 0, candidate)
         if detect_err or not desired or not policy then
             logger:error("job_worker pool: size detection failed: " .. tostring(detect_err))
             size_retry_ns = now + delay_ns
@@ -729,7 +772,7 @@ local function run_pool(handover: any?, events_ch: any, state: Slots, shutdown: 
                 started_ns[slot] = nil
             end
         end
-        if size ~= desired then logger:info("job_worker pool: configured loops " .. tostring(desired)) end
+        if size ~= desired then pool_logger:debug("job_worker pool: configured loops " .. tostring(desired)) end
         size = desired
     end
     -- An upgraded root adopts the live slots, their assignments and the
@@ -1067,10 +1110,22 @@ function pool.main(handover: any?): (any?, error?)
         finished:send(true)
     end)
 
+    local function finish_timeout(): (any?, error?)
+        -- Release the singleton name before exiting so a successor sees it free on EXIT.
+        if owns_name then
+            owns_name = false
+            local _, unregister_err = pool_names.unregister(cfg.POOL_NAME, process.registry.CONSISTENT)
+            if unregister_err and not errors.is(unregister_err, errors.NOT_FOUND) then
+                logger:error("job_worker pool name release failed: " .. tostring(unregister_err))
+            end
+        end
+        return nil, unavailable("job worker pool drain timed out", nil)
+    end
+
     local owner_finished = false
     while true do
         if shutdown_at and pool_time.now():unix_nano() >= shutdown_at then
-            return nil, unavailable("job worker pool drain timed out", nil)
+            return finish_timeout()
         end
         if owner_finished and (not cleanup_requested or cleanup_started) then
             if cleanup_err then return nil, unavailable("job worker pool shutdown start failed", cleanup_err) end
@@ -1118,7 +1173,7 @@ function pool.main(handover: any?): (any?, error?)
         elseif selected.channel == drain_started then
             start_shutdown(false)
         elseif selected.channel == deadline then
-            return nil, unavailable("job worker pool drain timed out", nil)
+            return finish_timeout()
         end
     end
 end

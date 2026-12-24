@@ -3,6 +3,9 @@ function M.resolve(field)
     if field == "id" then return "protocol-client" end
     return "protocol-secret"
 end
+function M.tenant(): string?
+    return "public"
+end
 function M.named()
     return {debug = function(_, message, fields)
         local store = require("store")
@@ -39,6 +42,14 @@ function M.token()
         res:set_status(400)
         return res:write_json({error = "invalid_grant", error_description = "Grant expired for " .. req:header("Authorization")
             .. " and reporter-rejection"})
+    end
+    local rejection = raw:match("refresh_token=reporter%-(%l+)")
+    if rejection == "interaction" then
+        res:set_status(400)
+        return res:write_json({error = "interaction_required", error_description = "FIXTURE50076: Sign in again."})
+    elseif rejection == "client" then
+        res:set_status(401)
+        return res:write_json({error = "invalid_client", error_description = "FIXTURE7000222: The secret has expired."})
     end
     local parsed = is_json and json.decode(raw) or nil
     local valid = false

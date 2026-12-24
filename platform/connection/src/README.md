@@ -48,6 +48,10 @@ The module provisions no database of its own.
 
 The client supports access tokens and the OAuth token-source contract, a single refresh after HTTP 401, JSON and RPC APIs, fixed GraphQL documents with variables, bounded binary transfers, and declared cursor/offset pagination. Network failures after writes are not replayed. A provider's own OAuth component advertises its authentication protocol and scopes. No shell or host SDK is required.
 
+An operation of a provider that pages by link declares `next_link_field`, optionally `resume_link_field` (the link to later changes) and `link_param`. The link must have the origin and the last path segment of the request; only its query becomes `next_cursor`, so neither an answer nor a caller can choose another route. A resume cursor comes with `has_more = false`.
+
+HTTP 429, and HTTP 503 with a `Retry-After` time, hold the connection for every caller until that time.
+
 Provider-specific upload envelopes, headers, checksums, and pagination fields belong in the provider package. Its service can pass a typed native `Prepare` function as the third argument to `driver.new(config, dependencies, prepare)`. The preparer delegates schema validation, closed route construction, and bounded content decoding to `driver.prepare`, then applies its protocol format. Authentication, OAuth refresh, authorization, capacity limits, and response redaction remain in the shared driver. The default preparer rejects unknown wire modes before reading credentials.
 
 When upgrading to the release that extracts the former built-in wire formats, update the Box, Dropbox, and Notion packages together with Connection. Their public component and trait IDs remain stable; the wire libraries live in each provider's child namespace. Existing credentials and component instances need no migration.

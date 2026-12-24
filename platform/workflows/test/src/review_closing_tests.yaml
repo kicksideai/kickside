@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+  - name: review_closing_test
+    kind: function.lua
+    source: file://review_closing_test.lua
+    method: run
+    meta: {type: test, suite: workflows_review_closing, comment: An Inbox review closes with its run and says why.}
+    modules: [uuid, security, funcs, json, time, sql]
+    imports: &imports
+      test: wippy.test:test
+      jobs_claim: kickside.core.jobs.persist:claim
+      lifecycle: kickside.core.jobs.persist:lifecycle
+      repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      publish: kickside.workflows.repo:version_publish
+      component: kickside.component:component
+      store: kickside.workflows.store:store
+      users: kickside.users.persist:user_repo
+      groups: kickside.users.persist:user_groups_repo
+      writable: kickside.workflows.runs:run_writable
+      inbox_reader: kickside.inbox.persist:inbox_reader
+      inbox_resolve: kickside.inbox:inbox_resolve
+      maintenance: kickside.workflows.runs:maintenance
+      client: userspace.dataflow:client
+  - name: review_closing_exercise
+    kind: function.lua
+    source: file://review_closing_test.lua
+    method: exercise
+    meta: {type: test_helper, private: true}
+    modules: [uuid, security, funcs, json, time, sql]
+    imports: *imports

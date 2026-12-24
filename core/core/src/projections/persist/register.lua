@@ -210,7 +210,7 @@ end
 
 -- The installed destination worker can declare compatibility with one predecessor.
 -- Only the worker reference and its derived runtime differ in the predecessor
--- declaration. Cursor keys, input, filters, config and debounce must all match.
+-- declaration. Cursor keys, input, filters and config must all match.
 function writer.transition_predecessor(body: table): (table?, string?, error?, boolean?)
     local meta = body.meta
     if meta.worker_runtime ~= types.WORKER_RUNTIME.PROC
@@ -258,6 +258,23 @@ function writer.debounce(params: table): (number?, number?, error?)
         return nil, nil, errors.new({ message = "debounce_idle_ms requires debounce_max_ms", kind = errors.INVALID })
     end
     return idle, maximum, nil
+end
+
+-- A schedule says when a worker runs and leaves its position and results valid, so
+-- the installed declaration decides it for a cursor of any generation. Start-up is
+-- the only pass that applies it: a registration keeps a stored schedule that differs.
+function writer.apply_schedule(db: sql.DB, cursor_ids: { string }, idle: number, maximum: number): error?
+    local dbtype, type_err = sql_boundary.database_type(db, "failed to resolve db type", "database.type", response_error)
+    if type_err then return type_err end
+    local marks = string.rep("?", #cursor_ids, ",")
+    local _, update_err = sql.builder.update("kickside_projection_cursor")
+        :set("debounce_idle_ms", idle):set("debounce_max_ms", maximum)
+        :set("updated_at", now_string(dbtype :: string))
+        :where(sql.builder.expr("id IN (" .. marks .. ")", table.unpack(cursor_ids)))
+        :where(sql.builder.expr("(debounce_idle_ms <> ? OR debounce_max_ms <> ?)", idle, maximum))
+        :run_with(db):exec()
+    if update_err then return errors.wrap(update_err, "failed to schedule cursors") end
+    return nil
 end
 
 function writer.declaration_refusal(thread_id: string, projection_id: string,
@@ -345,9 +362,7 @@ local function equivalent_locator(impl_id: string, thread: table, owner: table,
             and declaration_key(decl.cursor_key) == request.cursor_key then
             local body = writer.declaration_body({worker_ref = decl.worker_ref, worker_input_mode = decl.input_mode,
                 worker_config = decl.worker_config, events = decl.events})
-            local idle, maximum, debounce_err = writer.debounce(decl)
-            if body and not debounce_err and idle == request.idle and maximum == request.maximum
-                and writer.declaration_matches(body, request.body) then return true, nil end
+            if body and writer.declaration_matches(body, request.body) then return true, nil end
         end
     end
     return false, nil
@@ -377,7 +392,6 @@ local function transition_cursor(tx: sql.Transaction, lock: string, thread: tabl
     if err then return nil, err end
     local cursor = rows[1]
     if #rows ~= 1 or cursor.thread_id ~= thread.id or cursor.cursor_key ~= request.cursor_key
-        or tonumber(cursor.debounce_idle_ms) ~= request.idle or tonumber(cursor.debounce_max_ms) ~= request.maximum
         or (cursor.continuation or "") ~= "" then
         return nil, transition_error("projection_transition_cursor", "projection transition requires one matching cursor without a continuation")
     end
@@ -516,7 +530,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         types.START_SEQ.MIN, types.START_SEQ.MAX, types.START_SEQ.MIN)
     if start_err then return nil, start_err end
     local debounce_idle_ms, debounce_max_ms, debounce_err = writer.debounce(params)
-    if debounce_err then return nil, debounce_err end
+    if not debounce_idle_ms or not debounce_max_ms then return nil, debounce_err end
     local lifecycle = mode == "lifecycle"
     local observing = mode == "ensure_declared"
     local convergence = lifecycle or mode == "convergence" or observing
@@ -628,12 +642,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         rows, err = sql_boundary.bounded_rows(rows, err, "failed to load cursor", "cursor.rows", 0, 1, response_error)
         if err then return nil, err end
         if not rows then return nil, response_error("cursor.rows") end
-        local row = rows[1]
-        if row and convergence and (tonumber(row.debounce_idle_ms) ~= debounce_idle_ms
-            or tonumber(row.debounce_max_ms) ~= debounce_max_ms) then
-            return nil, writer.declaration_refusal(thread_id, projection_id, kind, projection_key, cursor_key)
-        end
-        return row, nil
+        return rows[1], nil
     end
 
     local projection_rows, projection_query_err = sql.builder.select("id", "body", "last_event_seq", "actor_id", "actor_context")
@@ -703,7 +712,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
                     transitioning, transition_err = transition_cursor(tx, lock, thread, owner, projection_rows[1], {
                         impl_id = declaration_impl_id, db_config_id = transition_db, filtered = filtered_transition,
                         kind = kind, projection_key = projection_key, cursor_key = cursor_key, body = body,
-                        idle = debounce_idle_ms, maximum = debounce_max_ms, observe_only = observing, marker = marker,
+                        observe_only = observing, marker = marker,
                     })
                     if transition_err then return nil, transition_err end
                     if transitioning and transitioning.deferred then
@@ -820,7 +829,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         return {projection_id = projection_id, cursor_id = cursor.id, kind = kind, projection_key = projection_key,
             cursor_key = cursor_key, worker_ref = worker_ref, worker_input_mode = worker_input_mode,
             generation = prior + 1, job_id = cursor.job_id, created = false, transitioned = true,
-            debounce_idle_ms = debounce_idle_ms, debounce_max_ms = debounce_max_ms}, nil
+            debounce_idle_ms = tonumber(cursor.debounce_idle_ms), debounce_max_ms = tonumber(cursor.debounce_max_ms)}, nil
     end
 
     if declaration_changed and not convergence then
@@ -919,6 +928,7 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         if valid_proof_err then return nil, valid_proof_err end
     end
 
+    local kept = params.ensure == true and cursor or nil
     return {
         projection_id = projection_id,
         cursor_id = cursor_id,
@@ -930,8 +940,8 @@ function writer.register_projection_tx(tx: sql.Transaction, dbtype: string, thre
         generation = generation,
         job_id = job_id,
         created = created_projection,
-        debounce_idle_ms = debounce_idle_ms,
-        debounce_max_ms = debounce_max_ms,
+        debounce_idle_ms = kept and tonumber(kept.debounce_idle_ms) or debounce_idle_ms,
+        debounce_max_ms = kept and tonumber(kept.debounce_max_ms) or debounce_max_ms,
     }, nil
 end
 

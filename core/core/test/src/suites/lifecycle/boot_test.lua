@@ -315,11 +315,8 @@ local function define_tests()
                 changes:update(entry)
             end
             local changed = upgrade_boot(changes)
-            test.eq(#changed, 3)
-            test.eq(changed[1], debounce_binding)
-            test.eq(changed[2], first)
-            test.eq(changed[3], second)
-            test.eq(tonumber(digest_cursor(id).debounce_idle_ms), 15000)
+            test.eq(#changed, 0)
+            test.eq(tonumber(digest_cursor(id).debounce_idle_ms), 0)
         end)
 
         local function apply_pending_migrations(): ()

@@ -10,6 +10,7 @@ namespace: kickside.sync
 entries:
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide Sync
       description: Data Sync automation kind for source-to-destination synchronization on the shared automation engine.

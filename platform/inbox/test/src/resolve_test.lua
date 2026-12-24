@@ -1,5 +1,6 @@
 local test = require("test")
 local json = require("json")
+local time = require("time")
 local resolve = require("inbox_resolve")
 local inbox_types = require("inbox_types")
 
@@ -15,11 +16,19 @@ local function reset(): ()
     resolve._events = nil
     resolve._item_types = nil
     resolve._funcs = nil
+    resolve._logger = nil
+    resolve._time = nil
 end
 
 local function setup(item: Map, item_type: Map, callbacks: Map, observed: Map, write_error: string?): ()
     local request_actor = actor("reviewer-1")
     local request_scope = { name = "review-scope" }
+    observed.warnings = {}
+    resolve._logger = {
+        warn = function(_self: any, message: string, fields: any): ()
+            observed.warnings[#observed.warnings + 1] = { message = message, fields = fields }
+        end,
+    }
     resolve._security = {
         actor = function(): any return request_actor end,
         scope = function(): any return request_scope end,
@@ -45,18 +54,25 @@ local function setup(item: Map, item_type: Map, callbacks: Map, observed: Map, w
         end
         return executor, nil
     end }
-    resolve._events = { resolution_event = function() return nil, nil end, _commit_resolution = function(id: string, status: string, meta: any): any
-        observed.write = { id = id, status = status, action = meta.action, meta = meta }
-        if write_error then return false, write_error, nil end
-        return true, nil, {
-            id = id,
-            status = status,
-            action = meta.action,
-            resolution_id = meta.resolution_id,
-            resolved_by = meta.resolved_by,
-            form = meta.form,
-        }
-    end }
+    resolve._events = {
+        resolution_event = function() return nil, nil end,
+        _commit_resolution = function(id: string, status: string, meta: any): any
+            observed.write = { id = id, status = status, action = meta.action, meta = meta }
+            if write_error then return false, write_error, nil end
+            return true, nil, {
+                id = id,
+                status = status,
+                action = meta.action,
+                resolution_id = meta.resolution_id,
+                resolved_by = meta.resolved_by,
+                form = meta.form,
+            }, "write-token-1"
+        end,
+        await_projection = function(token: string, deadline: string): (boolean, any?)
+            observed.wait = { token = token, deadline = deadline }
+            return true, nil
+        end,
+    }
 end
 
 local function pending(metadata: Map?): Map
@@ -244,6 +260,27 @@ local function run()
             test.eq(second_args.resolution_id, first_args.resolution_id)
         end)
 
+        for _, source in ipairs({ "item", "durable event" }) do
+            test.it("answers a review closed by its producer with the closing note of the " .. source, function()
+                local observed: Map = {}
+                local closed = { status = inbox_types.STATUS.RESOLVED, metadata = { closing_note = "The run was cancelled." } }
+                local item = pending()
+                if source == "item" then item.status, item.metadata = closed.status, closed.metadata end
+                setup(item, { value = "review", actions = { "approve" }, on_resolve = "review:resolve" }, {}, observed)
+                if source ~= "item" then
+                    resolve._events.resolution_event = function(): any return { body = closed }, nil end
+                end
+                local result, err = resolve.apply("i1", "approve")
+                reset()
+                test.is_nil(result)
+                test.eq(err.callback_refusal, true)
+                test.eq(err.code, inbox_types.ERROR.CLOSED)
+                test.eq(err.message, "The run was cancelled.")
+                test.is_nil(observed.calls)
+                test.is_nil(observed.write)
+            end)
+        end
+
         test.it("rejects a durable resolution before callbacks despite a pending projection", function()
             local observed: Map = {}
             setup(pending(), { value = "review", actions = { "approve" }, on_resolve = "review:resolve" }, {}, observed)
@@ -281,6 +318,73 @@ local function run()
             test.is_nil(result)
             test.contains(tostring(err), inbox_types.ERROR.NOT_FOUND)
             test.is_nil(observed.write)
+        end)
+
+        test.it("awaits projection coverage with a 2-second RFC3339 deadline after commit", function()
+            local observed: Map = {}
+            setup(pending(), { value = "review", actions = { "dismiss" } }, {}, observed)
+            local before = time.now()
+            local result, err = resolve.apply("i1", "dismiss")
+            local after = time.now()
+            reset()
+            test.is_nil(err)
+            test.eq((result :: Map).status, inbox_types.STATUS.DISMISSED)
+            test.not_nil(observed.wait)
+            test.eq(observed.wait.token, "write-token-1")
+            local parsed, parse_err = time.parse(time.RFC3339, observed.wait.deadline)
+            test.is_nil(parse_err, tostring(parse_err))
+            test.not_nil(parsed)
+            local delta_ms = (parsed :: any):sub(before):milliseconds()
+            test.is_true(delta_ms >= 1900 and delta_ms <= (after:sub(before):milliseconds() + 2500),
+                "deadline delta_ms=" .. tostring(delta_ms))
+            test.eq(#observed.warnings, 0)
+        end)
+
+        test.it("warns once and returns the resolved item when projection coverage times out", function()
+            local observed: Map = {}
+            setup(pending(), { value = "review", actions = { "dismiss" } }, {}, observed)
+            resolve._events.await_projection = function(token: string, deadline: string): (boolean, any?)
+                observed.wait = { token = token, deadline = deadline }
+                return false, nil
+            end
+            local result, err = resolve.apply("i1", "dismiss")
+            reset()
+            test.is_nil(err)
+            test.eq((result :: Map).status, inbox_types.STATUS.DISMISSED)
+            test.eq(#observed.warnings, 1)
+            test.eq(observed.warnings[1].fields.item_id, "i1")
+            test.is_true(type(observed.warnings[1].fields.error) == "string" and observed.warnings[1].fields.error ~= "")
+        end)
+
+        test.it("warns once and returns the resolved item when projection wait returns an error", function()
+            local observed: Map = {}
+            setup(pending(), { value = "review", actions = { "approve" } }, {}, observed)
+            resolve._events.await_projection = function(): (boolean, any?)
+                return false, errors.new({ kind = errors.CONFLICT, message = "projection cursor is not active" })
+            end
+            local result, err = resolve.apply("i1", "approve")
+            reset()
+            test.is_nil(err)
+            test.eq((result :: Map).status, inbox_types.STATUS.APPROVED)
+            test.eq(#observed.warnings, 1)
+            test.eq(observed.warnings[1].fields.item_id, "i1")
+            test.contains(observed.warnings[1].fields.error, "projection cursor is not active")
+        end)
+
+        test.it("warns once and returns the resolved item when commit returns no write token", function()
+            local observed: Map = {}
+            setup(pending(), { value = "review", actions = { "dismiss" } }, {}, observed)
+            resolve._events._commit_resolution = function(id: string, status: string, meta: any): any
+                return true, nil, { id = id, status = status, action = meta.action }, nil
+            end
+            local result, err = resolve.apply("i1", "dismiss")
+            reset()
+            test.is_nil(err)
+            test.eq((result :: Map).status, inbox_types.STATUS.DISMISSED)
+            test.is_nil(observed.wait)
+            test.eq(#observed.warnings, 1)
+            test.eq(observed.warnings[1].fields.item_id, "i1")
+            test.contains(observed.warnings[1].fields.error, "write token")
         end)
     end)
 end

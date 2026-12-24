@@ -5,14 +5,16 @@ TYPE    := plugin
 VIS     := public
 EMBED   := --embed ui_fs
 
-.PHONY: build dev publish lint test
+.PHONY: build dev publish lint test test-ui
 build:
 	$(MAKE) -C ../.. build MOD=$(MODULE)
+test-ui:
+	$(MAKE) -C ../.. test MOD=$(MODULE)
 dev:
 	cd ui && npm run dev
 lint:
 	bash test/prepare.sh
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 test:
 	bash test/prepare.sh
 	@database="$$(mktemp "$${TMPDIR:-$$(pwd)/test}/uploads-test.XXXXXXXX.sqlite")" || exit $$?; \
@@ -38,4 +40,4 @@ test-conversion-budget: lockrefresh
 	@test -n "$(RUN_ROOT)" || { echo 'RUN_ROOT is required' >&2; exit 1; }
 	cd test/delayed-converter && cargo build --release --target wasm32-unknown-unknown
 	wasm-tools component new test/delayed-converter/target/wasm32-unknown-unknown/release/delayed_converter.wasm -o test/delayed-converter/target/delayed_converter.wasm
-	python3 test/conversion_budget.py --engine $(or $(ENGINE),both) --run-root "$(RUN_ROOT)"
+	node test/conversion_budget.mjs --engine $(or $(ENGINE),both) --run-root "$(RUN_ROOT)"

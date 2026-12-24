@@ -23,4 +23,4 @@
 .kx-chat-intro-markdown blockquote { padding-inline-start: .75rem; border-inline-start: 2px solid var(--p-content-border-color); }
 .kx-chat-intro-markdown :is(pre, table) { display: block; max-inline-size: 100%; overflow-x: auto; }
 .kx-chat-intro-markdown img { max-inline-size: 100%; block-size: auto; }
-.kx-chat-intro-markdown a { color: var(--p-primary-color); text-decoration: underline; text-underline-offset: .15em; }
+.kx-chat-intro-markdown a { color: var(--kx-ink-primary); text-decoration: underline; text-underline-offset: .15em; }

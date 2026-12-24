@@ -67,10 +67,22 @@ local function stored(id)
     return assert(assert(component.get_private_context(id))._execution_identity)
 end
 
+local function is_lease_release_pending(err)
+    if type(err) ~= "userdata" or not err.details then return false end
+    local details = err:details()
+    return type(details) == "table" and details.cleanup_pending == true and details.wait_for == "lease_release"
+end
+
 local function delete(caller, id)
     ok(caller:call(DELETE, {component_id = id}))
-    ok(funcs.call("kickside.component:delete_worker", {payload = {component_id = id}}))
     local deadline = time.now():add(10 * time.SECOND)
+    local result, err = funcs.call("kickside.component:delete_worker", {payload = {component_id = id}})
+    while not result and is_lease_release_pending(err) and time.now():unix_nano() < deadline:unix_nano() do
+        if #query("SELECT component_id FROM kickside_components WHERE component_id=$1", {id}) == 0 then return end
+        time.sleep(25 * time.MILLISECOND)
+        result, err = funcs.call("kickside.component:delete_worker", {payload = {component_id = id}})
+    end
+    ok(result, err)
     repeat
         if #query("SELECT component_id FROM kickside_components WHERE component_id=$1", {id}) == 0 then return end
         time.sleep(25 * time.MILLISECOND)

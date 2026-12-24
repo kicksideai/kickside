@@ -58,6 +58,7 @@ local function validate_ports(value: any, path: string): string?
         local port = raw :: Map
         local unknown = reject_unknown(port, {
             id = true, label = true, direction = true, condition = true, schema = true,
+            role = true, error_transform = true,
         }, path .. "[" .. tostring(index) .. "]")
         if unknown then return unknown end
         local id = text(port.id)
@@ -67,6 +68,17 @@ local function validate_ports(value: any, path: string): string?
         if port.label ~= nil and text(port.label) == "" then return path .. "[" .. tostring(index) .. "].label must be a string" end
         if port.direction ~= "out" then return path .. "[" .. tostring(index) .. "].direction must be out" end
         if port.condition ~= nil and text(port.condition) == "" then return path .. "[" .. tostring(index) .. "].condition must be a string" end
+        if port.role ~= nil and port.role ~= "error" then
+            return path .. "[" .. tostring(index) .. "].role must be error"
+        end
+        if port.error_transform ~= nil then
+            if port.role ~= "error" then
+                return path .. "[" .. tostring(index) .. "].error_transform requires role error"
+            end
+            if text(port.error_transform) == "" then
+                return path .. "[" .. tostring(index) .. "].error_transform must be a string"
+            end
+        end
         if port.schema ~= nil then
             local issue = schema(port.schema, path .. "[" .. tostring(index) .. "].schema", true)
             if issue then return issue end
@@ -91,10 +103,12 @@ local function validate_execution(value: any, path: string): string?
         if not exact_id(execution.function_id) then return path .. ".function_id must be an exact namespace:name id" end
     elseif kind == "agent" then
         if execution.mode == "config" then
-            local unknown = reject_unknown(execution, { kind = true, mode = true }, path)
+            local unknown = reject_unknown(execution, { kind = true, mode = true,
+                retry_policy = true, schedule_to_close_timeout = true }, path)
             if unknown then return unknown end
         else
-            local unknown = reject_unknown(execution, { kind = true, agent_id = true }, path)
+            local unknown = reject_unknown(execution, { kind = true, agent_id = true,
+                retry_policy = true, schedule_to_close_timeout = true }, path)
             if unknown then return unknown end
             if not exact_id(execution.agent_id) then return path .. ".agent_id must be an exact namespace:name id" end
         end

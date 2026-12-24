@@ -18,11 +18,14 @@ exports[`RunNodeOutput — real failed-agent run > matches the captured drawer s
     </div>
   </div>
   <div class="wf-panel-label">Refund Triage</div>
-  <p class="wf-run-status"><span class="p-tag p-component p-tag-danger wf-run-status-tag" data-p="danger" data-pc-name="tag" pc11="" data-pc-section="root"><!----><span class="p-tag-label" data-pc-section="label">Failed</span></span><span class="wf-run-timing"><i class="ic" data-icon="tabler:clock" aria-hidden="true"></i>3.6s</span></p><!-- Error first: a directed moment — what happened, then what to do next. -->
+  <p class="wf-run-status"><span class="p-tag p-component p-tag-danger wf-run-status-tag" data-p="danger" data-pc-name="tag" pc11="" data-pc-section="root"><!----><span class="p-tag-label" data-pc-section="label">Failed</span></span><span class="wf-run-timing"><i class="ic" data-icon="tabler:clock" aria-hidden="true"></i>3.6s</span></p>
   <div class="wf-run-fail">
     <div class="wf-run-fail-h"><i class="ic" data-icon="tabler:alert-triangle" aria-hidden="true"></i><span>This step failed.</span></div>
     <!--v-if-->
     <p class="wf-run-fail-note">No further detail was recorded for this failure. Re-run with the same input to try again, or open the step to adjust it.</p>
+  </div>
+  <div class="wf-pin-bar">
+    <div class="wf-pin-bar-txt"><strong>Pin test output</strong><small>Freeze this output to test downstream steps without re-running.</small></div><button type="button" class="wf-pin-btn"><i class="ic" data-icon="tabler:pin" aria-hidden="true"></i><span>Pin data</span></button>
   </div>
   <!--v-if-->
   <div class="p-panel p-component p-panel-toggleable wf-payload" data-p="toggleable" data-pc-name="panel" pc13="" data-pc-section="root">
@@ -37,46 +40,46 @@ exports[`RunNodeOutput — real failed-agent run > matches the captured drawer s
     <transition-stub name="p-collapsible" appear="false" persisted="false" css="true">
       <div id="pv_id_13_content" class="p-panel-content-container" role="region" aria-labelledby="pv_id_13_header" data-pc-section="contentcontainer">
         <div class="p-panel-content-wrapper" data-pc-section="contentwrapper">
-          <div class="p-panel-content" data-pc-section="content"><pre class="wf-run-output wf-mono">{
-  "query": "industrial automation trends",
-  "total_results": "76700000",
-  "results": [
+          <div class="p-panel-content" data-pc-section="content"><pre class="wf-json-box wf-mono wf-run-output"><span class="wf-j-punc">{
+  </span><span class="wf-j-key">"query"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"industrial automation trends"</span><span class="wf-j-punc">,
+  </span><span class="wf-j-key">"total_results"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"76700000"</span><span class="wf-j-punc">,
+  </span><span class="wf-j-key">"results"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> [
     {
-      "title": "Top 10 industrial automation trends - IoT Analytics",
-      "link": "https://iot-analytics.com/top-10-industrial-automation-trends/",
-      "snippet": "Jan 28, 2026 ... 10 industrial automation trends observed at SPS 2023 · 1. Solutions that enable flexibility · 2. IT/OT convergence · 3. Increasing emphasis on&nbsp;...",
-      "displayLink": "iot-analytics.com"
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Top 10 industrial automation trends - IoT Analytics"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://iot-analytics.com/top-10-industrial-automation-trends/"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Jan 28, 2026 ... 10 industrial automation trends observed at SPS 2023 · 1. Solutions that enable flexibility · 2. IT/OT convergence · 3. Increasing emphasis on&nbsp;..."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"iot-analytics.com"</span><span class="wf-j-punc">
     },
     {
-      "title": "8 Key Industrial Automation Trends in 2025 | US",
-      "link": "https://www.rockwellautomation.com/en-us/company/news/the-journal/8-key-industrial-automation-trends-in-2025.html",
-      "snippet": "8 Key Industrial Automation Trends in 2025 · 1. Industrial Internet of Things (IIoT) · 2. Edge Computing and Cloud Computing, Separately or Together · 3.",
-      "displayLink": "www.rockwellautomation.com"
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"8 Key Industrial Automation Trends in 2025 | US"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://www.rockwellautomation.com/en-us/company/news/the-journal/8-key-industrial-automation-trends-in-2025.html"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"8 Key Industrial Automation Trends in 2025 · 1. Industrial Internet of Things (IIoT) · 2. Edge Computing and Cloud Computing, Separately or Together · 3."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"www.rockwellautomation.com"</span><span class="wf-j-punc">
     },
     {
-      "title": "The Future of Industrial Automation: 5 Key Trends",
-      "link": "https://ibtinc.com/learn/industrial-automation-future-trends/",
-      "snippet": "Jul 23, 2024 ... Discover 5 key industrial automation trends! Learn how AI, cobots, &amp; edge computing are transforming factories &amp; how to stay competitive in&nbsp;...",
-      "displayLink": "ibtinc.com"
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"The Future of Industrial Automation: 5 Key Trends"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://ibtinc.com/learn/industrial-automation-future-trends/"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Jul 23, 2024 ... Discover 5 key industrial automation trends! Learn how AI, cobots, &amp; edge computing are transforming factories &amp; how to stay competitive in&nbsp;..."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"ibtinc.com"</span><span class="wf-j-punc">
     },
     {
-      "snippet": "Mar 26, 2025 ... After years of rapid expansion, the industrial automation sector has hit a speed bump in 2024 which will continue in 2025.",
-      "displayLink": "www.rolandberger.com",
-      "title": "Challenging outlook for industrial automation - Roland Berger",
-      "link": "https://www.rolandberger.com/en/Insights/Publications/Challenging-outlook-for-industrial-automation.html"
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Mar 26, 2025 ... After years of rapid expansion, the industrial automation sector has hit a speed bump in 2024 which will continue in 2025."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"www.rolandberger.com"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Challenging outlook for industrial automation - Roland Berger"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://www.rolandberger.com/en/Insights/Publications/Challenging-outlook-for-industrial-automation.html"</span><span class="wf-j-punc">
     },
     {
-      "link": "https://www.mckinsey.com/industries/automotive-and-assembly/our-insights/is-industrial-automation-headed-for-a-tipping-point",
-      "snippet": "Jun 16, 2023 ... Over the past few decades, industrial automation has evolved gradually, with few changes in market structure. But the pace of change is&nbsp;...",
-      "displayLink": "www.mckinsey.com",
-      "title": "Is industrial automation headed for a tipping point? - McKinsey"
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://www.mckinsey.com/industries/automotive-and-assembly/our-insights/is-industrial-automation-headed-for-a-tipping-point"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Jun 16, 2023 ... Over the past few decades, industrial automation has evolved gradually, with few changes in market structure. But the pace of change is&nbsp;..."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"www.mckinsey.com"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Is industrial automation headed for a tipping point? - McKinsey"</span><span class="wf-j-punc">
     },
     {
-      "title": "5 Industrial Automation Trends That Defined 2025",
-      "link": "https://dynamicsourcemfg.com/5-industrial-automation-trends-that-defined-2025/",
-      "snippet": "Dec 8, 2025 ... Industry analyses highlight robots, cobots, and autonomous mobile robots (AMRs) as core industrial automation trends for 2025, enabled by better&nbsp;...",
-      "displayLink": "dynamicsourcemfg.com"
-    },</pre><button class="p-button p-component p-button-secondary p-button-outlined p-button-sm wf-payload-more" data-p="small outlined" type="button" data-pc-name="button" data-p-disabled="false" data-p-severity="secondary" pc17="" data-pc-section="root"><i class="ic" data-icon="tabler:chevrons-down" aria-hidden="true"></i><span>Show 27 more lines</span></button></div>
+      </span><span class="wf-j-key">"title"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"5 Industrial Automation Trends That Defined 2025"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"link"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"https://dynamicsourcemfg.com/5-industrial-automation-trends-that-defined-2025/"</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"snippet"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Dec 8, 2025 ... Industry analyses highlight robots, cobots, and autonomous mobile robots (AMRs) as core industrial automation trends for 2025, enabled by better&nbsp;..."</span><span class="wf-j-punc">,
+      </span><span class="wf-j-key">"displayLink"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"dynamicsourcemfg.com"</span><span class="wf-j-punc">
+    },</span></pre><button class="p-button p-component p-button-secondary p-button-outlined p-button-sm wf-payload-more" data-p="small outlined" type="button" data-pc-name="button" data-p-disabled="false" data-p-severity="secondary" pc17="" data-pc-section="root"><i class="ic" data-icon="tabler:chevrons-down" aria-hidden="true"></i><span>Show 27 more lines</span></button></div>
           <!---->
         </div>
       </div>
@@ -145,10 +148,10 @@ New technologies are creating &quot;digital mirrors&quot; of physical processes.
         <transition-stub name="p-collapsible" appear="false" persisted="false" css="true">
           <div id="pv_id_22_content" class="p-panel-content-container" role="region" aria-labelledby="pv_id_22_header" data-pc-section="contentcontainer" style="display: none;">
             <div class="p-panel-content-wrapper" data-pc-section="contentwrapper">
-              <div class="p-panel-content" data-pc-section="content"><pre class="wf-run-output wf-mono">{
-  "tool_calls": [],
-  "result": "Based on the provided search results, several key trends are shaping the landscape of industrial automation through 2025 and into 2026. The overarching theme is a structural shift from simple **control** to advanced **intelligence**.\\n\\n### 1. Artificial Intelligence (AI) and Intelligence-Driven Automation\\nThe most significant trend is the integration of AI to move beyond programmed tasks toward autonomous decision-making.\\n*   **AI-Powered Systems:** AI is being used to transform factories by enabling smarter, more predictive operations.\\n*   **Shift to Intelligence:** Value in the industry is moving away from basic machine control and toward intelligent systems that can analyze data and optimize processes.\\n\\n### 2. Connectivity and Data Integration\\nThe convergence of physical machinery and digital data is central to modern automation.\\n*   **IIoT (Industrial Internet of Things):** Connecting machines to networks to gather real-time data.\\n*   **IT/OT Convergence:** The merging of Information Technology (IT) and Operational Technology (OT) to bridge the gap between business data and factory floor operations.\\n*   **Edge and Cloud Computing:** Using a combination of edge computing (processing data near the source) and cloud computing to manage the massive influx of industrial data.\\n\\n### 3. Advanced Robotics and Flexibility\\nThe demand for adaptable manufacturing solutions is driving new types of robotics.\\n*   **Cobots (Collaborative Robots):** Robots designed to work safely alongside human workers.\\n*   **AMRs (Autonomous Mobile Robots):** Robots that can navigate factory floors independently to move goods and materials.\\n*   **Flexibility:** A major focus is on solutions that allow production lines to be easily reconfigured to handle different products or changing market demands.\\n\\n### 4. Digital Transformation Tools\\nNew technologies are creating \\"digital mirrors\\" of physical processes.\\n*   **Digital Twins:** Creating virtual representations of physical assets or systems to simulate and optimize performance.\\n*   **Industry 4.0:** The broader movement toward fully interconnected, smart manufacturing ecosystems.\\n\\n### 5. Market Outlook and Challenges\\n*   **Growth Projections:** The industrial automation market is projected to reach significant heights, with some estimates placing it at approximately **$378.57 billion by 2030**.\\n*   **Economic \\"Speed Bumps\\":** Despite the technological advancements, some analysts note that the sector faced a period of slower expansion (a \\"speed bump\\") through 2024 and 2025."
-}</pre>
+              <div class="p-panel-content" data-pc-section="content"><pre class="wf-json-box wf-mono wf-run-output"><span class="wf-j-punc">{
+  </span><span class="wf-j-key">"tool_calls"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> [],
+  </span><span class="wf-j-key">"result"</span><span class="wf-j-punc">:</span><span class="wf-j-punc"> </span><span class="wf-j-str">"Based on the provided search results, several key trends are shaping the landscape of industrial automation through 2025 and into 2026. The overarching theme is a structural shift from simple **control** to advanced **intelligence**.\\n\\n### 1. Artificial Intelligence (AI) and Intelligence-Driven Automation\\nThe most significant trend is the integration of AI to move beyond programmed tasks toward autonomous decision-making.\\n*   **AI-Powered Systems:** AI is being used to transform factories by enabling smarter, more predictive operations.\\n*   **Shift to Intelligence:** Value in the industry is moving away from basic machine control and toward intelligent systems that can analyze data and optimize processes.\\n\\n### 2. Connectivity and Data Integration\\nThe convergence of physical machinery and digital data is central to modern automation.\\n*   **IIoT (Industrial Internet of Things):** Connecting machines to networks to gather real-time data.\\n*   **IT/OT Convergence:** The merging of Information Technology (IT) and Operational Technology (OT) to bridge the gap between business data and factory floor operations.\\n*   **Edge and Cloud Computing:** Using a combination of edge computing (processing data near the source) and cloud computing to manage the massive influx of industrial data.\\n\\n### 3. Advanced Robotics and Flexibility\\nThe demand for adaptable manufacturing solutions is driving new types of robotics.\\n*   **Cobots (Collaborative Robots):** Robots designed to work safely alongside human workers.\\n*   **AMRs (Autonomous Mobile Robots):** Robots that can navigate factory floors independently to move goods and materials.\\n*   **Flexibility:** A major focus is on solutions that allow production lines to be easily reconfigured to handle different products or changing market demands.\\n\\n### 4. Digital Transformation Tools\\nNew technologies are creating \\"digital mirrors\\" of physical processes.\\n*   **Digital Twins:** Creating virtual representations of physical assets or systems to simulate and optimize performance.\\n*   **Industry 4.0:** The broader movement toward fully interconnected, smart manufacturing ecosystems.\\n\\n### 5. Market Outlook and Challenges\\n*   **Growth Projections:** The industrial automation market is projected to reach significant heights, with some estimates placing it at approximately **$378.57 billion by 2030**.\\n*   **Economic \\"Speed Bumps\\":** Despite the technological advancements, some analysts note that the sector faced a period of slower expansion (a \\"speed bump\\") through 2024 and 2025."</span><span class="wf-j-punc">
+}</span></pre>
                 <!--v-if-->
               </div>
               <!---->

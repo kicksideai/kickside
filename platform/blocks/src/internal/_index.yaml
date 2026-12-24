@@ -11,3 +11,9 @@ entries:
       inspection: userspace.dataflow:inspection
       consts: userspace.dataflow:consts
       error_envelope: kickside.contract:error_envelope
+
+  - name: wait_close
+    kind: library.lua
+    meta: { private: true, comment: "Closes an unanswered wait through its arm's meta.close_ref." }
+    source: file://wait_close.lua
+    modules: [registry, funcs]

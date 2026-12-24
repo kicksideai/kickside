@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.98](https://github.com/kicksideai/kickside/compare/hub-v0.1.97...hub-v0.1.98) (2026-12-22)
+
+
+### Bug Fixes
+
+* **hub,security,ui:** focus outlines follow the shared design ([#1443](https://github.com/kicksideai/kickside/issues/1443)) ([7119d3a](https://github.com/kicksideai/kickside/commit/7119d3a460eb6a2af3a84701b27692cc77e206d7))
+* **renderers:** slides render with plain markup ([#1463](https://github.com/kicksideai/kickside/issues/1463)) ([a6fdbe2](https://github.com/kicksideai/kickside/commit/a6fdbe2135b93dddb1d14a6093d55777450ee5dd))
+
+## [0.1.97](https://github.com/kicksideai/kickside/compare/hub-v0.1.96...hub-v0.1.97) (2026-12-21)
+
+
+### Features
+
+* **hub:** Modules is a compact list on a phone; the System header takes one row ([#1386](https://github.com/kicksideai/kickside/issues/1386)) ([aa704aa](https://github.com/kicksideai/kickside/commit/aa704aac3bb6dbdde0ad2b9b5662822948eec579))
+
+## [0.1.96](https://github.com/kicksideai/kickside/compare/hub-v0.1.95...hub-v0.1.96) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.1.95](https://github.com/kicksideai/kickside/compare/hub-v0.1.94...hub-v0.1.95) (2026-12-21)
 
 

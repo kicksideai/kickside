@@ -67,18 +67,39 @@ local function outcomes()
             test.eq(fixture.encodes, empty_scan and 0 or 1)
         end
     end)
+    test.it("defers cursor/retention notifications out of apply.checkpoint and returns durable receipt on release failure", function()
+        local source = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "follow-up failed",
+            details = {code = "follow_up"}})
+        fixture.reset("release", source, "advance")
+        local receipt, err = apply.checkpoint("app:db", {id = "job", lease_token = "token", execution_seq = 1},
+            {id = "cursor", thread_id = "thread", projection_id = "projection", generation = 1, last_seq = 0, body = {}},
+            1, {last_seq = 1}, function(_tx, _dialect)
+                return true, nil
+            end)
+        test.eq(receipt.last_seq, 1)
+        test.is_false(receipt.self_completed)
+        test.eq(fixture.cursor_notifies, 0)
+        test.eq(fixture.retention_notifies, 0)
+        test.is_true(errors.is(err, errors.UNAVAILABLE))
+        test.is_false(err:retryable())
+        test.eq(err:details().code, "follow_up")
+        test.eq(fixture.commits, 1)
+        test.eq(fixture.rollbacks, 0)
+        test.eq(fixture.releases, 1)
+    end)
     for _, stage in ipairs({"notify", "retention", "release"}) do
-        test.it("returns a durable checkpoint receipt after a/" .. stage .. " failure", function()
+        test.it("finish_checkpointed notifies cursor and retention from first_seq and returns durable receipt after a/" .. stage .. " failure", function()
             local source = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "follow-up failed",
                 details = {code = "follow_up"}})
             fixture.reset(stage, source, "advance")
-            local receipt, err = apply.checkpoint("app:db", {id = "job", lease_token = "token", execution_seq = 1},
-                {id = "cursor", thread_id = "thread", projection_id = "projection", generation = 1, last_seq = 0, body = {}},
-                1, {last_seq = 1}, function(_tx, _dialect)
-                    return true, nil
-                end)
+            fixture.cursor_last_seq = 1
+            local receipt, err = apply.finish_checkpointed("app:db", {id = "job", lease_token = "token", execution_seq = 1},
+                {id = "cursor", thread_id = "thread", projection_id = "projection", generation = 1, last_seq = 1, body = {}},
+                0)
             test.eq(receipt.last_seq, 1)
-            test.is_false(receipt.self_completed)
+            test.is_true(receipt.self_completed)
+            test.eq(fixture.cursor_notifies, 1)
+            test.eq(fixture.retention_notifies, stage == "notify" and 0 or 1)
             test.is_true(errors.is(err, errors.UNAVAILABLE))
             test.is_false(err:retryable())
             test.eq(err:details().code, "follow_up")
@@ -87,6 +108,20 @@ local function outcomes()
             test.eq(fixture.releases, 1)
         end)
     end
+    test.it("notify_checkpoint_progress fires cursor and retention only when last_seq advanced past first_seq", function()
+        fixture.reset("", nil, "advance")
+        local err0 = apply.notify_checkpoint_progress(
+            {id = "cursor", thread_id = "thread", generation = 1, last_seq = 1}, 1)
+        test.is_nil(err0)
+        test.eq(fixture.cursor_notifies, 0)
+        test.eq(fixture.retention_notifies, 0)
+
+        local err1 = apply.notify_checkpoint_progress(
+            {id = "cursor", thread_id = "thread", generation = 1, last_seq = 2}, 1)
+        test.is_nil(err1)
+        test.eq(fixture.cursor_notifies, 1)
+        test.eq(fixture.retention_notifies, 1)
+    end)
     test.it("honors an explicit ordinary rearm below head and parks at head", function()
         local job = {id = "job", lease_token = "token", execution_seq = 1}
         local snapshot = {id = "cursor", thread_id = "thread", projection_id = "projection",

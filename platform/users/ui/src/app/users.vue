@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import EmptyState from '@kickside/ui-kit/EmptyState.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { errMsg } from '@kickside/ui-kit/errMsg'
 import SystemTabs from '@kickside/ui-kit/SystemTabs.vue'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
@@ -279,6 +280,14 @@ async function askDelete(user: User) {
   }
 }
 
+function onEditorKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented || !editorOpen.value || event.isComposing || event.key !== 'Escape') return
+  editorOpen.value = false
+}
+
+onMounted(() => { document.addEventListener('keydown', onEditorKeydown) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', onEditorKeydown) })
+
 useHostVisibilityRefresh(async () => {
   await fetchRoles()
   await fetchUsers()
@@ -287,22 +296,22 @@ useHostVisibilityRefresh(async () => {
 
 <template>
   <div class="ku">
-    <SystemTabs :value="accountTab" label="Account type" :items="[
-      { value: 'users', label: 'All users', controls: 'users-accounts' },
-      { value: 'bots', label: 'Bots', controls: 'users-bots' },
-    ]" @update:value="selectTab($event as 'users' | 'bots')" />
+    <div class="ku-subbar">
+      <SystemTabs :value="accountTab" label="Account type" :items="[
+        { value: 'users', label: 'All users', controls: 'users-accounts' },
+        { value: 'bots', label: 'Bots', controls: 'users-bots' },
+      ]" @update:value="selectTab($event as 'users' | 'bots')" />
+      <div class="ku-subbar-actions">
+        <span class="ku-count">{{ users.length }} {{ accountTab === 'bots' ? 'bot' : 'user' }}{{ users.length !== 1 ? 's' : '' }}</span>
+        <Button type="button" :aria-label="accountTab === 'bots' ? 'Create bot' : 'Create user'" class="ku-btn-primary" :label="accountTab === 'bots' ? 'Create bot' : 'Create user'" @click="openCreate">
+          <template #icon="{ class: iconClass }"><Icon icon="tabler:user-plus" :class="iconClass" aria-hidden="true" /></template>
+        </Button>
+      </div>
+    </div>
     <div class="kx-system-pane">
-      <div class="kx-system-tools">
-        <div class="ku-bar kx-system-toolbar">
-          <span class="ku-count">{{ users.length }} {{ accountTab === 'bots' ? 'bot' : 'user' }}{{ users.length !== 1 ? 's' : '' }}</span>
-          <Button type="button" :aria-label="accountTab === 'bots' ? 'Create bot' : 'Create user'" class="ku-btn-primary" :label="accountTab === 'bots' ? 'Create bot' : 'Create user'" @click="openCreate">
-            <template #icon="{ class: iconClass }"><Icon icon="tabler:user-plus" :class="iconClass" aria-hidden="true" /></template>
-          </Button>
-        </div>
-
+      <div v-if="(error || rolesError) && !editorOpen" class="kx-system-tools ku-alerts">
         <div v-if="error && !editorOpen" role="alert" class="kx-err">{{ error }}</div>
         <div v-if="rolesError && !editorOpen" class="kx-err">{{ rolesError }}</div>
-
       </div>
       <div class="ku-body kx-system-body" role="tabpanel" :id="accountTab === 'bots' ? 'users-bots' : 'users-accounts'">
         <div v-if="loading" class="kx-loading"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading…</div>
@@ -319,8 +328,8 @@ useHostVisibilityRefresh(async () => {
                   <div class="ku-account">
                     <span class="ku-avatar">{{ initials(user) }}</span>
                     <div class="ku-id">
-                      <div class="ku-name">{{ user.full_name || user.email }}</div>
-                      <div class="ku-email">{{ user.email }}</div>
+                      <div v-cut-title class="ku-name">{{ user.full_name || user.email }}</div>
+                      <div v-cut-title class="ku-email">{{ user.email }}</div>
                     </div>
                     <Tag v-if="user.bot_account" severity="info" value="Bot" class="ku-badge kx-tag-sm" />
                   </div>

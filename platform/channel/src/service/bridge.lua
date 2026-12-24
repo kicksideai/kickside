@@ -204,7 +204,8 @@ local function main(args: any)
     local current_reply_trace = state and state.current_reply_trace or nil
     local function now_ms(): integer return time.now():unix_nano() // 1000000 end
     local function timer_at(due: number): any
-        return time.after(tostring(math.max(0, due - now_ms())) .. "ms")
+        -- A timer needs a positive duration.
+        return time.after(tostring(math.max(1, due - now_ms())) .. "ms")
     end
     local idle_due = state and state.idle_due or (now_ms() + ttl_ms)
     local idle_timer = timer_at(idle_due)

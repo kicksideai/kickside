@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.59](https://github.com/kicksideai/kickside/compare/uploads-v0.3.58...uploads-v0.3.59) (2026-12-22)
+
+
+### Bug Fixes
+
+* **uploads,knowledge,core:** a file can be deleted while its knowledge base is being deleted ([#1444](https://github.com/kicksideai/kickside/issues/1444)) ([91fa9b7](https://github.com/kicksideai/kickside/commit/91fa9b7c176de3585fca42145c825ad05ba7099d))
+* **uploads,knowledge:** audio without a transcriber is kept and says why it has no text ([#1461](https://github.com/kicksideai/kickside/issues/1461)) ([193bd43](https://github.com/kicksideai/kickside/commit/193bd430ab1a1dce74cdb05c97ed1d4001db6ed3))
+
+## [0.3.58](https://github.com/kicksideai/kickside/compare/uploads-v0.3.57...uploads-v0.3.58) (2026-12-21)
+
+
+### Features
+
+* **security:** owning modules publish a consumer group for their runtime policies ([#1363](https://github.com/kicksideai/kickside/issues/1363)) ([a5d1805](https://github.com/kicksideai/kickside/commit/a5d1805e0b561c0d32fc0f84f63845267a6778e7))
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.3.57](https://github.com/kicksideai/kickside/compare/uploads-v0.3.56...uploads-v0.3.57) (2026-12-21)
 
 

@@ -7,6 +7,7 @@ import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import { useComponentEvents, useComponentProps } from '../constants.ts'
 import type { ProviderBadge, Session, SessionMessage } from '../types.ts'
 import { compareSessionsNewest, readSessionOpened, readSessionUpdate, readStoredSessionMessage } from './inventoryEvents.ts'
+import { useEndReached } from './useEndReached.ts'
 import { useInventoryRefresh } from './useInventoryRefresh.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
 import SessionRow from './SessionRow.vue'
@@ -37,6 +38,11 @@ const sessions = ref<Session[]>([])
 const agentMap = ref<Record<string, string>>({})
 const providerMap = ref<Record<string, ProviderBadge>>({})
 const loaded = ref(false)
+const olderCount = ref(0)
+const loadingOlder = ref(false)
+const bodyEl = ref<HTMLElement | null>(null)
+const olderEl = ref<HTMLElement | null>(null)
+let listVersion = 0
 const error = ref('')
 const actionError = ref('')
 const search = ref('')
@@ -105,17 +111,51 @@ function buildPageWindow(cur: number, total: number): (number | string)[] {
 async function loadSessions() {
   error.value = ''
   try {
-    const [{ sessions: rows }, titles, badges] = await Promise.all([
-      api.list(SESSION_LIMIT, 0),
+    const pages = Math.max(1, Math.ceil(sessions.value.length / SESSION_LIMIT))
+    const [lists, titles, badges] = await Promise.all([
+      Promise.all(Array.from({ length: pages }, (_, index) => api.list(SESSION_LIMIT, index * SESSION_LIMIT))),
       api.agentTitles(),
       api.providerBadges(),
     ])
-    sessions.value = rows.filter(row => !localDeletes.has(row.session_id))
+    const rows = new Map(lists.flatMap(list => list.sessions).map(row => [row.session_id, row]))
+    sessions.value = [...rows.values()].filter(row => !localDeletes.has(row.session_id))
+    olderCount.value = Math.max(0, lists[0].total - rows.size)
+    listVersion++
     agentMap.value = titles
     providerMap.value = badges
     loaded.value = true
   } catch (e) {
     error.value = (e as Error).message
+  }
+}
+
+// The list holds the newest chats without a gap, so its length is the offset of
+// the next page. A page that holds only listed chats is read past; a delete or a
+// refresh while a page loads moves the offset, so that page is read again.
+async function loadOlder() {
+  if (loadingOlder.value || refreshing.value || !olderCount.value) return
+  loadingOlder.value = true
+  let version = listVersion
+  try {
+    let offset = sessions.value.length
+    let added: Session[] = []
+    while (olderCount.value && !added.length) {
+      const { sessions: page, total } = await api.list(SESSION_LIMIT, offset)
+      if (version !== listVersion) {
+        version = listVersion
+        offset = sessions.value.length
+        continue
+      }
+      const listed = new Set(sessions.value.map(row => row.session_id))
+      added = page.filter(row => !listed.has(row.session_id) && !localDeletes.has(row.session_id))
+      offset += page.length
+      olderCount.value = page.length ? Math.max(0, total - offset) : 0
+    }
+    sessions.value = [...sessions.value, ...added].sort(compareSessionsNewest)
+  } catch (cause) {
+    flashError(cause)
+  } finally {
+    loadingOlder.value = false
   }
 }
 
@@ -164,24 +204,17 @@ async function applySessionChanges() {
     }
   }
 
-  if (removed && known.size === SESSION_LIMIT && rows.size < SESSION_LIMIT) {
-    try {
-      const { sessions: tail } = await api.list(SESSION_LIMIT - rows.size, rows.size)
-      for (const row of tail) {
-        if (!rows.has(row.session_id)) rows.set(row.session_id, row)
-      }
-    } catch (cause) {
-      flashError(cause)
-    }
-  }
+  if (removed) listVersion++
   if (!removed && !orderChanged) return
-  sessions.value = [...rows.values()]
+  const sorted = [...rows.values()]
     .filter(row => !localDeletes.has(row.session_id) && !changes.get(row.session_id)?.deleted)
     .sort(compareSessionsNewest)
-    .slice(0, SESSION_LIMIT)
+  // A chat older than the loaded ones comes with its own page.
+  sessions.value = olderCount.value ? sorted.slice(0, sorted.map(row => known.has(row.session_id)).lastIndexOf(true) + 1) : sorted
 }
 
 const { refreshing, refresh: load, queueUpdates } = useInventoryRefresh(loadSessions, applySessionChanges)
+useEndReached(olderEl, bodyEl, () => sessions.value, () => void loadOlder())
 
 function flashError(e: unknown) { actionError.value = (e as Error).message }
 
@@ -289,18 +322,6 @@ onBeforeUnmount(() => {
         <Icon icon="tabler:plus" aria-hidden="true" />
       </button>
     </header>
-    <button
-      v-if="sidebarMode"
-      type="button"
-      class="kx-side-artifacts"
-      :class="{ 'is-active': artifactsActive }"
-      :aria-current="artifactsActive ? 'page' : undefined"
-      @click="onOpenArtifacts"
-    >
-      <Icon icon="tabler:binary-tree-2" aria-hidden="true" />
-      <span>Artifacts</span>
-      <Icon icon="tabler:chevron-right" class="kx-side-artifacts-caret" aria-hidden="true" />
-    </button>
     <header v-else-if="!navigationMode" class="kx-head">
       <span class="kx-head-icon"><Icon icon="tabler:messages" aria-hidden="true" /></span>
       <div class="kx-head-text">
@@ -336,7 +357,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div class="kx-body">
+    <div ref="bodyEl" class="kx-body">
       <div v-if="compactMode" class="kx-side-section-title">Chats and tasks</div>
       <div v-if="actionError" class="kx-err">
         <Icon icon="tabler:alert-triangle" aria-hidden="true" />
@@ -364,7 +385,7 @@ onBeforeUnmount(() => {
 
       <div v-else-if="!sessions.length" class="kx-empty">
         <div class="kx-empty-ico"><Icon icon="tabler:message-plus" aria-hidden="true" /></div>
-        <div class="kx-empty-title">No sessions yet</div>
+        <div class="kx-empty-title">No chats yet</div>
         <div class="kx-empty-sub">Chats you start will show up here, ready to resume or restart.</div>
       </div>
 
@@ -397,6 +418,10 @@ onBeforeUnmount(() => {
           />
         </div>
 
+        <div v-if="compactMode && olderCount" ref="olderEl" class="kx-older" role="status">
+          <template v-if="loadingOlder">Loading older chats</template>
+        </div>
+
         <nav v-if="!compactMode && totalPages > 1" class="kx-pager" aria-label="Pagination">
           <span class="kx-pager-info">{{ rangeStart }}–{{ rangeEnd }} of {{ filtered.length }}</span>
           <div class="kx-pager-ctrls">
@@ -414,6 +439,21 @@ onBeforeUnmount(() => {
         </nav>
       </template>
     </div>
+
+    <footer v-if="sidebarMode" class="kx-side-foot">
+      <button
+        type="button"
+        class="kx-side-artifacts"
+        title="Documents, pages and charts your agents made"
+        :class="{ 'is-active': artifactsActive }"
+        :aria-current="artifactsActive ? 'page' : undefined"
+        @click="onOpenArtifacts"
+      >
+        <Icon icon="tabler:binary-tree-2" aria-hidden="true" />
+        <span>Artifacts</span>
+        <Icon icon="tabler:chevron-right" class="kx-side-artifacts-caret" aria-hidden="true" />
+      </button>
+    </footer>
 
     <MessagesDrawer
       :open="previewOpen"

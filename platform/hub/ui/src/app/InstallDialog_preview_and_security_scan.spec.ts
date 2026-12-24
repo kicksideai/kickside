@@ -327,4 +327,49 @@ describe('InstallDialog (mounted)', () => {
     w.unmount()
   })
 
+  it('disables Skip scan while the install plan is loading and keeps the skip choice once ready', async () => {
+    let resolvePlan!: (value: unknown) => void
+    const api = makeApi({
+      '/api/v1/keeper/hub/dependencies/plan': new Promise(resolve => { resolvePlan = resolve }),
+    })
+    installHost(api)
+    const w = mount(InstallDialog, { props: baseProps, global: { stubs } })
+    await flushDom()
+
+    const scanNav = w.findAll('.km-2p-navitem')[3]
+    await scanNav.trigger('click')
+    await flushDom()
+
+    const skipButton = buttonWithText(w, 'Skip scan')
+    const runButton = buttonWithText(w, 'Run scan')
+    expect(skipButton.attributes('disabled')).toBeDefined()
+    expect(runButton.attributes('disabled')).toBeDefined()
+
+    await skipButton.trigger('click')
+    await flushDom()
+    expect(w.html()).toContain('Security scan not run')
+
+    resolvePlan({
+      success: true,
+      module_count: 1,
+      dependency: { id: 'app.deps:tools' },
+      install_payload: { id: 'app.deps:tools', component: 'acme/tools' },
+      graph: [{ module: 'acme/tools', path: 'acme/tools', version: '1.0.0', direct: true }],
+      requirements: [],
+      missing_requirements: [],
+      migrations: [],
+    })
+    await flushPromises()
+
+    expect(buttonWithText(w, 'Skip scan').attributes('disabled')).toBeUndefined()
+    await buttonWithText(w, 'Skip scan').trigger('click')
+    await flushPromises()
+
+    expect(w.html()).toContain('Security scan skipped')
+    const primary = w.find('.km-modal-foot button:last-child')
+    expect(primary.text()).toContain('Install')
+    expect(primary.attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
 })

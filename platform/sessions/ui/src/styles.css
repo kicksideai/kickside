@@ -54,17 +54,21 @@ wippy-loading, wippy-error { height: 100%; }
   outline-offset: var(--p-focus-ring-offset);
 }
 .kx-side-artifacts {
-  flex: none; min-height: 38px; margin: 0 8px; padding: 0 10px; display: flex; align-items: center; gap: 8px;
+  flex: none; min-height: 38px; margin: 0 8px; padding: 0 10px 0 4px; display: flex; align-items: center; gap: 8px;
   border: 0; border-radius: 8px; background: transparent; color: var(--p-text-color); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
 }
 .kx-side-artifacts:hover { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
-.kx-side-artifacts.is-active { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
+.kx-side-artifacts.is-active { background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .kx-side-artifacts svg { width: 16px; height: 16px; flex: none; }
+/* The icon takes the width of a chat row's icon, so both lists share their columns. */
+.kx-side-artifacts svg:first-child { width: 20px; }
 .kx-side-artifacts-caret { margin-left: auto; color: var(--p-text-muted-color); }
+.kx-side-foot { flex: none; display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid var(--p-content-border-color); }
 .kx-sidebar { overflow: hidden; }
 .kx-sidebar .kx-body { flex: 1 1 60%; min-height: 0; padding: 8px; gap: 8px; overflow-y: auto; }
 .kx-side-section-title { padding: 3px 6px 5px; color: var(--p-text-muted-color); font-size: 11px; font-weight: 650; }
 .kx-sidebar .kx-list { border-top: 0; }
+.kx-older { flex: none; min-height: 20px; padding: 0 6px; color: var(--p-text-muted-color); font-size: 11px; line-height: 20px; }
 .kx-sidebar .kx-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 2px 4px; border-radius: 8px; border-bottom: 0; }
 .kx-sidebar .kx-row:hover, .kx-sidebar .kx-row-active { background: color-mix(in srgb, var(--p-primary-color) 11%, transparent); }
 .kx-sidebar .kx-name { font-size: 13px; }
@@ -104,9 +108,9 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-toggle:hover:not(:disabled) { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-toggle:disabled { opacity: .5; cursor: default; }
 .kx-toggle-on {
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
   border-color: color-mix(in srgb, var(--p-primary-color) 55%, var(--p-content-border-color));
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 
 /* ── Body states ──────────────────────────────────────────────── */
@@ -148,7 +152,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-row-agent { max-width: 160px; }
 .kx-tok svg { width: 12px; height: 12px; opacity: .8; }
 .kx-tok { display: inline-flex; align-items: center; gap: 3px; }
-.kx-sub-bad { color: var(--p-danger-hover-color); font-weight: 600; }
+.kx-sub-bad { color: var(--kx-ink-danger); font-weight: 600; }
 .kx-edit {
   width: 100%; font: inherit; font-size: 14px; font-weight: 600; padding: 3px 8px;
   border: 1px solid var(--p-primary-color); border-radius: 8px;
@@ -172,7 +176,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-menu-item:hover:not(:disabled), .kx-menu-item:focus-visible { background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
 .kx-menu-item:disabled { opacity: .55; cursor: default; }
 .kx-menu-item svg { width: 15px; height: 15px; flex: none; color: var(--p-text-muted-color); }
-.kx-menu-item-danger, .kx-menu-item-danger svg { color: var(--p-danger-hover-color); }
+.kx-menu-item-danger, .kx-menu-item-danger svg { color: var(--kx-ink-danger); }
 
 .kx-fav { color: var(--p-text-muted-color); }
 /* Favorite marker is a decorative gold (not a severity) — a mid-gold that
@@ -209,7 +213,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-session-artifacts-head { width: 100%; height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--p-text-muted-color); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kx-session-artifacts-head:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .kx-session-artifacts-head svg { width: 14px; height: 14px; }
-.kx-session-artifact-count { min-width: 20px; padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); text-align: center; }
+.kx-session-artifact-count { min-width: 20px; padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); color: var(--kx-ink-primary); text-align: center; }
 .kx-session-artifact-spin { margin-left: auto; }
 .kx-session-artifact-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: 2px 6px 8px; }
 .kx-session-artifact { width: 100%; min-height: 32px; padding: 0 7px; display: grid; grid-template-columns: 16px minmax(0, 1fr) 14px; align-items: center; gap: 7px; border: 0; border-radius: 7px; background: transparent; color: var(--p-text-color); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
@@ -217,7 +221,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-session-artifact svg { width: 14px; height: 14px; color: var(--p-text-muted-color); }
 .kx-session-artifact span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-session-artifact-state { margin: 0; padding: 8px; color: var(--p-text-muted-color); font-size: 11.5px; }
-.kx-session-artifact-error { display: flex; align-items: center; gap: 6px; color: var(--p-danger-hover-color); }
+.kx-session-artifact-error { display: flex; align-items: center; gap: 6px; color: var(--kx-ink-danger); }
 .kx-session-artifact-error button { margin-left: auto; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .kx-session-artifact-more { width: 100%; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 7px; background: transparent; color: var(--p-text-muted-color); font: inherit; font-size: 11.5px; cursor: pointer; }
 .kx-session-artifact-more:hover:not(:disabled) { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
@@ -249,7 +253,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-panel-action:hover:not(:disabled), .kx-panel-close:hover { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .kx-panel-action:disabled { opacity: .45; cursor: default; }
 .kx-panel-action svg, .kx-panel-close svg { width: 15px; height: 15px; }
-.kx-artifact-panel-error { flex: none; margin: 0; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; background: color-mix(in srgb, var(--p-danger-500) 11%, transparent); color: var(--p-danger-hover-color); font-size: 12px; }
+.kx-artifact-panel-error { flex: none; margin: 0; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; background: color-mix(in srgb, var(--p-danger-500) 11%, transparent); color: var(--kx-ink-danger); font-size: 12px; }
 .kx-artifact-panel-retry { flex: none; border: 0; border-radius: 6px; padding: 4px 7px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .kx-artifact-panel-retry:hover:not(:disabled), .kx-artifact-panel-retry:focus-visible { background: color-mix(in srgb, currentColor 9%, transparent); }
 .kx-artifact-panel-retry:disabled { opacity: .5; cursor: default; }
@@ -285,7 +289,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-drawer-title svg { width: 18px; height: 18px; color: var(--p-primary-color); flex: none; }
 .kx-drawer-b { min-height: 0; }
 .kx-drawer-state { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 10px; color: var(--p-text-muted-color); font-size: 13px; }
-.kx-drawer-state.err { color: var(--p-danger-hover-color); }
+.kx-drawer-state.err { color: var(--kx-ink-danger); }
 
 .kx-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .kx-msg { padding: 10px 12px; border: 1px solid var(--p-content-border-color); border-radius: 10px;
@@ -432,12 +436,12 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-chat-start-item-comment { display: block; padding-inline-start: 1.5rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-empty { margin: 0; padding: .625rem; color: var(--p-text-muted-color); font-size: .875rem; }
 .kx-chat-start-note { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--p-text-muted-color); font-size: .875rem; }
-.kx-chat-start-note.is-error { color: var(--p-danger-hover-color); }
+.kx-chat-start-note.is-error { color: var(--kx-ink-danger); }
 .kx-chat-start-note svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 /* Preflight strips anchors to the surrounding text; a link in a note reads as a link. */
-.kx-chat-start-note a { color: var(--p-primary-color); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.kx-chat-start-note a { color: var(--kx-ink-primary); text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 .kx-chat-start-note a:hover { text-decoration-thickness: 2px; }
-.kx-chat-start-retry { padding: .25rem .375rem; border-radius: var(--kx-radius-6); color: var(--p-primary-color); font: inherit; font-weight: 600; cursor: pointer; }
+.kx-chat-start-retry { padding: .25rem .375rem; border-radius: var(--kx-radius-6); color: var(--kx-ink-primary); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* ── Responsive ───────────────────────────────────────────────── */
 @media (max-width: 640px) {

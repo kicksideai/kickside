@@ -1,7 +1,7 @@
 organization: kickside
 module: kickside
 type: application
-description: KickSide — modular AI workspace. Ships the runnable shell and core services; administrators add optional capabilities from the Hub during or after setup.
+description: "An AI workspace for your team: chat, agents, knowledge and automations."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai
@@ -19,6 +19,7 @@ publish:
       - postgres
       - postgres_large
       - postgres_enterprise
+      - cluster
       - silent
   runtime:
     sections:

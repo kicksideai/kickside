@@ -1,5 +1,6 @@
 -- One gate row serializes reservations for an automation. Engine calls happen only
--- after this transaction commits; an unadmitted row still occupies capacity.
+-- after this transaction commits; an unadmitted row still occupies capacity,
+-- and a run that waits only for a person occupies none.
 local sql = require("sql")
 local uuid = require("uuid")
 local errors = require("errors")
@@ -11,6 +12,7 @@ local run_insert = require("run_insert")
 local policy = require("policy")
 local run_time = require("run_time")
 local maintenance_wake = require("maintenance_wake")
+local wait_answers = require("wait_answers")
 
 local M = {}
 local RUNS = "workflow_runs"
@@ -74,16 +76,48 @@ local function check_admission_hash(row: any, admission_hash: string): error?
     return nil
 end
 
-local function active_count(tx: any, trigger_id: string, limit: number): (number?, any?)
-    local rows, err = tx:query("SELECT run_id FROM " .. RUNS ..
-        " WHERE trigger_id=$1 AND superseded_by IS NULL AND status IN ('pending','running')"
-        .. " ORDER BY run_id LIMIT $2", { trigger_id, limit })
+-- active_count counts the trigger's going runs up to limit. A run whose flow is
+-- passivated and whose every waiting step is ended by a person does no work.
+local function active_count(tx: any, dbtype: string, trigger_id: string, limit: number): (number?, any?)
+    local postgres = dbtype == sql.type.POSTGRES
+    local flow_id = postgres and "CAST(r.dataflow_id AS UUID)" or "r.dataflow_id"
+    local arm_id = "COALESCE(" .. (postgres and "n.config->>'arm_id'" or "json_extract(n.config,'$.arm_id')") .. ",'')"
+    local active = "r.trigger_id=$1 AND r.superseded_by IS NULL AND r.status IN ('pending','running')"
+    local arms, arms_err = tx:query("SELECT DISTINCT " .. arm_id .. " AS arm_id FROM " .. RUNS .. " r"
+        .. " JOIN dataflows d ON d.dataflow_id=" .. flow_id .. " AND d.status='waiting'"
+        .. " JOIN dataflow_nodes n ON n.dataflow_id=d.dataflow_id AND n.status='waiting'"
+        .. " WHERE " .. active, { trigger_id })
+    if arms_err then return nil, arms_err end
+    local params: { any } = { trigger_id }
+    local marks: { string } = {}
+    for _, row in ipairs(arms or {}) do
+        local id = tostring(row.arm_id)
+        local by_person, arm_err: any = false, nil
+        if id ~= "" then by_person, arm_err = wait_answers.ended_by_person(id) end
+        if arm_err then return nil, arm_err end
+        if by_person then
+            params[#params + 1] = id
+            marks[#marks + 1] = "$" .. tostring(#params)
+        end
+    end
+    local going = ""
+    if #marks > 0 then
+        local step = "SELECT 1 FROM dataflow_nodes n WHERE n.dataflow_id=d.dataflow_id AND n.status='waiting' AND "
+            .. arm_id
+        local persons = " IN (" .. table.concat(marks, ",") .. ")"
+        going = " AND NOT EXISTS (SELECT 1 FROM dataflows d WHERE d.dataflow_id=" .. flow_id
+            .. " AND d.status='waiting' AND EXISTS (" .. step .. persons .. ")"
+            .. " AND NOT EXISTS (" .. step .. " NOT" .. persons .. "))"
+    end
+    params[#params + 1] = limit
+    local rows, err = tx:query("SELECT r.run_id FROM " .. RUNS .. " r WHERE " .. active .. going
+        .. " ORDER BY r.run_id LIMIT $" .. tostring(#params), params)
     if err then return nil, err end
     if type(rows) ~= "table" then return nil, "workflow active admission query returned no result" end
     return #rows, nil
 end
 
-local function make_run(args: any, id: string, dataflow_id: string): (any?, any?)
+local function make_run(args: any, id: string, dataflow_id: string, check_at: string): (any?, any?)
     if type(args.execution_identity_json) ~= "string" or args.execution_identity_json == "" then
         return nil, errors.new({ kind = errors.INVALID,
             message = "workflow run execution identity is required" })
@@ -100,7 +134,7 @@ local function make_run(args: any, id: string, dataflow_id: string): (any?, any?
         started_at = timestamp, invocation_id = args.invocation_id,
         binding_id = args.automation_revision and (args.binding_id or args.trigger_id) or nil,
         binding_revision = args.automation_revision, admission_state = "unadmitted",
-        completion_check_at = timestamp, execution_identity_json = args.execution_identity_json,
+        completion_check_at = check_at, execution_identity_json = args.execution_identity_json,
         creation_payload_json = args.creation_payload_json }, nil
 end
 
@@ -133,8 +167,8 @@ local function insert_record(tx: any, record: any): (any?, any?)
     return { row = record, existing = false }, nil
 end
 
-local function insert_run(tx: any, args: any, id: string, dataflow_id: string, operation: string): (any?, any?)
-    local record, record_err = make_run(args, id, dataflow_id)
+local function insert_run(tx: any, args: any, id: string, dataflow_id: string, operation: string, check_at: string): (any?, any?)
+    local record, record_err = make_run(args, id, dataflow_id, check_at)
     if record_err or not record then return nil, record_err end
     local encoded, encode_err = json.encode(record)
     if encode_err or type(encoded) ~= "string" then
@@ -223,12 +257,13 @@ function M.reserve(args: any): (any?, any?)
         if trigger_id and (args.trigger_kind or "binding") == "binding" then
             local max_inflight = (runtime_policy :: any).max_inflight_runs :: number
             if args.max_active_runs ~= nil then max_inflight = math.min(max_inflight, args.max_active_runs) end
-            local count, count_err = active_count(tx, trigger_id, max_inflight)
+            local count, count_err = active_count(tx, dbtype, trigger_id, max_inflight)
             if count_err then return nil, count_err end
             if count >= max_inflight then return { capacity = true }, nil end
         end
         local id, dataflow_id = args.run_id or uuid.v4(), args.dataflow_id or uuid.v4()
-        return insert_run(tx, args, id, dataflow_id, "run_admission")
+        local check_at = now(((runtime_policy :: any).admission_timeout_ms :: integer) / 1000)
+        return insert_run(tx, args, id, dataflow_id, "run_admission", check_at)
     end)
     if transaction_err or not result then return nil, transaction_err end
     local _, wake_err = wake_if_pending((result :: any).row)
@@ -245,7 +280,7 @@ end
 function M.merge(row: any, observation: any, token: string?): (any?, any?)
     local status = type(observation) == "table" and observation.status or nil
     local terminal = M.terminal_status(status)
-    if status ~= "running" and not terminal then return { admitted = false, pending = true }, nil end
+    if status ~= "running" and status ~= "waiting" and not terminal then return { admitted = false, pending = true }, nil end
     local next_check_at: string? = nil
     if not terminal and not token then
         local policy_err: any
@@ -305,14 +340,16 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
             return { admitted = current and current.admission_state == "admitted" or false,
                 terminal = current and TERMINAL[tostring(current.status)] ~= nil or false, changed = changed[1] ~= nil }, nil
         end
+        -- changed marks the one observation that admits the run.
+        local open_run = "(status='pending' OR (admission_state='unadmitted' AND status='running'))"
         local query = "UPDATE " .. RUNS .. " SET admission_state='admitted',status='running'"
         local params: { any }
         if token then
             params = { row.run_id, token }
-            query = query .. " WHERE run_id=$1 AND status IN ('pending','running') AND completion_check_token=$2"
+            query = query .. " WHERE run_id=$1 AND " .. open_run .. " AND completion_check_token=$2"
         else
             params = { next_check_at, row.run_id }
-            query = query .. ",completion_check_at=$1 WHERE run_id=$2 AND status IN ('pending','running')"
+            query = query .. ",completion_check_at=$1 WHERE run_id=$2 AND " .. open_run
         end
         local result, err = tx:execute(query, params)
         if err then return nil, err end

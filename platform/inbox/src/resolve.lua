@@ -5,7 +5,9 @@
 -- one terminal item.resolved event is appended.
 
 local funcs = require("funcs")
+local logger = require("logger")
 local security = require("security")
+local time = require("time")
 
 local item_types = require("inbox_item_types")
 local reader = require("inbox_reader")
@@ -15,6 +17,9 @@ local object_fields = require("object_fields")
 
 local M = {}
 type Map = { [string]: any }
+
+local PROJECTION_WAIT_SECONDS = 2
+local default_log = logger:named("kickside.inbox.resolve")
 
 local ACTION_STATUS: { [string]: string } = {
     approve = inbox_types.STATUS.APPROVED,
@@ -83,11 +88,46 @@ local function run_callback(target: string?, actor: any, scope: any, args: Map, 
     return nil
 end
 
+-- A producer that closed the item itself says why in metadata.closing_note.
+local function closed_refusal(record: any): any?
+    local value = type(record) == "table" and (record :: Map) or {}
+    local note = type(value.metadata) == "table" and optional_string((value.metadata :: Map).closing_note) or nil
+    if value.status ~= inbox_types.STATUS.RESOLVED or not note then return nil end
+    return ({ callback_refusal = true, code = inbox_types.ERROR.CLOSED, message = note } :: any)
+end
+
 local function merge(item: Map, patch: Map): Map
     local out: Map = {}
     for key, value in pairs(item) do out[key] = value end
     for key, value in pairs(patch) do out[key] = value end
     return out
+end
+
+local function await_projection_coverage(events_mod: any, id: string, write_token: any?): ()
+    local log = M._logger or default_log
+    if type(write_token) ~= "string" or write_token == "" then
+        log:warn("inbox projection wait skipped after resolution commit", {
+            item_id = id,
+            error = "resolution commit returned no write token",
+        })
+        return
+    end
+    local time_mod = M._time or time
+    local deadline = time_mod.now():add(PROJECTION_WAIT_SECONDS * time_mod.SECOND):utc():format(time_mod.RFC3339NANO)
+    local covered, wait_err = events_mod.await_projection(write_token, deadline)
+    if wait_err then
+        log:warn("inbox projection wait failed after resolution commit", {
+            item_id = id,
+            error = tostring(wait_err),
+        })
+        return
+    end
+    if not covered then
+        log:warn("inbox projection wait timed out after resolution commit", {
+            item_id = id,
+            error = "inbox projection is behind committed resolution",
+        })
+    end
 end
 
 function M.apply(id: string, action: string, form: Map?): (inbox_types.InboxItem?, any?)
@@ -109,6 +149,8 @@ function M.apply(id: string, action: string, form: Map?): (inbox_types.InboxItem
     if not item or item.actor_id ~= actor_id then
         return nil, (errors.new({ kind = errors.NOT_FOUND, message = inbox_types.ERROR.NOT_FOUND }) :: error)
     end
+    local closed = closed_refusal(item)
+    if closed then return nil, closed end
     if item.status ~= inbox_types.STATUS.PENDING then
         return nil, (errors.new({ kind = errors.CONFLICT, message = inbox_types.ERROR.ALREADY_RESOLVED }) :: error)
     end
@@ -118,6 +160,8 @@ function M.apply(id: string, action: string, form: Map?): (inbox_types.InboxItem
     local prior, lookup_err = events_mod.resolution_event(id, nil, resolution_id)
     if lookup_err then return nil, lookup_err end
     if prior then
+        closed = closed_refusal((prior :: Map).body)
+        if closed then return nil, closed end
         return nil, (errors.new({ kind = errors.CONFLICT, message = inbox_types.ERROR.ALREADY_RESOLVED }) :: error)
     end
 
@@ -159,13 +203,14 @@ function M.apply(id: string, action: string, form: Map?): (inbox_types.InboxItem
     if callback_err then return nil, callback_err end
 
     local status = ACTION_STATUS[action] or inbox_types.STATUS.RESOLVED
-    local committed_ok, write_err, committed = events_mod._commit_resolution(id, status, {
+    local committed_ok, write_err, committed, write_token = events_mod._commit_resolution(id, status, {
         action = action,
         resolved_by = actor_id,
         form = normalized_form,
         resolution_id = resolution_id,
     })
     if not committed_ok then return nil, write_err end
+    await_projection_coverage(events_mod, id, write_token)
     return object_fields.item(merge(item :: Map, type(committed) == "table" and committed or {})) :: inbox_types.InboxItem
 end
 

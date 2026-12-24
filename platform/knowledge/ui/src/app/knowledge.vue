@@ -12,10 +12,10 @@ import KnowledgeStats from './KnowledgeStats.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import { useComponentProps, useComponentEvents } from '../constants'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import KxButton from '@kickside/ui-kit/KxButton.vue'
 import type { DialogTarget, KbDetail, KnowledgeBase } from './knowledge.types.ts'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog.ts'
 import { useKnowledgeDetail } from './useKnowledgeDetail.ts'
-import { syncCreatePath } from './syncLink'
 
 const formatCount = (n?: number): string => (n ?? 0).toLocaleString()
 
@@ -67,17 +67,6 @@ const {
 function showSurfaceError(msg: string) {
   if (detail.value) detailError.value = msg
   else error.value = msg
-}
-
-async function startSync(kb: KnowledgeBase) {
-  try {
-    const path = await syncCreatePath(kb.id)
-    if (detail.value?.id !== kb.id || !allows(detail.value, WRITE)) return
-    if (path) remit('navigate', path)
-    else showSurfaceError('Data Sync is unavailable.')
-  } catch (e) {
-    if (detail.value?.id === kb.id) showSurfaceError(errMsg(e, 'Could not open Data Sync.'))
-  }
 }
 
 // ─── create / edit dialog ────────────────────────────────────────────────
@@ -247,10 +236,10 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
           <p class="kx-head-sub">Knowledge bases your agents search and reason over.</p>
         </div>
         <div class="kx-head-actions">
-          <span v-if="catalogLoaded" class="kx-count">{{ kbs.length }} knowledge base{{ kbs.length !== 1 ? 's' : '' }}</span>
-          <div class="kx-search">
+          <span v-if="catalogLoaded" class="kx-count-muted">{{ kbs.length }} knowledge base{{ kbs.length !== 1 ? 's' : '' }}</span>
+          <div class="kx-search kx-search-bar">
             <Icon icon="tabler:search" class="kx-search-ico" aria-hidden="true" />
-            <input v-model="query" class="kx-search-input" type="text" placeholder="Search knowledge bases…" />
+            <input v-model="query" class="kx-search-input" type="text" placeholder="Search" aria-label="Search knowledge bases" />
           </div>
           <Button v-if="kbs.length" type="button" data-testid="knowledge-create" label="New knowledge base" @click="openCreate">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
@@ -338,7 +327,7 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
     <template v-else>
       <div class="kx-bar">
         <div class="kx-bar-l">
-          <button class="kx-back" @click="backDetail()"><Icon icon="tabler:arrow-left" aria-hidden="true" /> Back</button>
+          <KxButton class="kx-back" variant="ghost" small icon="tabler:arrow-left" @click="backDetail()">Back</KxButton>
           <h1 class="kx-title" :title="detail.name || '(untitled)'">{{ detail.name || '(untitled)' }}</h1>
           <span v-if="readOnly(detail)" class="kx-sub">Read only</span>
           <Tag v-if="detail.badge" :severity="badgeSeverity(detail.badge.tone)" class="kx-pill kx-tag-caps">
@@ -384,16 +373,13 @@ const {acceptDeletion} = useComponentDeletion(kbs, row => row.id, id => { if (de
               @click="setDetailView(mode.id)"
             ><Icon v-if="mode.icon" :icon="mode.icon" aria-hidden="true" /> {{ mode.label }}</button>
           </div>
-          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Edit" @click="openEdit(detail)">
+          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Edit" title="Edit" aria-label="Edit" @click="openEdit(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:pencil" :class="iconClass" aria-hidden="true" /></template>
           </Button>
-          <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" @click="openShare(detail)">
+          <Button v-if="allows(detail, ADMIN)" type="button" severity="secondary" outlined label="Share" title="Share" aria-label="Share" @click="openShare(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:share" :class="iconClass" aria-hidden="true" /></template>
           </Button>
-          <Button v-if="allows(detail, WRITE)" type="button" severity="secondary" outlined label="Sync from an app" @click="startSync(detail)">
-            <template #icon="{ class: iconClass }"><Icon icon="tabler:refresh" :class="iconClass" aria-hidden="true" /></template>
-          </Button>
-          <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" @click="askRemove(detail)">
+          <Button v-if="allows(detail, DELETE)" type="button" severity="danger" outlined label="Delete" title="Delete" aria-label="Delete" @click="askRemove(detail)">
             <template #icon="{ class: iconClass }"><Icon icon="tabler:trash" :class="iconClass" aria-hidden="true" /></template>
           </Button>
         </div>

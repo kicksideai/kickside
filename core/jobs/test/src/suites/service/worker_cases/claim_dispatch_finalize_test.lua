@@ -149,10 +149,12 @@ local function define_tests()
                 -- then process the stale job. The pre-execute heartbeat guard
                 -- (running AND lease_token=?) now fails, so process_job records a
                 -- lease_lost run and never completes the job.
+                -- The shared queue holds expired leases of other cases, and a reclaim
+                -- takes the oldest first, so its page covers them all.
                 local past = dbtype == sql.type.SQLITE and "2000-01-01 00:00:00" or "2000-01-01T00:00:00Z"
                 sql.builder.update("kickside_job"):set("lease_until", past)
                     :where(sql.builder.eq({ id = job.id })):run_with(db):exec()
-                reclaim.reclaim_expired(db, dbtype)
+                reclaim.reclaim_expired(db, dbtype, job_types.MAX_WORKERS)
 
                 worker.process_job(db, dbtype, pid, job)
 

@@ -35,12 +35,13 @@ entries:
       - time
     imports:
       oauth_token_repo: kickside.oauth.persist:oauth_token_repo
-      token_refresh_core: kickside.oauth:token_refresh_core
+      refresh_once: kickside.oauth:refresh_once
     method: handle
 
     security:
       policies:
         - kickside.oauth:secret_key_access
+        - kickside.oauth.security:refresh_start
 
   # kickside.oauth.binding:get_connection_status_func
 
@@ -105,9 +106,11 @@ entries:
       - logger
     imports:
       credential_redaction: kickside.contract:credential_redaction
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
       provider_errors: kickside.oauth:provider_errors
     method: handle
 
@@ -131,6 +134,7 @@ entries:
       - base64
     imports:
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
     method: handle
 
   # kickside.oauth.binding:refresh_token_func
@@ -153,9 +157,11 @@ entries:
       - logger
     imports:
       credential_redaction: kickside.contract:credential_redaction
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
       form: kickside.oauth:form
       creds: kickside.oauth:creds
+      endpoint: kickside.oauth:endpoint
       provider_errors: kickside.oauth:provider_errors
     method: handle
 

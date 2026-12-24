@@ -152,6 +152,7 @@ local function handle(args)
             content = content,
             content_type = raw and upload.mime_type or description.mime_type,
             content_description = description,
+            missing_text_reason = not raw and metadata_sanitizer.missing_text_reason(upload.metadata) or nil,
             size = #content,
             total_size = total_size,
             truncated = total_size and total_size > #content,
@@ -168,12 +169,14 @@ local function handle(args)
     end
     local content = artifact_content.content or ""
     local artifact = artifact_content.artifact or {}
+    local has_text = artifact_content.content_description.text_available and content:match("%S") ~= nil
 
     return {
         success = true,
         content = content,
         content_type = artifact_content.mime_type,
         content_description = artifact_content.content_description,
+        missing_text_reason = not has_text and metadata_sanitizer.missing_text_reason(upload.metadata) or nil,
         size = #content,
         total_size = limit and artifact_content.total_size or nil,
         truncated = limit and artifact_content.total_size > #content,

@@ -250,13 +250,25 @@ entries:
                     "type": "string",
                     "description": "Granted OAuth scopes for new token"
                   },
+                  "provider_specific": {
+                    "type": "object",
+                    "description": "Provider options to store; they replace the stored ones of the same name"
+                  },
+                  "refresh_expires_in": {
+                    "type": "number",
+                    "description": "Seconds from now after which an unused refresh token ends; each refresh starts it again"
+                  },
                   "error": {
                     "type": "string",
                     "description": "Error message if refresh failed"
                   },
+                  "reauth_reason": {
+                    "type": "string",
+                    "description": "What the person reads at the connection when requires_reauth is true"
+                  },
                   "requires_reauth": {
                     "type": "boolean",
-                    "description": "True only when the provider rejects the refresh grant (invalid_grant); HTTP receipt alone does not require reconnection"
+                    "description": "True only when the person must authorize again: a rejected grant or an OpenID Connect interaction or consent code; HTTP receipt alone does not require reconnection"
                   },
                   "response_received": {
                     "type": "boolean",
@@ -288,6 +300,18 @@ entries:
       - security
     imports:
       oauth_types: kickside.oauth:oauth_types
+
+  - name: token_answer
+    kind: library.lua
+    meta:
+      comment: Token answer fields and idle lifetime a provider declares.
+    source: file://../../token_answer.lua
+
+  - name: endpoint
+    kind: library.lua
+    meta:
+      comment: Fill the customer directory into a provider's endpoint template.
+    source: file://../../endpoint.lua
 
   - name: provider_errors
     kind: library.lua

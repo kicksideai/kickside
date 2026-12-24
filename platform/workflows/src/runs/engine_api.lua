@@ -3,11 +3,13 @@
 local errors = require("errors")
 local client = require("client")
 local types = require("types")
+local logger = require("logger")
 
 local M = {}
+local log = logger:named("workflows.runs.engine")
 local RUN_HANDLER = "kickside.workflows.runs:resume"
 M.RUN_HANDLERS = { RUN_HANDLER, types.RUN_COMPLETED_FUNC }
-local REQUIRED = { "create_workflow", "start", "execute", "output", "get_status" }
+local REQUIRED = { "create_workflow", "activate", "wait", "release", "output", "get_status" }
 local TERMINAL = { completed = true, failed = true, cancelled = true, terminated = true }
 
 function M.delete_finished(rows: { any }, handler: string?): error?
@@ -72,7 +74,8 @@ end
 -- The reservation and its exact creation payload commit before this function.
 -- A failed/ambiguous create can only retry the same unique Dataflow primary key.
 -- An admitted run with a missing engine is never recreated.
-function M.run(cli: any, row: any, payload: any, sync: boolean?): (any?, any?, any?)
+-- The third value is the activation the caller passes to settle.
+function M.activate(cli: any, row: any, payload: any): (any?, any?, any?)
     local id = tostring(row.dataflow_id)
     local current, read_err = read_status(cli, id)
     if not current then
@@ -82,39 +85,70 @@ function M.run(cli: any, row: any, payload: any, sync: boolean?): (any?, any?, a
         if not current then return nil, create_err or read_err or "dataflow creation unavailable", nil end
         if not create_err and created ~= id then return nil, "create_workflow returned a different id", nil end
     end
-    local execution: any = nil
-    -- Admission records a successful durable activation request. Status may
-    -- still lag that request; observing an admitted run never starts it again.
-    if current.status == "pending" and row.admission_state == "admitted" then
-        current.status = "running"
-    end
+    local activation: any = nil
     if current.status == "pending" then
-        local started, start_err: any
-        if sync then
-            execution, start_err = cli:execute(id, payload.start_options)
-            started = execution
-        else
-            started, start_err = cli:start(id, payload.start_options)
-        end
-        -- A lost response may have committed start or even completion. Read
-        -- the same persisted flow before deciding whether admission is pending.
-        current, read_err = read_status(cli, id)
-        if not current then return nil, read_err or start_err, execution end
-        if current.status == "pending" then
-            if start_err or not started then return nil, start_err or "dataflow start unavailable", execution end
-            -- start's successful response means durable execution was requested;
-            -- the orchestrator may not have written running yet, or may be parked.
+        -- Admission records a durable activation. Status may lag it; observing
+        -- an admitted run never activates it again.
+        if row.admission_state == "admitted" then
             current.status = "running"
+        else
+            local activate_err: any
+            activation, activate_err = cli:activate(id, payload.start_options)
+            if activation then
+                current.status = activation.terminal and activation.status or "running"
+            else
+                -- A lost response may have committed the activation or even completion.
+                current, read_err = read_status(cli, id)
+                if not current then return nil, read_err or activate_err, nil end
+                if current.status == "pending" then
+                    return nil, activate_err or "dataflow activation unavailable", nil
+                end
+            end
         end
-        if type(execution) == "table" then current.error = execution.error end
     end
-    -- A passivated Dataflow persists waiting; its own signal/timer wake resumes it.
-    if current.status == "waiting" then current.status = "running" end
-    if current.status ~= "running" and not TERMINAL[current.status] then
-        return nil, "unexpected dataflow status: " .. tostring(current.status), execution
+    if current.status ~= "running" and current.status ~= "waiting" and not TERMINAL[current.status] then
+        return nil, "unexpected dataflow status: " .. tostring(current.status), nil
     end
     current, read_err = read_output(cli, id, current)
-    return current, read_err, execution
+    return current, read_err, activation
+end
+
+-- Record an activated run through record(current), then start its engine: here
+-- when wait is set, otherwise in the overseer. A run that is not recorded still
+-- goes to the overseer; its completion or maintenance records it.
+-- Returns the last record, the engine state and the result of the wait.
+function M.settle(cli: any, row: any, current: any, activation: any, record: (any) -> (any?, any?),
+    wait: boolean?): (any?, any?, any?, any?)
+    local id = tostring(row.dataflow_id)
+    local recorded, record_err = record(current)
+    local admitted = not record_err and type(recorded) == "table" and recorded.admitted == true
+    if not activation or activation.terminal then return recorded, record_err, current, nil end
+    if not wait or not admitted then
+        local _, release_err = cli:release(activation)
+        if release_err then
+            log:warn("workflow run waits for the engine's own scan", { dataflow_id = id, error = tostring(release_err) })
+        end
+        return recorded, record_err, current, nil
+    end
+    local execution, wait_err = cli:wait(activation)
+    if not execution then
+        log:warn("workflow run continues without its caller", { dataflow_id = id, error = tostring(wait_err) })
+    end
+    local observed, read_err = M.read(cli, id)
+    if not observed then return nil, read_err, nil, execution end
+    if observed.status == "pending" then observed.status = "running" end
+    if type(execution) == "table" then observed.error = execution.error end
+    if TERMINAL[observed.status] then
+        recorded, record_err = record(observed)
+    end
+    return recorded, record_err, observed, execution
+end
+
+function M.run(cli: any, row: any, payload: any, record: (any) -> (any?, any?)): (any?, any?)
+    local current, err, activation = M.activate(cli, row, payload)
+    if err or not current then return nil, err or "dataflow start pending" end
+    local recorded, record_err = M.settle(cli, row, current, activation, record)
+    return recorded, record_err
 end
 
 return M

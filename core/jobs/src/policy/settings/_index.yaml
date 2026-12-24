@@ -4,6 +4,19 @@ namespace: kickside.core.jobs.policy.settings
 # Editable Jobs policy values. Settings stores only administrator overrides;
 # a value without one comes from the Jobs policy entry and its host assignments.
 entries:
+- name: block
+  kind: registry.entry
+  meta:
+    type: kickside.settings:block
+    comment: Lists the Jobs values as one entry of the Settings page.
+  key: kickside.core.jobs
+  title: Background jobs
+  icon: tabler:stack-2
+  group: Application
+  order: 110
+  namespace: kickside.core.jobs
+  config:
+    description: Workers, time limits and retries of the work KickSide does in the background.
 - name: worker_count_postgres
   kind: registry.entry
   meta:
@@ -13,7 +26,7 @@ entries:
   value_type: int
   default: 4
   title: "PostgreSQL workers"
-  description: "General workers on PostgreSQL. A smaller pool lets busy workers finish, then retires them."
+  description: "Workers for ordinary jobs on PostgreSQL; job types with slots of their own get as many more. A smaller pool lets busy workers finish, then retires them."
   scope: global
   editable: true
   visible: true
@@ -31,7 +44,7 @@ entries:
   value_type: int
   default: 2
   title: "SQLite workers"
-  description: "General workers on SQLite."
+  description: "Workers for ordinary jobs on SQLite; job types with slots of their own get as many more."
   scope: global
   editable: true
   visible: true

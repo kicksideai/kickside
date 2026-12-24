@@ -46,21 +46,33 @@ entries:
     meta:
       private: true
       service_only: true
-      comment: Reads the banner's configuration, the supervisor state, the working directory and the registered setup page and data directory entries.
+      comment: Reads the banner's configuration, the supervisor state, the web server entry, the working directory and the registered setup page and data directory entries.
     policy:
       actions: [registry.get, system.read]
-      resources: [kickside.users:banner_config, supervisor, cwd]
+      resources: [kickside.users:banner_config, kickside.first-run.api:page.endpoint, supervisor, cwd]
       effect: allow
 
-  - name: banner_exit
+  # data_dir appends the configured data directory filesystem resource.
+  - name: instance_lock_access
     kind: security.policy
     meta:
       private: true
       service_only: true
-      comment: Lets the startup banner stop the system when the web server cannot listen.
+      comment: Accesses the data directory lock file, process PID, and in-memory instance lock state.
     policy:
-      actions: system.exit
-      resources: "*"
+      actions: [fs.get, store.get, store.key.get, store.key.set, system.read]
+      resources: [kickside.users:instance_state, pid]
+      effect: allow
+
+  - name: instance_lock_read
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Reads the in-memory instance lock state so the startup banner waits until the lock is held.
+    policy:
+      actions: [store.get, store.key.get]
+      resources: [kickside.users:instance_state]
       effect: allow
 
   - name: bootstrap_read

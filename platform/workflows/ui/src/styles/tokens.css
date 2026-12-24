@@ -6,14 +6,6 @@
    chrome is always the host's palette (light and dark, no brand
    literals). The only sanctioned fixed colors are the per-KIND canvas hues —
    they encode meaning, not brand. Dark is the showcase; light is deliberate.
-
-   This layer holds DERIVATIONS ONLY. A host value used unchanged is read as
-   `var(--p-*)` at the call site, not renamed here: a 1:1 alias adds a private
-   name for something the whole app already has a name for, and the module
-   drifts from the rest of KickSide one synonym at a time. Nine such aliases
-   were removed (--wf-text/-line/-accent/-ok/-warn/-bg/-contrast, plus two that
-   nothing read); add a token here only when the value is genuinely different
-   from the host's.
    ══════════════════════════════════════════════════════════════════════════ */
 
 :host {
@@ -21,15 +13,13 @@
   --wf-surface: color-mix(in srgb, var(--p-content-background) 95%, var(--p-text-color));
   --wf-panel: color-mix(in srgb, var(--p-content-background) 97%, var(--p-text-color));
   --wf-elevated: color-mix(in srgb, var(--p-content-background) 88%, var(--p-text-color));
+  --wf-card-foot: color-mix(in srgb, var(--p-content-background) 93%, var(--p-text-color));
 
   /* Lines. */
   --wf-line-soft: color-mix(in srgb, var(--p-content-border-color) 55%, transparent);
   --wf-line-strong: color-mix(in srgb, var(--p-text-color) 34%, transparent);
 
   /* Text. */
-  /* Host muted text is intentionally subtle and can fall below AA at the
-     builder's compact type scale. Pull secondary text toward the host's real
-     foreground instead of inventing a theme-specific gray. */
   --wf-muted: color-mix(in srgb, var(--p-text-muted-color) 55%, var(--p-text-color));
   --wf-faint: color-mix(in srgb, var(--p-text-muted-color) 40%, var(--p-text-color));
 
@@ -48,21 +38,34 @@
 
   /* Boundary "contract" palette — calm, desaturated tones set apart from the punchy
      per-kind data hues, so Start/Finish/Error read as the workflow's interface rather
-     than another data node. Not the plain green/blue/red of ordinary status. */
-  --wf-contract-in: color-mix(in srgb, #5b8aa6 60%, var(--p-text-color));   /* Start  — steel-cyan, the entry */
-  --wf-contract-out: color-mix(in srgb, #6d78b5 60%, var(--p-text-color));  /* Finish — calm indigo, the exit */
-  --wf-contract-err: color-mix(in srgb, #a3788f 60%, var(--p-text-color));  /* Error  — muted mauve, not alarm-red */
+     than another data node. */
+  --wf-contract-in: color-mix(in srgb, #5b8aa6 60%, var(--p-text-color));
+  --wf-contract-out: color-mix(in srgb, #6d78b5 60%, var(--p-text-color));
+  --wf-contract-err: color-mix(in srgb, #a3788f 60%, var(--p-text-color));
 
-  /* Canvas grid + minimap. */
+  /* Semantic edge strokes derived from host semantic + canvas tokens. */
+  --wf-edge-default: var(--wf-line-strong);
+  --wf-edge-ok: color-mix(in srgb, var(--p-success-500) 76%, var(--p-text-color));
+  --wf-edge-false: color-mix(in srgb, var(--p-text-muted-color) 75%, var(--p-text-color));
+  --wf-edge-reject: var(--wf-amber);
+  --wf-edge-err: color-mix(in srgb, var(--p-danger-500) 78%, var(--p-text-color));
+
+  /* Syntax-highlighted JSON viewer inks (theme-adaptive via --kx-ink-* & canvas hues). */
+  --wf-json-key: var(--wf-violet);
+  --wf-json-str: var(--kx-ink-success);
+  --wf-json-num: var(--kx-ink-warn);
+  --wf-json-bool: var(--kx-ink-info);
+  --wf-json-punc: var(--wf-muted);
+
+  /* Canvas grid + minimap (neutral surface, never rose-washed). */
   --wf-dot: color-mix(in srgb, var(--p-text-muted-color) 26%, transparent);
-  --wf-minimap-node: color-mix(in srgb, var(--p-text-muted-color) 40%, transparent);
+  --wf-minimap-node: color-mix(in srgb, var(--p-text-muted-color) 42%, transparent);
 
   /* Fixed radii (host scale). */
-  --wf-radius: 14px;
+  --wf-radius: 12px;
   --wf-radius-sm: 8px;
 
-  /* Type scale. Two sheets read --wf-mono directly and the .wf-mono class reads
-     it too, so the stack is declared once here rather than per site. */
+  /* Type scale. */
   --wf-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
   --wf-fs-label: 10.5px;
   --wf-fs-meta: 11.5px;
@@ -71,15 +74,12 @@
 
   --wf-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
-  /* Canvas-only depth: nodes and coordinate annotations remain legible without
-     depending on private facade shadow variables. */
-  --wf-elev-1: 0 2px 8px color-mix(in srgb, var(--p-text-color) 14%, transparent);
-  --wf-elev-2: 0 6px 18px color-mix(in srgb, var(--p-text-color) 18%, transparent);
-  --wf-elev-3: 0 12px 32px color-mix(in srgb, var(--p-text-color) 22%, transparent);
+  /* Canvas-only depth. */
+  --wf-elev-1: 0 2px 8px color-mix(in srgb, var(--p-text-color) 12%, transparent);
+  --wf-elev-2: 0 8px 22px color-mix(in srgb, var(--p-text-color) 16%, transparent);
+  --wf-elev-3: 0 14px 36px color-mix(in srgb, var(--p-text-color) 22%, transparent);
 
-  /* Module layer map. These values order local panel affordances, sticky list chrome,
-     graph annotations, responsive rails, the toolbar, and screen-coordinate authoring
-     overlays. PrimeVue owns every standard dialog, menu, toast, and confirmation layer. */
+  /* Module layer map. */
   --wf-layer-panel-affordance: 1;
   --wf-layer-list-header: 1;
   --wf-layer-selection: 2;

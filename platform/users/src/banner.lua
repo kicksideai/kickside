@@ -33,6 +33,10 @@ type Info = {
 
 M.Info = Info
 
+type StartAgain = {start: string, data: string?}
+
+M.StartAgain = StartAgain
+
 -- data_path writes the data folder: absolute when the working directory is
 -- known and the configured directory is relative. The separator is the one the
 -- working directory uses.
@@ -59,6 +63,12 @@ local function plan(info: Info): (string?, string, boolean)
     return origin .. "/setup", M.CREATE_ADMIN, true
 end
 
+-- start_again answers how a person starts this instance again and where its data
+-- is, for every place that tells it.
+function M.start_again(info: {data_dir: string?, cwd: string?}): StartAgain
+    return {start = START, data = data_path(info.data_dir, info.cwd)}
+end
+
 -- render returns the banner text and whether the instance is ready for the
 -- step it names. The block is key: value lines.
 function M.render(info: Info): (string, boolean)
@@ -67,19 +77,11 @@ function M.render(info: Info): (string, boolean)
     local lines = {"KickSide " .. (ready and "is ready" or "is starting")}
     if url then lines[#lines + 1] = "  url: " .. url end
     lines[#lines + 1] = "  next: " .. next_step
-    local data = data_path(info.data_dir, info.cwd)
-    if data then lines[#lines + 1] = "  data: " .. data .. " (" .. KEEP .. ")" end
+    local again = M.start_again(info)
+    if again.data then lines[#lines + 1] = "  data: " .. again.data .. " (" .. KEEP .. ")" end
     lines[#lines + 1] = "  stop: " .. STOP
-    lines[#lines + 1] = "  start: " .. START
+    lines[#lines + 1] = "  start: " .. again.start
     return table.concat(lines, "\n"), ready
-end
-
--- failure names a web server that cannot listen.
-function M.failure(address: string?, detail: string?): string
-    local where = address and (" on " .. address) or ""
-    local why = detail and detail ~= "" and (": " .. detail) or ""
-    return "KickSide cannot start its web server" .. where .. why
-        .. "\n  next: free this port or stop the program that uses it, then start KickSide again"
 end
 
 return M

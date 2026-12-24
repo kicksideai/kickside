@@ -1,4 +1,13 @@
 local store_state = require("store_state")
+local store_preview = require("store_preview")
+
+local function in_clause(count: number, start_idx: number): string
+    local placeholders: { string } = {}
+    for i = 1, count do
+        placeholders[i] = "$" .. tostring(start_idx + i - 1)
+    end
+    return table.concat(placeholders, ",")
+end
 
 return function(M: any, I: any)
 local mapping, types, schema_json = I.mapping, I.types, I.schema_json
@@ -217,6 +226,9 @@ local function definition_state(h: any, workflow_id: string): (any?, error?)
         params = decode(row.params),
         labels = decode(row.labels),
         version_lineage = decode(row.version_lineage),
+        group_id = type(row.group_id) == "string" and row.group_id ~= "" and row.group_id or nil,
+        description = type(row.description) == "string" and row.description or "",
+        preview_json = type(row.preview_json) == "string" and row.preview_json ~= "" and row.preview_json or "{}",
     }, nil
 end
 
@@ -230,17 +242,21 @@ end
 local function save_definition_state(h: any, workflow_id: string, state: any): error?
     return exec(h, [[
         INSERT INTO ]] .. T.STATE .. [[
-            (workflow_id, head_seq, definition_edit_seq, node_order, edge_order, note_order, params, labels, version_lineage)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+            (workflow_id, head_seq, definition_edit_seq, node_order, edge_order, note_order, params, labels, version_lineage, group_id, description, preview_json)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
         ON CONFLICT(workflow_id) DO UPDATE SET
             head_seq=excluded.head_seq, definition_edit_seq=excluded.definition_edit_seq,
             node_order=excluded.node_order, edge_order=excluded.edge_order, note_order=excluded.note_order,
-            params=excluded.params, labels=excluded.labels, version_lineage=excluded.version_lineage
+            params=excluded.params, labels=excluded.labels, version_lineage=excluded.version_lineage,
+            group_id=excluded.group_id, description=excluded.description, preview_json=excluded.preview_json
     ]], {
         workflow_id, state.head_seq, state.definition_edit_seq,
         encode(state.node_order), encode(state.edge_order), encode(state.note_order),
         encode(state.params), encode(state.labels),
         encode(state.version_lineage),
+        state.group_id,
+        tostring(state.description or ""),
+        tostring(state.preview_json or "{}"),
     })
 end
 
@@ -446,8 +462,188 @@ function M.read_state(h: any, workflow_id: string): (any?, error?)
     state.version_lineage = next(metadata.version_lineage) and metadata.version_lineage or nil
     state.head_seq = metadata.head_seq
     state.definition_edit_seq = metadata.definition_edit_seq
+    state.group_id = metadata.group_id
+    state.description = metadata.description
+    state.preview = store_preview.decode(metadata.preview_json)
 
     return state, nil
+end
+
+-- Recompute and persist the strict-allowlist Mini-DAG preview_json on write (save/publish).
+-- Runs inside the writer transaction so list reads NEVER parse workflow_def_nodes or edges.
+function M.rebuild_preview(h: any, workflow_id: string): (string?, error?)
+    local nodes, nerr = M.list_nodes(h, workflow_id, {})
+    if nerr then return nil, nerr end
+    local edges, eerr = M.list_edges(h, workflow_id, {})
+    if eerr then return nil, eerr end
+    local layout_rows, lerr = query(h, "SELECT node_id, x, y FROM " .. T.LAYOUT .. " WHERE workflow_id = $1", { workflow_id })
+    if lerr then return nil, lerr end
+    local layout: { [string]: any } = {}
+    for _, row in ipairs(layout_rows or {}) do
+        local r: any = row
+        local nid = tostring(r.node_id or "")
+        if nid ~= "" and nid ~= types.VIEWPORT_NODE_ID and nid ~= types.LAYOUT_NODE_ID then
+            layout[nid] = { x = num(r.x) or 0, y = num(r.y) or 0 }
+        end
+    end
+    local meta, merr = definition_state(h, workflow_id)
+    if merr then return nil, merr end
+    local _, encoded = store_preview.build(nodes, edges, layout, meta and meta.node_order, meta and meta.edge_order)
+    local uerr = exec(h,
+        "INSERT INTO " .. T.STATE .. " (workflow_id, preview_json) VALUES ($1, $2) "
+        .. "ON CONFLICT(workflow_id) DO UPDATE SET preview_json = excluded.preview_json",
+        { workflow_id, encoded })
+    if uerr then return nil, uerr end
+    return encoded, nil
+end
+
+-- Zero-N+1 batched list enrichment for a single page of workflow IDs (<= 100).
+-- Executes at most 4-5 constant batched IN (...) queries regardless of page size,
+-- and never parses node configs or published version documents unless explicitly asked.
+function M.list_enrich_batch(h: any, ids: { string }, opts: any?): (any?, error?)
+    local out: { [string]: any } = {}
+    if #ids == 0 then return out, nil end
+    local options: any = type(opts) == "table" and opts or {}
+    local inc = in_clause(#ids, 1)
+
+    -- 1. Single batched workflow_def_state read (carries labels, group_id, description, preview_json, node_order)
+    local state_rows, serr = query(h,
+        "SELECT workflow_id, head_seq, definition_edit_seq, node_order, params, labels, group_id, description, preview_json FROM "
+        .. T.STATE .. " WHERE workflow_id IN (" .. inc .. ")", ids)
+    if serr then return nil, serr end
+    local group_ids_seen: { [string]: boolean } = {}
+    local group_id_list: { string } = {}
+    for _, row in ipairs(state_rows or {}) do
+        local r: any = row
+        local wid = tostring(r.workflow_id or "")
+        if wid ~= "" then
+            local node_order = decode(r.node_order)
+            local gid = type(r.group_id) == "string" and r.group_id ~= "" and r.group_id or nil
+            if gid and not group_ids_seen[gid] then
+                group_ids_seen[gid] = true
+                group_id_list[#group_id_list + 1] = gid
+            end
+            out[wid] = {
+                head_seq = tonumber(r.head_seq) or 0,
+                definition_edit_seq = tonumber(r.definition_edit_seq) or 0,
+                node_count = type(node_order) == "table" and #node_order or 0,
+                params = decode(r.params),
+                labels = decode(r.labels),
+                group_id = gid,
+                description = type(r.description) == "string" and r.description or "",
+                preview = options.include_preview ~= false and store_preview.decode(r.preview_json) or nil,
+            }
+        end
+    end
+
+    -- 2. Single batched group lookup (only if any row on the page has a group_id)
+    if #group_id_list > 0 then
+        local grp_rows, gerr = query(h,
+            "SELECT id, name, color FROM " .. T.GROUPS .. " WHERE id IN (" .. in_clause(#group_id_list, 1) .. ")",
+            group_id_list)
+        if gerr then return nil, gerr end
+        local grp_map: { [string]: any } = {}
+        for _, g in ipairs(grp_rows or {}) do
+            local gr: any = g
+            grp_map[tostring(gr.id or "")] = { name = tostring(gr.name or ""), color = tostring(gr.color or "slate") }
+        end
+        for _, entry in pairs(out) do
+            if entry.group_id and grp_map[entry.group_id] then
+                entry.group_name = grp_map[entry.group_id].name
+                entry.group_color = grp_map[entry.group_id].color
+            end
+        end
+    end
+
+    -- 3. Single batched latest published version read (only decode document when published_interface requested)
+    local ver_cols = options.include_published_interface
+        and "v.workflow_id, v.version, v.def_seq, v.document, v.created_at"
+        or "v.workflow_id, v.version, v.def_seq, v.created_at"
+    local ver_rows, verr = query(h,
+        "SELECT " .. ver_cols .. " FROM " .. T.VERSIONS .. " v "
+        .. "INNER JOIN (SELECT workflow_id, MAX(version) AS mv FROM " .. T.VERSIONS
+        .. " WHERE workflow_id IN (" .. inc .. ") GROUP BY workflow_id) m "
+        .. "ON v.workflow_id = m.workflow_id AND v.version = m.mv", ids)
+    if verr then return nil, verr end
+    for _, row in ipairs(ver_rows or {}) do
+        local r: any = row
+        local wid = tostring(r.workflow_id or "")
+        if wid ~= "" then
+            local entry = out[wid]
+            if not entry then entry = {}; out[wid] = entry end
+            entry.published_version = tonumber(r.version) or nil
+            entry.published_def_seq = tonumber(r.def_seq) or nil
+            if options.include_published_interface and r.document ~= nil then
+                local iface = M.interface_from_document(decode(r.document))
+                if type(iface) == "table" then
+                    (iface :: any).version = entry.published_version or 0
+                    ; (iface :: any).def_seq = entry.published_def_seq or 0
+                    ; (iface :: any).created_at = r.created_at
+                end
+                entry.published_interface = iface
+            end
+        end
+    end
+
+    -- 4. Single batched run counts + latest run summary (skip if neither requested)
+    if options.include_runs ~= false then
+        local run_rows, rerr = query(h,
+            "SELECT r.workflow_id, r.run_id, r.status, r.error, r.started_at, r.finished_at, c.run_count "
+            .. "FROM " .. T.RUNS .. " r "
+            .. "INNER JOIN ("
+            .. "  SELECT workflow_id, COUNT(*) AS run_count, MAX(started_at) AS max_started "
+            .. "  FROM " .. T.RUNS .. " WHERE workflow_id IN (" .. inc .. ") GROUP BY workflow_id"
+            .. ") c ON r.workflow_id = c.workflow_id AND r.started_at = c.max_started "
+            .. "ORDER BY r.workflow_id ASC, r.run_id DESC", ids)
+        if rerr then return nil, rerr end
+        for _, row in ipairs(run_rows or {}) do
+            local r: any = row
+            local wid = tostring(r.workflow_id or "")
+            if wid ~= "" then
+                local entry = out[wid]
+                if not entry then entry = {}; out[wid] = entry end
+                if entry.last_run == nil then
+                    entry.run_count = tonumber(r.run_count) or 0
+                    entry.last_run = {
+                        run_id = tostring(r.run_id or ""),
+                        status = tostring(r.status or ""),
+                        error = r.error,
+                        started_at = r.started_at,
+                        finished_at = r.finished_at,
+                    }
+                end
+            end
+        end
+    end
+
+    -- 5. Optional batched boundary-node read ONLY when `interface` is explicitly requested
+    if options.include_interface then
+        local node_rows, nerr = query(h,
+            "SELECT workflow_id, id, kind, config FROM " .. T.NODES
+            .. " WHERE workflow_id IN (" .. inc .. ") AND kind IN ('start','finish','error')", ids)
+        if nerr then return nil, nerr end
+        local by_wf: { [string]: { any } } = {}
+        for _, row in ipairs(node_rows or {}) do
+            local r: any = row
+            local wid = tostring(r.workflow_id or "")
+            if wid ~= "" then
+                local list = by_wf[wid]
+                if not list then list = {}; by_wf[wid] = list end
+                list[#list + 1] = {
+                    id = tostring(r.id or ""),
+                    kind = r.kind,
+                    config = schema_json.normalize_config_schemas(decode(r.config)),
+                }
+            end
+        end
+        for wid, nodes in pairs(by_wf) do
+            local entry = out[wid]
+            if not entry then entry = {}; out[wid] = entry end
+            entry.interface = M.interface_from_document({ nodes = nodes, params = entry.params or {} })
+        end
+    end
+
+    return out, nil
 end
 
 end

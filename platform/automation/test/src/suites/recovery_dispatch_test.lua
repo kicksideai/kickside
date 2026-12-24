@@ -389,6 +389,30 @@ local function define_tests()
             test.eq(third.next_deadline, expiry)
         end)
 
+        test.it("backs off instead of spinning at now when an overdue retention source makes no progress", function()
+            local db = open_db()
+            local id = uuid.v7()
+            test.is_nil(select(2, db:execute([[INSERT INTO kickside_automation_receipt
+                (owner_id,source_port,item_key,map_slot,identity_key,updated_at)
+                VALUES ($1,'events','unpruned','slot','unpruned','2000-01-01T00:00:00Z')]], { id })))
+            db:release()
+            local before = drive.utc_now()
+            local lib = automation_test_engine.new({
+                receipt_retention = {
+                    oldest_eligible = function(_db: any): (string?, error?) return "2000-01-01T00:00:00Z", nil end,
+                    prune_orphans_tx = function(_tx: any, _cutoff: string, _limit: integer): (integer?, error?) return 0, nil end,
+                },
+            })
+            local pass, err = lib.dispatch({ limit = 1 })
+            test.is_nil(err, tostring(err))
+            test.eq(pass.pruned_receipts, 0)
+            test.is_true(pass.next_deadline ~= nil and pass.next_deadline > before,
+                "overdue unpruned source must back off past now instead of spinning")
+            local cleanup = open_db()
+            test.is_nil(select(2, cleanup:execute("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { id })))
+            cleanup:release()
+        end)
+
         test.it("arms the exact earliest terminal ledger retention expiry", function()
             local id = uuid.v7()
             local expiry = drive.utc_after(5000)

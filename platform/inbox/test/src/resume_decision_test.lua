@@ -68,6 +68,53 @@ local function run()
             end
         end
 
+        for _, ended in ipairs({ "flow", "wait" }) do
+            test.it("closes the review and refuses the answer when the " .. ended .. " has ended", function()
+                local observed: Map = {}
+                installed(observed)
+                local node = review_signal._dataflow_repo.get_nodes_for_dataflow()[1]
+                node.status = ended == "wait" and "completed" or "waiting"
+                review_signal._dataflow_repo = {
+                    get = function(): any return { actor_id = "owner-1", status = ended == "flow" and "cancelled" or "running" }, nil end,
+                    get_nodes_for_dataflow = function(): any return { node }, nil end,
+                }
+                local executor: any = {}
+                function executor:with_actor(): any return self end
+                function executor:with_scope(): any return self end
+                function executor:call(target: string, args: any): any
+                    observed.target, observed.args = target, args
+                    return { ok = true, message = "The workflow run no longer waits for this review." }, nil
+                end
+                handler._funcs = { new = function(): any return executor, nil end }
+                local result, err = handler.resume({ item = item(), action = "approve" })
+                reset()
+                test.is_nil(err, tostring(err))
+                test.eq(observed.target, "kickside.inbox:close_decision")
+                test.eq(observed.args.dataflow_id, "df-1")
+                test.eq(observed.args.signal_id, "review-1")
+                test.eq(result.refusal.code, "inbox.closed")
+                test.contains(result.refusal.message, "no longer waits")
+            end)
+        end
+
+        test.it("keeps a review whose wait has not parked yet open", function()
+            local observed: Map = {}
+            installed(observed)
+            local refused = errors.new({ kind = errors.NOT_FOUND, message = "Pending signal not found",
+                details = { code = "BLOCK_SIGNAL_NOT_FOUND" } })
+            local targets: { string } = {}
+            local executor: any = {}
+            function executor:with_actor(): any return self end
+            function executor:with_scope(): any return self end
+            function executor:call(target: string): any targets[#targets + 1] = target; return nil, refused end
+            handler._funcs = { new = function(): any return executor, nil end }
+            local result, err = handler.resume({ item = item(), action = "approve" })
+            reset()
+            test.is_nil(result)
+            test.is_true(errors.is(err, errors.NOT_FOUND))
+            test.eq(table.concat(targets, ","), "kickside.blocks:resume")
+        end)
+
         test.it("translates a decision action to the canonical Signal payload", function()
             local observed: Map = {}
             installed(observed)
@@ -96,6 +143,52 @@ local function run()
             reset()
             test.is_nil(result)
             test.contains(tostring(err), "review signal access denied")
+            test.is_nil(observed.target)
+        end)
+
+        test.it("authorizes the human authorizer recorded on a delegated bot flow when no explicit assignee is set", function()
+            local observed: Map = {}
+            installed(observed)
+            handler._security = {
+                actor = function(): any return actor("human-authorizer") end,
+                scope = function(): any return { name = "review-scope" } end,
+            }
+            review_signal._dataflow_repo = {
+                get = function(): any
+                    return {
+                        actor_id = "delegated-bot",
+                        actor_context = {
+                            kind = "dataflow.execution_frame",
+                            version = 1,
+                            actor_meta = {
+                                execution_identity = {
+                                    version = 2,
+                                    principal = { kind = "user", id = "delegated-bot" },
+                                    authorized_by = { kind = "user", id = "human-authorizer" },
+                                },
+                            },
+                        },
+                    }, nil
+                end,
+                get_nodes_for_dataflow = function(): any
+                    return {{ node_id = "review-1", type = "kickside.blocks:await", config = { arm_id = "kickside.inbox:arm_decision", block_config = {} } }}, nil
+                end,
+            }
+            local result, err = handler.resume({ item = item(), action = "approve", form = { reason = "approved" } })
+            test.is_nil(err, tostring(err))
+            test.eq((result :: Map).ok, true)
+            test.eq(observed.target, "kickside.blocks:resume")
+
+            -- An unrelated user is still denied on the same delegated bot flow.
+            observed.target = nil
+            handler._security = {
+                actor = function(): any return actor("stranger-user") end,
+                scope = function(): any return { name = "review-scope" } end,
+            }
+            local denied, denied_err = handler.resume({ item = item(), action = "approve" })
+            reset()
+            test.is_nil(denied)
+            test.contains(tostring(denied_err), "review signal access denied")
             test.is_nil(observed.target)
         end)
 

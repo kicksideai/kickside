@@ -4,15 +4,17 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
-import { useProps } from '@wippy-fe/webcomponent-vue'
+import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
 import { api } from '@wippy-fe/proxy'
 import { confirmSettingChange, type DestructiveSetting } from './setting-change'
 import WcMount from '@widgets/app/WcMount.vue'
 
 // A shared, config-driven provider settings card. One element, reused by every
 // connection/tool provider block: it is handed a `config = { namespace, title?,
-// icon?, help? }` and renders that namespace's declared settings as a tidy,
-// purpose-built card — a header, settings grouped by their declared category,
+// icon?, help?, steps? }` and renders that namespace's declared settings as a tidy,
+// purpose-built card — a header, optional numbered steps to take at the provider
+// first ({callback} in a step becomes this app's OAuth callback address with a
+// copy button), settings grouped by their declared category,
 // each with a control fit to its value_type, dirty tracking, a sticky Save /
 // Discard toolbar, and per-field reset. It carries no provider-specific
 // knowledge; the provider's identity lives in the block config, not here.
@@ -22,6 +24,7 @@ interface ProviderConfig {
   title?: string
   icon?: string
   help?: string
+  steps?: string[]
 }
 
 interface FieldSchema {
@@ -53,11 +56,34 @@ interface Setting extends DestructiveSetting {
 }
 
 const props = useProps<{ config?: ProviderConfig | null }>()
+const emit = useEvents<{ saved: { provider: string } }>()
 const cfg = computed<ProviderConfig | null>(() => props.value?.config || null)
 const namespace = computed(() => cfg.value?.namespace || '')
 const title = computed(() => cfg.value?.title || 'Provider')
 const icon = computed(() => cfg.value?.icon || 'tabler:plug-connected')
 const help = computed(() => cfg.value?.help || '')
+
+const CALLBACK = '{callback}'
+const callback = ref('')
+const steps = computed(() => (Array.isArray(cfg.value?.steps) ? cfg.value!.steps! : [])
+  .map(step => ({ text: step.replace(CALLBACK, '').trim(), callback: step.includes(CALLBACK) })))
+const copied = ref(false)
+
+async function loadCallback() {
+  if (!steps.value.some(step => step.callback)) return
+  const { data } = await api.get('/api/v1/oauth/providers/discover')
+  callback.value = data?.callback_url || ''
+}
+
+async function copyCallback() {
+  try {
+    await navigator.clipboard.writeText(callback.value)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1400)
+  } catch {
+    error.value = 'Copying is blocked here. Select the address and copy it.'
+  }
+}
 
 const loading = ref(true)
 const saving = ref(false)
@@ -143,6 +169,7 @@ async function load() {
     settings.value = Array.isArray(data.settings) ? (data.settings as Setting[]) : []
     draft.value = {}
     for (const s of settings.value) seed(s, s.value_type === 'secret' ? '' : s.value)
+    await loadCallback()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -164,6 +191,7 @@ async function save() {
       const { data } = await api.put('/api/v1/settings', { namespace: s.namespace, key: s.key, value })
       if (!data?.success) throw new Error(data?.error || `could not save ${titleOf(s)}`)
     }
+    if (changes.length) emit('saved', { provider: namespace.value })
     await load()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
@@ -181,6 +209,7 @@ async function resetField(s: Setting) {
     if (!await confirmSettingChange(s, s.default, titleOf(s), 'Reset to default')) return
     const { data } = await api.put('/api/v1/settings', { namespace: s.namespace, key: s.key, value: null })
     if (!data?.success) throw new Error(data?.error || 'reset failed')
+    emit('saved', { provider: namespace.value })
     await load()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
@@ -225,6 +254,17 @@ onMounted(load)
         <section class="ap-card">
           <header class="ap-h"><Icon :icon="icon" aria-hidden="true" /> {{ title }}</header>
           <p v-if="help" class="ap-sub">{{ help }}</p>
+          <ol v-if="steps.length" class="pv-steps">
+            <li v-for="step in steps" :key="step.text">
+              {{ step.text }}
+              <span v-if="step.callback" class="pv-callback">
+                <span v-if="!callback">Set PUBLIC_API_URL for this app first. The address is built from it.</span>
+                <code v-if="callback">{{ callback }}</code>
+                <Button v-if="callback" type="button" severity="secondary" outlined size="small" :label="copied ? 'Copied' : 'Copy'"
+                  aria-label="Copy the callback address" @click="copyCallback" />
+              </span>
+            </li>
+          </ol>
 
           <div v-if="!settings.length" class="ks-empty">No settings declared.</div>
 

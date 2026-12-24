@@ -5,15 +5,26 @@ entries:
   - name: engine_api
     kind: library.lua
     source: file://engine_api.lua
+    modules: [logger]
     imports:
       client: userspace.dataflow:client
       types: kickside.workflows:types
+
+  - name: wait_answers
+    kind: library.lua
+    meta: { comment: "Which waiting steps of a run a person ends, and the app route where they answer (meta.answer_route of the step's arm)." }
+    source: file://wait_answers.lua
+    modules: [registry, funcs]
+    imports: &wait_answers_imports
+      node_reader: userspace.dataflow.persist:node_reader
+      consts: userspace.dataflow:consts
 
   - name: admission
     kind: library.lua
     source: file://admission.lua
     modules: [sql, uuid, json]
     imports:
+      wait_answers: kickside.workflows.runs:wait_answers
       store: kickside.workflows.store:store
       store_state: kickside.workflows.store:store_state
       row_limit: kickside.workflows.store:row_limit
@@ -240,6 +251,17 @@ entries:
       policy: kickside.workflows:policy_config
       run_time: kickside.workflows.runs:run_time
 
+  - name: maintenance_close_waits
+    kind: function.lua
+    meta: { private: true, comment: "Close the waits an ended run leaves unanswered, under the run identity (meta.close_ref of each step's arm)." }
+    source: file://wait_answers.lua
+    method: close
+    security:
+      policies:
+        - kickside.workflows.security:maintenance_db
+    modules: [registry, funcs]
+    imports: *wait_answers_imports
+
   - name: maintenance_completion_output
     kind: function.lua
     meta: { private: true, comment: "Read final Dataflow outputs for authorized completion delivery." }
@@ -327,6 +349,7 @@ entries:
     source: file://state.lua
     modules: [json, uuid, security, contract, logger, time]
     imports:
+      launch_policy: kickside.workflows:policy_config
       types: kickside.workflows:types
       store: kickside.workflows.store:store
       store_state: kickside.workflows.store:store_state
@@ -360,8 +383,8 @@ entries:
       runs_read: kickside.workflows.runs:runs_read
       admission: kickside.workflows.runs:admission
       engine_api: kickside.workflows.runs:engine_api
-      policy: kickside.workflows:policy_config
       launch_budget: kickside.workflows.runs:launch_budget
+      wait_answers: kickside.workflows.runs:wait_answers
 
   - name: runs_completion
     kind: library.lua

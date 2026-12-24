@@ -186,9 +186,11 @@ function upload_query_repo.checkpoint_published_tx(tx, uuid: string): (boolean?,
 end
 
 -- Select a bounded index page and check publication without filtering away cursor positions.
-function upload_query_repo.list_checkpoints(limit: integer, cursor: string?, db: any): (table?, any?, string?)
+-- An upload id narrows the page to that upload.
+function upload_query_repo.list_checkpoints(limit: integer, cursor: string?, db: any, upload_id: string?): (table?, any?, string?)
     local after, limit_arg, params = "", "$1", { limit }
     if cursor then after, limit_arg, params = " AND u.uuid > $1", "$2", { cursor, limit } end
+    if upload_id then after, limit_arg, params = " AND u.uuid = $1", "$2", { upload_id, limit } end
     local dbtype, type_err = db:type()
     if type_err then return nil, type_err end
     local publication = "SELECT u.*, (u.processing_job_id IS NOT NULL OR ("

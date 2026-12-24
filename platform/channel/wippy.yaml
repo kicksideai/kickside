@@ -1,7 +1,7 @@
 organization: kickside
 module: channel
 type: library
-description: Provider-neutral channel responder and shared external chat runtime for direct messages and shared chat channels.
+description: "Lets agents answer in team channels and direct messages."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

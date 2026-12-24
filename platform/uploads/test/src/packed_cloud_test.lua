@@ -108,6 +108,40 @@ return {
 				test.is_nil(value)
 				test.eq(cloud.failed, err)
 			end)
+			test.it("spools non-string readers to S3 and cleans temporary write scratch on success and failure", function()
+				local storage = assert(adapter.get("app:uploads"))
+				local volume = assert(fs.get("app:uploads"))
+				local function write_temps()
+					local count = 0
+					for entry in assert(volume:readdir(".")) do
+						if entry.name:sub(1, 14) == ".upload-write-" then count = count + 1 end
+					end
+					return count
+				end
+				local before = write_temps()
+				local src = "stream-src-" .. uuid.v4()
+				local bytes = "streamed cloud payload\nline 2\n"
+				assert(volume:writefile(src, bytes))
+				local reader = assert(volume:open(src, "r"))
+				local path = "s3://app:objects/" .. uuid.v4()
+				local ok, write_err = storage:writefile(path, reader)
+				reader:close()
+				test.is_nil(write_err)
+				test.is_true(ok)
+				test.eq(bytes, assert(storage:readfile(path)))
+				test.eq(before, write_temps())
+				assert(storage:remove(path))
+
+				local reader2 = assert(volume:open(src, "r"))
+				cloud.fail_upload(true)
+				local ok2, fail_err = storage:writefile(path, reader2)
+				cloud.fail_upload(false)
+				reader2:close()
+				volume:remove(src)
+				test.is_nil(ok2)
+				test.eq(cloud.failed, fail_err)
+				test.eq(before, write_temps())
+			end)
 			test.it("rejects malformed packed paths before opening a resource", function()
 				local storage = assert(adapter.get("app:uploads"))
 				for _, path in ipairs({ "s3:///key", "fs://app:uploads/", "s3://app:objects", "ftp://app:objects/key" }) do

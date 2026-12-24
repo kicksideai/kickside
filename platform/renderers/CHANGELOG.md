@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.50](https://github.com/kicksideai/kickside/compare/renderers-v0.1.49...renderers-v0.1.50) (2026-12-22)
+
+
+### Bug Fixes
+
+* **renderers:** slides render with plain markup ([#1463](https://github.com/kicksideai/kickside/issues/1463)) ([a6fdbe2](https://github.com/kicksideai/kickside/commit/a6fdbe2135b93dddb1d14a6093d55777450ee5dd))
+
+## [0.1.49](https://github.com/kicksideai/kickside/compare/renderers-v0.1.48...renderers-v0.1.49) (2026-12-21)
+
+
+### Bug Fixes
+
+* **renderers:** a viewer reads in the typeface of the page that shows it ([#1411](https://github.com/kicksideai/kickside/issues/1411)) ([caec367](https://github.com/kicksideai/kickside/commit/caec3675edb6ef3333a3e0adc9512aa43d80e7cc))
+* **renderers:** diagrams follow the scheme and are readable in it ([#1393](https://github.com/kicksideai/kickside/issues/1393)) ([60b4756](https://github.com/kicksideai/kickside/commit/60b4756d5fdb28172e394153c3f01dd445b7f859))
+
 ## [0.1.48](https://github.com/kicksideai/kickside/compare/renderers-v0.1.47...renderers-v0.1.48) (2026-12-21)
 
 

@@ -55,6 +55,43 @@ local function cloud_open(storage: any, key: string, volume: any, mode: string?,
     return handle, nil, limit and head.size or nil
 end
 
+local function cloud_writefile(storage: any, key: string, volume: any, content: any): (any?, any?)
+    if type(content) == "string" then
+        local value, write_err = storage:upload_object(key, content, {})
+        storage:release()
+        return value, write_err
+    end
+    -- Non-string inputs (e.g. HTTP multipart stream.Stream / ReaderProvider) are spooled
+    -- to ephemeral scratch and streamed to cloudstorage as an io.Reader (*fs.File), then
+    -- unconditionally deleted so zero persistent files remain on the ingress node.
+    local path = ".upload-write-" .. uuid.v4()
+    local staged, stage_err = volume:writefile(path, content)
+    if not staged or stage_err then
+        storage:release()
+        local _, remove_err = volume:remove(path)
+        if remove_err and not errors.is(remove_err, errors.NOT_FOUND)
+            and not tostring(remove_err):find("no such file or directory", 1, true) then
+            log:warn("Upload write temporary removal failed", { error = tostring(remove_err) })
+        end
+        return nil, stage_err or invalid("Failed to stage cloud upload stream")
+    end
+    local reader, read_err = volume:open(path, "r")
+    if read_err or not reader then
+        storage:release()
+        local _, remove_err = volume:remove(path)
+        if remove_err then log:warn("Upload write temporary removal failed", { error = tostring(remove_err) }) end
+        return nil, read_err or invalid("Failed to open staged cloud upload stream")
+    end
+    local value, write_err = storage:upload_object(key, reader, {})
+    storage:release()
+    local _, close_err = reader:close()
+    local _, remove_err = volume:remove(path)
+    if remove_err then log:warn("Upload write temporary removal failed", { error = tostring(remove_err) }) end
+    if write_err then return nil, write_err end
+    if close_err or remove_err then return nil, close_err or remove_err end
+    return value, nil
+end
+
 local function acquisition_error(err: any): any
     if not errors.is(err, errors.NOT_FOUND) then return err end
     return binding_errors.new(errors.UNAVAILABLE, "Storage resource is unavailable", "storage_unavailable",
@@ -156,9 +193,7 @@ function M.get(storage_id: string, _db_id: string, _staging_id: string, _cloud_i
             storage:release()
             return nil, invalid("Cloud writefile does not accept filesystem write options")
         end
-        local value, write_err = storage:upload_object(key, content, {})
-        storage:release()
-        return value, write_err
+        return cloud_writefile(storage, key :: string, volume, content)
     end
     for _, method in ipairs({ "mkdir", "readdir", "isdir", "chdir" }) do
         adapter[method] = function(_self, path, ...)

@@ -96,14 +96,16 @@ end
 -- The component row and this pointer commit together. A failed post-commit
 -- purge, or a crash before it, therefore leaves an address for the existing
 -- retention tick to retry. Core's purge is idempotent after a prior success.
-function M.reap_pending(limit: integer): (integer?, error?, boolean?, table[]?)
+function M.reap_pending(limit: integer, owner_id: string?): (integer?, error?, boolean?, table[]?)
     if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 50 then
         return nil, (errors.new({ message = "thread reap limit must be in [1,50]", kind = errors.INVALID }) :: error)
     end
     local db, db_err = sql.get(ops.db_id())
     if db_err or not db then return nil, internal("thread reap database unavailable", db_err) end
-    local rows, read_err = db:query("SELECT component_id FROM " .. REAP_TABLE
-        .. " ORDER BY last_attempt_at,created_at,component_id LIMIT $1", { limit })
+    local owned, params, limit_arg = "", { limit } :: { any }, "$1"
+    if owner_id ~= nil then owned, params, limit_arg = " WHERE component_id=$1", { owner_id, limit }, "$2" end
+    local rows, read_err = db:query("SELECT component_id FROM " .. REAP_TABLE .. owned
+        .. " ORDER BY last_attempt_at,created_at,component_id LIMIT " .. limit_arg, params)
     local scan_err = read_err and internal("thread reap scan failed", read_err) or nil
     if not scan_err and type(rows) ~= "table" then
         scan_err = internal("thread reap scan returned no rows result", "missing result")
@@ -231,13 +233,13 @@ local function assigned_delete_error(tx: any, component_id: string, job_id: any)
             status = job.status or "inconsistent"
         end
     end
-    local last_error = job and job.last_error
+    local failure_text = job and job.last_error
     local message = "component " .. component_id .. " has a " .. status .. " deletion job"
     if type(job_id) == "string" then message = message .. " (" .. job_id .. ")" end
-    if type(last_error) == "string" and last_error ~= "" then message = message .. ": " .. last_error end
+    if type(failure_text) == "string" and #failure_text > 0 then message = message .. ": " .. failure_text end
     return errors.new({kind = errors.CONFLICT, retryable = true, message = message,
         details = {code = "component_delete_assignment", component_id = component_id,
-            job_id = job_id, status = status, job_status = job and job.status, last_error = last_error}})
+            job_id = job_id, status = status, job_status = job and job.status, last_error = failure_text}})
 end
 
 -- Admit the provider before opening the Component write transaction. The
@@ -299,8 +301,9 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
     if db_err then return false, "connect", db_err end
     local tx, tx_err = db:begin()
     if tx_err then
-        return false, "begin", error_envelope.cleanup(function(): (any, error?) return db:release() end,
+        local release_err = error_envelope.cleanup(function(): (any, error?) return db:release() end,
             tx_err, "release component teardown database")
+        return false, "begin", release_err
     end
 
     local tree_err = placement.lock_tree(tx)
@@ -403,7 +406,7 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
     end
     local _, commit_err = tx:commit()
     if commit_err then
-        return false, "commit", abort_transaction(db, tx, commit_err), newly_marked
+        return false, "commit", abort_transaction(db, tx, commit_err)
     end
     local notification_err = error_envelope.cleanup(function(): (any, error?) return db:release() end,
         nil, "release component teardown database")
@@ -440,28 +443,29 @@ function M.unregister(component_id: string, child_policy: string?): (any, string
         return meta_service.notify_access(component_id, nil,
             {event = "component.deleted", component_id = component_id}, {recipients = recipients})
     end, nil, "notify component deletion completion")
-    local db, err_db = sql.get(ops.db_id())
-    if err_db then return nil, "connect", err_db end
+    local db, db_err = sql.get(ops.db_id())
+    if db_err then return nil, "connect", db_err end
+    local function release_db(primary: error?): error?
+        return error_envelope.cleanup(function(): (any, error?) return db:release() end,
+            primary, "release component teardown database")
+    end
 
     local summary, summary_err = ops.component_summary_tx(db, component_id)
     if summary_err then
-        return nil, "delete", error_envelope.cleanup(function(): (any, error?) return db:release() end,
-            summary_err, "release component teardown database")
+        return nil, "delete", release_db(summary_err)
     end
     local parent_impl_id: string? = nil
     if summary and (summary :: any).parent_id ~= nil then
         local parent_summary, parent_summary_err = ops.component_summary_tx(db, tostring((summary :: any).parent_id))
         if parent_summary_err then
-            return nil, "delete", error_envelope.cleanup(function(): (any, error?) return db:release() end,
-                parent_summary_err, "release component teardown database")
+            return nil, "delete", release_db(parent_summary_err)
         end
         if parent_summary then parent_impl_id = tostring((parent_summary :: any).impl_id) end
     end
 
     local tx, err_tx = db:begin()
     if err_tx then
-        return nil, "begin", error_envelope.cleanup(function(): (any, error?) return db:release() end,
-            err_tx, "release component teardown database")
+        return nil, "begin", release_db(err_tx)
     end
 
     local tree_err = placement.lock_tree(tx)
@@ -532,9 +536,10 @@ function M.unregister(component_id: string, child_policy: string?): (any, string
     end
 
     if delete_result and delete_result.pending then
-        return nil, "pending", (errors.new({ message = "component owner cleanup has another bounded page",
+        local pending_err: error = errors.new({ message = "component owner cleanup has another bounded page",
             kind = errors.CONFLICT, retryable = true, details = { cleanup_pending = true, needs_continue = true, wait_for = delete_result.wait_for,
-                notification_error = delete_result.notification_error } }) :: error)
+                notification_error = delete_result.notification_error } })
+        return nil, "pending", pending_err
     end
 
     -- Reap the component's primary thread only AFTER the component row is gone.

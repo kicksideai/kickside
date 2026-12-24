@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local http_address = require("http_address")
+local fs = require("fs")
 local sql = require("sql")
 local uuid = require("uuid")
 local json = require("json")
@@ -111,7 +112,9 @@ end
 local function target(user: string, engine: string, without_thread: boolean?): string
     local id = uuid.v7()
     targets[#targets + 1] = id
-    local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files"})[engine]
+    local impl_id = ({receipt = "app:admission_accepting_engine", files = "knowledge.fixture:test_engine_files",
+        delivery = "app:admission_delivery_engine",
+        files_unversioned = "knowledge.fixture:test_engine_files_unversioned"})[engine]
         or "test.kb:embeddable"
     execute("INSERT INTO kickside_components (component_id, impl_id, private_context, created_at, updated_at) VALUES ($1, $2, '{}', 0, 0)", { id, impl_id })
     execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 15, 0, 0)", { uuid.v7(), user, id, id })
@@ -122,7 +125,7 @@ local function target(user: string, engine: string, without_thread: boolean?): s
     local def = assert(contract.get("kickside.core:threads"))
     local threads = assert(def:with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process")):open())
     local _, err = threads:ensure_thread({ component_id = id,
-        impl_id = engine == "files" and impl_id or "knowledge.fixture:test_engine_wiki",
+        impl_id = (engine == "files" or engine == "files_unversioned") and impl_id or "knowledge.fixture:test_engine_wiki",
         thread_class = "kickside.knowledge.injection" })
     test.is_nil(err, tostring(err))
     return id
@@ -138,8 +141,11 @@ local function upload(user: string, original_only: boolean?, fixture: any?): str
     local content = fixture.content or CONTENT
     local mime = fixture.mime or "text/plain"
     local filename = fixture.filename or "reference.txt"
-    local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", { filename = filename }, "completed")
+    local metadata = { filename = filename, asr_error = fixture.asr_error,
+        _missing_text = fixture.missing_text }
+    local _, err = upload_records.create(id, user, #content, mime, "app:uploads", id .. ".txt", "documents", metadata, "completed")
     test.is_nil(err, tostring(err))
+    if fixture.stored then assert(assert(fs.get("app:uploads")):writefile(id .. ".txt", content)) end
     if original_only then return id end
     local artifact, artifact_err = artifacts.create_artifact({
         upload_id = id, kind = fixture.kind or "text", role = "primary", mime_type = mime,
@@ -300,6 +306,124 @@ local function define_tests()
             test.is_nil(result.result)
             test.contains(result.error, "thread head mismatch")
             test.eq(rows("SELECT state FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].state, "pending")
+        end)
+        local MISSING = "This audio has no text because no transcriber is installed. "
+            .. "An administrator can add one in System > Modules. Then upload the file again."
+        local NOTHING = "This file has no text to add."
+        local TEXTLESS = {
+            {name = "silent", mime = "audio/wav", filename = "silent.wav", sentence = NOTHING},
+            {name = "unheard", mime = "audio/wav", filename = "unheard.wav", reason = "transcriber_missing",
+                sentence = MISSING},
+            {name = "scan", mime = "image/png", filename = "scan.png", missing_text = "model_missing",
+                sentence = "No text was read from this file because no model is set up for reading images. "
+                    .. "An administrator can add one in System > Models. Then upload the file again."},
+            {name = "blank", mime = "application/pdf", filename = "blank.pdf", sentence = NOTHING},
+        }
+
+        local function library(class: string): (string, string, any)
+            local user = owner()
+            local id = target(user, class)
+            local sink = assert(assert(contract.get("kickside.data:writable"))
+                :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
+                :open("kickside.knowledge.sink:kb_upload_sink"))
+            return user, id, sink
+        end
+
+        local function deliver(sink: any, id: string, upload_id: string, name: string, version: string): any
+            return assert(sink:write({origin = "recordings", config = {kb_id = id}, sink_op = "upsert",
+                identity_key = "file:" .. name, idempotency_key = "delivery:" .. name .. ":" .. version,
+                input = {upload_id = upload_id, source_version = version}}))
+        end
+
+        local function textless(user: string, file: any): string
+            return upload(user, true, {mime = file.mime, filename = file.filename, asr_error = file.reason,
+                missing_text = file.missing_text,
+                stored = true})
+        end
+
+        local function transcribe(upload_id: string)
+            local artifact, err = artifacts.create_artifact({upload_id = upload_id, kind = "text", role = "primary",
+                mime_type = "text/markdown", content = CONTENT, storage_id = "app:uploads"})
+            test.is_nil(err, tostring(err))
+            test.not_nil(artifact)
+        end
+
+        -- The documents a library has been sent, by identity, and how often each one was published.
+        local function published(id: string): string
+            local counts: {[string]: integer} = {}
+            for _, row in ipairs(rows([[SELECT body FROM kickside_event
+                WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted']], {id})) do
+                local document = assert(json.decode(row.body)).metadata.external_id
+                counts[document] = (counts[document] or 0) + 1
+            end
+            local summary: {string} = {}
+            for document, count in pairs(counts) do summary[#summary + 1] = document .. "=" .. count end
+            table.sort(summary)
+            return table.concat(summary, ", ")
+        end
+
+        for _, file in ipairs(TEXTLESS) do
+            test.it("takes " .. file.name .. " without text into a files library once", function()
+                local user, id, sink = library("files")
+                local upload_id = textless(user, file)
+                local first = deliver(sink, id, upload_id, file.name, "1")
+                test.is_true(first.success, tostring(first.error and first.error.message))
+                test.eq(first.result, "created")
+                local again = deliver(sink, id, upload_id, file.name, "1")
+                test.is_true(again.success, tostring(again.error and again.error.message))
+                test.eq(again.result, "noop")
+                test.eq(again.dest_version, first.dest_version)
+                test.eq(published(id), "file:" .. file.name .. "=1")
+            end)
+
+            test.it("ends the delivery of " .. file.name .. " to a document library with a reason", function()
+                local user, id, sink = library("delivery")
+                local outcome = deliver(sink, id, textless(user, file), file.name, "1")
+                test.is_false(outcome.success)
+                test.is_true(not outcome.error.retryable)
+                test.eq(outcome.error.message, file.sentence)
+                test.eq(published(id), "")
+            end)
+        end
+
+        test.it("gives a files library the later text of a file on the same document", function()
+            local user, id, sink = library("files")
+            local upload_id = textless(user, TEXTLESS[2])
+            local first = deliver(sink, id, upload_id, "later", "1")
+            test.is_true(first.success, tostring(first.error and first.error.message))
+            transcribe(upload_id)
+            local replayed = deliver(sink, id, upload_id, "later", "1")
+            test.is_true(replayed.success, tostring(replayed.error and replayed.error.message))
+            test.eq(replayed.result, "noop")
+            local second = deliver(sink, id, upload_id, "later", "2")
+            test.is_true(second.success, tostring(second.error and second.error.message))
+            test.eq(second.dest_ref.external_id, first.dest_ref.external_id)
+            test.eq(published(id), "file:later=2")
+        end)
+
+        test.it("gives a document library the text of a file it refused before", function()
+            local user, id, sink = library("delivery")
+            local upload_id = textless(user, TEXTLESS[2])
+            test.is_false(deliver(sink, id, upload_id, "refused", "1").success)
+            transcribe(upload_id)
+            local accepted = deliver(sink, id, upload_id, "refused", "2")
+            test.is_true(accepted.success, tostring(accepted.error and accepted.error.message))
+            local replayed = deliver(sink, id, upload_id, "refused", "2")
+            test.eq(replayed.result, "noop")
+            test.eq(published(id), "file:refused=1")
+        end)
+
+        test.it("recognizes a second delivery of a file with text as the same", function()
+            for _, class in ipairs({"files", "delivery"}) do
+                local user, id, sink = library(class)
+                local upload_id = upload(user)
+                local first = deliver(sink, id, upload_id, "normal", "1")
+                test.is_true(first.success, tostring(first.error and first.error.message))
+                local again = deliver(sink, id, upload_id, "normal", "1")
+                test.eq(again.result, "noop")
+                test.eq(again.dest_version, first.dest_version)
+                test.eq(published(id), "file:normal=1")
+            end
         end)
         test.it("publishes both files from a delivery batch after a head conflict", function()
             local user = owner()
@@ -550,6 +674,19 @@ local function define_tests()
                 rows([[SELECT id FROM kickside_event WHERE thread_id = $1
                     AND type = 'kickside.knowledge.events:content.upserted']], {id})[1].id)
         end)
+        test.it("deletes an upload via HTTP when its linked knowledge base thread is being deleted", function()
+            local user = owner()
+            local id = target(user, "document")
+            local result = admit(user, id, "existing_upload")
+            test.is_true(result.success, assert(json.encode(result)))
+            local upload_id = upload_ids[#upload_ids]
+            execute("UPDATE kickside_thread SET deleting_at = $1 WHERE id = $2", {"2026-01-01T00:00:00Z", id})
+            local response = content_request(user, "DELETE", "/api/uploads/" .. upload_id, "")
+            test.eq(response.status_code, 200, response.body)
+            upload_ids[#upload_ids] = nil
+            test.eq(tonumber(rows("SELECT COUNT(*) AS n FROM kickside_uploads WHERE uuid = $1", {upload_id})[1].n), 0)
+            test.eq(tonumber(rows("SELECT COUNT(*) AS n FROM kickside_upload_links WHERE upload_id = $1", {upload_id})[1].n), 0)
+        end)
         test.it("ingests a legacy binary-labelled table into a text-only knowledge base", function()
             local user = owner()
             local id = target(user, "document")
@@ -571,7 +708,7 @@ local function define_tests()
                 kind = "markdown", mime = "image/png", filename = "image.md", content = "image bytes",
             })
             test.is_false(result.success)
-            test.contains(result.error, "cannot ingest image/png as document content")
+            test.contains(result.error, "This file has no text to add.")
             test.eq(#rows("SELECT id FROM kickside_event WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted'", { id }), 0)
         end)
         test.it("rejects a null selected document UUID before appending a delete", function()
@@ -653,7 +790,7 @@ local function define_published_tests()
                 kind = "text", mime = "image/png", filename = "reference.png", content = "Image bytes",
             })
             test.is_false(result.success)
-            test.contains(result.error, "cannot ingest image/png as document content")
+            test.contains(result.error, "This file has no text to add.")
             test.eq(#rows("SELECT id FROM kickside_event WHERE thread_id = $1 AND type = 'kickside.knowledge.events:content.upserted'", { id }), 0)
         end)
     end)
@@ -678,8 +815,195 @@ local function define_retry_tests()
     end)
 end
 
+local KEPT = "This document was changed after the import, so it was kept. Delete it in the knowledge base if you no longer need it."
+local UPSERTED, DELETED = "kickside.knowledge.events:content.upserted", "kickside.knowledge.events:content.deleted"
+
+-- One source per sink that removes documents, delivering its own input shape.
+local SOURCES = {
+    upload = {binding = "kickside.knowledge.sink:kb_upload_sink", input = function(user: string, revision: string): any
+        return {upload_id = upload(user), source_version = revision}
+    end},
+    plain = {binding = "kickside.knowledge.sink:kb_embed_sink", input = function(_: string, revision: string): any
+        return {title = "Reference", content = "The reference, revision " .. revision .. ".", content_type = "text/plain"}
+    end},
+}
+
+local function define_source_delete_tests()
+    for name, source in pairs(SOURCES) do
+        test.describe("source deletion through the " .. name .. " sink", function()
+            test.after_each(cleanup_fixtures)
+            local user, id, identity, delivered = "", "", "", nil :: any
+
+            local function write(origin: string, op: string, key: string, input: any, receipt: any?): any
+                local sink = assert(assert(contract.get("kickside.data:writable"))
+                    :with_actor(security.new_actor(user, {})):with_scope(security.named_scope("wippy.security:process"))
+                    :open(source.binding))
+                return assert(sink:write({origin = origin, config = {kb_id = id}, sink_op = op, identity_key = identity,
+                    idempotency_key = key, resume_effect = false, input = input,
+                    dest_ref = receipt and receipt.dest_ref, dest_version = receipt and receipt.dest_version}))
+            end
+
+            local function deliver(origin: string, key: string, revision: string): any
+                local answer = write(origin, "upsert", key, source.input(user, revision))
+                test.is_true(answer.success, tostring(answer.error and answer.error.message))
+                return answer
+            end
+
+            local function prepare(engine: string?): ()
+                user = owner()
+                id = target(user, engine or "files")
+                identity = "fixture:drive:" .. uuid.v7()
+                delivered = deliver("first-automation", "first:1", "1")
+            end
+
+            local function change(): ()
+                local edited = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Reference", content = "The reference, corrected by a person.", content_type = "text/plain",
+                    external_id = identity})))
+                test.eq(edited.status_code, 200, edited.body)
+            end
+
+            local function remove(key: string?): any
+                return write("first-automation", "delete", key or "first:delete", {}, delivered)
+            end
+
+            local function events(kind: string): any
+                return rows("SELECT external_version, body FROM kickside_event WHERE thread_id=$1 AND external_id=$2 AND type=$3 ORDER BY seq",
+                    {id, identity, kind})
+            end
+
+            -- The engine holds the document after its events leave the thread.
+            local function prune(document: any): ()
+                execute("DELETE FROM kickside_event WHERE thread_id=$1 AND external_id=$2", {id, identity})
+                execute("INSERT INTO kickside_component_meta (meta_id, component_id, key, value, created_at, updated_at) VALUES ($1, $2, 'fixture_document', $3, 0, 0)",
+                    {uuid.v7(), id, assert(json.encode(document))})
+            end
+
+            local function kept(answer: any): ()
+                test.is_false(answer.success)
+                test.eq(answer.error.message, KEPT)
+                test.eq(answer.error.code, "conflict")
+                test.is_false(answer.error.retriable)
+                test.eq(answer.error.scope, "item")
+                test.is_nil(answer.dest_ref)
+                test.eq(#events(DELETED), 0)
+            end
+
+            local function removed(answer: any, removals: integer): ()
+                test.is_true(answer.success, tostring(answer.error and answer.error.message))
+                test.eq(answer.result, "deleted")
+                test.eq(answer.dest_ref.external_id, identity)
+                test.eq(#events(DELETED), removals)
+            end
+
+            test.it("removes the document that still holds the delivery", function()
+                prepare()
+                removed(remove(), 1)
+            end)
+            test.it("leaves the document another automation delivered since", function()
+                prepare()
+                local second = deliver("second-automation", "second:1", "2")
+                removed(remove(), 0)
+                local texts = events(UPSERTED)
+                test.eq(texts[#texts].external_version, second.dest_version)
+            end)
+            test.it("keeps a document changed since the delivery and says so on every attempt", function()
+                prepare()
+                change()
+                kept(remove())
+                kept(remove())
+                kept(remove("first:delete-again"))
+                local texts = events(UPSERTED)
+                test.eq(#texts, 2)
+                test.eq(assert(json.decode(texts[2].body)).content, "The reference, corrected by a person.")
+            end)
+            test.it("removes a changed document that the source delivered again", function()
+                prepare()
+                change()
+                delivered = deliver("first-automation", "first:2", "2")
+                removed(remove(), 1)
+            end)
+            test.it("asks the engine when the thread no longer holds the document's events", function()
+                prepare()
+                prune({exists = true, external_version = delivered.dest_version, publication_id = delivered.dest_ref.publication_id})
+                removed(remove(), 1)
+
+                prepare()
+                prune({exists = true, external_version = "delivery:second:1"})
+                removed(remove(), 0)
+
+                prepare()
+                prune({exists = true, external_version = "edited"})
+                kept(remove())
+            end)
+            test.it("keeps its earlier answer for an engine that does not name the version", function()
+                prepare("files_unversioned")
+                prune({exists = true, external_version = delivered.dest_version, publication_id = delivered.dest_ref.publication_id})
+                removed(remove(), 1)
+
+                prepare("files_unversioned")
+                prune({exists = true, external_version = "edited", publication_id = uuid.v7()})
+                local answer = remove()
+                if name == "plain" then return removed(answer, 1) end
+                test.is_false(answer.success)
+                test.contains(answer.error.message, "Upgrade the destination Knowledge engine")
+                test.eq(#events(DELETED), 0)
+            end)
+            test.it("refuses read-only callers even without an idempotency key and avoids redundant deletes when gone", function()
+                prepare()
+                change()
+                local reader = owner()
+                execute("INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, inherited, created_at) VALUES ($1, $2, 'user', $3, $4, 1, 0, 0)",
+                    {uuid.v7(), reader, id, id})
+                local ro_sink = assert(assert(contract.get("kickside.data:writable"))
+                    :with_actor(security.new_actor(reader, {})):with_scope(security.named_scope("wippy.security:process"))
+                    :open(source.binding))
+                local denied = assert(ro_sink:write({origin = "first-automation", config = {kb_id = id},
+                    sink_op = "delete", identity_key = identity, idempotency_key = "", resume_effect = false,
+                    input = {}, dest_ref = delivered.dest_ref, dest_version = delivered.dest_version}))
+                test.is_false(denied.success)
+                if name == "plain" then
+                    test.eq(denied.error.code, "permission_denied")
+                end
+                test.eq(#events(DELETED), 0)
+
+                if name == "plain" then
+                    prepare()
+                    removed(remove("first:delete:1"), 1)
+                    removed(remove("first:delete:2"), 1)
+                end
+            end)
+            test.it("rejects spoofed delivery: external_version from public ingest and tool boundaries", function()
+                prepare()
+                local spoof_http = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted delivery spoof.", content_type = "text/plain",
+                    external_id = identity, external_version = "delivery:spoofed:1"})))
+                test.eq(spoof_http.status_code, 400, spoof_http.body)
+                test.contains(spoof_http.body, "delivery:")
+
+                local spoof_meta = content_request(user, "POST", "/api/knowledge/" .. id .. "/ingest", assert(json.encode({
+                    title = "Spoof", content = "Attempted metadata delivery spoof.", content_type = "text/plain",
+                    external_id = identity, metadata = {external_version = "delivery:spoofed:2"}})))
+                test.eq(spoof_meta.status_code, 400, spoof_meta.body)
+
+                local tool_res, tool_err = funcs.new()
+                    :with_actor(security.new_actor(user, {}))
+                    :with_scope(security.named_scope("wippy.security:process"))
+                    :with_context({kb_ids = {id}})
+                    :call("kickside.knowledge.traits:kb_embed_tool", {
+                        title = "Spoof", content = "Tool delivery spoof.", external_id = identity,
+                        external_version = "delivery:spoofed:3"})
+                test.is_nil(tool_res)
+                test.not_nil(tool_err)
+                test.is_true(errors.is(tool_err, errors.INVALID))
+            end)
+        end)
+    end
+end
+
 return {
     run = test.run_cases(define_tests),
     run_published = test.run_cases(define_published_tests),
     run_retry = test.run_cases(define_retry_tests),
+    run_source_delete = test.run_cases(define_source_delete_tests),
 }

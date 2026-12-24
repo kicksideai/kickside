@@ -1,7 +1,7 @@
 organization: kickside
 module: automation
 type: plugin
-description: The generic install/control/uninstall engine for the unified automation model.
+description: "Run agents and other work on a schedule or when something happens."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

@@ -67,7 +67,8 @@ function artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
                     end
                     local _, remove_err = storage:remove(blob.storage_path :: string)
                     if remove_err ~= nil then
-                        if tostring(remove_err):find("no such file or directory", 1, true) then
+                        if errors.is(remove_err, errors.NOT_FOUND)
+                            or tostring(remove_err):find("no such file or directory", 1, true) then
                             remove_err = nil
                         end
                     end

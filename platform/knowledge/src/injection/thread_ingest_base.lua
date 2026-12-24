@@ -135,6 +135,18 @@ local function call_threads(exec: any, method: string, args: any): (any, any)
     return result, nil
 end
 
+-- A sink versions the document it writes by its delivery key, so the current
+-- version tells a source's delivery from a text written by a person or an agent.
+local DELIVERY_VERSION = "delivery:"
+
+local function delivery_version(delivery_key: string): string
+    return DELIVERY_VERSION .. delivery_key
+end
+
+local function is_delivery_version(version: any): boolean
+    return type(version) == "string" and version:sub(1, #DELIVERY_VERSION) == DELIVERY_VERSION
+end
+
 local function latest_content_delete(exec: any, kb_id: string, external_id: string): (any?, any?)
     local latest
     for _, source in ipairs({EXTERNAL_SOURCE, UPLOAD_DELETE_SOURCE}) do
@@ -369,6 +381,8 @@ M.current_executor = current_executor
 M.current_component_service = current_component_service
 M.call_threads = call_threads
 M.latest_content_delete = latest_content_delete
+M.delivery_version = delivery_version
+M.is_delivery_version = is_delivery_version
 M.validate_kb_access = validate_kb_access
 M.current_actor_id = current_actor_id
 M.content_sha = content_sha

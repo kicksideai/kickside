@@ -341,7 +341,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
             <div v-if="c.scan.value.status === 'idle'" class="km-scan-run">
               <Icon icon="tabler:shield-question" class="km-i km-accent" aria-hidden="true" />
               <span class="km-grow">Security scan not run. Running the reviewer may spend LLM tokens.</span>
-              <Button size="small" severity="secondary" outlined @click="c.skipScan()">
+              <Button size="small" severity="secondary" outlined :disabled="!c.planCurrent.value" @click="c.skipScan()">
                 <Icon icon="tabler:player-skip-forward" class="km-i" aria-hidden="true" /> Skip scan
               </Button>
               <Button size="small" :disabled="!c.planCurrent.value" @click="c.runScanNow()">
@@ -511,7 +511,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
           </Button>
           <span class="km-grow" />
           <Button size="small" severity="secondary" text @click="c.close()">Cancel</Button>
-          <Button v-if="c.scan.value.status === 'scanning'" size="small" severity="secondary" outlined @click="c.skipScan()">
+          <Button v-if="c.scan.value.status === 'scanning'" size="small" severity="secondary" outlined :disabled="!c.planCurrent.value" @click="c.skipScan()">
             <Icon icon="tabler:player-skip-forward" class="km-i" aria-hidden="true" /> Skip scan
           </Button>
           <Button size="small" severity="secondary" outlined :disabled="c.previewDisabled.value" @click="c.preview()">

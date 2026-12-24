@@ -5,7 +5,10 @@ local mcp_repo = require("mcp_repo")
 
 local M = {}
 
-function M.run(): any
+function M.run(input: table?): any
+    -- MCP rows expire by age; a released job frees none of them.
+    local change = type(input) == "table" and input.change or nil
+    if type(change) == "table" and change.kind == "lease_released" then return { success = true, deleted = 0 } end
     local codes, code_err, code_progress = oauth_repo.prune_expired_codes(500)
     if code_err then return { success = false, error = code_err } end
     if type(codes) ~= "number" then return { success = false, error = errors.new({

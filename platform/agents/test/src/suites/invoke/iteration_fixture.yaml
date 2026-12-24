@@ -71,3 +71,9 @@ entries:
     prompt: Call RecordIteration until the requested turn, then finish.
     tools: [app.agent_iteration:record]
     agent_options: { loop: { max_iterations: 60 } }
+  - name: named
+    kind: registry.entry
+    meta: { type: agent.gen1, name: iteration-named, public: true }
+    model: iteration-fixture-model
+    prompt: Answer the request.
+    traits: [kickside.users.traits:user_aware]

@@ -244,21 +244,30 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local history = dependencies.round_history :: any
             local aged, history_err = history.prune_tx(tx, drive.utc_after(-(policy :: Map).history_ms), limit)
             if history_err then return nil, history_err end
+            local expired_history = 0
             if aged < limit then
-                local _, expiry_err = history.prune_expired_tx(tx, drive.utc_now(), limit - aged)
+                local expired_count, expiry_err = history.prune_expired_tx(tx, drive.utc_now(), limit - aged)
                 if expiry_err then return nil, expiry_err end
+                expired_history = tonumber(expired_count) or 0
             end
             return { ledger = ledger_count, orphan_ledger = orphan_ledger_count, ops = op_count,
-                prepared = prepared_count, receipts = receipt_count }, nil
+                prepared = prepared_count, receipts = receipt_count,
+                history = aged, history_expired = expired_history }, nil
         end)
         if prune_err then return nil, prune_err end
-        counts.pruned = (pruned :: Map).ledger
-        counts.pruned_orphan_ledger = (pruned :: Map).orphan_ledger
-        counts.pruned_ops = (pruned :: Map).ops
-        counts.pruned_prepared = (pruned :: Map).prepared
-        counts.pruned_receipts = (pruned :: Map).receipts
+        local pruned_map = pruned :: Map
+        counts.pruned = pruned_map.ledger
+        counts.pruned_orphan_ledger = pruned_map.orphan_ledger
+        counts.pruned_ops = pruned_map.ops
+        counts.pruned_prepared = pruned_map.prepared
+        counts.pruned_receipts = pruned_map.receipts
 
         local now = drive.utc_now()
+        local retry_at = drive.utc_after((policy :: Map).command_retry_after_ms)
+        local ledger_progressed = (tonumber(pruned_map.ledger) or 0) > 0 or (tonumber(pruned_map.orphan_ledger) or 0) > 0
+        local history_progressed = (tonumber(pruned_map.history) or 0) > 0
+        local history_expiry_progressed = (tonumber(pruned_map.history_expired) or 0) > 0
+            or (tonumber(pruned_map.history) or 0) >= limit
         local deadline, deadline_err = with_automation_db(function(db: any): (any?, any)
             local rows, err = db:query([[SELECT MIN(next_attempt_at) AS at, CAST(0 AS BIGINT) AS delay FROM kickside_automation_command
                 WHERE pending_request_id IS NOT NULL AND pending_kind <> $1
@@ -269,32 +278,40 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if err then return nil, err end
             local op_at, op_err = command.oldest_terminal(db)
             if op_err then return nil, op_err end
-            rows[#rows + 1] = { at = op_at, delay = (policy :: Map).ops_ms }
+            rows[#rows + 1] = { at = op_at, delay = (policy :: Map).ops_ms,
+                guard_spin = (tonumber(pruned_map.ops) or 0) == 0 }
             local ledger_deadlines,ledger_deadline_err=(dependencies.round_ledger :: any).retention_deadlines(db,limit)
             if ledger_deadline_err then return nil,ledger_deadline_err end
             for _,entry in ipairs(ledger_deadlines) do
-                rows[#rows+1]={at=entry.expires_at or entry.updated_at,delay=entry.updated_at and (policy :: Map).ledger_resolved_ms or 0}
+                rows[#rows+1]={at=entry.expires_at or entry.updated_at,delay=entry.updated_at and (policy :: Map).ledger_resolved_ms or 0,
+                    guard_spin = not ledger_progressed }
             end
             local history = dependencies.round_history :: any
             local history_at, history_err = history.oldest(db)
             if history_err then return nil, history_err end
-            rows[#rows + 1] = { at = history_at, delay = (policy :: Map).history_ms }
+            rows[#rows + 1] = { at = history_at, delay = (policy :: Map).history_ms,
+                guard_spin = not history_progressed }
             local history_expiry, expiry_err = history.oldest_expiry(db)
             if expiry_err then return nil, expiry_err end
-            rows[#rows + 1] = { at = history_expiry, delay = 0 }
+            rows[#rows + 1] = { at = history_expiry, delay = 0,
+                guard_spin = not history_expiry_progressed }
             local receipt_at, receipt_err = (dependencies.receipt_retention :: any).oldest_eligible(db)
             if receipt_err then return nil, receipt_err end
-            rows[#rows + 1] = { at = receipt_at, delay = (policy :: Map).receipts_ms }
+            rows[#rows + 1] = { at = receipt_at, delay = (policy :: Map).receipts_ms,
+                guard_spin = (tonumber(pruned_map.receipts) or 0) == 0 }
             local prepared_at, prepared_err = (dependencies.prepared_retention :: any).oldest_eligible(db)
             if prepared_err then return nil, prepared_err end
-            rows[#rows + 1] = { at = prepared_at, delay = (policy :: Map).prepared_ms }
+            rows[#rows + 1] = { at = prepared_at, delay = (policy :: Map).prepared_ms,
+                guard_spin = (tonumber(pruned_map.prepared) or 0) == 0 }
             local earliest: string? = nil
             for _, row in ipairs(rows :: { Map }) do
                 if row.at ~= nil then
                     local parsed, parse_err = (dependencies.time :: any).parse((dependencies.time :: any).RFC3339, tostring(row.at))
                     if parse_err then return nil, parse_err end
                     local at = parsed:utc():add((tonumber(row.delay) or 0) * (dependencies.time :: any).MILLISECOND):format((dependencies.time :: any).RFC3339)
-                    if at < now then at = now end
+                    if at < now then
+                        at = row.guard_spin and retry_at or now
+                    end
                     if earliest == nil or at < earliest then earliest = at end
                 end
             end

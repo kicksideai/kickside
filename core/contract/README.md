@@ -3,7 +3,7 @@
 Shared contracts for components, providers, and data capabilities.
 
 The `kickside.data:definable`, `kickside.data:loadable`, and `kickside.data:readable`
-family is provisional and has no consumers yet. Further revisions are expected.
+family is provisional. Further revisions are expected.
 Published contract IDs and existing method names remain available.
 
 The family uses independent component ACL bits (READ=1, WRITE=2, DELETE=4),
@@ -52,14 +52,14 @@ Development uses Make and the Wippy CLI.
 From this module directory:
 
 ```sh
-python3 -m pip install -r test/requirements.txt
 make lockrefresh
 make lint
 make test
 (cd test && wippy test --profile postgres --set vars.pg_database=kickside_readme_test)
 ```
 
-`make test` runs the Python schema payload tests and the native contract suite.
+`make test` runs the documentation checks of the data contracts and the native contract suite,
+which validates their schema payloads.
 CI runs both checks as well.
 
 Create a dedicated PostgreSQL database before the profile run and drop it

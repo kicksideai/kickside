@@ -8,6 +8,7 @@ function M.reset(stage: string, source: any, mode: string)
     M.appends, M.deferred, M.wakes, M.completing = 0, 0, 0, nil
     M.published_after, M.wake_keys, M.cached_appends = 0, {}, 0
     M.thread_locked, M.cursor_before_thread = false, false
+    M.cursor_notifies, M.retention_notifies, M.cursor_last_seq = 0, 0, 0
 end
 function M.outcome(stage: string, value: any): (any, error?)
     if M.stage == stage then
@@ -51,8 +52,14 @@ function M.complete_tx(_tx: any, _job_id: any, _lease: any, opts: any): (any, er
     M.complete_options = opts
     return M.outcome("complete", {completed = true})
 end
-function M.notify_cursor(...: any): (any, error?) return M.outcome("notify", false) end
-function M.notify(...: any): (any, error?) return M.outcome("retention", false) end
+function M.notify_cursor(...: any): (any, error?)
+    M.cursor_notifies = M.cursor_notifies + 1
+    return M.outcome("notify", false)
+end
+function M.notify(...: any): (any, error?)
+    M.retention_notifies = M.retention_notifies + 1
+    return M.outcome("retention", false)
+end
 function M.database(): any
     return {
         type = function(_self: any): (any, error?) return M.outcome("type", sql.type.SQLITE) end,
@@ -71,7 +78,7 @@ function M.transaction(): any
                 return {{id = "event", seq = 1}}, nil
             end
             return M.outcome("cursor", {{generation = M.mode == "stale" and 2 or 1,
-                last_seq = 0, status = "active", job_id = "job", thread_id = "thread", projection_id = "projection"}})
+                last_seq = M.cursor_last_seq, status = "active", job_id = "job", thread_id = "thread", projection_id = "projection"}})
         end,
         execute = function(_self: any, _statement: any, _args: any): (any, error?)
             if M.mode == "fail" and not M.thread_locked then M.cursor_before_thread = true end

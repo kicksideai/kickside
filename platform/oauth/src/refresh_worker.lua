@@ -3,7 +3,7 @@ local jobs = require("jobs")
 local refresh_schedule = require("refresh_schedule")
 local execution_identity = require("execution_identity")
 local component = require("component")
-local token_refresh_core = require("token_refresh_core")
+local refresh_once = require("refresh_once")
 local time = require("time")
 local M = {}
 type Map = { [string]: any }
@@ -36,7 +36,7 @@ function M.apply(request: Map): Map
         return { success = false, error = access_err or "OAuth connection unavailable",
             retriable = type(access_err) == "userdata" and access_err:retryable() or false }
     end
-    return token_refresh_core.handle({ args = { component_id = request.component_id }, refresh_generation = request.generation })
+    return refresh_once.refresh({ args = { component_id = request.component_id }, refresh_generation = request.generation })
 end
 
 function M.run(input: Map): (Map?, any)

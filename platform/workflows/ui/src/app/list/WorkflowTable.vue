@@ -1,5 +1,7 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
+import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -11,7 +13,9 @@ import { exportWorkflow, humanError, setWorkflowLabels } from '../api/api'
 import { downloadJson, flowFilename } from '../mapping/portable'
 import { addLabel, removeLabel } from './workflow-labels'
 import { normalizeLabels } from '../domain/workflow-labels'
+import type { WorkflowGroup, WorkflowPreviewKind } from '../types'
 import type { ListItem, WorkflowRow } from './workflow-row'
+import MiniDagPreview from './MiniDagPreview.vue'
 
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary'
 
@@ -26,13 +30,32 @@ function runStatusSeverity(row: WorkflowRow): TagSeverity {
   return 'info'
 }
 
-// The workflow list table: the dense rows (flat or grouped), inline label editing, the
-// per-row overflow menu and export. Owns its ephemeral row-interaction UI (open menu, label
-// editor draft, per-row busy spinners) and performs the label-save / export reads itself,
-// emitting the outcomes so the parent updates its rows and shared error banners.
-const props = defineProps<{
+function previewKindIcon(k: WorkflowPreviewKind): string {
+  switch (k) {
+    case 'trigger': return 'tabler:player-play'
+    case 'agent': return 'tabler:robot'
+    case 'condition': return 'tabler:git-branch'
+    case 'tool': return 'tabler:code'
+    case 'review': return 'tabler:inbox'
+    case 'subflow': return 'tabler:subtask'
+    case 'end': return 'tabler:check'
+    default: return 'tabler:bolt'
+  }
+}
+
+const props = withDefaults(defineProps<{
   items: ListItem[]
-}>()
+  folders?: WorkflowGroup[]
+  allLabels?: string[]
+  showFolderCol?: boolean
+  draggable?: boolean
+}>(), {
+  folders: () => [],
+  allLabels: () => [],
+  showFolderCol: false,
+  draggable: false,
+})
+
 const emit = defineEmits<{
   (e: 'open', id: string): void
   (e: 'labels-saved', id: string, labels: string[]): void
@@ -40,63 +63,104 @@ const emit = defineEmits<{
   (e: 'export-error', message: string): void
   (e: 'share', row: WorkflowRow, invoker: HTMLElement | null): void
   (e: 'ask-delete', row: WorkflowRow, invoker: HTMLElement | null): void
+  (e: 'toggle-group', key: string): void
+  (e: 'move-to-folder', workflowId: string, folderId: string | null): void
+  (e: 'rename-folder', folderId: string): void
+  (e: 'delete-folder', folderId: string): void
 }>()
 
-// Inline label management state: which row's editor is open, its draft text, the row
-// currently saving.
-const editingLabelsFor = ref<string | null>(null)
+// ── Single Shared Anchored Popovers (1 instance total regardless of 500 rows!) ──
+const activeLabelsRowId = ref<string | null>(null)
+const labelsAnchor = ref<HTMLElement | null>(null)
 const labelDraft = ref('')
 const labelBusy = ref('')
 const labelInputRef = ref<{ $el?: HTMLElement } | null>(null)
-// Per-row overflow menu (Export lives here) and the in-flight export row. The menu
-// rides the shared AnchoredPanel: PrimeVue's popup Menu binds document-level
-// listeners that read the retargeted event.target of a real pointer (the shadow
-// host), so it closes on the click that should activate an item; AnchoredPanel
-// dismisses via composedPath and places with fixed coordinates above the table's
-// scroll and container contexts.
-interface RowMenuEntry {
-  /** Absent on a separator, which carries no label - see the `separator` branch. */
-  label?: string
-  visibleLabel?: string
-  icon?: string
-  title?: string
-  disabled?: boolean
-  danger?: boolean
-  separator?: boolean
-  command?: () => void
-}
+
+const labelsPopoverOpen = computed({
+  get: () => activeLabelsRowId.value !== null,
+  set: (v: boolean) => { if (!v) closeLabelPopover() },
+})
+
+const activeLabelsRow = computed(() => findRow(activeLabelsRowId.value))
+
+const activeDagRowId = ref<string | null>(null)
+const dagAnchor = ref<HTMLElement | null>(null)
+const dagPopoverOpen = computed({
+  get: () => activeDagRowId.value !== null,
+  set: (v: boolean) => { if (!v) closeDagPopover() },
+})
+const activeDagRow = computed(() => findRow(activeDagRowId.value))
+
 const openMenuFor = ref<string | null>(null)
 const exportBusy = ref('')
 const rowMenuInvoker = ref<HTMLElement | null>(null)
 const rowMenuOpen = computed({
   get: () => openMenuFor.value !== null,
-  set: (v: boolean) => {
-    if (!v) closeRowMenu()
-  },
+  set: (v: boolean) => { if (!v) closeRowMenu() },
 })
-const activeMenuRow = computed(() => {
-  const id = openMenuFor.value
-  if (!id) return null
-  const item = props.items.find((candidate) => candidate.kind === 'row' && candidate.row.id === id)
-  return item?.kind === 'row' ? item.row : null
-})
+const activeMenuRow = computed(() => findRow(openMenuFor.value))
 
-function openLabelEditor(id: string, e: Event) {
-  e.stopPropagation()
-  const opening = editingLabelsFor.value !== id
-  editingLabelsFor.value = opening ? id : null
+// Drag & Drop state (Folder grouping mode)
+const draggedWfId = ref<string | null>(null)
+const dragOverKey = ref<string | null>(null)
+
+function findRow(id: string | null): WorkflowRow | null {
+  if (!id) return null
+  const found = props.items.find((candidate) => candidate.kind === 'row' && candidate.row.id === id)
+  return found?.kind === 'row' ? found.row : null
+}
+
+function openLabelPopover(id: string, event: Event) {
+  event.stopPropagation()
+  closeRowMenu()
+  closeDagPopover()
+  if (activeLabelsRowId.value === id) {
+    closeLabelPopover()
+    return
+  }
+  activeLabelsRowId.value = id
+  labelsAnchor.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
   labelDraft.value = ''
   emit('label-error', '')
-  if (opening) nextTick(focusLabelInput)
+  nextTick(() => {
+    const el = labelInputRef.value?.$el
+    if (el instanceof HTMLInputElement) el.focus()
+  })
 }
-function focusLabelInput() {
-  const element = labelInputRef.value?.$el
-  if (element instanceof HTMLInputElement) element.focus()
-}
-function closeLabelEditor() {
-  editingLabelsFor.value = null
+
+function closeLabelPopover() {
+  activeLabelsRowId.value = null
+  labelsAnchor.value = null
   labelDraft.value = ''
 }
+
+function openDagPopover(id: string, event: Event) {
+  event.stopPropagation()
+  closeRowMenu()
+  closeLabelPopover()
+  if (activeDagRowId.value === id) {
+    closeDagPopover()
+    return
+  }
+  activeDagRowId.value = id
+  dagAnchor.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+}
+
+function closeDagPopover() {
+  activeDagRowId.value = null
+  dagAnchor.value = null
+}
+
+const labelSuggestions = computed(() => {
+  const row = activeLabelsRow.value
+  if (!row) return []
+  const assigned = new Set(row.labels.map((l) => l.toLowerCase()))
+  const q = labelDraft.value.trim().toLowerCase()
+  return props.allLabels
+    .filter((l) => !assigned.has(l.toLowerCase()) && (!q || l.toLowerCase().includes(q)))
+    .slice(0, 14)
+})
+
 async function saveLabels(id: string, next: string[]) {
   labelBusy.value = id
   emit('label-error', '')
@@ -109,47 +173,44 @@ async function saveLabels(id: string, next: string[]) {
     labelBusy.value = ''
   }
 }
-async function addRowLabel(row: WorkflowRow) {
+
+async function addRowLabel(row: WorkflowRow, explicit?: string) {
+  const value = explicit ?? labelDraft.value
   const current = normalizeLabels(row.labels)
-  const next = addLabel(current, labelDraft.value)
-  labelDraft.value = ''
+  const next = addLabel(current, value)
+  if (!explicit) labelDraft.value = ''
   if (next === current) return
   await saveLabels(row.id, next)
 }
-async function removeRowLabel(row: WorkflowRow, label: string, e: Event) {
-  e.stopPropagation()
+
+async function removeRowLabel(row: WorkflowRow, label: string) {
   await saveLabels(row.id, removeLabel(normalizeLabels(row.labels), label))
 }
 
-function toggleRowMenu(id: string, e: Event) {
-  e.stopPropagation()
+function toggleRowMenu(id: string, event: Event) {
+  event.stopPropagation()
+  closeLabelPopover()
+  closeDagPopover()
   if (openMenuFor.value === id) {
     closeRowMenu()
     return
   }
   openMenuFor.value = id
-  rowMenuInvoker.value = e.currentTarget instanceof HTMLElement ? e.currentTarget : null
+  rowMenuInvoker.value = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
 }
+
 function closeRowMenu() {
   openMenuFor.value = null
   rowMenuInvoker.value = null
 }
-function pickMenuItem(entry: RowMenuEntry) {
-  if (entry.disabled || !entry.command) return
-  entry.command()
-}
 
-// Export is published-only: the portable artifact is the frozen published source, so a
-// draft has nothing to share. The menu item is disabled on a draft with a directed hint;
-// this guard is the backstop.
 async function exportRow(row: WorkflowRow) {
-  if (!row.status.published || exportBusy.value) return
+  closeRowMenu()
   exportBusy.value = row.id
   emit('export-error', '')
   try {
-    const flow = await exportWorkflow(row.id)
-    downloadJson(flowFilename(flow.title), flow)
-    closeRowMenu()
+    const artifact = await exportWorkflow(row.id)
+    downloadJson(flowFilename(row.title), artifact)
   } catch (e) {
     emit('export-error', humanError(e, 'Couldn’t export this Workflow.'))
   } finally {
@@ -157,131 +218,191 @@ async function exportRow(row: WorkflowRow) {
   }
 }
 
-function onAskDelete(row: WorkflowRow) {
-  const invoker = rowMenuInvoker.value
-  closeRowMenu()
-  emit('ask-delete', row, invoker)
-}
-function onShare(row: WorkflowRow) {
-  const invoker = rowMenuInvoker.value
-  closeRowMenu()
-  emit('share', row, invoker)
+function onDragStart(id: string, e: DragEvent) {
+  if (!props.draggable) return
+  draggedWfId.value = id
+  e.dataTransfer?.setData('text/plain', id)
 }
 
-const rowMenuItems = computed<RowMenuEntry[]>(() => {
-  const row = activeMenuRow.value
-  if (!row) return []
-  const exportAvailable = row.status.published && exportBusy.value !== row.id
-  const exportLabel = row.status.published
-    ? 'Export'
-    : 'Export unavailable. Publish this Workflow before exporting it.'
-  return [
-    {
-      label: 'Share',
-      icon: 'tabler:share',
-      title: 'Share this Workflow',
-      command: () => onShare(row),
-    },
-    { separator: true },
-    {
-      label: exportLabel,
-      visibleLabel: 'Export',
-      icon: 'tabler:download',
-      disabled: !exportAvailable,
-      title: row.status.published
-        ? 'Download this published Workflow as JSON'
-        : 'Publish this Workflow before exporting it',
-      command: () => exportRow(row),
-    },
-    { separator: true },
-    {
-      label: 'Delete',
-      icon: 'tabler:trash',
-      title: 'Delete this Workflow',
-      danger: true,
-      command: () => onAskDelete(row),
-    },
-  ]
-})
+function onDragEnd() {
+  draggedWfId.value = null
+  dragOverKey.value = null
+}
+
+function onGroupDragOver(key: string, e: DragEvent) {
+  if (!props.draggable || !draggedWfId.value) return
+  e.preventDefault()
+  dragOverKey.value = key
+}
+
+function onGroupDrop(folderId: string | null | undefined, e: DragEvent) {
+  if (!props.draggable || folderId === undefined) return
+  e.preventDefault()
+  const wfId = draggedWfId.value || e.dataTransfer?.getData('text/plain') || ''
+  draggedWfId.value = null
+  dragOverKey.value = null
+  if (wfId) emit('move-to-folder', wfId, folderId)
+}
+
+function hiddenLabelsTitle(labels: string[]): string {
+  return labels.slice(2).join(', ')
+}
 </script>
 
 <template>
-  <div class="kx-list wf-table" role="table" aria-label="Workflows">
+  <div class="kx-list wf-table" :class="{ 'wf-table--with-folder': showFolderCol }" role="table" aria-label="Workflows">
     <div class="wf-table-head" role="row">
-      <span role="columnheader">Name</span>
-      <span role="columnheader">Labels</span>
-      <span role="columnheader">Location</span>
+      <span role="columnheader">Workflow &amp; Labels</span>
+      <span v-if="showFolderCol" role="columnheader">Folder</span>
+      <span class="wf-col-flow" role="columnheader">Flow Preview</span>
       <span role="columnheader">Status</span>
       <span role="columnheader">Last run</span>
-      <span role="columnheader">Updated</span>
+      <span role="columnheader" class="wf-th-right">Updated</span>
       <span role="columnheader" class="wf-sr-only">Actions</span>
     </div>
+
     <template v-for="item in items" :key="item.key">
-      <div v-if="item.kind === 'header'" class="wf-group-head" role="row">
-        <Icon :icon="item.empty ? 'tabler:tag-off' : 'tabler:tag'" aria-hidden="true" />
-        <span class="wf-group-title">{{ item.header }}</span>
+      <div
+        v-if="item.kind === 'header'"
+        class="wf-group-head"
+        :class="{
+          'wf-group-head--empty': item.empty,
+          'is-collapsed': item.collapsed,
+          'is-drag-over': dragOverKey === item.key,
+        }"
+        role="row"
+        tabindex="0"
+        @click="emit('toggle-group', item.key)"
+        @keydown.enter.prevent="emit('toggle-group', item.key)"
+        @keydown.space.prevent="emit('toggle-group', item.key)"
+        @dragover="onGroupDragOver(item.key, $event)"
+        @dragleave="dragOverKey === item.key && (dragOverKey = null)"
+        @drop="onGroupDrop(item.folderId, $event)"
+      >
+        <Icon icon="tabler:chevron-down" class="wf-group-chev" aria-hidden="true" />
+        <span v-if="item.color" class="wf-folder-dot" :class="`wf-dot--${item.color}`" aria-hidden="true" />
+        <Icon v-else :icon="item.empty ? 'tabler:tag-off' : 'tabler:tag'" aria-hidden="true" />
+        <span class="wf-group-title" :title="item.header">{{ item.header }}</span>
         <span class="wf-group-count">{{ item.count }}</span>
+        <span v-if="item.summary" class="wf-group-summary">{{ item.summary }}</span>
+        <span v-if="item.editable && item.folderId" class="wf-group-actions" @click.stop>
+          <button
+            type="button"
+            class="wf-group-act-btn"
+            :aria-label="`Rename ${item.header}`"
+            title="Rename folder"
+            @click="emit('rename-folder', item.folderId)"
+          >
+            <Icon icon="tabler:pencil" aria-hidden="true" />
+            <span>Rename</span>
+          </button>
+          <button
+            type="button"
+            class="wf-group-act-btn wf-group-act-btn--danger"
+            :aria-label="`Delete ${item.header}`"
+            title="Delete folder (keeps workflows)"
+            @click="emit('delete-folder', item.folderId)"
+          >
+            <Icon icon="tabler:trash" aria-hidden="true" />
+          </button>
+        </span>
       </div>
+
       <div
         v-else
         class="kx-row wf-row"
+        :class="{
+          'kx-row-deleting': !!item.row.deleting_at,
+          'is-dragging': draggedWfId === item.row.id,
+        }"
         role="row"
-        tabindex="0"
+        :tabindex="item.row.deleting_at ? -1 : 0"
+        :aria-disabled="item.row.deleting_at ? 'true' : undefined"
+        :draggable="draggable && !item.row.deleting_at"
+        @dragstart="onDragStart(item.row.id, $event)"
+        @dragend="onDragEnd"
         @click="!item.row.deleting_at && emit('open', item.row.id)"
         @keydown.enter.self="!item.row.deleting_at && emit('open', item.row.id)"
-        @keydown.space.self.prevent="!item.row.deleting_at && emit('open', item.row.id)"
       >
+        <!-- Primary cell: Drag grip + Icon + Title + Inline max-2 Labels + 1-line Description -->
         <span class="wf-row-main" role="cell">
-          <span class="wf-row-icon"><Icon icon="tabler:route" aria-hidden="true" /></span>
+          <span v-if="draggable" class="wf-drag-grip" aria-hidden="true" title="Drag to another folder">
+            <Icon icon="tabler:grip-vertical" />
+          </span>
+          <span class="wf-row-ico"><Icon icon="tabler:route" aria-hidden="true" /></span>
           <span class="wf-row-text">
-            <ComponentDeletion :state="item.row" @retry="onAskDelete(item.row)" />
-            <span class="wf-row-name">
-              <strong>{{ item.row.title }}</strong>
+            <span class="wf-title-line">
+              <span v-cut-title class="wf-row-name">{{ item.row.title }}</span>
+              <span class="wf-labels-cell" role="group" aria-label="Labels" @click.stop>
+                <span
+                  v-for="(label, idx) in item.row.labels"
+                  :key="label"
+                  class="wf-label-chip"
+                  :class="idx >= 2 && 'wf-label-chip--overflow'"
+                >
+                  <span class="wf-label-chip-text" :title="label">{{ label }}</span>
+                </span>
+                <button
+                  v-if="item.row.labels.length > 2"
+                  type="button"
+                  class="wf-label-more"
+                  :title="hiddenLabelsTitle(item.row.labels)"
+                  :aria-label="`Manage all ${item.row.labels.length} labels for ${item.row.title}`"
+                  :disabled="!!item.row.deleting_at || labelBusy === item.row.id"
+                  @click.stop="openLabelPopover(item.row.id, $event)"
+                >+{{ item.row.labels.length - 2 }}</button>
+                <button
+                  v-else
+                  type="button"
+                  class="wf-label-add-inline"
+                  :class="{ 'wf-label-add-inline--empty': !item.row.labels.length }"
+                  :aria-label="`Manage labels for ${item.row.title}`"
+                  :disabled="!!item.row.deleting_at || labelBusy === item.row.id"
+                  @click.stop="openLabelPopover(item.row.id, $event)"
+                >
+                  <Icon icon="tabler:plus" aria-hidden="true" />
+                  <span v-if="!item.row.labels.length">Label</span>
+                </button>
+              </span>
             </span>
-            <span v-if="item.row.subline" class="wf-row-sub">{{ item.row.subline }}</span>
+            <ComponentDeletion v-if="item.row.deleting_at" :state="item.row" inline />
+            <span v-else-if="item.row.description" class="wf-row-sub" :title="item.row.description">{{ item.row.description }}</span>
+            <span v-else-if="item.row.subline" class="wf-row-sub">{{ item.row.subline }}</span>
           </span>
         </span>
-        <span class="wf-labels-cell" role="cell" data-label="Labels" @click.stop>
-          <span v-for="l in item.row.labels" :key="l" class="wf-label-chip">
-            <span class="wf-label-chip-text">{{ l }}</span>
-            <Button class="wf-label-x" text rounded severity="secondary" :aria-label="`Remove label ${l}`" :disabled="!!item.row.deleting_at || labelBusy === item.row.id" @click.stop="removeRowLabel(item.row, l, $event)">
-              <Icon icon="tabler:x" aria-hidden="true" />
-            </Button>
+
+        <!-- Folder badge cell (ONLY in Flat / Label / Status views — replaces confusing "Location") -->
+        <span v-if="showFolderCol" class="wf-folder-cell" role="cell" data-label="Folder">
+          <span v-if="item.row.groupName" class="wf-folder-pill" :title="item.row.groupName">
+            <span class="wf-folder-dot" :class="`wf-dot--${item.row.groupColor}`" aria-hidden="true" />
+            <span class="wf-folder-pill-name">{{ item.row.groupName }}</span>
           </span>
-          <template v-if="editingLabelsFor === item.row.id">
-            <InputText
-              ref="labelInputRef"
-              v-model="labelDraft"
-              class="wf-label-input"
-              type="text"
-              placeholder="Add label…"
-              :aria-label="`Add a label to ${item.row.title}`"
-              @click.stop
-              @keydown.enter.stop.prevent="addRowLabel(item.row)"
-              @keydown.escape.stop="closeLabelEditor"
-            />
-            <Button class="wf-label-done" text rounded severity="secondary" aria-label="Done editing labels" @click.stop="closeLabelEditor"><Icon icon="tabler:check" aria-hidden="true" /></Button>
-          </template>
-          <Button
-            v-else
-            class="wf-label-add"
-            text
-            severity="secondary"
-            :aria-label="`Add a label to ${item.row.title}`"
-            :disabled="!!item.row.deleting_at || labelBusy === item.row.id"
-            :loading="labelBusy === item.row.id"
-            @click.stop="openLabelEditor(item.row.id, $event)"
+          <span v-else class="wf-folder-pill wf-folder-pill--uncat">Uncategorized</span>
+        </span>
+
+        <!-- Inline Flow Preview Strip (click opens single shared Mini-DAG Popover!) -->
+        <span class="wf-flow-cell" role="cell" data-label="Flow" @click.stop>
+          <button
+            v-if="item.row.preview && item.row.preview.nodes.length"
+            type="button"
+            class="wf-flow-strip"
+            :class="{ 'is-active': activeDagRowId === item.row.id }"
+            :aria-label="`Preview workflow graph for ${item.row.title}`"
+            :title="`Preview ${item.row.preview.n} steps`"
+            @click.stop="openDagPopover(item.row.id, $event)"
           >
-            <Icon v-if="labelBusy !== item.row.id" icon="tabler:plus" aria-hidden="true" />
-            <span v-if="!item.row.labels.length">Label</span>
-          </Button>
+            <template v-for="(node, idx) in item.row.preview.nodes.slice(0, 5)" :key="node.id">
+              <Icon v-if="idx > 0" icon="tabler:arrow-narrow-right" class="wf-fs-arrow" aria-hidden="true" />
+              <span class="wf-fs-node" :class="`wf-fs--${node.k}`" :title="node.l">
+                <Icon :icon="previewKindIcon(node.k)" aria-hidden="true" />
+              </span>
+            </template>
+            <span v-if="item.row.preview.n > 5" class="wf-fs-extra">+{{ item.row.preview.n - 5 }}</span>
+          </button>
+          <span v-else class="wf-flow-empty">{{ item.row.steps > 0 ? `${item.row.steps} steps` : 'Empty draft' }}</span>
         </span>
-        <span class="wf-loc-cell" :class="!item.row.location.present && 'is-empty'" role="cell" data-label="Location">
-          <template v-if="item.row.location.present">
-            <Icon icon="tabler:folder" class="wf-loc-ico" aria-hidden="true" />
-            <span class="wf-loc-name" :title="item.row.location.title">{{ item.row.location.label }}</span>
-          </template>
-        </span>
+
+        <!-- Status -->
         <span class="wf-status-cell" role="cell" data-label="Status">
           <Tag
             class="wf-status-tag"
@@ -292,6 +413,8 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
             {{ item.row.status.label }}
           </Tag>
         </span>
+
+        <!-- Last Run -->
         <span class="wf-lastrun" role="cell" data-label="Last run">
           <Tag class="wf-last-run-tag" :severity="runStatusSeverity(item.row)" :title="item.row.lastRun.title">
             <ProgressSpinner
@@ -304,8 +427,15 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
             <span>{{ item.row.lastRun.label }}</span>
           </Tag>
           <span v-if="item.row.lastRun.cause" class="wf-last-run-cause" :title="item.row.lastRun.cause">{{ item.row.lastRun.cause }}</span>
+          <span v-else-if="item.row.lastRun.duration || item.row.runs > 0" class="wf-last-run-meta">
+            {{ [item.row.lastRun.duration, item.row.runs > 0 ? `${item.row.runs} run${item.row.runs === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') }}
+          </span>
         </span>
+
+        <!-- Updated -->
         <span class="wf-row-updated" role="cell" data-label="Updated">{{ item.row.updated }}</span>
+
+        <!-- Row Overflow Menu Button -->
         <span class="wf-row-actions" role="cell" @click.stop>
           <Button
             class="wf-row-menu-btn"
@@ -324,25 +454,164 @@ const rowMenuItems = computed<RowMenuEntry[]>(() => {
       </div>
     </template>
   </div>
-  <AnchoredPanel v-model:open="rowMenuOpen" :anchor="rowMenuInvoker" align="right" :width="190">
-    <div class="wf-row-menu" role="menu" aria-label="Workflow actions">
-      <template v-for="(entry, i) in rowMenuItems" :key="i">
-        <div v-if="entry.separator" class="wf-row-menu-sep" role="separator" />
+
+  <!-- 1 Single Shared Anchored Labels Popover (NEVER stretches row height!) -->
+  <AnchoredPanel v-model:open="labelsPopoverOpen" :anchor="labelsAnchor" align="left" :width="310">
+    <div v-if="activeLabelsRow" class="wf-popover" role="dialog" :aria-label="`Labels for ${activeLabelsRow.title}`" @click.stop>
+      <div class="wf-pop-head">
+        <span class="wf-pop-title" :title="activeLabelsRow.title">{{ activeLabelsRow.title }}</span>
+        <button type="button" class="wf-pop-close" aria-label="Close labels" @click="closeLabelPopover">×</button>
+      </div>
+      <div class="wf-pop-sec">Assigned ({{ activeLabelsRow.labels.length }})</div>
+      <div class="wf-pop-chips">
+        <span v-for="lbl in activeLabelsRow.labels" :key="lbl" class="wf-pop-chip is-selected">
+          <span>{{ lbl }}</span>
+          <button
+            type="button"
+            class="wf-pop-chip-rm"
+            :aria-label="`Remove label ${lbl} from ${activeLabelsRow.title}`"
+            :disabled="labelBusy === activeLabelsRow.id"
+            @click="removeRowLabel(activeLabelsRow, lbl)"
+          >×</button>
+        </span>
+        <span v-if="!activeLabelsRow.labels.length" class="wf-pop-empty">No labels assigned</span>
+      </div>
+      <div class="wf-pop-sec">Add label</div>
+      <InputText
+        ref="labelInputRef"
+        v-model="labelDraft"
+        class="wf-pop-input"
+        type="text"
+        placeholder="Type label and press Enter…"
+        :aria-label="`Add a label to ${activeLabelsRow.title}`"
+        @keydown.enter.stop.prevent="addRowLabel(activeLabelsRow)"
+        @keydown.escape.stop="closeLabelPopover"
+      />
+      <div v-if="labelSuggestions.length" class="wf-pop-chips wf-pop-chips--scroll">
         <button
-          v-else
+          v-for="sug in labelSuggestions"
+          :key="sug"
+          type="button"
+          class="wf-pop-chip"
+          :disabled="labelBusy === activeLabelsRow.id"
+          @click="addRowLabel(activeLabelsRow, sug)"
+        >+ {{ sug }}</button>
+      </div>
+    </div>
+  </AnchoredPanel>
+
+  <!-- 1 Single Shared Anchored Mini-DAG Preview Popover (Mounted strictly on demand!) -->
+  <AnchoredPanel v-model:open="dagPopoverOpen" :anchor="dagAnchor" align="left" :width="380">
+    <div v-if="activeDagRow" class="wf-dag-popover" role="dialog" :aria-label="`Graph preview for ${activeDagRow.title}`" @click.stop>
+      <div class="wf-dag-pop-head">
+        <div class="wf-dag-pop-titles">
+          <div class="wf-dag-pop-name">{{ activeDagRow.title }}</div>
+          <div class="wf-dag-pop-sub">
+            {{ activeDagRow.preview ? `${activeDagRow.preview.n} steps · ${activeDagRow.preview.e} connections` : activeDagRow.subline }}
+          </div>
+        </div>
+        <button type="button" class="wf-pop-close" aria-label="Close preview" @click="closeDagPopover">×</button>
+      </div>
+      <div class="wf-dag-pop-canvas">
+        <MiniDagPreview
+          :preview="activeDagRow.preview"
+          :width="380"
+          :height="164"
+          :top-pad="18"
+          :run-tone="activeDagRow.lastRun.present ? activeDagRow.lastRun.tone : ''"
+        />
+      </div>
+      <div class="wf-dag-pop-foot">
+        <span class="wf-dag-pop-meta">{{ activeDagRow.lastRun.title }}</span>
+        <Button size="small" severity="secondary" outlined @click="closeDagPopover(); emit('open', activeDagRow.id)">
+          <span>Open in Builder</span>
+          <Icon icon="tabler:arrow-right" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  </AnchoredPanel>
+
+  <!-- 1 Single Shared Row Actions Menu (includes Move to Folder!) -->
+  <AnchoredPanel v-model:open="rowMenuOpen" :anchor="rowMenuInvoker" align="right" :width="216">
+    <div v-if="activeMenuRow" class="wf-row-menu" role="menu" aria-label="Workflow actions" @click.stop>
+      <template v-if="folders.length">
+        <div class="wf-row-menu-sec">Move to folder</div>
+        <button
+          v-for="f in folders"
+          :key="f.id"
           type="button"
           class="wf-row-menu-item"
-          :class="entry.danger && 'wf-row-menu-item--danger'"
           role="menuitem"
-          :title="entry.title"
-          :disabled="entry.disabled"
-          :aria-label="entry.label"
-          @click="pickMenuItem(entry)"
+          @click="emit('move-to-folder', activeMenuRow.id, f.id); closeRowMenu()"
         >
-          <Icon v-if="entry.icon" :icon="entry.icon" aria-hidden="true" />
-          <span>{{ entry.visibleLabel || entry.label }}</span>
+          <span class="wf-folder-dot" :class="`wf-dot--${f.color}`" aria-hidden="true" />
+          <span class="wf-menu-grow">{{ f.name }}</span>
+          <Icon v-if="activeMenuRow.groupId === f.id" icon="tabler:check" class="wf-menu-check" aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          class="wf-row-menu-item"
+          role="menuitem"
+          @click="emit('move-to-folder', activeMenuRow.id, null); closeRowMenu()"
+        >
+          <span class="wf-folder-dot wf-dot--slate" aria-hidden="true" />
+          <span class="wf-menu-grow">Uncategorized</span>
+          <Icon v-if="!activeMenuRow.groupId" icon="tabler:check" class="wf-menu-check" aria-hidden="true" />
+        </button>
+        <div class="wf-row-menu-sep" role="separator" />
       </template>
+
+      <button
+        v-if="activeMenuRow.preview && activeMenuRow.preview.nodes.length"
+        type="button"
+        class="wf-row-menu-item"
+        role="menuitem"
+        @click="openDagPopover(activeMenuRow.id, { currentTarget: rowMenuInvoker, stopPropagation() {} } as unknown as Event)"
+      >
+        <Icon icon="tabler:hierarchy-2" aria-hidden="true" />
+        <span>Preview graph</span>
+      </button>
+      <button
+        type="button"
+        class="wf-row-menu-item"
+        role="menuitem"
+        @click="openLabelPopover(activeMenuRow.id, { currentTarget: rowMenuInvoker, stopPropagation() {} } as unknown as Event)"
+      >
+        <Icon icon="tabler:tag" aria-hidden="true" />
+        <span>Manage labels ({{ activeMenuRow.labels.length }})</span>
+      </button>
+      <button
+        type="button"
+        class="wf-row-menu-item"
+        role="menuitem"
+        @click="emit('share', activeMenuRow, rowMenuInvoker); closeRowMenu()"
+      >
+        <Icon icon="tabler:share" aria-hidden="true" />
+        <span>Share</span>
+      </button>
+      <div class="wf-row-menu-sep" role="separator" />
+      <button
+        type="button"
+        class="wf-row-menu-item"
+        role="menuitem"
+        :disabled="!activeMenuRow.status.published || exportBusy === activeMenuRow.id"
+        :title="activeMenuRow.status.published ? 'Download this Workflow as JSON' : 'Publish this Workflow before exporting'"
+        @click="exportRow(activeMenuRow)"
+      >
+        <Icon icon="tabler:download" aria-hidden="true" />
+        <span>{{ exportBusy === activeMenuRow.id ? 'Exporting…' : 'Export' }}</span>
+      </button>
+      <div class="wf-row-menu-sep" role="separator" />
+      <button
+        type="button"
+        class="wf-row-menu-item wf-row-menu-item--danger"
+        role="menuitem"
+        aria-label="Delete"
+        @click="emit('ask-delete', activeMenuRow, rowMenuInvoker); closeRowMenu()"
+      >
+        <Icon icon="tabler:trash" aria-hidden="true" />
+        <span>Delete</span>
+      </button>
     </div>
   </AnchoredPanel>
 </template>

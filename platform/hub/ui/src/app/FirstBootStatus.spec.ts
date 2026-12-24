@@ -53,7 +53,7 @@ it('shows malformed configuration and stops polling it', async () => {
 it('explains a held install and observes resolution outside first boot', async () => {
   vi.useFakeTimers()
   const failure = { success: true, configured: true, status: 'failed', retryable: false,
-    modules: [{ component: 'acme/crm', status: 'failed', message: 'Inspect the previous Keeper install before retrying.' }] }
+    modules: [{ component: 'acme/crm', status: 'failed', code: 'MIGRATIONS_FAILED', message: 'Inspect the previous Keeper install before retrying.' }] }
   get.mockResolvedValueOnce({ data: failure }).mockResolvedValueOnce({ data: { ...failure, status: 'completed' } })
   const changed = vi.fn()
   window.addEventListener('kickside:modules-changed', changed)
@@ -61,7 +61,9 @@ it('explains a held install and observes resolution outside first boot', async (
   try {
     await vi.advanceTimersByTimeAsync(0)
     expect(wrapper.text()).toContain('Review the modules chosen at signup')
-    expect(wrapper.text()).toContain('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.get('.km-first-boot-reason').text()).toBe('Installation failed while updating the database.')
+    expect(wrapper.get('.km-first-boot-detail').text()).toBe('Inspect the previous Keeper install before retrying.')
+    expect(wrapper.get('.km-first-boot-detail').attributes('title')).toBe('Inspect the previous Keeper install before retrying.')
     expect(wrapper.text()).toContain('Restarting uses the same saved state.')
     expect(wrapper.text()).not.toContain('Correct the module list')
     expect(changed).not.toHaveBeenCalled()
@@ -106,14 +108,15 @@ it('shows the module install run setup started, and says Install and Update wait
   try {
     await vi.waitFor(() => expect(get).toHaveBeenCalled())
     expect(wrapper.find('.km-install-run .km-first-boot-title').text()).toBe('Installing modules')
-    expect(wrapper.findAll('.km-install-run-item').map(row => row.text())).toEqual(['acme/oneInstalled', 'acme/twoInstalling'])
+    expect(wrapper.findAll('.km-install-run .km-first-boot-item').map(row => row.text())).toEqual(['acme/oneInstalled', 'acme/twoInstalling'])
     expect(wrapper.text()).toContain('Install and Update wait until these modules finish.')
     await wrapper.setProps({ run: { success: true, id: 'r', status: 'failed', active: false }, runRows: [
       rows[0], { component: 'acme/two', status: 'failed', code: 'REQUIREMENTS_MISSING', missing: ['acme.two:token'], needsSettings: true }] })
     expect(wrapper.find('.km-install-run .km-first-boot-title').text()).toBe('Some modules could not be installed')
-    const note = wrapper.find('.km-install-run-note')
-    expect(note.text()).toBe('Needs settings: acme.two:token')
-    expect(note.attributes('title')).toBe('Needs settings: acme.two:token')
+    expect(wrapper.find('.km-install-run .km-first-boot-reason').text()).toBe('The module needs settings first.')
+    const detail = wrapper.find('.km-install-run .km-first-boot-detail')
+    expect(detail.text()).toBe('acme.two:token')
+    expect(detail.attributes('title')).toBe('acme.two:token')
     await wrapper.setProps({ run: { success: true, id: 'r', status: 'failed', active: false }, runRows: [
       rows[0], { component: 'acme/two', status: 'installed', needsSettings: false }] })
     expect(wrapper.find('.km-install-run').exists()).toBe(false)

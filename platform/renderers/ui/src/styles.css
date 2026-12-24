@@ -1,3 +1,4 @@
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -10,6 +11,8 @@
 :host {
   display: block;
   min-width: 0;
+  /* The reset above names the system font; a viewer reads like the page that shows it. */
+  font-family: inherit;
   --rv-text: var(--p-text-color);
   --rv-muted: var(--p-text-muted-color);
   --rv-faint: color-mix(in srgb, var(--p-text-color) 45%, transparent);
@@ -22,18 +25,19 @@
      --p-surface-* ramp is a fixed scale that does NOT adapt to dark mode. */
   --rv-header: color-mix(in srgb, var(--p-content-background) 90%, var(--p-text-color) 10%);
   --rv-zebra: color-mix(in srgb, var(--p-content-background) 96%, var(--p-text-color) 4%);
-  --rv-danger: var(--p-danger-500);
+  --rv-danger: var(--kx-ink-danger);
   /* Code-syntax palette (highlight.js token types). Named as syntax roles, not
      severities; the values reuse the theme's accent ramps so the palette adapts
      with the theme and stays legible on both light and dark surfaces. */
-  --rv-hljs-string: var(--p-success-600);
-  --rv-hljs-number: var(--p-warn-500);
-  --rv-hljs-title:  var(--p-info-500);
-  --rv-hljs-type:   var(--p-info-600);
-  --rv-hljs-attr:   var(--p-help-500);
+  --rv-hljs-string: var(--kx-ink-success);
+  --rv-hljs-number: var(--kx-ink-warn);
+  --rv-hljs-title:  var(--kx-ink-info);
+  --rv-hljs-type:   var(--kx-ink-info);
+  --rv-hljs-attr:   var(--kx-ink-help);
   /* Exported documents and media retain their own canvas colors; these are
      source-content surfaces rather than host chrome. Keep the pair explicit. */
   --rv-document-canvas: #fff;
+  --rv-document-ink: #000;
   --rv-video-canvas: #000;
   --rv-pad: 18px;
   --rv-radius: 10px;
@@ -65,11 +69,11 @@
 .rv-fallback a {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px; border-radius: 8px; border: 1px solid var(--rv-border);
-  color: var(--p-primary-color); text-decoration: none; font-weight: 650;
+  color: var(--kx-ink-primary); text-decoration: none; font-weight: 650;
 }
 .rv-fallback a:hover {
   border-color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 8%, var(--kx-tint-ground));
 }
 
 /* ── Markdown prose — beacon-style ──────────────────────────────────────── */
@@ -91,12 +95,20 @@
 .md strong { font-weight: 700; color: var(--rv-text); }
 .md em { font-style: italic; }
 .md a {
-  color: var(--p-primary-color); text-decoration: none;
+  color: var(--kx-ink-primary); text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--p-primary-color) 38%, transparent);
 }
 .md a:hover { border-bottom-color: var(--p-primary-color); }
 .md ul, .md ol { margin: 0 0 14px; padding-left: 22px; }
+.md ul { list-style-type: disc; }
+.md ul ul { list-style-type: circle; }
+.md ul ul ul { list-style-type: square; }
+.md ol { list-style-type: decimal; }
+.md ol ol { list-style-type: lower-alpha; }
+.md ol ol ol { list-style-type: lower-roman; }
+.md li > ul, .md li > ol { margin: 4px 0; }
 .md li { margin: 4px 0; }
+.md li > p:last-child { margin-bottom: 0; }
 .md li::marker { color: var(--rv-faint); }
 .md blockquote {
   margin: 0 0 16px; padding: 2px 16px;
@@ -127,7 +139,7 @@
 .md tr:nth-child(even) td { background: var(--rv-zebra); }
 .md .hljs, .codev .hljs { color: var(--rv-text); background: transparent; }
 .md .hljs-comment, .md .hljs-quote, .codev .hljs-comment, .codev .hljs-quote { color: var(--rv-faint); font-style: italic; }
-.md .hljs-keyword, .md .hljs-selector-tag, .md .hljs-subst, .codev .hljs-keyword, .codev .hljs-selector-tag, .codev .hljs-subst { color: var(--p-primary-color); }
+.md .hljs-keyword, .md .hljs-selector-tag, .md .hljs-subst, .codev .hljs-keyword, .codev .hljs-selector-tag, .codev .hljs-subst { color: var(--kx-ink-primary); }
 .md .hljs-string, .md .hljs-doctag, .codev .hljs-string, .codev .hljs-doctag { color: var(--rv-hljs-string); }
 .md .hljs-number, .md .hljs-literal, .codev .hljs-number, .codev .hljs-literal { color: var(--rv-hljs-number); }
 .md .hljs-title, .md .hljs-section, .codev .hljs-title, .codev .hljs-section { color: var(--rv-hljs-title); }
@@ -252,8 +264,8 @@
 }
 .xlsxv-tab:hover { color: var(--rv-text); }
 .xlsxv-tab.on {
-  color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 45%, transparent);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--kx-ink-primary); border-color: color-mix(in srgb, var(--p-primary-color) 45%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 .xlsxv-sheet { overflow: auto; border: 1px solid var(--rv-border); border-radius: var(--rv-radius); max-height: 78vh; }
 .xlsxv-sheet table { border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 100%; }
@@ -277,7 +289,7 @@
 /* The frame is full width; the fixed 960x540 stage inside is scaled to fit it. */
 .pptxv-frame {
   width: 100%; max-width: 960px; position: relative; overflow: hidden;
-  background: var(--rv-document-canvas); border: 1px solid var(--rv-border); border-radius: 8px;
+  background: var(--rv-document-canvas); color: var(--rv-document-ink); border: 1px solid var(--rv-border); border-radius: 8px;
   box-shadow: 0 8px 28px color-mix(in srgb, #000 16%, transparent);
 }
 .pptxv-stage { position: absolute; top: 0; left: 0; transform-origin: top left; }

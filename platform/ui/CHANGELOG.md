@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.30](https://github.com/kicksideai/kickside/compare/ui-v0.2.29...ui-v0.2.30) (2026-12-22)
+
+
+### Bug Fixes
+
+* **hub,security,ui:** focus outlines follow the shared design ([#1443](https://github.com/kicksideai/kickside/issues/1443)) ([7119d3a](https://github.com/kicksideai/kickside/commit/7119d3a460eb6a2af3a84701b27692cc77e206d7))
+* **ui-kit,jobs,security,ui,widgets:** dialogs close with Escape, settings scroll on phones and show Background jobs ([#1459](https://github.com/kicksideai/kickside/issues/1459)) ([b941c05](https://github.com/kicksideai/kickside/commit/b941c05246064bddd67d287fae460f8b8631bd3f))
+* **ui:** severity text reads in both themes, in every module ([#1395](https://github.com/kicksideai/kickside/issues/1395)) ([41452fa](https://github.com/kicksideai/kickside/commit/41452fa1c8a5e8b70dbc5aa72adc85451462aedf))
+
 ## [0.2.29](https://github.com/kicksideai/kickside/compare/ui-v0.2.28...ui-v0.2.29) (2026-12-21)
 
 

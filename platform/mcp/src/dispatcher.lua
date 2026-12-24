@@ -25,6 +25,7 @@ local M = {}
 local JSONRPC = "2.0"
 local MAX_IMAGES = 10
 local MAX_IMAGE_DATA_BYTES = 8 * 1024 * 1024
+local MAX_TEXT_BLOCKS = 10
 
 local function rpc_result(id: any, result: any): any
     return { jsonrpc = JSONRPC, id = id, result = result }
@@ -73,12 +74,43 @@ local function image_content(images: any): (any?, error?)
     return blocks, nil
 end
 
+-- A failed result (`success = false`) may carry its own MCP text: `_mcp_content`
+-- is a list of text blocks, and `_mcp_is_error = true` repeats that it failed.
+-- Only a plain list of text blocks is used. Any other value is ignored, and the
+-- result is shown as JSON. Images use `_images`, so a tool cannot pass them here.
+-- A successful result always shows its JSON text, so data that a tool returns
+-- cannot hide the other fields or turn the result into an error.
+local function own_text_content(value: any): { any }?
+    if type(value) ~= "table" then return nil end
+    local size = #value
+    if size == 0 or size > MAX_TEXT_BLOCKS then return nil end
+    local keys = 0
+    for _ in pairs(value) do keys = keys + 1 end
+    if keys ~= size then return nil end
+    local blocks: { any } = {}
+    for index = 1, size do
+        local block = value[index]
+        if type(block) ~= "table" or block.type ~= "text" or type(block.text) ~= "string" then return nil end
+        blocks[index] = { type = "text", text = block.text }
+    end
+    return blocks
+end
+
 -- Shape a tool/meta result into MCP content. Strings pass through; tables are JSON.
 -- A failed JSON conversion is itself a native runtime error and must be returned
 -- to the caller rather than producing malformed MCP content.
 local function content(result: any, is_error: boolean, has_output_schema: boolean?): (any?, any?)
     if type(result) == "string" then
         return { content = { { type = "text", text = result } }, isError = is_error }, nil
+    end
+    local own_text: { any }? = nil
+    if type(result) == "table" and (result._mcp_content ~= nil or result._mcp_is_error ~= nil) then
+        if is_error and result.success == false then own_text = own_text_content(result._mcp_content) end
+        local fields = table.create(0, 1)
+        for key, value in pairs(result) do
+            if key ~= "_mcp_content" and key ~= "_mcp_is_error" then fields[key] = value end
+        end
+        result = fields
     end
     local blocks: { any } = {}
     if type(result) == "table" and result._images ~= nil then
@@ -95,7 +127,11 @@ local function content(result: any, is_error: boolean, has_output_schema: boolea
     end
     local text, encode_err = json.encode(result)
     if encode_err then return nil, encode_err end
-    table.insert(blocks, 1, { type = "text", text = text })
+    if own_text then
+        for index = #own_text, 1, -1 do table.insert(blocks, 1, own_text[index]) end
+    else
+        table.insert(blocks, 1, { type = "text", text = text })
+    end
     local shaped: any = { content = blocks, isError = is_error }
     if type(result) == "table" and text:sub(1, 1) == "{"
         and ((has_output_schema and result.success ~= false) or (is_error and result.success == false)) then

@@ -82,6 +82,13 @@ local function raw_path(upload_id: string, artifact_id: string?): string
     return path .. "/raw"
 end
 
+-- Path that needs a read token and no session.
+local function token_raw_path(upload_id: string, artifact_id: string?): string
+    local path = "/api/public/uploads/" .. upload_id
+    if artifact_id then path = path .. "/artifacts/" .. artifact_id end
+    return path .. "/raw"
+end
+
 local function view_base(): (string?, any?)
     local nav, err = registry.get("kickside.uploads:nav_item")
     if err then return nil, err end
@@ -129,6 +136,7 @@ local function format_list_upload(upload: any, base: string?): any
         meta = transcription_meta(metadata),
         page_failure = page_failure(metadata),
         failure = failure(metadata),
+        missing_text_reason = metadata_sanitizer.missing_text_reason(upload.metadata),
     }
 end
 
@@ -147,12 +155,14 @@ local function format_get_upload(upload: any, base: string?): any
         meta = metadata,
         page_failure = page_failure(metadata),
         failure = failure(metadata),
+        missing_text_reason = metadata_sanitizer.missing_text_reason(upload.metadata),
     }
 end
 
 return {
     format_date = format_date,
     raw_path = raw_path,
+    token_raw_path = token_raw_path,
     view_base = view_base,
     delivery_url = delivery_url,
     attach_delivery = attach_delivery,

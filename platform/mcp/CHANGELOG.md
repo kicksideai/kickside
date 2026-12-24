@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.27](https://github.com/kicksideai/kickside/compare/mcp-v0.2.26...mcp-v0.2.27) (2026-12-22)
+
+
+### Bug Fixes
+
+* **mcp,first-run:** say which AI tools reach KickSide on this computer ([#1437](https://github.com/kicksideai/kickside/issues/1437)) ([00f050f](https://github.com/kicksideai/kickside/commit/00f050f7f0a837abb94bc39bc07dcfe6cf1f4b1a))
+
+## [0.2.26](https://github.com/kicksideai/kickside/compare/mcp-v0.2.25...mcp-v0.2.26) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** cut text shows in full, lists and headers fit a phone ([#1414](https://github.com/kicksideai/kickside/issues/1414)) ([227a6fa](https://github.com/kicksideai/kickside/commit/227a6fa89c90c529fbc811d9fc9c39d236cdb08f))
+
 ## [0.2.25](https://github.com/kicksideai/kickside/compare/mcp-v0.2.24...mcp-v0.2.25) (2026-12-21)
 
 

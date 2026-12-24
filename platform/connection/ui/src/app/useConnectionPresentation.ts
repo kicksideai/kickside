@@ -60,6 +60,13 @@ export function useConnectionPresentation({ providers, connections, search, conf
     return availableScopeValues(provider).some(scope => !defaults.has(scope))
   }
 
+  function optionalScopeCount(connection: Connection): number {
+    const provider = providerForConnection(connection)
+    const defaults = defaultScopeSet(provider)
+    const granted = grantedScopeSet(connection)
+    return availableScopeValues(provider).filter(scope => !defaults.has(scope) && granted.has(scope)).length
+  }
+
   function hasSignInOnlyScopes(connection: Connection): boolean {
     if (!connection.oauth) return false
     const provider = providerForConnection(connection)
@@ -99,18 +106,19 @@ export function useConnectionPresentation({ providers, connections, search, conf
     return `expires in ${Math.floor(seconds / 86400)}d`
   }
 
-  function statusDetail(connection: Connection): string {
+  function statusParts(connection: Connection): string[] {
     const parts = []
-    if (connection.provider) parts.push(connection.provider)
+    const provider = providerForConnection(connection)
+    if (provider) parts.push(providerLabel(provider))
+    else if (connection.provider) parts.push(connection.provider)
     if (connection.oauth) {
       if (hasSignInOnlyScopes(connection)) parts.push('sign-in only')
       const expiry = expiryText(connection)
       if (expiry) parts.push(expiry)
-      if (Number(connection.scope_count || 0) > 0) {
-        parts.push(`${connection.scope_count} scope${connection.scope_count === 1 ? '' : 's'}`)
-      }
+      const count = optionalScopeCount(connection)
+      if (count > 0) parts.push(`${count} permission${count === 1 ? '' : 's'}`)
     }
-    return parts.join(' · ')
+    return parts
   }
 
   function connectionDescription(connection: Connection): string {
@@ -129,8 +137,7 @@ export function useConnectionPresentation({ providers, connections, search, conf
       case 'expired':
         return `The stored access token has expired. ${reconnectHint(connection)}`
       case 'needs_reauth':
-        return ['This connection must be reauthorized.', reconnectHint(connection), connection.reauth_reason]
-          .filter(Boolean).join(' ')
+        return `${asSentence(connection.reauth_reason || 'This connection must be reauthorized')} ${reconnectHint(connection)}`
       case 'disabled':
         return 'This connection is disabled and will not be used.'
       case 'error':
@@ -138,6 +145,11 @@ export function useConnectionPresentation({ providers, connections, search, conf
       case 'unknown':
         return 'Connection availability could not be verified.'
     }
+  }
+
+  function asSentence(text: string): string {
+    const sentence = text.charAt(0).toUpperCase() + text.slice(1)
+    return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`
   }
 
   function reconnectHint(connection: Connection, readOnly = 'Ask the connection owner to reconnect.'): string {
@@ -160,6 +172,6 @@ export function useConnectionPresentation({ providers, connections, search, conf
     providerKey, providerLabel, providerIcon, connIcon, providerForConnection, canReconnect,
     grantedScopeSet, defaultScopeSet, availableScopeValues, hasOptionalProviderScopes,
     hasSignInOnlyScopes, connectionState, statusClass, statusLabel, expiryText,
-    statusDetail, connectionDescription, filteredProviders, filteredConnections,
+    statusParts, connectionDescription, filteredProviders, filteredConnections,
   }
 }

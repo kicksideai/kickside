@@ -85,7 +85,8 @@ function oauth_repo.create_connection(component_id: string?, connection_data: an
             oauth_data_encrypted = encrypted_data,
             created_at = timestamp,
             refresh_issued_at = timestamp,
-            refresh_enabled = connection_data.expires_at ~= nil and (connection_data.connection_state or "connected") == "connected",
+            refresh_enabled = (connection_data.expires_at ~= nil or connection_data.refresh_expires_at ~= nil)
+                and (connection_data.connection_state or "connected") == "connected",
             refresh_wake_generation = 1,
             updated_at = timestamp
         })
@@ -228,10 +229,12 @@ function oauth_repo.update_connection(component_id: string?, connection_data: an
 
     if connection_data.expires_at then
         updates.expires_at = connection_data.expires_at
+    elseif connection_data.tokens and connection_data.refresh_expires_at then
+        updates.expires_at = sql.as.null()
     end
 
-    if connection_data.refresh_expires_at then
-        updates.refresh_expires_at = connection_data.refresh_expires_at
+    if connection_data.tokens or connection_data.refresh_expires_at then
+        updates.refresh_expires_at = connection_data.refresh_expires_at or sql.as.null()
     end
 
     if connection_data.schedule_id ~= nil then
@@ -262,7 +265,9 @@ function oauth_repo.update_connection(component_id: string?, connection_data: an
     end
 
     local refreshable: boolean? = nil
-    if connection_data.tokens ~= nil then refreshable = connection_data.expires_at ~= nil end
+    if connection_data.tokens ~= nil then
+        refreshable = connection_data.expires_at ~= nil or connection_data.refresh_expires_at ~= nil
+    end
     local changed_err = refresh_schedule.changed_tx(db, component_id :: string, connection_data.tokens ~= nil and timestamp or nil, refreshable)
     if changed_err then return nil, tostring(changed_err) end
 

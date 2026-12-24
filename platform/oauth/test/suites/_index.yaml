@@ -60,7 +60,21 @@ entries:
     meta:
       comment: Test API router (authenticated surface).
       server: gateway
+    middleware: [token_auth]
+    options: {token_store: app:tokens}
     prefix: /api
+
+  - name: token_values
+    kind: store.memory
+    max_size: 100
+    lifecycle:
+      auto_start: true
+
+  - name: tokens
+    kind: security.token_store
+    store: app:token_values
+    token_length: 32
+    default_expiration: 1h
 
   - name: public_api
     kind: http.router
@@ -588,10 +602,12 @@ entries:
     modules: [json, logger]
     imports:
       credential_redaction: kickside.contract:credential_redaction
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
       ctx: app:refresh_context_fixture
       http_client: app:refresh_http_fixture
       creds: app:refresh_creds_fixture
+      endpoint: kickside.oauth:endpoint
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
 
@@ -705,6 +721,18 @@ entries:
       test: wippy.test:test
       request: kickside.oauth.client:token_request
 
+  - name: protocol_tenant
+    kind: env.variable
+    variable: KICKSIDE_OAUTH_PROTOCOL_TENANT
+    storage: app:env_storage
+    default: public
+
+  - name: protocol_bad_tenant
+    kind: env.variable
+    variable: KICKSIDE_OAUTH_PROTOCOL_BAD_TENANT
+    storage: app:env_storage
+    default: ../other
+
   - name: protocol_creds
     kind: library.lua
     source: file://protocol_fixture.lua
@@ -768,9 +796,11 @@ entries:
     imports:
       credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       logger: app:protocol_logger
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
 
   - name: protocol_refresh
@@ -781,8 +811,10 @@ entries:
     imports:
       credential_redaction: kickside.contract:credential_redaction
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       form: kickside.oauth:form
       provider_errors: kickside.oauth:provider_errors
+      token_answer: kickside.oauth:token_answer
       token_request: kickside.oauth.client:token_request
 
   - name: protocol_init
@@ -792,7 +824,14 @@ entries:
     modules: [ctx, time, hash, crypto, base64]
     imports:
       creds: app:protocol_creds
+      endpoint: kickside.oauth:endpoint
       logger: app:protocol_logger
+
+  - name: public_api_url
+    kind: env.variable
+    variable: PUBLIC_API_URL
+    storage: app:env_storage
+    default: https://public.example.test/
 
   - name: protocol_e2e_test
     kind: function.lua
@@ -802,7 +841,8 @@ entries:
       type: test
       suite: kickside_oauth
       token_endpoint: http://127.0.0.1:19145/public/protocol-token
-    modules: [funcs, registry, json]
+      discover_endpoint: http://127.0.0.1:19145/api/oauth/providers/discover
+    modules: [funcs, registry, json, http_client, security]
     imports:
       test: wippy.test:test
 

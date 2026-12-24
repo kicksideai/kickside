@@ -2,6 +2,7 @@ local test = require("test")
 local agent_invoke = require("agent_invoke")
 local registry = require("registry")
 local session_consts = require("session_consts")
+local approval_policy = require("approval_policy")
 
 -- The writing automation every direct write names as its origin.
 local ORIGIN = "agent-invoke-test-automation"
@@ -582,6 +583,59 @@ local function define_tests()
             test.is_false(result.success)
             test.eq(result.error.code, "permission_denied")
             test.is_nil(agent_call(calls))
+        end)
+
+        test.it("still enforces call authorization for a non-private Run Workflow override", function()
+            local calls = {}
+            local tool_id = "kickside.workflows.agent:flow_run_tool"
+            local flow_run_meta = {
+                type = "tool",
+                title = "Run Workflow",
+                description = "Run a published workflow with the given input.",
+                icon = "tabler:player-play",
+            }
+            local denied = agent_invoke.write({
+                origin = ORIGIN,
+                config = { agent_id = "agent-1", tool_ids = { tool_id } },
+                input = { content = "Go." },
+            }, {
+                can_agent = function() return true end, flow = make_flow(calls, "must not run", nil),
+                get_entry = function(id)
+                    return { id = id, kind = "function.lua", meta = flow_run_meta }, nil
+                end,
+                can_tool = function(_id) return false end,
+            })
+            test.is_false(denied.success)
+            test.eq(denied.error.code, "permission_denied")
+            test.contains(denied.error.message, "not authorized")
+            test.is_nil(agent_call(calls))
+
+            local call = {
+                call_id = "c1",
+                row_type = "function",
+                registry_id = tool_id,
+                meta = flow_run_meta,
+                approval = {},
+                identity = { registry_id = tool_id, fingerprint = "fp-run-flow" },
+                denial_key = "dk-run-flow",
+            }
+            local under_all = approval_policy.evaluate(call, {
+                enforcement = "enforce",
+                agent_opted_in = true,
+                require = "all",
+                approve_all = "off",
+            }, {}, {})
+            test.eq(under_all.decision, approval_policy.DECISION.ASK)
+            test.eq(under_all.reason, approval_policy.REASON.APPROVAL_REQUIRED)
+
+            local under_marked = approval_policy.evaluate(call, {
+                enforcement = "enforce",
+                agent_opted_in = true,
+                require = "marked",
+                approve_all = "off",
+            }, {}, {})
+            test.eq(under_marked.decision, approval_policy.DECISION.ALLOW)
+            test.eq(under_marked.reason, approval_policy.REASON.NOT_REQUIRED)
         end)
 
         test.it("keeps the resolved spec tools when tool_ids is absent or empty", function()

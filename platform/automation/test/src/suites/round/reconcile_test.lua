@@ -252,6 +252,44 @@ local function define_tests()
             test.eq(json.decode(mapped[1].dest_ref_json).id, "fail-delete")
         end)
 
+        test.it("reports a destination that keeps its document once and removes the rest", function()
+            local kept_env = h.setup("round_reconcile_kept")
+            local owner = kept_env.automation_id
+            for _, key in ipairs({ "changed-document", "other-document" }) do
+                h.exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,dest_ref_json,updated_at)
+                    VALUES ($1,$2,$3,'',$3,$4,$5)]],
+                    { owner, RECORDS, key, json.encode({ id = key }), PAST })
+            end
+            new_drive({ automation_id = owner, drive_key = "reconcile", source_kind = "reconcile",
+                applied = { sink_port = STORE }, action = { source_ref = RECORDS,
+                    config = { items = {} }, pull_keys = "kickside.automation.round.fixture:record_keys" } })
+            local function deletes(): integer
+                return #h.query("SELECT id FROM round_fixture_log WHERE drive_key='sink' AND detail_json LIKE $1", { '%"changed-document"%' })
+            end
+            -- Three passes: each enumerates, sweeps and ends.
+            for pass = 1, 3 do
+                set_drive(owner, "reconcile", "reconcile_next_at = $1", { PAST })
+                for _ = 1, 3 do
+                    local _, err = kept_env.run(owner, "reconcile")
+                    test.is_nil(err, tostring(err))
+                end
+                local d = read_drive(owner, "reconcile")
+                test.is_nil(d.reconcile_pass_id, "pass " .. pass .. " ends")
+                test.is_nil(d.last_error, "pass " .. pass .. " leaves the drive healthy")
+                test.eq(d.phase, drive.PHASE.ACTIVE)
+                test.eq(d.unresolved_count, 0)
+                test.eq(deletes(), 1, "pass " .. pass .. " sends the refused delete no second time")
+                local entries = h.query("SELECT item_key, state FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND state <> 'resolved'", { owner })
+                test.eq(#entries, 1)
+                test.eq(entries[1].item_key, "changed-document")
+                test.eq(entries[1].state, "dead")
+                local receipts_left = h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                test.eq(#receipts_left, 1, "the other document of the same sweep goes")
+                test.eq(receipts_left[1].item_key, "changed-document")
+            end
+        end)
+
         test.it("installs a kind that declares itself disabled with every drive paused", function()
             local installed = env.caller:call("kickside.automation.agent:automations_manage", { action = "install",
                 type = "kickside.automation.round.fixture:collection_kind", input = { enabled = false } })

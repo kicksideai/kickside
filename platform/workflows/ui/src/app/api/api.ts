@@ -7,6 +7,7 @@
 
 export { humanError } from './http'
 export * from './defs'
+export * from './groups'
 export * from './labels'
 export * from './runs'
 export * from './versions'

@@ -35,26 +35,28 @@ defaults:
 
 jobs:
   secret-scan:
-    uses: kicksideai/.github/.github/workflows/secret-scan.yml@926231e137954ff45d5b55c8cd8c74195cbe6391
+    uses: kicksideai/.github/.github/workflows/secret-scan.yml@84995cf45e906d30492cc4a91d0760b6ffb4644e
   legal-check:
     name: Third-party notices and SPDX headers
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
-    container:
-      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
+    runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
         persist-credentials: false
-    - uses: kicksideai/.github/actions/legal-check@71d7df6662ffe171c9a626dfd36ab54f1ac3b5f9
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - name: Check repository contracts
+      run: node --test scripts/repo-contracts.test.mjs
+    - uses: kicksideai/.github/actions/repo-rules@84995cf45e906d30492cc4a91d0760b6ffb4644e
+    - uses: kicksideai/.github/actions/legal-check@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
         base: ${{ github.event.pull_request.base.sha }}
   select-modules:
     name: Affected modules
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
-    container:
-      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       checks: read
@@ -66,21 +68,38 @@ jobs:
       with:
         fetch-depth: 0
         persist-credentials: false
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
     - name: Install selector and policy test dependencies
-      run: python3 -m pip install PyYAML lupa
+      run: npm ci --prefix app --no-audit --no-fund
     - name: Test module selection
-      run: python3 -m unittest discover -s tests -p test_ci_matrix.py
+      run: node --test tests/ci_matrix.test.mjs
     - name: Check assignable permission descriptions
-      run: python3 -m unittest discover -s tests -p test_permission_descriptions.py
+      run: node --test tests/permission_descriptions.test.mjs
+    - name: Check dependency floors
+      run: node --test scripts/dependency-floors.test.mjs
     - name: Check provider boundaries
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
-      run: python3 -m unittest discover -s tests -p test_provider_boundaries.py
+      run: node --test scripts/provider-boundaries.test.mjs
+    - name: Check text colours
+      uses: kicksideai/.github/actions/text-inks@0496f7fa619e26cedd728c6cde00ef910f93a7e5
+      with:
+        sources: |
+          :(glob)platform/*/ui/src/**
+          platform/ui-kit/package
+        page-sources: |
+          app/frontend/applications/main/src
+          app/facade-src
+          app/templates/plugin/ui/src
+          app/src/app/login
+        aliases: '@widgets/=platform/widgets/ui/src/'
     - name: Select module gates
       id: select
       env:
         GITHUB_TOKEN: ${{ github.token }}
-      run: python3 scripts/ci_matrix.py
+      run: node scripts/ci_matrix.mjs
   install-scripts:
     name: Install scripts (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -91,15 +110,12 @@ jobs:
         include:
         - name: ubuntu
           os: ubuntu-latest
-          python: python3
           require: sh,bash,pwsh
         - name: macos
           os: macos-latest
-          python: python3
           require: sh,bash
         - name: windows
           os: windows-latest
-          python: python
           require: pwsh,powershell
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -108,26 +124,25 @@ jobs:
     - name: Test install scripts
       env:
         INSTALL_TEST_REQUIRE: ${{ matrix.require }}
-      run: ${{ matrix.python }} -m unittest discover -v -s tests -p test_install_scripts.py
+      run: node --test scripts/install-scripts.test.mjs
   onboarding-public:
     name: Public onboarding packages
     needs: select-modules
     if: contains(fromJSON(needs.select-modules.outputs.modules), 'app')
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
-    container:
-      image: ${{ vars.RUNNER_TOOLS_IMAGE }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
-    - run: python3 -m pip install PyYAML
-    - run: python3 app/scripts/check-onboarding-public.py
+    - run: npm ci --prefix app --no-audit --no-fund
+    - run: node app/scripts/check-onboarding-public.mjs
   modules:
     needs: select-modules
-    if: fromJSON(needs.select-modules.outputs.matrix).include[0] != null
+    if: ${{ fromJSON(needs.select-modules.outputs.matrix).include[0] != null && (!startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository) }}
     name: ${{ matrix.module }} / ${{ matrix.engine }}
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
+    # Load rows measure against fixed time limits and get a runner with four cores and 5 GiB of their own.
+    runs-on: ${{ matrix.runner == 'large' && 'kickside-k3s-large' || (startsWith(github.ref_name, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'release') && github.event.pull_request.head.repo.full_name == github.repository) && 'kickside-k3s-release' || 'kickside-k3s' }}
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 30
@@ -153,9 +168,9 @@ jobs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
-    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
-        version: 0.3.77a
+        version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Check out components module sources
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -182,32 +197,109 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check native harness database ownership
-      run: python3 -m unittest discover -s tests -p test_public_harnesses.py
+      run: node --test tests/public_harnesses.test.mjs
     - name: Validate data contract schemas and example payloads
       if: matrix.module == 'core/contract' && matrix.engine == 'sqlite'
-      run: |
-        python3 -m pip install -r core/contract/test/requirements.txt
-        make -C core/contract test-schemas
+      run: make -C core/contract test-schemas
     - name: Prepare UI Kit build input
       run: |
         set -euo pipefail
         export TMPDIR="$PWD/.scratch"
         mkdir -p "$TMPDIR"
-        python3 - <<'PYTHON'
-        from pathlib import Path
-        import os
-        import shutil
-        import sys
-        sys.path.insert(0, 'scripts')
-        from release_artifacts import companion_modules, prepared_artifact
-        repository = Path.cwd()
-        module, = companion_modules(repository, ['platform/ui-kit'])
-        output = repository / '.scratch/ui-kit.wapp'
-        with prepared_artifact(repository, module, 'wippy') as artifact:
-            shutil.copyfile(artifact, output)
-        with open(os.environ['GITHUB_ENV'], 'a') as environment:
-            environment.write('UI_KIT_WAPP=' + str(output) + '\n')
-        PYTHON
+        node --input-type=module -e "
+        import fs from 'node:fs'
+        import path from 'node:path'
+        import { companionModules, withPreparedArtifact } from './scripts/release_artifacts.mjs'
+        const repository = process.cwd()
+        const [mod] = companionModules(repository, ['platform/ui-kit'])
+        const output = path.join(repository, '.scratch/ui-kit.wapp')
+        withPreparedArtifact(repository, mod, 'wippy', (artifact) => fs.copyFileSync(artifact, output))
+        fs.appendFileSync(process.env.GITHUB_ENV, 'UI_KIT_WAPP=' + output + '\n')
+        "
+    - name: Build, lint and Lua module tests
+      run: ${{ matrix.commands }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: source
+  modules-fork:
+    needs: select-modules
+    if: ${{ fromJSON(needs.select-modules.outputs.matrix).include[0] != null && startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository }}
+    name: ${{ matrix.module }} / ${{ matrix.engine }} (fork)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select-modules.outputs.matrix) }}
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: kickside
+          POSTGRES_PASSWORD: kickside
+          PGPORT: '5433'
+          POSTGRES_DB: postgres
+        ports:
+        - 5433:5433
+        options: --health-cmd "pg_isready -U kickside -d postgres" --health-interval 5s --health-timeout
+          5s --health-retries 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+        path: source
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
+      with:
+        version: 0.3.79a
+        hub-url: https://hub.wippy.ai
+    - name: Check out components module sources
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/components
+        ref: main
+        path: components
+        token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
+        persist-credentials: false
+    - name: Check out converters module sources
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/converters
+        ref: main
+        path: converters
+        token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
+        persist-credentials: false
+    - name: Check out providers module sources
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: kicksideai/providers
+        ref: main
+        path: providers
+        token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
+        persist-credentials: false
+    - name: Check native harness database ownership
+      run: node --test tests/public_harnesses.test.mjs
+    - name: Validate data contract schemas and example payloads
+      if: matrix.module == 'core/contract' && matrix.engine == 'sqlite'
+      run: make -C core/contract test-schemas
+    - name: Prepare UI Kit build input
+      run: |
+        set -euo pipefail
+        export TMPDIR="$PWD/.scratch"
+        mkdir -p "$TMPDIR"
+        node --input-type=module -e "
+        import fs from 'node:fs'
+        import path from 'node:path'
+        import { companionModules, withPreparedArtifact } from './scripts/release_artifacts.mjs'
+        const repository = process.cwd()
+        const [mod] = companionModules(repository, ['platform/ui-kit'])
+        const output = path.join(repository, '.scratch/ui-kit.wapp')
+        withPreparedArtifact(repository, mod, 'wippy', (artifact) => fs.copyFileSync(artifact, output))
+        fs.appendFileSync(process.env.GITHUB_ENV, 'UI_KIT_WAPP=' + output + '\n')
+        "
     - name: Build, lint and Lua module tests
       run: ${{ matrix.commands }}
     defaults:
@@ -216,9 +308,9 @@ jobs:
         working-directory: source
   app-release-assets:
     needs: select-modules
-    if: contains(fromJSON(needs.select-modules.outputs.modules), 'app')
+    if: ${{ contains(fromJSON(needs.select-modules.outputs.modules), 'app') && (!startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository) }}
     name: Application release assets
-    runs-on: ${{ startsWith(github.ref_name, 'release-please--') && 'kickside-k3s-release' || 'kickside-k3s' }}
+    runs-on: ${{ (startsWith(github.ref_name, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'release') && github.event.pull_request.head.repo.full_name == github.repository) && 'kickside-k3s-release' || 'kickside-k3s' }}
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
     timeout-minutes: 20
@@ -231,18 +323,68 @@ jobs:
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
       with:
         node-version: '22'
-    - uses: kicksideai/.github/actions/setup-wippy@5401fa65bed7d8648125957520e94206ed1ffd0b
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
       with:
-        version: 0.3.77a
+        version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
-      run: node --test app/scripts/check-app-bundle.test.mjs
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
-      run: python3 -m unittest discover -s tests -p 'test_release_*.py'
+      run: node --test tests/release_*.test.mjs
+    - name: Lint documentation test harness
+      run: |
+        set -euo pipefail
+        cd app/test/documentation
+        mkdir -p .wippy
+        wippy update
+        wippy install
+        wippy lint
     - name: Build, validate and pack the application frontend
       run: |
         set -euo pipefail
         version=$(jq -er '.app' .release-please-manifest.json)
         make -C app release-check VERSION="$version" WIPPY_BIN=wippy
+    - name: Test the built shell's vendored modules
+      run: node --test app/scripts/check-shell-vendor.test.mjs
+    - name: Test application surface navigation
+      run: npm test --prefix app/frontend/applications/main
+  app-release-assets-fork:
+    needs: select-modules
+    if: ${{ contains(fromJSON(needs.select-modules.outputs.modules), 'app') && startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository }}
+    name: Application release assets (fork)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
+      with:
+        version: 0.3.79a
+        hub-url: https://hub.wippy.ai
+    - name: Test missing and incomplete application bundles
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+    - name: Test release commit resolution, artifact ordering and recovery
+      run: node --test tests/release_*.test.mjs
+    - name: Lint documentation test harness
+      run: |
+        set -euo pipefail
+        cd app/test/documentation
+        mkdir -p .wippy
+        wippy update
+        wippy install
+        wippy lint
+    - name: Build, validate and pack the application frontend
+      run: |
+        set -euo pipefail
+        version=$(jq -er '.app' .release-please-manifest.json)
+        make -C app release-check VERSION="$version" WIPPY_BIN=wippy
+    - name: Test the built shell's vendored modules
+      run: node --test app/scripts/check-shell-vendor.test.mjs
     - name: Test application surface navigation
       run: npm test --prefix app/frontend/applications/main

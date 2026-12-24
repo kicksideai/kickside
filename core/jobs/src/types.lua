@@ -111,10 +111,14 @@ M.QUEUE_TIER = {
 
 -- A job type's class, declared on its worker entry as meta.job_class. Other
 -- jobs wait on an awaited job, so the pool reserves worker slots that only
--- awaited jobs may claim (policy worker.awaited_slots).
+-- awaited jobs may claim (policy worker.awaited_slots). An awaited job never
+-- waits on another job. A dedicated job may hold its slot for long: it runs
+-- in slots of its own, as many as the general ones. It may wait on awaited
+-- jobs, and neither delays ordinary work nor waits for it.
 M.JOB_CLASS_META = "meta.job_class"
 M.JOB_CLASS = {
     AWAITED = "awaited",
+    DEDICATED = "dedicated",
 }
 
 -- Run-history vocabulary. run_status derives the terminal set from these values.

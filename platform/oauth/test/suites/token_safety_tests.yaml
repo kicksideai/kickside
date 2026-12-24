@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+- name: token_safety_vendor
+  kind: function.lua
+  source: file://token_safety_vendor.lua
+  method: handle
+  modules: [http, sql, time]
+  security:
+    actor: {id: oauth-vendor-fixture}
+    policies: [app:user]
+- name: token_safety_vendor.endpoint
+  kind: http.endpoint
+  meta: {router: app:public_api}
+  method: POST
+  path: /rotating-token
+  func: token_safety_vendor
+- name: rotating_vendor_provider
+  kind: registry.entry
+  meta: {oauth_provider: rotating-vendor-test}
+  data:
+    connector_contract:
+      implementation_id: app:local_refresh_connector
+      context_values:
+        oauth_token_endpoint: http://127.0.0.1:19145/public/rotating-token
+- name: idle_vendor_provider
+  kind: registry.entry
+  meta: {oauth_provider: idle-vendor-test}
+  data:
+    connector_contract:
+      implementation_id: app:local_refresh_connector
+      context_values:
+        oauth_token_endpoint: http://127.0.0.1:19145/public/rotating-token
+        oauth_token_fields: [instance_url]
+        oauth_idle_lifetime_seconds: 2592000
+- name: token_safety_authorize
+  kind: function.lua
+  source: file://token_safety_test.lua
+  method: authorize
+  modules: [sql, uuid, time, json, contract, security, funcs, process, registry, channel]
+  imports:
+    test: wippy.test:test
+    oauth_repo: kickside.oauth.persist:oauth_repo
+    oauth_read_repo: kickside.oauth.persist:oauth_read_repo
+    refresh_schedule: kickside.oauth:refresh_schedule
+    connection_manager: kickside.oauth:connection_manager
+    jobs_claim: kickside.core.jobs.persist:claim
+    lifecycle: kickside.core.jobs.persist:lifecycle
+- name: token_safety_test
+  kind: function.lua
+  source: file://token_safety_test.lua
+  method: run
+  meta:
+    type: test
+    suite: oauth_token_safety
+    group: KickSide OAuth
+    comment: One refresh at a time per connection, declared token answer fields and the idle keep-alive.
+    timeout: 120s
+  modules: [sql, uuid, time, json, contract, security, funcs, process, registry, channel]
+  imports:
+    test: wippy.test:test
+    oauth_repo: kickside.oauth.persist:oauth_repo
+    oauth_read_repo: kickside.oauth.persist:oauth_read_repo
+    refresh_schedule: kickside.oauth:refresh_schedule
+    connection_manager: kickside.oauth:connection_manager
+    jobs_claim: kickside.core.jobs.persist:claim
+    lifecycle: kickside.core.jobs.persist:lifecycle

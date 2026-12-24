@@ -5,9 +5,11 @@ TYPE    := plugin
 VIS     := public
 EMBED   := --embed ui_fs
 
-.PHONY: build dev publish lint test
+.PHONY: build dev publish lint test test-ui
 build:
 	$(MAKE) -C ../.. build MOD=$(MODULE)
+test-ui:
+	$(MAKE) -C ../.. test MOD=$(MODULE)
 dev:
 	cd ui && npm run dev
 lint:
@@ -22,6 +24,6 @@ test-backend:
 	cd test && wippy test $(WIPPY_TEST_ARGS)
 lint: lint-backend
 lint-backend:
-	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(python3 ../../../scripts/lint_namespaces.py ..)
+	cd test && wippy lint $(WIPPY_LINT_ARGS) $$(node ../../../scripts/lint_namespaces.mjs ..)
 lockrefresh:
 	cd test && wippy update $(WIPPY_UPDATE_ARGS)

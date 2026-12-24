@@ -41,7 +41,7 @@ function M.process(user_id: string?, body: string?): (integer, any)
 
     local result, set_err = user_group_sources_repo.set_user_groups(user_id, data.groups)
     if set_err then
-        return STATUS_INTERNAL_ERROR, error_response.body(set_err)
+        return error_response.status(set_err), error_response.body(set_err)
     end
 
     return STATUS_OK, { success = true, result = result }

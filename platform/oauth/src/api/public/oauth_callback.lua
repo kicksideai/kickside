@@ -18,7 +18,6 @@ type CallbackMessage = {
 local ERRORS = {
     MISSING_STATE = "Missing state parameter",
     INVALID_STATE = "Invalid state parameter",
-    OAUTH_PROVIDER_ERROR = "OAuth provider error",
     MISSING_CODE = "Missing authorization code",
     SESSION_NOT_FOUND = "OAuth session not found or expired",
     COMMUNICATION_FAILED = "Failed to communicate with OAuth session",
@@ -67,19 +66,8 @@ local function handler()
         return
     end
 
-    -- Handle OAuth errors
-    if callback_data.error then
-        res:set_status(STATUS.BAD_REQUEST)
-        res:write_json({
-            success = false,
-            error = ERRORS.OAUTH_PROVIDER_ERROR .. ": " .. callback_data.error,
-            error_description = callback_data.error_description
-        })
-        return
-    end
-
-    -- Validate code
-    if not callback_data.code or callback_data.code == "" then
+    -- A refusal carries an error in place of the code
+    if not callback_data.error and (not callback_data.code or callback_data.code == "") then
         res:set_status(STATUS.BAD_REQUEST)
         res:write_json({
             success = false,

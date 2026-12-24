@@ -71,4 +71,7 @@ entries:
   imports:
     test: wippy.test:test
     control_api: kickside.automation.api:control
+    control_fixture: kickside.automation:control_fixture
+  modules:
+  - uuid
   method: run

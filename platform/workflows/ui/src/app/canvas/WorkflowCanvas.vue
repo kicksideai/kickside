@@ -1,9 +1,10 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, markRaw, nextTick, proxyRefs, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useVueFlow } from '@vue-flow/core'
-import type { EdgeTypesObject, NodeTypesObject } from '@vue-flow/core'
+import type { Connection, EdgeTypesObject, NodeDragEvent, NodeTypesObject } from '@vue-flow/core'
 import { restoreOverlayFocusAfterHide } from '../overlay-focus'
 import WorkflowNode from '../nodes/WorkflowNode.vue'
 import NoteNode from '../nodes/NoteNode.vue'
@@ -21,7 +22,7 @@ import { idleRunState, type RunState } from '../runs/run-overlay'
 import { humanTitle } from '../domain/labels'
 import type { CatalogItem } from '../catalog/catalog'
 import * as C from '../api/commands'
-import { applyCommands, getRun, getState, humanError, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { applyCommands, getRun, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
 import { useCanvasConnect } from './canvas-connect'
 import { useCanvasPlacement } from './canvas-placement'
 import { useCanvasKeyboard } from './canvas-keyboard'
@@ -38,10 +39,24 @@ import { useCanvasConnectionEditor } from './useCanvasConnectionEditor'
 import { useCanvasCreateMenu } from './useCanvasCreateMenu'
 import { useCanvasIntentAnchors } from './useCanvasIntentAnchors'
 import { useWorkflowCanvasRealtime } from './useWorkflowCanvasRealtime'
+import { CANVAS_PORT_INTERACTION_KEY, type PortAnchorRect } from './port-interaction'
+import { loadPinnedOutputs, persistPinnedOutputs } from './pinned-outputs'
+import { classifyEdgeTone } from './edge-routing'
+import { portTone } from '../nodes/node-summary'
+import { isFailedSourcePort, kindDef } from '../domain/node-policy'
+import { nodeDimensionsFor, nodeOutPorts, resolvePositions } from '../mapping/graph-sync'
+import type { PortConnectionTarget, PortRouteOption } from './PortConnectionPopover.vue'
+import type { NodePortEdgeSummary } from '../panels/NodeConfigPanel.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
-const props = defineProps<{ workflowId: string; runId?: string }>()
+const props = defineProps<{ workflowId: string; workflowTitle?: string; workflowFolder?: string; runId?: string }>()
 const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
+
+const fetchedTitle = ref('')
+const fetchedFolder = ref('')
+const fetchedDraftChanges = ref(false)
+const workflowTitle = computed(() => (props.workflowTitle || '').trim() || fetchedTitle.value)
+const workflowFolder = computed(() => (props.workflowFolder || '').trim() || fetchedFolder.value)
 
 const engine = new SyncEngine()
 const rev = ref(0)
@@ -60,10 +75,6 @@ function rememberOverlayInvoker(fallback: HTMLElement | null = null) {
   ) ?? null
 }
 
-// PrimeVue owns focus trapping and restoration. In the embedded Wippy iframe its
-// document.activeElement stops at the workflow host, so PrimeVue cannot always see
-// the shadow-root invoker. Wait past its hide transition and intervene only if the
-// workflow shadow root still has no focused element.
 async function restoreOverlayFocusFallback() {
   const generation = overlayFocusGeneration
   const target = overlayInvoker.value
@@ -86,10 +97,48 @@ async function restoreOverlayFocusFallback() {
 
 const flowNodes = shallowRef<ReturnType<typeof buildFlowData>['flowNodes']>([])
 const flowEdges = shallowRef<ReturnType<typeof buildFlowData>['flowEdges']>([])
-// Per-node publish-gate marks: node id -> directed issue message, set from a publish
-// refusal so the offending node carries the reason (not only the summary banner). Cleared
-// on a fresh load and on a successful publish.
 const publishIssues = ref<Map<string, string>>(new Map())
+
+// Pinned test outputs (client draft persistence per workflowId).
+const pinnedOutputs = ref<Record<string, unknown>>(loadPinnedOutputs(props.workflowId))
+watch(() => props.workflowId, (id) => {
+  pinnedOutputs.value = loadPinnedOutputs(id)
+})
+const pinnedOutputIds = computed(() => new Set(Object.keys(pinnedOutputs.value)))
+function togglePinOutput(nodeId: string, value: unknown) {
+  const next = { ...pinnedOutputs.value }
+  if (nodeId in next && value === undefined) {
+    delete next[nodeId]
+  } else if (nodeId in next && value !== undefined && JSON.stringify(next[nodeId]) === JSON.stringify(value)) {
+    delete next[nodeId]
+  } else {
+    next[nodeId] = value
+  }
+  pinnedOutputs.value = next
+  persistPinnedOutputs(props.workflowId, next)
+  rebuild()
+}
+
+// Interactive port popover + node hover spotlighting.
+const hoveredNodeId = ref<string | null>(null)
+const openPort = ref<{ nodeId: string; portId: string; rect: PortAnchorRect } | null>(null)
+const activePortKey = computed(() => (openPort.value ? `${openPort.value.nodeId}:${openPort.value.portId}` : null))
+
+function closePortPopover() {
+  if (!openPort.value) return
+  openPort.value = null
+  rebuild()
+}
+
+function onNodeHover(nodeId: string | null) {
+  if (hoveredNodeId.value === nodeId) return
+  hoveredNodeId.value = nodeId
+  rebuild()
+}
+
+// Active drag alignment snap guides + live coordinate HUD.
+const dragHudText = ref('')
+const dragGuideScreen = ref<{ x: number | null; y: number | null }>({ x: null, y: null })
 
 const layoutDir = computed(() => { rev.value; return engine.doc.direction })
 
@@ -107,7 +156,6 @@ const availableSteps = computed(() => {
 })
 
 const runState = ref<RunState>(idleRunState())
-// A positive, non-error notice (e.g. a published version) shown in its own banner.
 const notice = ref('')
 const toast = useToast()
 const confirm = useConfirm()
@@ -139,9 +187,9 @@ const {
   hasSelection,
   select,
   clearSelection,
-  onNodeClick,
-  onEdgeClick,
-  onPaneClick,
+  onNodeClick: authoringNodeClick,
+  onEdgeClick: authoringEdgeClick,
+  onPaneClick: authoringPaneClick,
   updateNode,
   updateEdge,
   updateNote,
@@ -169,6 +217,37 @@ const {
   },
 })
 
+function onNodeClick(event: Parameters<typeof authoringNodeClick>[0]) {
+  closePortPopover()
+  authoringNodeClick(event)
+}
+function onEdgeClick(event: Parameters<typeof authoringEdgeClick>[0]) {
+  closePortPopover()
+  authoringEdgeClick(event)
+}
+function onPaneClick() {
+  closePortPopover()
+  authoringPaneClick()
+}
+
+function onPortClick(nodeId: string, portId: string, rect: PortAnchorRect) {
+  const key = `${nodeId}:${portId}`
+  if (activePortKey.value === key) {
+    closePortPopover()
+    return
+  }
+  if (engine.doc.nodes[nodeId]) select('node', nodeId)
+  openPort.value = { nodeId, portId, rect }
+  rebuild()
+}
+
+provide(CANVAS_PORT_INTERACTION_KEY, {
+  activePortKey,
+  hoveredNodeId,
+  onPortClick,
+  onNodeHover,
+})
+
 const {
   publishBusy, publishedVersion, exportBusy,
   loadPublishedState, exportDefinition, definitionEditSeq, doPublish,
@@ -185,19 +264,30 @@ const {
   published: (version) => emit('published', {kind: 'flow', id: props.workflowId, version}),
 })
 
-// VueFlow's NodeComponent typing is stricter than a plain SFC; the runtime only
-// needs the raw component, so the map is cast to the store's expected shape.
 const nodeTypes = { wfNode: markRaw(WorkflowNode), wfNote: markRaw(NoteNode), wfFrame: markRaw(FrameNode), wfContainer: markRaw(ContainerNode) } as unknown as NodeTypesObject
 const edgeTypes = { 'mapping-completeness': markRaw(MappingCompletenessEdge) } as unknown as EdgeTypesObject
 const flowId = `wf-${props.workflowId}`
 const { fitView, screenToFlowCoordinate, getViewport, onNodesInitialized, findNode, getSelectedNodes } = useVueFlow(flowId)
-// Bumped on every viewport move so the intent overlays (popover / auto-map reveal) recompute
-// their edge-midpoint anchor while the user pans or zooms.
 const viewportRev = ref(0)
-function onViewportMove() { viewportRev.value++ }
-// The initial load frames the graph only once VueFlow has measured the node
-// dimensions — a nextTick fit fires too early and no-ops, leaving off-origin nodes
-// clipped under the palette. onNodesInitialized is the measured signal.
+function onViewportMove() {
+  viewportRev.value++
+  if (!openPort.value) return
+  // Re-anchor the open port popover smoothly if the canvas auto-fits after inspector open,
+  // instead of closing it out from under the user.
+  const root = rootEl.value
+  const open = openPort.value
+  const pill = root?.querySelector<HTMLElement>(
+    `[data-id="${CSS.escape(open.nodeId)}"] [data-port-id="${CSS.escape(open.portId)}"]`,
+  )
+  if (!pill) return
+  const r = pill.getBoundingClientRect()
+  if (r.width > 0 && r.height > 0) {
+    openPort.value = {
+      ...open,
+      rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
+    }
+  }
+}
 let didInitialFit = false
 onNodesInitialized(() => {
   if (didInitialFit || loading.value) return
@@ -224,19 +314,203 @@ const {
   countLabel, canUndo, canRedo, isEmpty,
 } = inspector
 
+// Connected ports summary + pinned output bindings for the selected node in NodeConfigPanel.
+const selectedNodeOutEdges = computed<NodePortEdgeSummary[]>(() => {
+  void rev.value
+  const node = selectedNode.value
+  if (!node) return []
+  const outPorts = nodeOutPorts(node)
+  return Object.values(engine.doc.edges)
+    .filter((edge) => edge.source_id === node.id)
+    .map((edge) => {
+      const target = engine.doc.nodes[edge.target_id]
+      const portId = edge.source_port || ''
+      const portLabel = isFailedSourcePort(portId)
+        ? 'Failed'
+        : (outPorts.find((p) => p.id === portId)?.label || (node.kind === 'start' ? 'Start' : 'Result'))
+      return {
+        edgeId: edge.id,
+        portId,
+        portLabel,
+        targetId: edge.target_id,
+        targetTitle: target ? humanTitle(target.title, target.ref) : edge.target_id,
+        tone: classifyEdgeTone(edge.source_port, target?.kind),
+      }
+    })
+})
+
+const selectedNodeHasPinnedOutput = computed(() => !!selectedNode.value && selectedNode.value.id in pinnedOutputs.value)
+const selectedNodePinnedOutput = computed(() => (selectedNode.value ? pinnedOutputs.value[selectedNode.value.id] : undefined))
+const selectedNodeUpstreamSource = computed(() => {
+  void rev.value
+  const node = selectedNode.value
+  if (!node) return null
+  const incoming = Object.values(engine.doc.edges).filter((e) => e.target_id === node.id)
+  if (!incoming.length) return null
+  return engine.doc.nodes[incoming[0].source_id] || null
+})
+const selectedNodeUpstreamTitle = computed(() => {
+  const src = selectedNodeUpstreamSource.value
+  return src ? humanTitle(src.title, src.ref) : ''
+})
+const selectedNodeUpstreamPinnedOutput = computed(() => {
+  const src = selectedNodeUpstreamSource.value
+  return src && src.id in pinnedOutputs.value ? pinnedOutputs.value[src.id] : undefined
+})
+
+// PortConnectionPopover computed view model (open whitespace anchored beside clicked port).
+const portPopoverModel = computed(() => {
+  void rev.value
+  void viewportRev.value
+  const open = openPort.value
+  if (!open) return null
+  const node = engine.doc.nodes[open.nodeId]
+  if (!node) return null
+  const canvasRect = canvasEl.value?.getBoundingClientRect()
+  const outPorts = nodeOutPorts(node)
+  const portLabel = isFailedSourcePort(open.portId)
+    ? 'Failed'
+    : (outPorts.find((p) => p.id === open.portId)?.label || (node.kind === 'start' ? 'Start' : 'Result'))
+  const tone = portTone(open.portId, node.kind === 'start' ? 'start' : undefined)
+
+  const connections: PortConnectionTarget[] = Object.values(engine.doc.edges)
+    .filter((edge) => edge.source_id === open.nodeId && (edge.source_port || '') === open.portId)
+    .map((edge) => {
+      const target = engine.doc.nodes[edge.target_id]
+      return {
+        edgeId: edge.id,
+        targetId: edge.target_id,
+        targetTitle: target ? humanTitle(target.title, target.ref) : edge.target_id,
+        mappingSummary: edge.transform
+          ? edge.transform
+          : isFailedSourcePort(open.portId)
+            ? 'code, message → error'
+            : 'Pass-through',
+      }
+    })
+
+  const existingTargets = new Set(connections.map((c) => c.targetId))
+  const routeTargets: PortRouteOption[] = Object.values(engine.doc.nodes)
+    .filter((candidate) => candidate.id !== open.nodeId && candidate.kind !== 'start' && !existingTargets.has(candidate.id))
+    .sort((a, b) => {
+      const aScore = isFailedSourcePort(open.portId) ? (a.kind === 'error' ? 0 : a.kind === 'finish' ? 1 : 2) : (a.kind === 'finish' ? 0 : a.kind === 'error' ? 2 : 1)
+      const bScore = isFailedSourcePort(open.portId) ? (b.kind === 'error' ? 0 : b.kind === 'finish' ? 1 : 2) : (b.kind === 'finish' ? 0 : b.kind === 'error' ? 2 : 1)
+      return aScore - bScore
+    })
+    .slice(0, 4)
+    .map((candidate) => ({
+      nodeId: candidate.id,
+      title: humanTitle(candidate.title, candidate.ref),
+      kind: candidate.kind,
+      icon: candidate.icon || kindDef(candidate.kind, candidate.ref).icon,
+    }))
+
+  const quickSteps = catalog.value
+    .filter((item) => item.kind !== 'start' && item.kind !== 'finish' && item.kind !== 'error')
+    .slice(0, 6)
+
+  const popW = 260
+  const popH = 260
+  // Anchor cleanly in open canvas whitespace to the right of the port (or left if near right edge).
+  const relLeft = canvasRect ? open.rect.right - canvasRect.left + 20 : open.rect.right + 20
+  const relTop = canvasRect ? open.rect.top - canvasRect.top - 42 : open.rect.top - 42
+  const maxW = canvasRect ? canvasRect.width : window.innerWidth
+  const maxH = canvasRect ? canvasRect.height : window.innerHeight
+  let left = relLeft
+  let caretSide: 'left' | 'right' = 'left'
+  if (left + popW > maxW - 14) {
+    left = Math.max(12, (canvasRect ? open.rect.left - canvasRect.left : open.rect.left) - popW - 20)
+    caretSide = 'right'
+  }
+  const top = Math.max(12, Math.min(maxH - popH - 14, relTop))
+
+  return {
+    nodeId: open.nodeId,
+    portId: open.portId,
+    portLabel,
+    tone,
+    connections,
+    routeTargets,
+    quickSteps,
+    left,
+    top,
+    caretSide,
+  }
+})
+
+function portJumpToNode(targetId: string) {
+  closePortPopover()
+  if (engine.doc.nodes[targetId]) select('node', targetId)
+}
+
+function portEditEdge(edgeId: string) {
+  closePortPopover()
+  if (engine.doc.edges[edgeId]) select('edge', edgeId)
+}
+
+function portDisconnectEdge(edgeId: string) {
+  removeEdge(edgeId)
+  rebuild()
+}
+
+function portConnectExisting(targetId: string) {
+  const open = openPort.value
+  if (!open) return
+  const sourceNode = engine.doc.nodes[open.nodeId]
+  const outPorts = sourceNode ? nodeOutPorts(sourceNode) : []
+  const named = outPorts.length > 1 || (outPorts[0]?.id ?? '') !== ''
+  const sourceHandle = open.portId || (named ? outPorts[0]?.id : (layoutDir.value === 'LR' ? 'out-right' : 'out-bottom'))
+  connectFromDrag({
+    source: open.nodeId,
+    sourceHandle: sourceHandle || null,
+    target: targetId,
+    targetHandle: null,
+  } as Connection)
+  closePortPopover()
+}
+
+function portInsertStep(item: CatalogItem, edgeId?: string) {
+  const open = openPort.value
+  if (!open) return
+  const positions = resolvePositions(engine.doc, layoutDir.value)
+  const srcPos = positions[open.nodeId] || { x: 120, y: 120 }
+  if (edgeId && engine.doc.edges[edgeId]) {
+    const edge = engine.doc.edges[edgeId]
+    const tgtPos = positions[edge.target_id] || { x: srcPos.x, y: srcPos.y + 160 }
+    const mid = { x: Math.round((srcPos.x + tgtPos.x) / 2), y: Math.round((srcPos.y + tgtPos.y) / 2) }
+    placeItem(item, mid, { edge: edgeId })
+  } else {
+    const at = { x: srcPos.x + (isFailedSourcePort(open.portId) ? 280 : 0), y: srcPos.y + 140 }
+    const newId = placeItem(item, at)
+    const sourceNode = engine.doc.nodes[open.nodeId]
+    const outPorts = sourceNode ? nodeOutPorts(sourceNode) : []
+    const named = outPorts.length > 1 || (outPorts[0]?.id ?? '') !== ''
+    const sourceHandle = open.portId || (named ? outPorts[0]?.id : (layoutDir.value === 'LR' ? 'out-right' : 'out-bottom'))
+    connectFromDrag({
+      source: open.nodeId,
+      sourceHandle: sourceHandle || null,
+      target: newId,
+      targetHandle: null,
+    } as Connection)
+  }
+  closePortPopover()
+}
+
 function rebuild(refit = false) {
-  // Registry interfaces evolve independently of stored graph events. Re-project the
-  // current catalog on every rebuild so loaded and remotely-added nodes use the same
-  // contracts as a node placed in this session.
   hydrateNodeContracts(engine.doc.nodes, catalog.value)
-  // The overlay renders for a live simulate OR a historical run being viewed —
-  // runState.active itself stays false for the latter (it's not live), so it can't
-  // gate the overlay alone.
   const showOverlay = runState.value.active || !!viewingRun.value
-  const built = buildFlowData(engine.doc, showOverlay ? runState.value : undefined, layoutDir.value, publishIssues.value, !!viewingRun.value)
-  // Intent-edge overlay: drop provenance for edges the doc no longer carries, then paint the
-  // pending/auto classes onto the freshly built edges so the flowing dash and the auto marker
-  // render (W11.1).
+  const built = buildFlowData(
+    engine.doc,
+    showOverlay ? runState.value : undefined,
+    layoutDir.value,
+    publishIssues.value,
+    !!viewingRun.value,
+    {
+      pinnedOutputIds: pinnedOutputIds.value,
+      focusNodeId: hoveredNodeId.value,
+      focusPortKey: activePortKey.value,
+    },
+  )
   pruneIntent(new Set(built.flowEdges.map((e) => String(e.id))))
   decorateEdges(built.flowEdges)
   flowNodes.value = built.flowNodes
@@ -247,49 +521,74 @@ function rebuild(refit = false) {
   })))
 }
 
-// Load is strictly read-only: it folds the fetched /state into the doc and rebuilds
-// the canvas. Default positions for unplaced nodes stay in-memory (graph-sync fills
-// them) and are never written back — a position is persisted only on a real user
-// drag. An in-flight guard collapses concurrent load calls into one fetch per mount.
 let loadInFlight: Promise<void> | null = null
+let readAgain = false
+let refitDue = false
 let journal: WorkflowEditJournal | null = null
 let writerKey = ''
-async function load(refit = false): Promise<void> {
-  if (loadInFlight) return loadInFlight
-  loadInFlight = (async () => {
-    loading.value = true
-    try {
-      if (!journal) {
-        const me = await get('/api/v1/user/me')
-        const user = asRecord(me.user)
-        const owner = String(user.id || user.email || '')
-        if (!owner) throw new Error('Unable to identify the Workflow editor session.')
-        writerKey = `${owner}:${props.workflowId}`
-        await finishPreviousWorkflowWriter(writerKey)
-        journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
-      }
-      const state = await getState(props.workflowId)
-      engine.reset(state)
-      if (!initializedWriter) {
-        const pending = journal.read(engine.doc)
-        journal.write(pending)
-        initializedWriter = true
-        registerWorkflowWriter(writerKey, saveEdits)
-        for (const commands of pending) void saveEdits(commands)
-      }
-      publishIssues.value = new Map()
-      error.value = ''
-      rebuild(refit)
-    } catch (e) {
-      error.value = humanError(e, 'Couldn’t load this Workflow.')
-    } finally {
-      loading.value = false
+const documentReady = ref(false)
+
+async function readDocument() {
+  try {
+    if (!journal) {
+      const me = await get('/api/v1/user/me')
+      const user = asRecord(me.user)
+      const owner = String(user.id || user.email || '')
+      if (!owner) throw new Error('Unable to identify the Workflow editor session.')
+      writerKey = `${owner}:${props.workflowId}`
+      await finishPreviousWorkflowWriter(writerKey)
+      journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
     }
-  })()
-  try { await loadInFlight } finally { loadInFlight = null }
+    const state = await getState(props.workflowId)
+    engine.reset(state)
+    if (!documentReady.value) {
+      const pending = journal.read(engine.doc)
+      journal.write(pending)
+      documentReady.value = true
+      registerWorkflowWriter(writerKey, saveEdits)
+      for (const commands of pending) void saveEdits(commands)
+    }
+    publishIssues.value = new Map()
+    error.value = ''
+    rebuild(refitDue)
+    refitDue = false
+  } catch (e) {
+    error.value = humanError(e, 'Couldn’t load this Workflow.')
+  }
 }
 
-let initializedWriter = false
+function load(refit = false): Promise<void> {
+  refitDue ||= refit
+  if (loadInFlight) {
+    readAgain = true
+    return loadInFlight
+  }
+  loadInFlight = (async () => {
+    loading.value = true
+    do {
+      readAgain = false
+      await readDocument()
+    } while (readAgain)
+    loading.value = false
+    loadInFlight = null
+  })()
+  return loadInFlight
+}
+
+async function loadWorkflowIdentity() {
+  try {
+    const rows = await listWorkflows()
+    const match = rows.find((r) => r.id === props.workflowId)
+    if (!match) return
+    if (match.title) fetchedTitle.value = match.title
+    if (match.breadcrumb || match.parent_name) fetchedFolder.value = match.breadcrumb || match.parent_name || ''
+    fetchedDraftChanges.value = match.has_draft_changes === true
+  } catch {
+    // Non-blocking enrichment: canvas stays fully functional if list lookup fails.
+  }
+}
+onMounted(() => { void loadWorkflowIdentity() })
+
 const saveEdits = workflowEdits({
   checkpoint: commands => {
     if (!journal) throw new Error('Workflow edits are not ready to save.')
@@ -318,7 +617,7 @@ async function leaveCanvas(action: () => void) {
 async function apply(cmds: C.Command[], refit = false) {
   if (viewingRun.value) { error.value = 'Exit run view to edit this Workflow.'; return }
   if (!cmds.length) return
-  if (!initializedWriter || loading.value) { error.value = 'Wait for Workflow edits to finish loading.'; return }
+  if (!documentReady.value) { error.value = 'Wait for Workflow edits to finish loading.'; return }
   try { await saveEdits(cmds, refit) }
   catch (cause) { error.value = humanError(cause, 'Couldn’t preserve the pending change.') }
 }
@@ -329,8 +628,8 @@ async function runHistory(action: 'undo' | 'redo') {
   if (action === 'redo' && !engine.doc.canRedo) return
   try {
     if (!await saveEdits.flush()) return
-    await (action === 'undo' ? undo : redo)(props.workflowId)
-    // Undo/redo may rewind the log; refetch the folded truth to stay exact.
+    engine.applyResponse(await (action === 'undo' ? undo : redo)(props.workflowId))
+    rebuild()
     await load()
   } catch (e) {
     error.value = humanError(e, action === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.')
@@ -343,7 +642,7 @@ const { canvasEl, placeItem, placeNote, placeFrame, onDrop, onDragOver } = useCa
   engine, layoutDir, apply, select, catalog, getViewport, screenToFlowCoordinate,
 })
 
-const { onNodeDragStop, runAutoLayout, toggleDir, fit } = useCanvasLayoutActions({
+const { onNodeDragStop: commitNodeDragStop, runAutoLayout, toggleDir, fit } = useCanvasLayoutActions({
   engine,
   layoutDir,
   viewingRun,
@@ -354,13 +653,50 @@ const { onNodeDragStop, runAutoLayout, toggleDir, fit } = useCanvasLayoutActions
   canvasFitOptions,
 })
 
+function onNodeDrag(event: NodeDragEvent) {
+  const dragged = event.node
+  if (!dragged) return
+  closePortPopover()
+  const docNode = engine.doc.nodes[String(dragged.id)]
+  const title = docNode ? humanTitle(docNode.title, docNode.ref) : String(dragged.id)
+  const x = Math.round(dragged.position.x)
+  const y = Math.round(dragged.position.y)
+  dragHudText.value = `Dragging “${title}” · x: ${x}, y: ${y}`
+
+  const vp = getViewport()
+  const dims = docNode ? nodeDimensionsFor(docNode) : { width: 268, height: 96 }
+  const cx = dragged.position.x + dims.width / 2
+  const cy = dragged.position.y + dims.height / 2
+  let snapX: number | null = null
+  let snapY: number | null = null
+  const positions = resolvePositions(engine.doc, layoutDir.value)
+  for (const [id, p] of Object.entries(positions)) {
+    if (id === String(dragged.id)) continue
+    const other = engine.doc.nodes[id]
+    if (!other) continue
+    const od = nodeDimensionsFor(other)
+    const ocx = p.x + od.width / 2
+    const ocy = p.y + od.height / 2
+    if (snapX == null && Math.abs(cx - ocx) <= 10) snapX = ocx * vp.zoom + vp.x
+    if (snapY == null && Math.abs(cy - ocy) <= 10) snapY = ocy * vp.zoom + vp.y
+  }
+  dragGuideScreen.value = { x: snapX, y: snapY }
+}
+
+function onNodeDragStop(event: NodeDragEvent) {
+  dragHudText.value = ''
+  dragGuideScreen.value = { x: null, y: null }
+  commitNodeDragStop(event)
+}
+
 function canvasFitOptions(duration = 250) {
   const width = canvasEl.value?.getBoundingClientRect().width || 0
   const uiScale = typeof document === 'undefined'
     ? 1
     : Number.parseFloat(getComputedStyle(document.documentElement).zoom || '1') || 1
-  return readableFitOptions(duration, width > 0 && width <= 640 ? 0.02 : 0.2, uiScale)
+  return readableFitOptions(duration, width > 0 && width <= 640 ? 0.04 : 0.14, uiScale)
 }
+
 const {
   connectStatus, connectMessage, connectXY, connectLineStyle, isValidConnection,
   onConnect: connectFromDrag, onConnectEnd: settleConnectHint, onCanvasMouseMove,
@@ -438,6 +774,7 @@ function openPublishedRun(invoker: HTMLElement | null = null) {
   historyOpen.value = false; runsOpen.value = false; simOpen.value = false; addTriggerOpen.value = false
 }
 function closePublishedRun() { publishedRunOpen.value = false; void restoreOverlayFocusFallback() }
+
 const { rootEl, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
   deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
   fit: () => fit(),
@@ -507,6 +844,7 @@ useWorkflowCanvasRealtime({
 
 const viewModel = proxyRefs({
   rootEl, canvasEl, shareHost,
+  workflowTitle, workflowFolder, hasDraftChanges: fetchedDraftChanges,
   runState, viewingRun, onKeyDown,
   paletteOpen, countLabel, canUndo, canRedo, layoutDir, runsOpen, simBusy,
   publishedVersion, exportBusy, historyOpen, publishBusy, publishedRunOpen, openPublishedRun, closePublishedRun,
@@ -525,16 +863,21 @@ const viewModel = proxyRefs({
   onDrop, onDragOver, onCanvasMouseMove, flowId, flowNodes, flowEdges, nodeTypes,
   edgeTypes, connectLineStyle, isValidConnection, onNodeClick, onEdgeClick, onPaneClick,
   onPaneContextMenu, onNodeContextMenu, onConnectStart, onConnect, onConnectEnd,
-  onNodeDragStop, onViewportMove, isEmpty, failedNode, failedNodeTitle, failedReason,
+  onNodeDrag, onNodeDragStop, onViewportMove, isEmpty, failedNode, failedNodeTitle, failedReason,
   openFailedDetails, connectStatus, connectHintPosition, connectMessage, autoMapAnchored,
   measureAuto, openAutoMapped, dismissAutoMapped, pendingEdge, pendingAnchor,
   availableSteps, pendingOverlaySize, measurePending, acceptPending, showSuggestedNode,
-  openPendingMapper, dismissPending, loading, panelOpen, hasSelection, openInspector,
+  openPendingMapper, dismissPending, loading, documentReady, panelOpen, hasSelection, openInspector,
   narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus,
   viewingNodeHeaders, clearSelection, rerunSameInput, selectedEdge, selectedNote,
   selectedEdgeUpstream, selectedEdgeDownstream, selectedEdgeSourceTitle, selectedEdgeTargetTitle,
   selectedNodeUpstream, selectedCombineConflict, updateNode, removeSelectedNode,
   updateEdge, removeSelectedEdge, updateNote, removeSelectedNote,
+  selectedNodeOutEdges, selectedNodeHasPinnedOutput, selectedNodePinnedOutput,
+  selectedNodeUpstreamTitle, selectedNodeUpstreamPinnedOutput, togglePinOutput, select,
+  portPopoverModel, closePortPopover, portJumpToNode, portEditEdge, portDisconnectEdge,
+  portConnectExisting, portInsertStep,
+  dragHudText, dragGuideScreen,
 })
 </script>
 

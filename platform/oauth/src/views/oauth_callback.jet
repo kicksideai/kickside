@@ -358,7 +358,7 @@
         </div>
         <h1>Connection Failed</h1>
         <div class="subtitle" id="error-message">Unable to complete authorization</div>
-        <div class="auto-close">This window will close shortly</div>
+        <div class="auto-close">You can close this window</div>
     </div>
 
     <!-- Progress indicator -->
@@ -485,12 +485,12 @@
         // Initialize with loading state
         updateProgress('loading');
 
-        if (urlParams.error) {
+        if (urlParams.error && !urlParams.state) {
             setTimeout(() => showError('Authorization was denied'), 800);
             return;
         }
 
-        if (!urlParams.code) {
+        if (!urlParams.code && !urlParams.error) {
             setTimeout(() => showError('Authorization code missing'), 800);
             return;
         }
@@ -520,6 +520,8 @@
                     code: urlParams.code,
                     state: urlParams.state,
                     iss: urlParams.iss,
+                    error: urlParams.error || undefined,
+                    error_description: urlParams.error_description || undefined,
                     provider: urlParams.provider
                 })
             });
@@ -542,10 +544,9 @@
     window.addEventListener('load', () => {
         processCallback();
 
-        // Auto-close after showing result
+        // Auto-close after success; a reason stays until the person has read it
         setTimeout(() => {
-            if (document.getElementById('success-state').classList.contains('active') ||
-                document.getElementById('error-state').classList.contains('active')) {
+            if (document.getElementById('success-state').classList.contains('active')) {
                 closeWindow();
             }
         }, 3000);

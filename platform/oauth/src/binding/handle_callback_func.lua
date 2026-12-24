@@ -1,4 +1,5 @@
 local redaction = require("credential_redaction")
+local token_answer = require("token_answer")
 local token_request = require("token_request")
 local ctx = require("ctx")
 local http_client = require("http_client")
@@ -7,6 +8,7 @@ local time = require("time")
 local form = require("form")
 local logger = require("logger"):named("kickside.oauth.callback")
 local creds = require("creds")
+local endpoint = require("endpoint")
 local provider_errors = require("provider_errors")
 
 -- Constants
@@ -27,6 +29,8 @@ local function handle(request_dto)
         return { success = false, error = VALIDATION_ERRORS.INVALID_REQUEST }
     end
 
+    local error_texts = ctx.get("oauth_error_texts")
+
     -- Check for OAuth errors first
     if request_dto.error then
         local redact = redaction.new(request_dto.state, request_dto.code)
@@ -37,7 +41,8 @@ local function handle(request_dto)
         })
         return {
             success = false,
-            error = provider_errors.provider_error(VALIDATION_ERRORS.OAUTH_ERROR, redact.value(request_dto.error),
+            error = provider_errors.declared_text(error_texts, request_dto.error_description)
+                or provider_errors.provider_error(VALIDATION_ERRORS.OAUTH_ERROR, redact.value(request_dto.error),
                 redact.text(request_dto.error_description or request_dto.error))
         }
     end
@@ -63,6 +68,9 @@ local function handle(request_dto)
     if not token_endpoint or token_endpoint == "" then
         return { success = false, error = VALIDATION_ERRORS.MISSING_TOKEN_ENDPOINT }
     end
+    local endpoint_err
+    token_endpoint, endpoint_err = endpoint.fill(token_endpoint, creds.tenant)
+    if endpoint_err then return { success = false, error = endpoint_err } end
 
     -- Resolve client ID — settings (preferred) or environment.
     local client_id = creds.resolve("id")
@@ -137,7 +145,8 @@ local function handle(request_dto)
         })
         return {
             success = false,
-            error = provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body))
+            error = provider_errors.declared_text(error_texts, token_response.body)
+                or provider_errors.http_failure(VALIDATION_ERRORS.TOKEN_EXCHANGE_FAILED, token_response.status_code, redact.value(provider_code), redact.body(token_response.body))
         }
     end
 
@@ -159,7 +168,8 @@ local function handle(request_dto)
             })
             return {
                 success = false,
-                error = provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error))
+                error = provider_errors.declared_text(error_texts, token_response.body)
+                    or provider_errors.provider_error("OAuth provider error", redact.value(token_data.error), redact.text(token_data.error_description or token_data.error))
             }
         end
         return { success = false, error = "No access token in response" }
@@ -171,6 +181,11 @@ local function handle(request_dto)
         expires_at = os.time() + token_data.expires_in
     end
 
+    local kept, kept_err = token_answer.kept(token_data, (ctx.get("oauth_token_fields")))
+    if kept_err then return { success = false, error = kept_err } end
+    local idle_lifetime, idle_err = token_answer.idle_lifetime((ctx.get("oauth_idle_lifetime_seconds")))
+    if idle_err then return { success = false, error = idle_err } end
+
     -- Initialize comprehensive OAuth connection context (OAuth-specific data only)
     local oauth_connection = {
         -- Token information
@@ -180,6 +195,8 @@ local function handle(request_dto)
         expires_at = expires_at,
         scope = token_data.scope,
         refresh_token = token_data.refresh_token,
+        refresh_expires_at = token_data.refresh_token and idle_lifetime and os.time() + idle_lifetime or nil,
+        provider_specific = kept,
 
         -- Connection metadata
         scopes_granted = token_data.scope,
@@ -216,6 +233,8 @@ local function handle(request_dto)
     if err then
         userinfo_endpoint = nil
     end
+    userinfo_endpoint, endpoint_err = endpoint.fill(userinfo_endpoint, creds.tenant)
+    if endpoint_err then return { success = false, error = endpoint_err } end
 
     local userinfo_method, err = ctx.get("oauth_userinfo_method")
     if err then

@@ -2,30 +2,86 @@
 // undo/redo edit stream — plus the tool argument-schema read a tool node's config form uses.
 
 import { api } from '@wippy-fe/proxy'
-import type { ApplyResult, WorkflowSummary } from '../types'
+import type { ApplyResult, WorkflowPreview, WorkflowPreviewEdge, WorkflowPreviewKind, WorkflowPreviewNode, WorkflowSummary } from '../types'
 import type { Command } from './commands'
 import { normalizeLabels } from '../domain/workflow-labels'
+import { normalizeGroupColor } from './groups'
 import { asInterface, asRecord, get, post, payloadErrorMessage } from './http'
 
-export async function listWorkflows(options: { filter?: 'published' } = {}): Promise<WorkflowSummary[]> {
-  const rows: Record<string, unknown>[] = []
-  let offset: number | undefined = 0
-  do {
-    const params = new URLSearchParams()
-    if (options.filter === 'published') params.set('published', 'true')
-    params.set('fields', 'labels,head_seq,interface,published_interface,published_def_seq,has_draft_changes,parent_id,parent_name,breadcrumb,last_run,node_count,run_count')
-    params.set('limit', '100')
-    params.set('offset', String(offset))
-    const data = await get(`/api/v1/workflows?${params}`)
-    if (!Array.isArray(data.workflows)) throw new Error('The server returns no workflow page.')
-    rows.push(...data.workflows as Record<string, unknown>[])
-    const next = data.next_offset
-    if (next != null && (typeof next !== 'number' || !Number.isSafeInteger(next) || next <= offset)) {
-      throw new Error('The server returns an invalid workflow offset.')
+const PREVIEW_KINDS = new Set<WorkflowPreviewKind>([
+  'trigger', 'agent', 'condition', 'tool', 'review', 'action', 'subflow', 'end',
+])
+
+function asPreview(raw: unknown): WorkflowPreview | null {
+  const rec = asRecord(raw)
+  if (!Array.isArray(rec.nodes)) return null
+  const nodes: WorkflowPreviewNode[] = []
+  for (const item of rec.nodes.slice(0, 12)) {
+    const n = asRecord(item)
+    const k = String(n.k ?? 'action') as WorkflowPreviewKind
+    nodes.push({
+      id: String(n.id ?? `n${nodes.length + 1}`),
+      k: PREVIEW_KINDS.has(k) ? k : 'action',
+      l: String(n.l ?? '').slice(0, 40),
+      x: Math.max(0, Math.min(100, Math.round(Number(n.x ?? 50) || 0))),
+      y: Math.max(0, Math.min(100, Math.round(Number(n.y ?? 50) || 0))),
+    })
+  }
+  const edges: WorkflowPreviewEdge[] = []
+  if (Array.isArray(rec.edges)) {
+    for (const item of rec.edges.slice(0, 24)) {
+      if (!Array.isArray(item) || item.length < 2) continue
+      const from = Number(item[0])
+      const to = Number(item[1])
+      if (!Number.isInteger(from) || !Number.isInteger(to)) continue
+      if (from < 0 || from >= nodes.length || to < 0 || to >= nodes.length) continue
+      const branch = item[2]
+      if (branch === 'true' || branch === 'false' || branch === 'error') {
+        edges.push([from, to, branch])
+      } else {
+        edges.push([from, to])
+      }
     }
-    offset = next == null ? undefined : next as number
-  } while (offset !== undefined)
-  return (rows as Record<string, unknown>[]).map((r) => {
+  }
+  return {
+    n: Number(rec.n ?? nodes.length) || nodes.length,
+    e: Number(rec.e ?? edges.length) || edges.length,
+    nodes,
+    edges,
+  }
+}
+
+export interface ListWorkflowsOptions {
+  filter?: 'published'
+  groupId?: string
+  limit?: number
+  offset?: number
+  includeInterfaces?: boolean
+  includePreviews?: boolean
+  singlePage?: boolean
+}
+
+export async function listWorkflowsPage(options: ListWorkflowsOptions = {}): Promise<{ workflows: WorkflowSummary[]; nextOffset: number | null }> {
+  const params = new URLSearchParams()
+  if (options.filter === 'published') params.set('published', 'true')
+  if (options.groupId) params.set('group_id', options.groupId)
+  const fields = ['labels', 'head_seq']
+  if (options.includeInterfaces !== false) {
+    fields.push('interface', 'published_interface')
+  }
+  fields.push(
+    'published_def_seq', 'has_draft_changes',
+    'parent_id', 'parent_name', 'breadcrumb', 'last_run', 'node_count', 'run_count',
+  )
+  if (options.includePreviews) {
+    fields.push('group_id', 'group_name', 'group_color', 'description', 'preview')
+  }
+  params.set('fields', fields.join(','))
+  params.set('limit', String(options.limit ?? 100))
+  params.set('offset', String(options.offset ?? 0))
+  const data = await get(`/api/v1/workflows?${params}`)
+  if (!Array.isArray(data.workflows)) throw new Error('The server returns no workflow page.')
+  const rows = (data.workflows as Record<string, unknown>[]).map((r): WorkflowSummary => {
     const lastRun = asRecord(r.last_run)
     return {
       id: String(r.id || ''),
@@ -34,6 +90,11 @@ export async function listWorkflows(options: { filter?: 'published' } = {}): Pro
       deletion_job_id: r.deletion_job_id == null ? undefined : String(r.deletion_job_id),
       status: r.status != null ? String(r.status) : undefined,
       labels: normalizeLabels(r.labels),
+      group_id: r.group_id != null && r.group_id !== '' ? String(r.group_id) : null,
+      group_name: r.group_name != null ? String(r.group_name) : undefined,
+      group_color: r.group_color != null ? normalizeGroupColor(r.group_color) : undefined,
+      description: r.description != null ? String(r.description) : undefined,
+      preview: asPreview(r.preview),
       updated_at: r.updated_at != null ? String(r.updated_at) : undefined,
       node_count: r.node_count != null ? Number(r.node_count) : undefined,
       run_count: r.run_count != null ? Number(r.run_count) : undefined,
@@ -43,8 +104,6 @@ export async function listWorkflows(options: { filter?: 'published' } = {}): Pro
       published_def_seq: r.published_def_seq != null ? Number(r.published_def_seq) : undefined,
       published_interface: asInterface(r.published_interface),
       has_draft_changes: r.has_draft_changes === true,
-      // Placement is present only on placed, actor-readable rows; a root or access-filtered
-      // parent leaves all three absent (never a fabricated location).
       parent_id: r.parent_id != null ? String(r.parent_id) : undefined,
       parent_name: r.parent_name != null ? String(r.parent_name) : undefined,
       breadcrumb: r.breadcrumb != null ? String(r.breadcrumb) : undefined,
@@ -57,6 +116,27 @@ export async function listWorkflows(options: { filter?: 'published' } = {}): Pro
       } : null,
     }
   })
+  const next = data.next_offset
+  const offset = options.offset ?? 0
+  if (next != null && (typeof next !== 'number' || !Number.isSafeInteger(next) || next <= offset)) {
+    throw new Error('The server returns an invalid workflow offset.')
+  }
+  return { workflows: rows, nextOffset: next == null ? null : (next as number) }
+}
+
+export async function listWorkflows(options: ListWorkflowsOptions = {}): Promise<WorkflowSummary[]> {
+  if (options.singlePage) {
+    const page = await listWorkflowsPage(options)
+    return page.workflows
+  }
+  const rows: WorkflowSummary[] = []
+  let offset: number | null = options.offset ?? 0
+  while (offset !== null) {
+    const page = await listWorkflowsPage({ ...options, limit: options.limit ?? 100, offset })
+    rows.push(...page.workflows)
+    offset = page.nextOffset
+  }
+  return rows
 }
 
 export async function createWorkflow(title: string, parentId?: string): Promise<string> {

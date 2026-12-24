@@ -1,7 +1,7 @@
 organization: kickside
 module: transform
 type: plugin
-description: Shared item transform (none, expr, llm, code, or func) that maps a source item into sink or endpoint input.
+description: "Changes each item on its way through an automation, also with AI."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

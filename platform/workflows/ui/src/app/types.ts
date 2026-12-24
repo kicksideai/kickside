@@ -158,6 +158,45 @@ export interface ApplyResult {
   can_redo: boolean
 }
 
+export type WorkflowPreviewKind =
+  | 'trigger'
+  | 'agent'
+  | 'condition'
+  | 'tool'
+  | 'review'
+  | 'action'
+  | 'subflow'
+  | 'end'
+
+export interface WorkflowPreviewNode {
+  id: string
+  k: WorkflowPreviewKind
+  l: string
+  x: number
+  y: number
+}
+
+export type WorkflowPreviewEdge =
+  | [number, number]
+  | [number, number, 'true' | 'false' | 'error']
+
+export interface WorkflowPreview {
+  n: number
+  e: number
+  nodes: WorkflowPreviewNode[]
+  edges: WorkflowPreviewEdge[]
+}
+
+export type WorkflowGroupColor = 'coral' | 'blue' | 'emerald' | 'amber' | 'violet' | 'slate'
+
+export interface WorkflowGroup {
+  id: string
+  name: string
+  color: WorkflowGroupColor
+  sort_order: number
+  workflow_count: number
+}
+
 export interface WorkflowSummary extends ComponentDeletionState {
   id: string
   title: string
@@ -165,6 +204,11 @@ export interface WorkflowSummary extends ComponentDeletionState {
   // Flat, definition-owned organization labels (W18) — grouping/filter metadata only,
   // never hierarchy or access. Folded from the def event stream onto the list read.
   labels?: string[]
+  group_id?: string | null
+  group_name?: string
+  group_color?: WorkflowGroupColor
+  description?: string
+  preview?: WorkflowPreview | null
   updated_at?: string
   node_count?: number
   run_count?: number

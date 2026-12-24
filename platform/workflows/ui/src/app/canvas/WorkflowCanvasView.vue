@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { proxyRefs, toRef } from 'vue'
 import Button from 'primevue/button'
@@ -25,6 +26,7 @@ import AutoMapReveal from './AutoMapReveal.vue'
 import CanvasToolbar from './CanvasToolbar.vue'
 import ConnectionEditorDialog from './ConnectionEditorDialog.vue'
 import ConnectDropPicker from './ConnectDropPicker.vue'
+import PortConnectionPopover from './PortConnectionPopover.vue'
 import { relativeTime, runStatus, runStatusLabel, runVersionBadge, shortRunId } from '../runs/run-history'
 
 const props = defineProps<{ workflowId: string; model: Record<string, any> }>()
@@ -40,6 +42,9 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
   <div ref="rootEl" class="wf-canvas-root" :class="{ 'wf--run': model.runState.active || !!model.viewingRun }" tabindex="0" @keydown="model.onKeyDown">
     <ConfirmDialog group="node-delete" />
     <CanvasToolbar
+      :workflow-title="model.workflowTitle"
+      :workflow-folder="model.workflowFolder"
+      :has-draft-changes="model.hasDraftChanges"
       :palette-open="model.paletteOpen"
       :count-label="model.countLabel"
       :can-undo="model.canUndo"
@@ -125,7 +130,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
 
     <Message v-if="model.viewingRun" class="wf-banner wf-banner--run" :pt="{ content: { class: 'wf-run-notice-content' }, text: { class: 'wf-run-notice-body' } }" severity="info" :closable="false">
       <Tag class="wf-run-version-tag" :severity="runVersionBadge(model.viewingRun.flow_ref?.version ?? 0).kind === 'published' ? 'secondary' : 'warn'" :value="runVersionBadge(model.viewingRun.flow_ref?.version ?? 0).label" :title="runVersionBadge(model.viewingRun.flow_ref?.version ?? 0).title" />
-      <span class="wf-run-notice-text">Viewing run {{ shortRunId(model.viewingRun.run_id) }} · {{ runStatusLabel(runStatus(model.viewingRun)) }} · started {{ relativeTime(model.viewingRun.started_at) }} — read-only.</span>
+      <span class="wf-run-notice-text" :title="`Viewing run ${shortRunId(model.viewingRun.run_id)} · ${runStatusLabel(runStatus(model.viewingRun))} · started ${relativeTime(model.viewingRun.started_at)} — read-only.`">Viewing run {{ shortRunId(model.viewingRun.run_id) }} · {{ runStatusLabel(runStatus(model.viewingRun)) }} · started {{ relativeTime(model.viewingRun.started_at) }} — read-only.</span>
       <Button class="wf-run-notice-action" @click="model.stopRun">Back to editing</Button>
     </Message>
 
@@ -138,7 +143,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       <Palette
         v-if="model.paletteOpen && !model.viewingRun"
         :items="model.catalog"
-        :loading="model.catalogLoading"
+        :loading="model.catalogLoading || (model.loading && !model.documentReady)"
         :errors="model.catalogErrors"
         @place="model.placeItem"
         @place-note="() => model.placeNote()"
@@ -146,6 +151,11 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       />
 
       <main ref="canvasEl" class="wf-canvas" @drop="model.onDrop" @dragover="model.onDragOver" @mousemove="model.onCanvasMouseMove">
+        <svg v-if="model.dragGuideScreen && (model.dragGuideScreen.x != null || model.dragGuideScreen.y != null)" class="wf-snap-guides" aria-hidden="true">
+          <line v-if="model.dragGuideScreen.x != null" class="wf-snap-guide" :x1="model.dragGuideScreen.x" y1="0" :x2="model.dragGuideScreen.x" y2="100%" />
+          <line v-if="model.dragGuideScreen.y != null" class="wf-snap-guide" x1="0" :y1="model.dragGuideScreen.y" x2="100%" :y2="model.dragGuideScreen.y" />
+        </svg>
+
         <VueFlow
           :id="model.flowId"
           v-model:nodes="model.flowNodes"
@@ -162,7 +172,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           aria-label="Workflow graph"
           :zoom-on-double-click="false"
           :snap-to-grid="true"
-          :snap-grid="[10, 10]"
+          :snap-grid="[16, 16]"
           :min-zoom="0.1"
           :max-zoom="3"
           :connection-radius="40"
@@ -175,13 +185,37 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @connect-start="model.onConnectStart"
           @connect="model.onConnect"
           @connect-end="model.onConnectEnd"
+          @node-drag="model.onNodeDrag"
           @node-drag-stop="model.onNodeDragStop"
           @move="model.onViewportMove"
         >
-          <Background pattern-color="var(--wf-dot)" :gap="20" :size="1.2" />
+          <Background pattern-color="var(--wf-dot)" :gap="20" :size="1.25" />
           <Controls position="bottom-left" :show-interactive="false" />
-          <MiniMap position="bottom-right" :pannable="true" :zoomable="true" :width="150" :height="96" node-color="var(--wf-minimap-node)" />
+          <MiniMap v-if="!model.inspectorVisible" position="bottom-right" :pannable="true" :zoomable="true" :width="150" :height="96" node-color="var(--wf-minimap-node)" />
         </VueFlow>
+
+        <div v-if="model.dragHudText" class="wf-drag-hud" role="status" aria-live="polite">{{ model.dragHudText }}</div>
+
+        <PortConnectionPopover
+          v-if="model.portPopoverModel"
+          :node-id="model.portPopoverModel.nodeId"
+          :port-id="model.portPopoverModel.portId"
+          :port-label="model.portPopoverModel.portLabel"
+          :tone="model.portPopoverModel.tone"
+          :connections="model.portPopoverModel.connections"
+          :route-targets="model.portPopoverModel.routeTargets"
+          :quick-steps="model.portPopoverModel.quickSteps"
+          :left="model.portPopoverModel.left"
+          :top="model.portPopoverModel.top"
+          :caret-side="model.portPopoverModel.caretSide"
+          :read-only="!!model.viewingRun"
+          @close="model.closePortPopover"
+          @jump-node="model.portJumpToNode"
+          @edit-edge="model.portEditEdge"
+          @disconnect-edge="model.portDisconnectEdge"
+          @connect-existing="model.portConnectExisting"
+          @insert-step="model.portInsertStep"
+        />
 
         <div v-if="model.isEmpty" class="wf-empty-canvas">
           <div class="wf-empty-flow" aria-hidden="true">
@@ -206,8 +240,6 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           <span>{{ model.connectStatus === 'ok' ? 'Compatible' : model.connectStatus === 'warn' ? (model.connectMessage || 'Needs a mapping') : (model.connectMessage || 'Incompatible') }}</span>
         </div>
 
-        <!-- Intent-edge overlays (W11.1): the auto-map reveal for an obvious mapping, the
-             intent popover for an ambiguous one — both anchored at the edge midpoint. -->
         <AutoMapReveal
           v-for="a in model.autoMapAnchored"
           :key="a.id"
@@ -244,7 +276,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
         :dismissable="true"
         :close-on-escape="true"
         :show-close-icon="false"
-        :style="{ width: 'min(312px, calc(100vw - 44px))' }"
+        :style="{ width: 'min(356px, calc(100vw - 44px))' }"
         aria-label="Workflow inspector"
         @update:visible="(visible) => { if (!visible) model.closeInspector() }"
       >
@@ -255,9 +287,11 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node="model.selectedNode"
           :node-status="model.selectedRunStatus"
           :node-headers="model.viewingNodeHeaders"
+          :pinned-output="model.selectedNodeHasPinnedOutput"
           @close="model.clearSelection"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
+          @toggle-pin="model.togglePinOutput"
         />
         <NodeConfigPanel
           v-else-if="model.hasSelection"
@@ -272,6 +306,11 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :edge-target-title="model.selectedEdgeTargetTitle"
           :node-upstream-schema="model.selectedNodeUpstream"
           :combine-branch-conflict="model.selectedCombineConflict"
+          :node-out-edges="model.selectedNodeOutEdges"
+          :has-pinned-output="model.selectedNodeHasPinnedOutput"
+          :pinned-output="model.selectedNodePinnedOutput"
+          :upstream-source-title="model.selectedNodeUpstreamTitle"
+          :upstream-pinned-output="model.selectedNodeUpstreamPinnedOutput"
           @update-node="model.updateNode"
           @remove-node="model.removeSelectedNode"
           @update-edge="model.updateEdge"
@@ -279,6 +318,9 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @update-note="model.updateNote"
           @remove-note="model.removeSelectedNote"
           @close="model.clearSelection"
+          @toggle-pin="model.togglePinOutput"
+          @select-node="(id) => model.select('node', id)"
+          @select-edge="(id) => model.select('edge', id)"
         />
       </Drawer>
       <template v-else>
@@ -289,9 +331,11 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node="model.selectedNode"
           :node-status="model.selectedRunStatus"
           :node-headers="model.viewingNodeHeaders"
+          :pinned-output="model.selectedNodeHasPinnedOutput"
           @close="model.clearSelection"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
+          @toggle-pin="model.togglePinOutput"
         />
         <NodeConfigPanel
           v-else-if="model.panelOpen && model.hasSelection"
@@ -306,6 +350,11 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :edge-target-title="model.selectedEdgeTargetTitle"
           :node-upstream-schema="model.selectedNodeUpstream"
           :combine-branch-conflict="model.selectedCombineConflict"
+          :node-out-edges="model.selectedNodeOutEdges"
+          :has-pinned-output="model.selectedNodeHasPinnedOutput"
+          :pinned-output="model.selectedNodePinnedOutput"
+          :upstream-source-title="model.selectedNodeUpstreamTitle"
+          :upstream-pinned-output="model.selectedNodeUpstreamPinnedOutput"
           @update-node="model.updateNode"
           @remove-node="model.removeSelectedNode"
           @update-edge="model.updateEdge"
@@ -313,6 +362,9 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @update-note="model.updateNote"
           @remove-note="model.removeSelectedNote"
           @close="model.clearSelection"
+          @toggle-pin="model.togglePinOutput"
+          @select-node="(id) => model.select('node', id)"
+          @select-edge="(id) => model.select('edge', id)"
         />
       </template>
     </div>

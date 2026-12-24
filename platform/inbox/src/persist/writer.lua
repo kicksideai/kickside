@@ -18,6 +18,12 @@ function writer.create(params: any): (any, any?)
     return data, nil
 end
 
+-- The current actor's own Inbox component, the source of aggregate items a
+-- producer delivers to that person's Inbox. nil without an actor.
+function writer.own_component_id(): string?
+    return events().current_component_id()
+end
+
 function writer.delete(id: string, idempotency_key: string?): (any, any?)
     local ok, err = events().delete(id, idempotency_key)
     if not ok then return nil, err end
@@ -29,6 +35,12 @@ function writer.resolve_aggregate(params: any): (any, any?)
     local id, err, outcome = events().resolve_aggregate(params)
     if not id then return nil, err end
     return { id = id, outcome = outcome }, nil
+end
+
+function writer.close(id: string, note: any?): (any, any?)
+    local ok, err = events().close(id, note)
+    if not ok then return nil, err end
+    return { id = id }, nil
 end
 
 -- Discard pending items whose metadata contains every supplied key/value. This is

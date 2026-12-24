@@ -26,6 +26,30 @@ entries:
           operator: matches
           value: '(?i)^http://'
 
+  - name: refresh_start
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.oauth.service:token_refresh]
+      actions: [process.exec, process.host]
+      effect: allow
+
+  - name: refresh_owner_name
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: ['kickside.oauth.service:token_refresh:*']
+      actions: [process.registry.register.consistent, process.registry.unregister.consistent]
+      effect: allow
+
+  - name: refresh_owner_monitor
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: '*'
+      actions: [process.monitor]
+      effect: allow
+
   - name: refresh_defer
     kind: security.policy
     policy:

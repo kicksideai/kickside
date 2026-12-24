@@ -191,6 +191,19 @@ local function define_tests()
                 test.eq(d.context.x, "comp-5")
             end)
 
+            test.it("preserves literal percent sequences when substituting {self}", function()
+                local self_id = "comp-%1-%s-100%"
+                local d, err = resolver.resolve(
+                    { via = "func://app:send?channel_id={self}&label=prefix-{self}" },
+                    self_id
+                )
+                test.is_nil(err)
+                test.eq(d.scheme, "func")
+                test.eq(d.target, "app:send")
+                test.eq(d.context.channel_id, self_id)
+                test.eq(d.context.label, "prefix-" .. self_id)
+            end)
+
             test.it("accepts a component row carrying component_id", function()
                 local d, err = resolver.resolve({ type = "x" }, { component_id = "row-comp" })
                 test.is_nil(err)

@@ -14,6 +14,13 @@ entries:
       http_errors: kickside.contract:http_errors
       runtime_config: kickside.oauth:runtime_config
       consent_lifetime: kickside.oauth:consent_lifetime
+      callback_address: kickside.oauth:callback_address
+
+  - name: callback_address
+    kind: library.lua
+    meta:
+      comment: The public address providers send the person back to.
+    source: file://callback_address.lua
 
   - name: consent_lifetime
     kind: library.lua
@@ -32,7 +39,7 @@ entries:
     component: kickside/component
 
   - name: dep.kickside.contract
-    version: '>=0.3.8'
+    version: '>=0.3.16'
     kind: ns.dependency
     component: kickside/contract
 
@@ -47,7 +54,7 @@ entries:
     component: kickside/execution
 
   - name: dep.wippy.migration
-    version: '*'
+    version: '>=0.3.29'
     kind: ns.dependency
     component: wippy/migration
 
@@ -123,6 +130,8 @@ entries:
         path: .host
       - entry: kickside.oauth:process_config
         path: .meta.host_id
+      - entry: kickside.oauth.security:refresh_start
+        path: .policy.resources +=
 
   - name: process_config
     kind: registry.entry

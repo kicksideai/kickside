@@ -1,7 +1,7 @@
 organization: kickside
 module: transfer
 type: plugin
-description: Exports and imports a user's own components and their backing data between environments.
+description: "Save knowledge bases and skills to a file and add them to another workspace."
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

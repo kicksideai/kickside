@@ -190,6 +190,7 @@ entries:
     source: file://ingest_content.lua
     modules: [http, json, security]
     imports:
+      util: kickside.knowledge:util
       http_errors: kickside.contract:http_errors
       component: kickside.component:component
       kb_access: kickside.knowledge:kb_access

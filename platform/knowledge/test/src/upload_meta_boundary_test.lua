@@ -512,7 +512,7 @@ local function define_tests()
             })
             test.is_nil(probe_err)
             test.eq(refusal.invalid, true)
-            test.contains(refusal.error, "no text was extracted")
+            test.contains(refusal.error, "This file has no text to add.")
             local result, call_err = funcs.new():with_actor(actor):with_scope(scope()):call(CALLBACK, {
                 upload_id = upload_id, status = "completed", params = { kb_id = component_id },
             })

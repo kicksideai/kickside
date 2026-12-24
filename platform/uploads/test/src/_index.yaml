@@ -208,6 +208,7 @@ entries:
       upload_tokens: kickside.uploads.persist:upload_tokens
       types: kickside.uploads:types
       http_errors: kickside.contract:http_errors
+      upload_mime: kickside.uploads:uploads_mime
 
   - name: shared_upload_access_test
     kind: function.lua
@@ -402,6 +403,7 @@ entries:
     method: process
     imports:
       jobs: kickside.core.jobs:jobs
+      artifact_content_repo: kickside.uploads.persist:artifact_content_repo
 
   - name: packed_storage_test
     kind: function.lua
@@ -432,6 +434,28 @@ entries:
     pipeline:
       - func: app:failing_stage
         title: Failing Test Stage
+
+  - name: types.two_stages
+    kind: registry.entry
+    meta:
+      type: upload.type
+      title: Two Stage Test File
+      comment: Test-only upload type whose second stage writes the text.
+    type_key: two_stages
+    priority: -100
+    mime_types:
+      - application/x-kickside-two-stages-test
+    extensions:
+      - twostages
+    pipeline:
+      - func: app:failing_stage
+        title: Reporting Test Stage
+        options:
+          step: report
+      - func: app:failing_stage
+        title: Writing Test Stage
+        options:
+          step: write
 
   - name: failing_stage.universal
     kind: registry.entry
@@ -741,6 +765,7 @@ entries:
       process_job: kickside.uploads.service:process_dead
       threads_writer: kickside.core.threads.persist:writer
       jobs_retention: kickside.core.jobs.persist:retention
+      jobs: kickside.core.jobs:jobs
 
   - name: delete_stage_failure_test
     kind: function.lua
@@ -1070,6 +1095,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       jobs: kickside.core.jobs:jobs
       process_worker: kickside.uploads.service:process_worker
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
       upload_response: app:signed_upload_response
       upload_tokens: kickside.uploads.persist:upload_tokens
 

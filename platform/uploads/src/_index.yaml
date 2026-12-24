@@ -19,6 +19,9 @@ entries:
       actor: { id: system:kickside.uploads.retention }
       policies: [kickside.uploads.security:retention_db_access, kickside.uploads.security:retention_prune_boundary, kickside.uploads:token_call]
     imports:
+      clock: kickside.core.jobs:clock
+      jobs: kickside.core.jobs:jobs
+      persisted_json: kickside.contract:persisted_json
       process_job: kickside.uploads.service:process_dead
       upload_query_repo: kickside.uploads.persist:upload_query_repo
       uploads_resources: kickside.uploads.binding:uploads_resources
@@ -162,8 +165,8 @@ entries:
   - name: storage_s3
     kind: ns.requirement
     meta:
-      comment: S3 cloud storage resource for presigned uploads.
-      description: S3 cloud storage resource for presigned uploads.
+      comment: Optional S3 cloud storage resource. When set, uploads and derived artifacts persist directly to S3 for cluster-safe, zero-node-affinity execution; when empty, local or shared filesystem storage_id is used.
+      description: Optional S3 cloud storage resource. When set, uploads and derived artifacts persist directly to S3; when empty, filesystem storage_id is used.
     default: ""
     targets:
       - entry: kickside.uploads.env:storage_s3
@@ -222,6 +225,8 @@ entries:
       description: HTTP server the uploads UI static mount attaches to.
     targets:
       - entry: kickside.uploads:ui_static
+        path: .meta.server
+      - entry: kickside.uploads.api:token_router
         path: .meta.server
 
   - name: ui_fs
@@ -489,6 +494,7 @@ entries:
       execution_identity: kickside.execution:execution_identity
       jobs: kickside.core.jobs:jobs
       process_worker: kickside.uploads.service:process_worker
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
 
   - name: delete_owned
     kind: function.lua
@@ -580,8 +586,20 @@ entries:
       path: .security.policies +=
     - entry: kickside.uploads.service:process_job_proc
       path: .security.policies +=
+    - entry: kickside.uploads.service:process_dead
+      path: .security.policies +=
     - entry: kickside.uploads.security:module_access
       path: .meta.includes +=
+    - entry: kickside.uploads.binding:get_content_func
+      path: .security.policies +=
+    - entry: kickside.uploads:adopt_component_upload
+      path: .security.policies +=
+    - entry: kickside.uploads:reap_component_upload
+      path: .security.policies +=
+    - entry: kickside.uploads.api:token_raw_handler
+      path: .security.policies +=
+    - entry: kickside.uploads.api:token_artifact_raw_handler
+      path: .security.policies +=
 
   - name: upload_reference_key
     kind: registry.entry

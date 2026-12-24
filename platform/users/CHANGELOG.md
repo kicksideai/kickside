@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.53](https://github.com/kicksideai/kickside/compare/users-v0.2.52...users-v0.2.53) (2026-12-22)
+
+
+### Bug Fixes
+
+* **users:** the install scripts replace an old Wippy, know a KickSide folder, and name how to change the port ([#1438](https://github.com/kicksideai/kickside/issues/1438)) ([fda5f92](https://github.com/kicksideai/kickside/commit/fda5f925243bf674071e7ef04c4dbcdd3ed8970f))
+
+## [0.2.52](https://github.com/kicksideai/kickside/compare/users-v0.2.51...users-v0.2.52) (2026-12-21)
+
+
+### Bug Fixes
+
+* **users, security, models, ui-kit:** cut text carries its full text; a model's chips stay on one line ([#1403](https://github.com/kicksideai/kickside/issues/1403)) ([b308acc](https://github.com/kicksideai/kickside/commit/b308accfe9f0ccc7b9ff2f44bbdaa3ab5fe05e41))
+* **users,automation:** show the selected run-as account and dim disabled buttons ([#1419](https://github.com/kicksideai/kickside/issues/1419)) ([a19c033](https://github.com/kicksideai/kickside/commit/a19c033e3ca87e525f3d98a8c0f665eba80d5c1f))
+
+## [0.2.51](https://github.com/kicksideai/kickside/compare/users-v0.2.50...users-v0.2.51) (2026-12-21)
+
+
+### Bug Fixes
+
+* modules declare the migration version their services wait with ([#1408](https://github.com/kicksideai/kickside/issues/1408)) ([56ab186](https://github.com/kicksideai/kickside/commit/56ab18673d71c470a9935ae6df7024c419aaad34))
+
 ## [0.2.50](https://github.com/kicksideai/kickside/compare/users-v0.2.49...users-v0.2.50) (2026-12-21)
 
 

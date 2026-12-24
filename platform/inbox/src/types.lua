@@ -56,6 +56,7 @@ M.ERROR = {
     TYPE_REQUIRED = "inbox.item_type_required",
     ALREADY_RESOLVED = "inbox.already_resolved",
     ACTION_NOT_ALLOWED = "inbox.action_not_allowed",
+    CLOSED = "inbox.closed",
 }
 
 type Metadata = { [string]: any }

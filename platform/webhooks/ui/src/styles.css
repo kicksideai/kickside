@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-card.css";
@@ -62,7 +63,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }.kx-card.is-revoked { opacity: .66; }
 .kx-ficon {
   width: 38px; height: 38px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary);
 }
 .kx-ficon svg { width: 20px; height: 20px; }
 .kx-card-name {
@@ -92,7 +93,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Chips / status pills ───────────────────────────────────────────── */
 /* Sizing is .kx-tag-sm; the chip only asks not to be stretched by its row. */
 .kx-chip { flex: none; }
-.kx-chip.is-active { text-transform: uppercase; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
+.kx-chip.is-active { text-transform: uppercase; color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); }
 .kx-chip.is-revoked { text-transform: uppercase; color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
 .kx-chip.is-count { color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 
@@ -160,7 +161,7 @@ wippy-loading, wippy-error { height: 100%; }
 
 /* Secret reveal (create + rotate note). */
 .wh-secret { display: flex; flex-direction: column; gap: 12px; border: 1px solid color-mix(in srgb, var(--p-primary-color) 45%, transparent); border-radius: 12px; padding: 14px; background: color-mix(in srgb, var(--p-primary-color) 5%, var(--p-content-background)); }
-.wh-secret-head { display: flex; align-items: flex-start; gap: 10px; color: var(--p-primary-color); }
+.wh-secret-head { display: flex; align-items: flex-start; gap: 10px; color: var(--kx-ink-primary); }
 .wh-secret-head svg { width: 22px; height: 22px; flex: none; }
 .wh-secret-head h3 { margin: 0; font-size: 14px; color: var(--p-text-color); }
 .wh-secret-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--p-text-muted-color); }
@@ -174,7 +175,7 @@ wippy-loading, wippy-error { height: 100%; }
 .wh-field-row:last-child { border-bottom: none; }
 .wh-field-key { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-weight: 600; color: var(--p-text-color); }
 .wh-field-type { font-size: 11px; color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 7%, transparent); padding: 1px 6px; border-radius: 6px; }
-.wh-field-req { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--p-primary-color); }
+.wh-field-req { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--kx-ink-primary); }
 .wh-field-desc { margin-left: auto; color: var(--p-text-muted-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
 .wh-schema-any { font-size: 12.5px; color: var(--p-text-muted-color); padding: 10px 11px; border: 1px dashed var(--p-content-border-color); border-radius: 10px; }
 .wh-schema-edit { display: flex; flex-direction: column; gap: 5px; }

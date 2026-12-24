@@ -88,6 +88,13 @@ outputs return `completed = false`; later stages may run, but the completed pref
 cannot advance past the unfinished stage. An absent `completed` field preserves
 the successful-stage contract. The execution limit applies independently to each attempt.
 
+A stage that cannot read a file for want of a model or a module returns
+`success = true` and its reason code as `metadata._missing_text`. The upload completes and
+keeps the file. While it has no text, `missing_text_reason` in the upload, its content and
+`view_files` says why, and the same bytes uploaded again are processed again. Uploads owns
+the sentences; a code it does not know gets a general one. `transcriber_missing`,
+`transcriber_unavailable` and `model_missing` are also read from `asr_error` and `ocr_error`.
+
 Stage artifact writes reuse the upload's role and ordinal slots. Conversion
 replaces primary content and its metadata, while automatic retries that skip
 conversion preserve OCR's recorded per-page outcomes. Rendering reuses available
@@ -196,6 +203,19 @@ paths name their native resource directly. Bind
 `kickside.uploads:storage_runtime_policy` to the exact resources the host permits.
 Packed locations are trusted storage metadata, not arbitrary client input.
 
+Three deployment modes are supported with zero code changes:
+1. **Local single-box (default):** `kickside.uploads.env:storage_s3` is empty; uploads,
+   component assets, and derived artifacts persist on `storage_id` (`app:uploads`).
+2. **Cluster with shared filesystem:** `storage_s3` stays empty and every node mounts
+   a shared RWX volume at `app:uploads:directory`.
+3. **Cloud cluster with S3 (zero node affinity for headless workers):** when
+   `kickside.uploads.env:storage_s3` is set, Stage 1 (`upload_file`, `store_file`,
+   `upload_delivery_file`, archive children, and `store_component_file`) and Stage 2
+   derived artifacts (`artifact_content_repo.create_blob`) write directly to
+   `s3://<storage_s3>/...`. Non-string streams (HTTP multipart) spool through ephemeral
+   `.upload-write-*` scratch and stream to S3 as an `io.Reader` with guaranteed cleanup;
+   headless workers read `s3://` via ephemeral `.upload-read-*` scratch deleted on close.
+
 Successful processing stages may return `relocation = { storage_path = ..., blobs =
 { { blob_id = ..., storage_path = ... } } }`. Uploads rejects directories and
 size mismatches, checks blob ownership, and commits new locations and private
@@ -209,6 +229,19 @@ error. Options include `audience` and `expires_in` (seconds). S3 uses a signed
 object URL; filesystem content uses a tokened raw URL. The caller must authorize
 read access to the upload or validate a trusted source relationship before
 calling this internal helper: it does not perform that authorization itself.
+
+The tokened raw URL is `/api/public/uploads/<upload_id>/raw?token=<read token>`.
+Its router has no session and no endpoint firewall, so the link opens in a new
+browser tab. The handler accepts only a valid, unexpired read token for that
+upload and answers 401 for every other request. An artifact read token opens
+`/api/public/uploads/<upload_id>/artifacts/<artifact_id>/raw` in the same way.
+When the browser can show the response as a page, text is served as
+`text/plain`; PDF, raster image, audio and video content keep their type; all
+other content is a download. A `fetch` request (`Sec-Fetch-Dest: empty`) gets
+the stored content type. The `/api/v1` raw endpoints still need a session.
+
+A component-owned upload gets no read token: its link stays
+`/api/v1/uploads/<upload_id>/raw` and needs a session.
 
 Authorized original/artifact API responses expose `raw_url`. The default S3
 expiry is 15 minutes; consumers obtain a fresh authorized response after expiry.

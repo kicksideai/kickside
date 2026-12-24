@@ -22,9 +22,9 @@ $UiKitConsumers = @('app-main', 'agents', 'automation', 'channel', 'connection',
     'mcp', 'models', 'renderers', 'security', 'sessions', 'settings', 'skills', 'sync', 'transform', 'ui', 'uploads',
     'users', 'webhooks', 'widgets', 'workflows')
 
-# These modules typecheck source imported from platform/widgets/ui via the
-# @widgets path alias. TypeScript resolves that source's bare imports from the
-# widgets package directory, so its local dependencies must exist first.
+# These modules typecheck and test source imported from platform/widgets/ui via
+# the @widgets path alias. TypeScript and Vite resolve that source's bare imports
+# from the widgets package directory, so its local dependencies must exist first.
 $WidgetSourceConsumers = @('agents', 'automation', 'channel', 'connection', 'hub', 'identity', 'inbox', 'knowledge',
     'mcp', 'models', 'renderers', 'security', 'sessions', 'settings', 'skills', 'sync', 'transform', 'ui', 'uploads',
     'users', 'webhooks', 'workflows')
@@ -211,9 +211,9 @@ function Do-FacadeCssWatch {
 }
 
 # Ensure dependencies for source reached through the @widgets alias exist.
-# TypeScript resolves that source's bare imports from the widgets package
+# TypeScript and Vite resolve that source's bare imports from the widgets package
 # directory; ui-kit sources resolve from the consumer itself.
-function Ensure-WidgetsTypecheckDependencies {
+function Ensure-WidgetSourceDependencies {
     $widgets = Resolve-Module 'widgets'
     Invoke-In $widgets.dir {
         if (-not (Test-Path 'node_modules')) {
@@ -226,7 +226,7 @@ function Ensure-WidgetsTypecheckDependencies {
 # typecheck: vue-tsc where a tsconfig exists (11.19).
 function Do-Typecheck {
     param([Parameter(Mandatory)][string]$Name)
-    if ($WidgetSourceConsumers -contains $Name) { Ensure-WidgetsTypecheckDependencies }
+    if ($WidgetSourceConsumers -contains $Name) { Ensure-WidgetSourceDependencies }
     if ($UiKitConsumers -contains $Name) { Do-UiKit $Name }
     $m = Resolve-Module $Name
     Write-Host "==> typecheck $($m.dir)" -ForegroundColor Cyan
@@ -243,6 +243,7 @@ function Do-Typecheck {
 
 function Do-Test {
     param([Parameter(Mandatory)][string]$Name, [string[]]$TestArgs = @())
+    if ($WidgetSourceConsumers -contains $Name) { Ensure-WidgetSourceDependencies }
     if ($UiKitConsumers -contains $Name) { Do-UiKit $Name }
     $m = Resolve-Module $Name
     Write-Host "==> test $($m.dir)" -ForegroundColor Cyan
@@ -261,6 +262,7 @@ function Do-Test {
 function Do-TestAll {
     ForEach-Module {
         param($Name)
+        if ($WidgetSourceConsumers -contains $Name) { Ensure-WidgetSourceDependencies }
         $m = Resolve-Module $Name
         Write-Host "==> test $($m.dir)" -ForegroundColor Cyan
         Invoke-In $m.dir {

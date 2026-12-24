@@ -872,6 +872,7 @@ local function define_tests()
             process.unlisten(crash_signal)
             process.terminate(tostring(child_pid))
             wait_for_exit(events, tostring(child_pid))
+            test.is_nil(job_fixture.await_child_released(crash_id, tostring((crash_job :: table).lease_token)))
 
             local retry_db, retry_err = sql.get("app:db")
 

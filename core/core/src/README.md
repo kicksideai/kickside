@@ -141,7 +141,10 @@ deadline. Failure retries never request an immediate continuation.
 nonnegative integer of UTC Unix milliseconds that the runtime timer can represent.
 Recompute the global owner deadline
 on every invocation, including scoped hints; omit it when no owned rows need a
-future wake. Core combines healthy owners' deadlines with its own next deadline
+future wake. A `lease_released` hint is the exception: it reaches the owners
+without a thread rotation and keeps the armed deadline. Settle only the rows
+that job or its owner blocks, return an unfinished `cursor` unchanged with
+`needs_continue`, and leave every other row to the regular pass. Core combines healthy owners' deadlines with its own next deadline
 and uses the existing timer. Successful owners that omit the field keep their
 existing behavior. Invalid deadlines are reported as owner failures without preventing
 other owners from running. The field adds no registry scan or SQL query in Core.

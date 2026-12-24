@@ -117,6 +117,7 @@ entries:
     meta: { type: test, suite: kickside_models }
     source: file://token_supervisor_test.lua
     method: run
+    modules: [channel, time]
     imports:
       test: wippy.test:test
       token_supervisor_loop: kickside.models.providers.google_vertex:token_supervisor_loop
@@ -424,6 +425,7 @@ entries:
     meta:
       type: test
     source: file://models_class_candidates_test.lua
+    modules: [contract]
     method: run
     imports:
       test: wippy.test:test
@@ -470,7 +472,7 @@ entries:
     meta: {type: test, suite: kickside_models}
     source: file://profile_driver_test.lua
     method: run
-    modules: [base64, json, sql]
+    modules: [base64, json, sql, time]
     imports:
       models_cache: kickside.models.service:models_cache
       llm: wippy.llm:llm
@@ -481,6 +483,8 @@ entries:
       registry_models: wippy.llm.discovery:models
       resolver: app:profile_resolver_fixture
       context: app:profile_context_fixture
+      openai_generate: wippy.llm.openai_compat:generate
+      llm_transport: wippy.llm.util:transport
 
   - name: profile_execution_fixture
     kind: library.lua
@@ -551,6 +555,7 @@ entries:
       common: kickside.models.discovery:common
       discovery: kickside.models.discovery:model_discovery
       card_test: app:card_test_source
+      card_test_catalog: app:card_test_catalog
       fake_http: app:card_save_fake_http
       llm_fixture: app:card_test_llm
 

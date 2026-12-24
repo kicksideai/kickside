@@ -43,14 +43,19 @@ local function insert_version(tx: any, params: { any }): any?
     return nil
 end
 
+local function array_field(value: any): { any }
+    if type(value) == "table" and next(value :: Map) ~= nil then return value :: { any } end
+    return table.create(1, 0)
+end
+
 -- The document is the full canvas snapshot (nodes/edges/notes/params/layout) so a
 -- version is a faithful, diffable record; the compiler reads nodes/edges/params.
 local function build_document(state: any): Map
     local s = type(state) == "table" and (state :: Map) or {}
     return {
-        nodes = type(s.nodes) == "table" and s.nodes or {},
-        edges = type(s.edges) == "table" and s.edges or {},
-        notes = type(s.notes) == "table" and s.notes or {},
+        nodes = array_field(s.nodes),
+        edges = array_field(s.edges),
+        notes = array_field(s.notes),
         layout = type(s.layout) == "table" and s.layout or {},
         params = type(s.params) == "table" and s.params or {},
     }
@@ -64,12 +69,13 @@ end
 -- run launcher / callers can re-derive the frozen artifact deterministically.
 function M.compile_document(document: any, workflow_id: string, version: number, opts: any?): (Map?, error?)
     local o = type(opts) == "table" and (opts :: Map) or {}
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return nil, catalog_err end
     return compiler.compile(document, {
         workflow_id = workflow_id,
         version = version,
         blocks = catalog,
+        invalid_blocks = invalid_blocks,
     })
 end
 
@@ -77,9 +83,9 @@ end
 -- same rule; there is no version marker or bypass path.
 function M.validate_published_config_requirements(document: any): ({ Map }?, error?)
     local doc = type(document) == "table" and (document :: Map) or {}
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return nil, catalog_err end
-    return compiler.validate_config_requirements(doc, catalog), nil
+    return compiler.validate_config_requirements(doc, catalog, invalid_blocks), nil
 end
 
 -- compile_working(workflow_id) folds the current unpublished definition read model and
@@ -136,12 +142,13 @@ function M.publish(workflow_id: any, actor: any): (Map?, error?)
     if type(prev_rows) == "table" and prev_rows[1] then prev = tonumber((prev_rows[1] :: any).v) or 0 end
     local candidate = prev + 1
 
-    local catalog, catalog_err = block_catalog()
+    local catalog, catalog_err, invalid_blocks = block_catalog()
     if catalog_err then return abort(nil, catalog_err) end
     local compiled = select(1, compiler.compile(document, {
         workflow_id = workflow_id,
         version = candidate,
         blocks = catalog,
+        invalid_blocks = invalid_blocks,
     }))
     if not compiled or (compiled :: Map).ok ~= true then
         return abort({ ok = false, errors = (compiled :: Map) and (compiled :: Map).errors or {} }, nil)

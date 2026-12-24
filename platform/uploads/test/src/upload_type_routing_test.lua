@@ -45,6 +45,19 @@ local function define_tests()
             local artifact = {kind = "table", mime_type = "application/json", label = "data.json"}
             test.eq(assert(upload_mime.describe("text/plain", "data.txt", artifact)).kind, "text")
         end)
+        test.it("describes a plain-text CSV or TSV whose stored artifact is text as an inline table", function()
+            for _, filename in ipairs({ "inventory.csv", "inventory.tsv" }) do
+                local artifact = {kind = "text", mime_type = "text/plain", label = filename}
+                local described = assert(upload_mime.describe("text/plain", filename, artifact))
+                test.eq(described.kind, "table")
+                test.eq(described.mime_type, "text/plain")
+                test.eq(described.text_available, true)
+                test.eq(described.inline, true)
+                local count = 0; for _ in pairs(described) do count = count + 1 end
+                test.eq(count, 4)
+                test.eq(artifact.kind, "text")
+            end
+        end)
         test.it("uses the original's MIME for an original-linked artifact and the artifact's MIME for derived bytes", function()
             local artifact = {kind = "table", mime_type = "text/tab-separated-values", label = "derived.tsv"}
             local derived = assert(upload_mime.describe("application/json", "data.json", artifact))

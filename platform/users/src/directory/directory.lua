@@ -6,6 +6,7 @@
 -- layer is unchanged.
 
 local user_repo = require("user_repo")
+local bot_accounts = require("bot_accounts_repo")
 local funcs = require("funcs")
 local consts = require("consts")
 local catalog = require("directory_catalog")
@@ -75,7 +76,7 @@ end
 
 -- exists reports whether a principal is real. The sharing layer uses it to reject
 -- grants to phantom users without importing this module's persistence.
-function M.exists(input: any): ({ exists: boolean }?, any?)
+function M.exists(input: any): ({ exists: boolean, bot: boolean? }?, any?)
     input = (type(input) == "table") and input or {}
     local id = input.id
     if type(id) ~= "string" or id == "" then return { exists = false } end
@@ -89,7 +90,8 @@ function M.exists(input: any): ({ exists: boolean }?, any?)
     end
     local user, lookup_err = user_repo.get(id)
     if lookup_err and lookup_err ~= consts.ERROR.USER_NOT_FOUND then return nil, lookup_err end
-    return { exists = user ~= nil }, nil
+    if not user then return { exists = false }, nil end
+    return { exists = true, bot = bot_accounts.is_bot(user) }, nil
 end
 
 -- groups answers a user's live group memberships (A32): the groups an active

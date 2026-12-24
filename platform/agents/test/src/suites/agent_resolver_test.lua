@@ -576,6 +576,24 @@ local function define_tests()
             test.is_nil(resolved)
         end)
 
+        test.it("answers a typed not-found error for a user agent that is gone or not shared", function()
+            local gone = uuid_v4()
+            local private = register_agent({ prompt = "Private.", model = "class:fast" }, "Resolver Private Agent")
+            for agent_id, caller in pairs({ ["user_agent:" .. gone] = owner, ["user_agent:" .. private] = "resolver_test_stranger" }) do
+                local resolved, err = new_executor(caller):call(RESOLVER, { agent_id = agent_id })
+                test.is_nil(resolved)
+                test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
+                test.eq(err:details().code, "agent_not_found")
+                test.contains(tostring(err), "The agent no longer exists, or it is not shared with you.")
+            end
+        end)
+
+        test.it("answers nil for a bare id that names no component, so a registry agent of that name can load", function()
+            local resolved, err = new_executor(owner):call(RESOLVER, { agent_id = uuid_v4() })
+            test.is_nil(err)
+            test.is_nil(resolved)
+        end)
+
         -- A deleted delegate is a dangling ref: it resolves to neither a component
         -- nor a registry entry. It must be omitted from both the delegation tool list
         -- and the derived delegate prompt, so the LLM is never offered a delegate that

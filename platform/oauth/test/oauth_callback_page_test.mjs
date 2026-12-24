@@ -9,7 +9,7 @@ const scripts = [...template.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
 const script = scripts[0][1];
 
-async function runCallback(fetch) {
+async function runCallback(fetch, search = '?code=code&state=state-token-123') {
     const elements = new Map();
     for (const id of ['loading-state', 'success-state', 'error-state', 'error-message', 'dot1', 'dot2', 'dot3']) {
         const classes = new Set();
@@ -29,7 +29,7 @@ async function runCallback(fetch) {
         fetch,
         setTimeout: callback => callback(),
         window: {
-            location: { search: '?code=code&state=state-token-123' },
+            location: { search },
             opener: { postMessage: (message, target) => messages.push({ message: JSON.parse(JSON.stringify(message)), target }) },
             addEventListener() {}
         },
@@ -66,6 +66,34 @@ for (const [status, error, restartRequired] of [
         assert.deepEqual(storage.get('oauth_result_state-token-123'), { success: false, error });
     });
 }
+
+test('reports a refused authorization and shows the reason from the app', async () => {
+    const sent = [];
+    const reason = 'An administrator of your organization must allow this app once.';
+    const { elements, messages } = await runCallback(async (url, request) => {
+        sent.push([url, JSON.parse(request.body)]);
+        return { ok: false, json: async () => ({ success: false, error: reason }) };
+    }, '?error=access_denied&error_description=FIX65001%3A+not+allowed&state=state-token-123');
+    assert.deepEqual(sent, [['/api/public/oauth/callback', {
+        code: '', state: 'state-token-123', error: 'access_denied', error_description: 'FIX65001: not allowed', provider: 'oauth'
+    }]]);
+    assert.equal(elements.get('error-message').textContent, reason);
+    assert.equal(messages[0].message.error, reason);
+});
+
+test('shows markup in a reason as text', async () => {
+    const markup = '<img src=x onerror=alert(1)>';
+    const { elements } = await runCallback(jsonResponse(200, { success: false, error: markup }),
+        `?error=${encodeURIComponent(markup)}&state=state-token-123`);
+    const shown = elements.get('error-message');
+    assert.equal(shown.textContent, markup);
+    assert.equal(Object.hasOwn(shown, 'innerHTML'), false);
+});
+
+test('shows Authorization was denied for a refusal without a session', async () => {
+    const { elements } = await runCallback(async () => assert.fail('no request without a state'), '?error=access_denied');
+    assert.equal(elements.get('error-message').textContent, 'Authorization was denied');
+});
 
 test('shows Network error when the request fails', async () => {
     const { elements } = await runCallback(async () => { throw new TypeError('fetch failed'); });

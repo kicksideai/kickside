@@ -115,6 +115,26 @@ local function define_tests()
             test.eq(json.encode(out.body.items.plain.form), "{}")
         end)
 
+        test.it("closes a pending item with its producer's note and keeps the answered one", function()
+            local created = fold({}, {
+                ev(EV.CREATED, { id = "open", item_type = "notice", metadata = { run_id = "run-1" } }),
+                ev(EV.CREATED, { id = "answered", item_type = "notice" }),
+                ev(EV.RESOLVED, { id = "answered", status = inbox_types.STATUS.APPROVED }),
+            }, 3)
+            local close = { status = inbox_types.STATUS.RESOLVED, metadata = { status_label = "Timed out", closing_note = "Too late." } }
+            local out = fold(created.body, {
+                ev(EV.RESOLVED, { id = "open", status = close.status, metadata = close.metadata }),
+                ev(EV.RESOLVED, { id = "answered", status = close.status, metadata = close.metadata }),
+            }, 5)
+            local open, answered = out.body.items.open, out.body.items.answered
+            test.eq(open.status, inbox_types.STATUS.RESOLVED)
+            test.eq(open.metadata.run_id, "run-1")
+            test.eq(open.metadata.closing_note, "Too late.")
+            test.eq(json.decode(open.metadata_json).status_label, "Timed out")
+            test.eq(answered.status, inbox_types.STATUS.APPROVED)
+            test.is_nil(answered.metadata.closing_note)
+        end)
+
         test.it("publishes flat component counts through the post-commit declaration", function()
             local out = fold({}, { ev(EV.CREATED, { id = "i1", priority = inbox_types.PRIORITY.HIGH }) }, 1)
             local writes = {}
@@ -259,6 +279,36 @@ local function define_tests()
             test.eq(item.created_at, 100)
             test.eq(out.body.counts.pending_count, 0)
             test.eq(out.body.counts.resolved_count, 1)
+        end)
+
+        test.it("a source resolution merges its closing note into the item's metadata", function()
+            local created = fold({}, { ev(EV.CREATED, {
+                id = "agg", title = "Approve: Send mail", created_at = 100, aggregate_key = "approval-1", source_id = "inbox-1",
+                metadata = { tool = "Send mail", fields = { { label = "Asked by", value = "Billing" } } },
+            }, { id = "genesis" }) }, 1)
+            local out = fold(created.body, { ev("kickside.inbox.events:item.version", {
+                id = "agg", aggregate_key = "approval-1", source_id = "inbox-1",
+                status = inbox_types.STATUS.RESOLVED, resolved_at = 200, metadata = { outcome = { state = "expired" } },
+            }, { id = "close" }) }, 2)
+            local item = out.body.items.agg
+            test.eq(item.status, inbox_types.STATUS.RESOLVED)
+            test.eq(item.resolved_at, 200)
+            test.eq(item.metadata.outcome.state, "expired")
+            test.eq(item.metadata.tool, "Send mail")
+            test.eq(item.metadata.fields[1].value, "Billing")
+            test.eq(json.decode(item.metadata_json).outcome.state, "expired")
+        end)
+
+        test.it("a source resolution without a note keeps the item's metadata", function()
+            local created = fold({}, { ev(EV.CREATED, {
+                id = "agg", title = "Review", created_at = 100, aggregate_key = "k", source_id = "s",
+                metadata = { count = 3 },
+            }, { id = "genesis" }) }, 1)
+            local out = fold(created.body, { ev("kickside.inbox.events:item.version", {
+                id = "agg", aggregate_key = "k", source_id = "s", status = inbox_types.STATUS.RESOLVED, resolved_at = 200,
+            }, { id = "close" }) }, 2)
+            test.eq(out.body.items.agg.metadata.count, 3)
+            test.is_nil(out.body.items.agg.metadata.outcome)
         end)
 
         test.it("a later version does not restore a deleted item", function()

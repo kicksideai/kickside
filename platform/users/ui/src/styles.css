@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-modal-head.css";
@@ -34,15 +35,47 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-x: hidden;
 }
 
-.ku-count { font-size: 12.5px; color: var(--p-text-muted-color); }
-
+.ku-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  flex: none;
+  min-height: 48px;
+  padding: 0 var(--system-surface-gutter);
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+.ku-subbar .kx-system-tabs.p-tabs {
+  border-bottom: 0;
+  flex: 0 1 auto;
+}
+.ku-subbar .kx-system-tabs .p-tablist-tab-list {
+  padding-inline: 0;
+  border-bottom: 0;
+}
+.ku-subbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  margin-left: auto;
+  padding-block: 6px;
+}
+.ku-alerts {
+  padding: 12px var(--system-surface-gutter) 0;
+}
+.ku .kx-system-pane:has(> .kx-system-body > .kx-empty) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ku-count { font-size: 12.5px; color: var(--p-text-muted-color); white-space: nowrap; }
 
 .ku-body {
   flex: 1 0 auto;
   min-height: 0;
   width: 100%;
   margin: 0;
-  padding: 0 var(--system-surface-gutter) 20px;
+  padding: 14px var(--system-surface-gutter) 20px;
 }
 
 /* The account list. One line per cell, rows of equal height, and the same
@@ -54,7 +87,7 @@ wippy-loading, wippy-error { height: 100%; }
   --ku-row-height: 60px;
   --ku-head-height: 36px;
   --ku-control-height: 28px;
-  margin-top: 6px; border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow-x: auto;
+  margin-top: 0; border: 1px solid var(--p-content-border-color); border-radius: 14px; overflow-x: auto;
 }
 .ku-list table { min-width: 700px; width: 100%; }
 .ku-list .p-datatable-header-cell,
@@ -72,7 +105,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ku-account { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ku-avatar {
   width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary);
   font-weight: 700; font-size: 13px;
 }
 .ku-id { flex: 1 1 auto; min-width: 0; }

@@ -62,10 +62,21 @@ function M.ended(): (boolean?, error?)
     return bootstrap(M.is_ended)
 end
 
-function M.ensure(needed, plan, install): unknown?
+local function stopped(stopping: (() -> boolean)?): error?
+    if stopping and stopping() then
+        return errors.new({kind = errors.CANCELED, message = "first boot is stopping"})
+    end
+    return nil
+end
+
+function M.ensure(needed, plan, install, stopping): unknown?
+    local stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local missing, state_err = needed()
     if not missing then return state_err end
 
+    stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local preview, plan_err = plan({component = M.COMPONENT, run_migrations = true})
     if plan_err then return plan_err end
     if not preview or preview.applicable ~= true or type(preview.install_payload) ~= "table" then
@@ -73,8 +84,12 @@ function M.ensure(needed, plan, install): unknown?
     end
 
     -- The claim can change while Keeper is fetching and planning the module.
+    stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     missing, state_err = needed()
     if not missing then return state_err end
+    stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local result, install_err = install(preview.install_payload)
     if install_err then return install_err end
     if not M.install_confirmed(result, M.COMPONENT) then
@@ -86,11 +101,17 @@ end
 -- remove uninstalls first-run through Keeper once setup has ended. The checklist
 -- does the same on Finish and Skip; this covers a module left installed because
 -- that request never reached Keeper or was refused.
-function M.remove(ended, removable, uninstall): unknown?
+function M.remove(ended, removable, uninstall, stopping): unknown?
+    local stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local over, state_err = ended()
     if not over then return state_err end
+    stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local root, inventory_err = removable(M.COMPONENT)
     if not root then return inventory_err end
+    stop_err = stopped(stopping)
+    if stop_err then return stop_err end
     local _, uninstall_err = uninstall({component = M.COMPONENT})
     return uninstall_err
 end

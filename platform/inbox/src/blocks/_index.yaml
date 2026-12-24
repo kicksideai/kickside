@@ -83,16 +83,35 @@ entries:
     source: file://decision_content.lua
     modules: [json]
 
+  - name: decision_item
+    kind: library.lua
+    meta: { comment: "Identity and closing words of the item an Inbox review creates." }
+    source: file://decision_item.lua
+
+  - name: close_decision
+    kind: function.lua
+    meta: { private: true, comment: "Closes the current actor's review whose wait ended without an answer." }
+    security:
+      policies:
+      - kickside.inbox.security:resolve_output_publish
+    source: file://close_decision.lua
+    method: close
+    imports:
+      decision_item: kickside.inbox:decision_item
+      inbox_writer: kickside.inbox.persist:inbox_writer
+
   - name: arm_decision_lib
     kind: library.lua
     meta: { comment: "Inbox-owned review arm with owner-only idempotent item creation." }
     source: file://arm_decision.lua
-    modules: [security, contract, expr]
+    modules: [security, contract, expr, time]
     imports:
       decision_content: kickside.inbox:decision_content
+      decision_item: kickside.inbox:decision_item
       inbox_files: kickside.inbox:inbox_files
       inbox_writer: kickside.inbox.persist:inbox_writer
       inbox_reader: kickside.inbox.persist:inbox_reader
+      execution_identity: kickside.execution:execution_identity
 
   - name: arm_decision
     kind: function.lua
@@ -100,20 +119,29 @@ entries:
       comment: Public arm_ref target for the Inbox review Block.
       # The item this arm creates, as the app's own route.
       answer_route: /inbox/workflow-decision:{dataflow_id}:{signal_id}
+      close_ref: kickside.inbox:close_decision
     security:
       policies:
       - kickside.inbox.security:submit_output_publish
       - kickside.inbox.security:review_assignee_directory_get
       - kickside.inbox.security:review_assignee_directory_open
       - kickside.inbox.security:review_assignee_directory_exists
+      - kickside.inbox.security:review_bot_deliver
+      - kickside.inbox.security:review_bot_resolver_get
+      - kickside.inbox.security:review_bot_resolver_open
+      - kickside.inbox.security:review_bot_resolver_call
+      - kickside.inbox.security:review_bot_frame
+      - kickside.inbox.security:review_identity
     source: file://arm_decision.lua
     method: arm_decision
-    modules: [security, contract, expr]
+    modules: [security, contract, expr, time]
     imports:
       decision_content: kickside.inbox:decision_content
+      decision_item: kickside.inbox:decision_item
       inbox_files: kickside.inbox:inbox_files
       inbox_writer: kickside.inbox.persist:inbox_writer
       inbox_reader: kickside.inbox.persist:inbox_reader
+      execution_identity: kickside.execution:execution_identity
 
   - name: create_decision
     kind: function.lua
@@ -123,24 +151,28 @@ entries:
       - kickside.inbox.security:submit_output_publish
     source: file://arm_decision.lua
     method: create_decision
-    modules: [security, contract, expr]
+    modules: [security, contract, expr, time]
     imports:
       decision_content: kickside.inbox:decision_content
+      decision_item: kickside.inbox:decision_item
       inbox_files: kickside.inbox:inbox_files
       inbox_writer: kickside.inbox.persist:inbox_writer
       inbox_reader: kickside.inbox.persist:inbox_reader
+      execution_identity: kickside.execution:execution_identity
 
   - name: preview_decision
     kind: function.lua
     meta: { private: true, comment: "Testable Inbox decision item builder; does not write." }
     source: file://arm_decision.lua
     method: preview_decision
-    modules: [security, contract, expr]
+    modules: [security, contract, expr, time]
     imports:
       decision_content: kickside.inbox:decision_content
+      decision_item: kickside.inbox:decision_item
       inbox_files: kickside.inbox:inbox_files
       inbox_writer: kickside.inbox.persist:inbox_writer
       inbox_reader: kickside.inbox.persist:inbox_reader
+      execution_identity: kickside.execution:execution_identity
 
   - name: item_type.flow_decision
     kind: registry.entry

@@ -76,7 +76,9 @@ function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (b
                         return false, true, nil, event.kind :: string
                     end
                     if type(event) == "table" and tostring(event.from) == tostring(owner)
-                        and (event.kind == proc.event.EXIT or event.kind == proc.event.LINK_DOWN) then break end
+                        and (event.kind == proc.event.EXIT
+                            or event.kind == proc.event.LINK_DOWN
+                            or event.kind == proc.event.MONITOR_DOWN) then break end
                 end
                 monitor_miss = nil
             end
@@ -95,6 +97,11 @@ local FENCE_RETRY_MS = { 50, 150, 350 }
 
 M.CONTROL_TOPIC = CONTROL_TOPIC
 M.TERMINATE_GRACE_MS = DEFAULT_TERMINATE_GRACE_MS
+M.CONTROL = {
+    SHUTDOWN = "shutdown",
+    REVOKED = "revoked",
+    TERMINATION_UNCONFIRMED = "termination_unconfirmed",
+}
 
 function M.execution_name(job_id: string, lease_token: string): string
     return NAME_PREFIX .. job_id .. ":" .. lease_token
@@ -279,7 +286,7 @@ local function await_peer_exit(hooks: table, child_pid: string, opts: table, gra
         state: table): (table?, error?, string?)
     local confirmed, interrupted, sig = await_exit(hooks, child_pid, grace_ms, nil, true, state)
     if interrupted then
-        return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", nil), "shutdown"
+        return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", nil), M.CONTROL.SHUTDOWN
     end
     if not confirmed then
         return nil, outcome_error(errors.CONFLICT, "child link down without matching exit: " .. child_pid, "job_execution_unconfirmed", nil), nil
@@ -299,37 +306,48 @@ local function terminate_child(hooks: table, child_pid: string, opts: table,
     local grace = math.floor(tonumber((opts :: any).terminate_grace_ms) or DEFAULT_TERMINATE_GRACE_MS)
     local confirmed, interrupted = await_exit(hooks, child_pid, grace, nil, nil, state)
     if interrupted then
-        return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", detail), "shutdown"
+        return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", detail), M.CONTROL.SHUTDOWN
     end
     if not confirmed then
-        return nil, outcome_error(errors.CONFLICT, "child termination unconfirmed: " .. child_pid, "job_execution_unconfirmed", detail), "termination_unconfirmed"
+        return nil, outcome_error(errors.CONFLICT, "child termination unconfirmed: " .. child_pid, "job_execution_unconfirmed", detail), M.CONTROL.TERMINATION_UNCONFIRMED
     end
-    if reason == "cancelled" or reason == "heartbeat lost" then return nil, detail, "shutdown" end
-    if reason == "revoked" then return nil, nil, "revoked" end
+    if reason == "cancelled" or reason == "heartbeat lost" then return nil, detail, M.CONTROL.SHUTDOWN end
+    if reason == "revoked" then return nil, nil, M.CONTROL.REVOKED end
     return nil, detail or (errors.new({ message = reason, kind = errors.INTERNAL }) :: error), nil
 end
 
-local function handle_lease_expiry(hooks: table, child_pid: string, opts: table): (boolean, table?, error?, string?)
+local function handle_lease_expiry(hooks: table, opts: table): (boolean, error?)
     local check = (hooks :: any).check_lease
     if type(check) ~= "function" then
-        return false, nil, (errors.new({ message = "lease expiry has no authoritative check", kind = errors.INTERNAL }) :: error), "lease lost"
+        return false, (errors.new({ message = "lease expiry has no authoritative check", kind = errors.INTERNAL }) :: error)
     end
     local active, lease_until, check_err = check()
-    if check_err then return false, nil, check_err, "lease state unavailable" end
+    if check_err then return false, check_err end
     if active and type(lease_until) == "string" and lease_until ~= "" then
         local renewed, parse_err = M.parse_deadline(lease_until)
-        if parse_err or not renewed then return false, nil, parse_err, "lease deadline invalid" end
+        if parse_err then return false, parse_err end
+        if not renewed then
+            return false, (errors.new({ message = "lease deadline invalid", kind = errors.UNAVAILABLE, retryable = true }) :: error)
+        end
         if remaining_ms(renewed) > 0 then
             if type((hooks :: any).set_lease_deadline) == "function" then (hooks :: any).set_lease_deadline(renewed) end
-            return true, renewed, nil, nil
+            return true, nil
         end
     elseif active and lease_until == nil then
         -- The execution's run row has settled; wait for its monitored EXIT or
         -- max_execution, with no lease timer remaining.
         if type((hooks :: any).set_lease_deadline) == "function" then (hooks :: any).set_lease_deadline(nil) end
-        return true, nil, nil, nil
+        return true, nil
     end
-    return false, nil, nil, "lease lost"
+    local detail = (opts :: any).lease_lost_error
+    if not detail then
+        detail = errors.new({
+            message = tostring((opts :: any).lease_lost_message or "lease lost"),
+            kind = errors.UNAVAILABLE,
+            retryable = true,
+        })
+    end
+    return false, (detail :: error)
 end
 
 local function supervise(hooks: table, child_pid: string, opts: table, state: table): (table?, error?, string?)
@@ -342,11 +360,11 @@ local function supervise(hooks: table, child_pid: string, opts: table, state: ta
             if (sig :: any).link_pending == true then
                 local confirmed, interrupted = await_exit(hooks, child_pid, grace, sig, nil, state)
                 if interrupted then
-                    return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", err), "shutdown"
+                    return nil, outcome_error(errors.CANCELED, tostring((opts :: any).cancel_message), "job_execution_cancelled", err), M.CONTROL.SHUTDOWN
                 end
                 if not confirmed then
                     return nil, outcome_error(errors.CONFLICT, "child exit without matching link down: " .. child_pid,
-                        "job_execution_unconfirmed", err), "termination_unconfirmed"
+                        "job_execution_unconfirmed", err), M.CONTROL.TERMINATION_UNCONFIRMED
                 end
             end
             return type(out) == "table" and out or nil, err, nil
@@ -369,16 +387,11 @@ local function supervise(hooks: table, child_pid: string, opts: table, state: ta
         elseif kind == "revoked" then
             return terminate_child(hooks, child_pid, opts, "revoked", nil, state)
         elseif kind == "lease_expired" then
-            local active, _, lease_err, reason = handle_lease_expiry(hooks, child_pid, opts)
+            local active, lease_err = handle_lease_expiry(hooks, opts)
             if active then
                 -- The live wait hook owns the refreshed exact deadline.
             else
-                local message = reason == "lease lost" and tostring((opts :: any).lease_lost_message) or reason
-                local detail = lease_err or (opts :: any).lease_lost_error
-                if not detail then
-                    detail = (errors.new({ message = tostring(message), kind = errors.UNAVAILABLE, retryable = true }) :: error)
-                end
-                return terminate_child(hooks, child_pid, opts, "lease lost", detail, state)
+                return terminate_child(hooks, child_pid, opts, "lease lost", lease_err, state)
             end
         elseif kind == "peer_down" then
             return await_peer_exit(hooks, child_pid, opts, grace, state)

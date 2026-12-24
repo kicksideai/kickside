@@ -165,3 +165,15 @@ entries:
     imports:
       migration: wippy.migration:migration
       legacy_workload: kickside.execution:legacy_workload
+
+  - name: 15_workflow_groups
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Add user-defined workflow folders (groups), optional description, and precomputed Mini-DAG preview_json.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-23T00:00:00Z"
+    source: file://15_workflow_groups.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration

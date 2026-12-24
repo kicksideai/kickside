@@ -15,6 +15,7 @@ local function make_driver(migrations_err: any): any
         events = { subscribe = function(): (any, nil) mark("subscribe") return subscription, nil end },
         process = {
             event = process.event,
+            pid = function(): string return "test-scope-loop" end,
             set_options = function(): (boolean, nil) return true, nil end,
             registry = {
                 LOCAL = process.registry.LOCAL,

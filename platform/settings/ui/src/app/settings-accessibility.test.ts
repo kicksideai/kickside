@@ -14,7 +14,7 @@ vi.mock('@wippy-fe/proxy', () => ({
 }))
 vi.mock('@wippy-fe/webcomponent-vue', async () => {
   const { ref } = await import('vue')
-  return { useProps: () => ref({ config: { namespace: 'test.preferences', title: 'Preferences' } }) }
+  return { useEvents: () => () => {}, useProps: () => ref({ config: { namespace: 'test.preferences', title: 'Preferences' } }) }
 })
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<span />' } }))
 

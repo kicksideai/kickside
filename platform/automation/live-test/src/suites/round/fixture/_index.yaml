@@ -352,6 +352,8 @@ entries:
           type: string
         page_size:
           type: integer
+        sink_port:
+          type: string
   contracts:
   - contract: kickside.contract:installable
     methods:

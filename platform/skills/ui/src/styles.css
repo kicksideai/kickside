@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/component-deletion.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-card.css";
@@ -7,6 +8,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-icon-field.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -38,14 +40,6 @@ wippy-loading, wippy-error { height: 100%; }
   overflow-x: hidden;
 }
 
-.kx-search { position: relative; display: flex; align-items: center; }
-.kx-search-ico { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.kx-search-input {
-  height: 34px; width: 220px; max-width: 40vw; padding: 0 10px 0 30px; font: inherit; font-size: 13px;
-  color: var(--p-text-color); background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color); border-radius: 8px; transition: border-color .15s;
-}
-.kx-search-input::placeholder { color: var(--p-text-muted-color); }
 
 .kx-body { flex: 1; min-height: 0; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 
@@ -54,7 +48,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-ficon {
   width: 38px; height: 38px; border-radius: 11px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary);
 }
 .kx-ficon svg { width: 20px; height: 20px; }
 .kx-card-name {
@@ -71,7 +65,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 /* Sizing is .kx-tag-sm; the chip only asks not to be stretched by its row. */
-.kx-chip { flex: none; }
+.kx-tag-sm { flex: none; }
 .kx-ver {
   color: var(--p-text-muted-color);
   background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
@@ -81,12 +75,12 @@ wippy-loading, wippy-error { height: 100%; }
   background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
 }
 .kx-scope {
-  text-transform: uppercase; color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  text-transform: uppercase; color: var(--kx-ink-primary);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 .kx-status {
   text-transform: uppercase;
-  color: var(--p-warn-600, var(--p-warn-500));
+  color: var(--kx-ink-warn);
   background: color-mix(in srgb, var(--p-warn-500) 14%, transparent);
 }
 
@@ -164,7 +158,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-preview-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kx-preview-tag {
   display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
-  color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
   padding: 3px 9px; border-radius: 6px;
 }
 .kx-preview-tag svg { width: 14px; height: 14px; }
@@ -191,15 +185,8 @@ wippy-loading, wippy-error { height: 100%; }
 /* Phone baseline: stack header rows and let inputs/search go full-width so
    nothing overflows the narrow viewport. */
 @media (max-width: 640px) {
-  .kx-head { padding: 16px 16px 12px; }
   .kx-body { padding: 6px 16px 16px; }
-  .kx-head-actions { margin-left: 0; width: 100%; }
-  .kx-search { flex: 1; }
   .kx-card-name { padding-right: 32px; }
-}
-
-@media (max-width: 560px) {
-  .kx-search-input { width: 100%; max-width: none; }
 }
 
 /* Bundled-file manifest — one flat bordered block of divider rows. */

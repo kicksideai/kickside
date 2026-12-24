@@ -264,6 +264,22 @@ entries:
       prune_scaffold: app:prune_scaffold
       sweeper: kickside.core.retention:sweeper
 
+  - name: sequence_gap_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_core}
+    source: file://sequence_gap_test.lua
+    method: run
+    security:
+      actor: {id: "system:automation"}
+      policies: [app:test_scope_policy]
+    modules: [sql, time, uuid]
+    imports:
+      test: wippy.test:test
+      migration_scratch: kickside.core.migration_tests:migration_scratch
+      prune: kickside.core.retention:prune
+      prune_scaffold: app:prune_scaffold
+      sweeper: kickside.core.retention:sweeper
+
   - name: inherited_retention_decl
     kind: contract.binding
     meta:

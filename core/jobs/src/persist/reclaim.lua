@@ -55,9 +55,9 @@ local function scope_rows(query: any, scope: string, now: string, execution: tab
     return query:where(sql.builder.lte({ lease_until = now })):where(UNFENCED_SQL, PREFIX)
 end
 
-local function fenced_token(last_error: any): string
-    if type(last_error) ~= "string" or string.find(last_error, PREFIX, 1, true) ~= 1 then return "" end
-    return string.sub(last_error, #PREFIX + 1)
+local function fenced_token(marker: any): string
+    if type(marker) ~= "string" or string.sub(marker, 1, #PREFIX) ~= PREFIX then return "" end
+    return string.sub(marker, #PREFIX + 1)
 end
 
 local function read_fenced_run(tx: sql.Transaction, dbtype: string, row: table): (table?, error?)

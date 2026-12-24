@@ -41,6 +41,22 @@ describe('install security scans', () => {
     expect(f.hub.scan).toHaveBeenCalledWith({ component: 'example/alpha', version: '1.0.0' })
   })
 
+  it('skips only for the current install plan and records its artifact fingerprint', () => {
+    const f = fixture(false)
+    f.skipScan()
+    expect(f.scan.value.status).toBe('idle')
+
+    f.planCurrent.value = true
+    f.skipScan()
+    expect(f.scan.value.status).toBe('skipped')
+
+    f.resetScanForPlan([{ module: 'example/alpha', version: '1.0.0' }])
+    expect(f.scan.value.status).toBe('skipped')
+
+    f.resetScanForPlan([{ module: 'example/alpha', version: '1.1.0' }])
+    expect(f.scan.value.status).toBe('idle')
+  })
+
   it('keeps critical findings from completed reviews when another module times out', async () => {
     const f = fixture()
     f.plan.value.graph.push({ module: 'example/beta', version: '2.0.0' })
