@@ -151,6 +151,16 @@ return {run = test.run_cases(function()
             test.eq(check_svc.data.lifecycle.startup, "complete")
             test.is_true(check_svc.data.lifecycle.auto_start)
 
+            local web_svc, web_err = registry.get("kickside.users:web_server_check.service")
+            test.is_nil(web_err)
+            test.not_nil(web_svc)
+            local web_deps = web_svc.data.lifecycle and web_svc.data.lifecycle.depends_on or {}
+            local gated = false
+            for _, dep in ipairs(web_deps) do
+                if dep == "kickside.users:instance_check.service" then gated = true end
+            end
+            test.is_true(gated, "web_server_check.service must wait for instance_check.service")
+
             local policy, pol_err = registry.get("kickside.users.security:instance_lock_access")
             test.is_nil(pol_err)
             test.not_nil(policy)

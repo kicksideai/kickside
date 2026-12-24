@@ -5,7 +5,7 @@ entries:
     kind: http.service
     addr: :8085
     lifecycle:
-      depends_on: [wippy.bootloader:bootloader.service]
+      depends_on: [wippy.bootloader:bootloader.service, kickside.users:instance_check.service]
       auto_start: true
 
   - name: api.public
@@ -78,4 +78,5 @@ entries:
       max_processes: 1000
       workers: 8
     lifecycle:
+      depends_on: [kickside.users:instance_check.service]
       auto_start: true

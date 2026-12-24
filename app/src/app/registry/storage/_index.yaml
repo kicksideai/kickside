@@ -25,6 +25,7 @@ entries:
         - app.env:pg_username
         - app.env:pg_password
     lifecycle:
+      depends_on: [kickside.users:instance_check.service]
       auto_start: true
 
   - name: cache
