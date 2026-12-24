@@ -313,6 +313,7 @@ entries:
     session_index: kickside.users.persist:session_index
     links: kickside.identity:link_service
     dm: kickside.dm:receive_func
+    security_consts: kickside.security:security_consts
     trigger_reconcile: kickside.security:trigger_reconcile
 - name: unlink_counts_test
   kind: function.lua
