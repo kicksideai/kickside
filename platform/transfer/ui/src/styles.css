@@ -29,7 +29,7 @@
   padding: 8px 11px; font: inherit; font-size: 0.85rem;
 }.ks-link {
   appearance: none; border: none; background: transparent;
-  color: var(--p-primary-color); cursor: pointer; font: inherit; font-size: 0.82rem;
+  color: var(--kx-ink-primary); cursor: pointer; font: inherit; font-size: 0.82rem;
   padding: 4px 6px; border-radius: 8px; white-space: nowrap;
 }
 .ks-link:hover { background: var(--p-highlight-background); }
@@ -57,7 +57,7 @@
   border: 1px solid var(--p-content-border-color); border-radius: 999px; padding: 0 8px;
   white-space: nowrap;
 }
-.ks-tag--data { color: var(--p-primary-color); border-color: var(--p-primary-color); }
+.ks-tag--data { color: var(--kx-ink-primary); border-color: var(--p-primary-color); }
 
 .ks-foot {
   display: flex; align-items: center; gap: 10px;

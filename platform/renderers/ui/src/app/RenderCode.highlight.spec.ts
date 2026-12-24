@@ -20,7 +20,7 @@ describe("highlight.js token colors", () => {
   for (const token of tokens) {
     it(`${token} is colored in the code viewer with the same theme token as markdown`, () => {
       const md = colorFor(".md", token)
-      expect(md).toMatch(/^var\(--(p|rv)-/)
+      expect(md).toMatch(/^var\(--(p|rv|kx-ink)-/)
       expect(colorFor(".codev", token)).toBe(md)
     })
   }

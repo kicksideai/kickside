@@ -234,8 +234,8 @@ wippy-loading, wippy-error { height: 100%; }
   align-items: center;
   justify-content: center;
   border-radius: var(--kx-radius-8);
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--kx-ink-primary);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 
 .km-avatar svg { width: 18px; height: 18px; }
@@ -265,7 +265,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 .km-plist-all:hover { background: var(--kx-overlay-hover); color: var(--p-text-color); }
-.km-plist-all.on { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
+.km-plist-all.on { background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 
 .km-plist-empty {
   display: flex;

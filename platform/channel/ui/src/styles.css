@@ -71,7 +71,7 @@
 .kx-adv-toggle:hover { color: var(--p-text-color); }
 .kx-adv-toggle > svg { width: 15px; height: 15px; }
 /* Sizing is .kx-tag-sm. */
-.kx-adv-badge { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.kx-adv-badge { background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .kx-adv-body { display: flex; flex-direction: column; gap: 14px; padding: 10px 0 4px; }
 .kx-trait-cfg { border: 1px solid var(--p-content-border-color); border-radius: 10px; padding: 10px 12px; }
 .kx-trait-conn { font-weight: 400; color: var(--p-text-muted-color); }

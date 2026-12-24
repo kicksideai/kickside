@@ -86,7 +86,7 @@
    semantic text token so the selected Run-inspector tab stays recognisable and
    clears normal-text contrast in both product themes. */
 .wf-run-tabs .p-tab.p-tab-active {
-  color: color-mix(in srgb, var(--p-primary-color) 50%, var(--p-text-color));
+  color: var(--kx-ink-primary);
   border-bottom-color: var(--p-primary-color);
 }
 .wf-run-select-hint { margin-top: 16px; }

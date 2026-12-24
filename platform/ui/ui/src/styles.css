@@ -170,15 +170,15 @@ wippy-loading, wippy-error { height: 100%; }
 .ap-path { font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--p-text-muted-color); flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 640px) { .ap-path { display: none; } }
 /* Sizing is .kx-tag-sm. */
-.ap-pill { flex-shrink: 0; color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); }
-.ap-edited { width: 14px; height: 14px; color: var(--p-primary-color); flex-shrink: 0; }
+.ap-pill { flex-shrink: 0; color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); }
+.ap-edited { width: 14px; height: 14px; color: var(--kx-ink-primary); flex-shrink: 0; }
 
 .ap-icon-btn { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--p-text-muted-color); cursor: pointer; flex-shrink: 0; transition: background .15s, color .15s; }
 .ap-icon-btn:hover { color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 .ap-icon-btn svg { width: 16px; height: 16px; }
 .ap-danger:hover { color: var(--kx-ink-danger); }
-.ap-home-on { color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
-.ap-home-on:hover { color: var(--p-primary-color); }
+.ap-home-on { color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); }
+.ap-home-on:hover { color: var(--kx-ink-primary); }
 
 .ap-pill-home svg { width: 11px; height: 11px; }
 

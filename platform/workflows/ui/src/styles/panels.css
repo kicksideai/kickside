@@ -38,7 +38,7 @@
 }
 .wf-ins-tab:hover { color: var(--p-text-color); }
 .wf-ins-tab.is-active {
-  color: color-mix(in srgb, var(--p-primary-color) 65%, var(--p-text-color));
+  color: var(--kx-ink-primary);
   border-bottom-color: var(--p-primary-color);
 }
 .wf-ins-tab-dot {

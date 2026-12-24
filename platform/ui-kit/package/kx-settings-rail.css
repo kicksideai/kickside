@@ -25,8 +25,8 @@
 }
 .kx-settings-rail-item:hover:where(:not([aria-current="true"])) { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
 .kx-settings-rail-item[aria-current="true"] {
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
-  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground));
+  color: var(--kx-ink-primary);
 }
 .kx-settings-rail-icon { flex: 0 0 auto; width: 18px; height: 18px; }
 .kx-settings-rail-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -88,7 +88,7 @@
   text-align: left; transition: background .12s; font: inherit;
 }
 .kx-settings-list-rail .picker-row:hover:where(:not(:disabled, [aria-current="true"])) { background: color-mix(in srgb, var(--p-text-color) 7%, transparent); }
-.kx-settings-list-rail .picker-row[aria-current="true"] { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.kx-settings-list-rail .picker-row[aria-current="true"] { background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .kx-settings-list-rail .picker-row:disabled { color: var(--p-text-muted-color); cursor: default; }
 .kx-settings-list-rail .picker-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kx-settings-list-rail .picker-message { color: var(--p-text-muted-color); font-size: 11.5px; line-height: 1.3; padding: 7px 10px; }

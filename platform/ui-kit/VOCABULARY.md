@@ -123,6 +123,7 @@ Import this **first**; the other sheets read from it.
 | Overlays | `--kx-overlay-hover`, `--kx-overlay-subtle` |
 | Borders | `--kx-border-strong`, `--kx-border-stronger` |
 | Text | `--kx-text-faint`, `--kx-text-fainter` |
+| Primary text, the ground of its tint | `--kx-ink-primary`, `--kx-tint-ground` |
 | Severity text | `--kx-ink-danger`, `-warn`, `-success`, `-info`, `-help` |
 | Washes | `--kx-wash-primary`, `-success`, `-info`, `-warn`, `-danger`, `-help` |
 | Type | `--kx-font-heading`, `--kx-font-body` |
@@ -145,6 +146,17 @@ any colour the app picks. The theme's own steps are fills, borders and graphics;
 as text they are too faint in one scheme or the other. The app's own pages take
 `--p-<severity>-700`: the app owns those values, and it is built with the kit of an
 earlier release. CI's "Check text colours" refuses the rest.
+
+**Text in the primary colour** (a link, an active tab, a chip, a count) is
+`--kx-ink-primary`, never the raw `--p-primary-color`. A person picks the primary
+under Appearance and many tones are unreadable as text. The ink is the app's own
+colour with its luminance limited at KickSide's own red, so that one looks as it
+is and a light yellow gets darker. Fills, borders and icons keep the primary.
+
+A tint under such text is at most 13% over `var(--kx-tint-ground)`:
+`color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground))`. In light
+that is the page colour, so a card does not darken the tint. A stronger hover
+shows itself with the border, not with more tint.
 
 **What is deliberately NOT here.** Anything the theme already publishes. There
 is no `--kx-text-color`, no `--kx-border-color`, no `--kx-primary`. Read

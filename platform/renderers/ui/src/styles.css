@@ -69,11 +69,11 @@
 .rv-fallback a {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 14px; border-radius: 8px; border: 1px solid var(--rv-border);
-  color: var(--p-primary-color); text-decoration: none; font-weight: 650;
+  color: var(--kx-ink-primary); text-decoration: none; font-weight: 650;
 }
 .rv-fallback a:hover {
   border-color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 8%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 8%, var(--kx-tint-ground));
 }
 
 /* ── Markdown prose — beacon-style ──────────────────────────────────────── */
@@ -95,7 +95,7 @@
 .md strong { font-weight: 700; color: var(--rv-text); }
 .md em { font-style: italic; }
 .md a {
-  color: var(--p-primary-color); text-decoration: none;
+  color: var(--kx-ink-primary); text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--p-primary-color) 38%, transparent);
 }
 .md a:hover { border-bottom-color: var(--p-primary-color); }
@@ -139,7 +139,7 @@
 .md tr:nth-child(even) td { background: var(--rv-zebra); }
 .md .hljs, .codev .hljs { color: var(--rv-text); background: transparent; }
 .md .hljs-comment, .md .hljs-quote, .codev .hljs-comment, .codev .hljs-quote { color: var(--rv-faint); font-style: italic; }
-.md .hljs-keyword, .md .hljs-selector-tag, .md .hljs-subst, .codev .hljs-keyword, .codev .hljs-selector-tag, .codev .hljs-subst { color: var(--p-primary-color); }
+.md .hljs-keyword, .md .hljs-selector-tag, .md .hljs-subst, .codev .hljs-keyword, .codev .hljs-selector-tag, .codev .hljs-subst { color: var(--kx-ink-primary); }
 .md .hljs-string, .md .hljs-doctag, .codev .hljs-string, .codev .hljs-doctag { color: var(--rv-hljs-string); }
 .md .hljs-number, .md .hljs-literal, .codev .hljs-number, .codev .hljs-literal { color: var(--rv-hljs-number); }
 .md .hljs-title, .md .hljs-section, .codev .hljs-title, .codev .hljs-section { color: var(--rv-hljs-title); }
@@ -264,8 +264,8 @@
 }
 .xlsxv-tab:hover { color: var(--rv-text); }
 .xlsxv-tab.on {
-  color: var(--p-primary-color); border-color: color-mix(in srgb, var(--p-primary-color) 45%, transparent);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--kx-ink-primary); border-color: color-mix(in srgb, var(--p-primary-color) 45%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
 }
 .xlsxv-sheet { overflow: auto; border: 1px solid var(--rv-border); border-radius: var(--rv-radius); max-height: 78vh; }
 .xlsxv-sheet table { border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 100%; }
