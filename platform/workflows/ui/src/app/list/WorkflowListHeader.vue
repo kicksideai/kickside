@@ -7,7 +7,7 @@ import Button from 'primevue/button'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUpdated, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { GroupByMode, ListViewMode, StatusFilter } from './workflow-row'
 
@@ -63,6 +63,7 @@ const statusOptions: Array<{ value: StatusFilter; label: string }> = [
   { value: 'draft', label: 'Draft' },
 ]
 
+const headerEl = ref<HTMLElement | null>(null)
 const filterOpen = ref(false)
 const filterAnchor = ref<HTMLElement | null>(null)
 const labelSearch = ref('')
@@ -121,16 +122,21 @@ function resetFilters() {
   labelSearch.value = ''
 }
 
-function toggleButtonPt(prefix?: string) {
-  return {
-    pcToggleButton: {
-      root: (ctx: { props?: { onLabel?: string; offLabel?: string }; context?: { option?: { label?: string } } }) => {
-        const label = ctx.props?.onLabel ?? ctx.context?.option?.label
-        return label ? { 'aria-label': prefix ? `${prefix} ${label}` : label } : {}
-      },
-    },
-  }
+function syncToggleButtonLabels() {
+  const viewButtons = headerEl.value?.querySelectorAll<HTMLButtonElement>('[data-testid="view-mode"] button')
+  viewButtons?.forEach((btn, idx) => {
+    const label = viewOptions[idx]?.label
+    if (label) btn.setAttribute('aria-label', label)
+  })
+  const groupButtons = headerEl.value?.querySelectorAll<HTMLButtonElement>('[data-testid="group-by-seg"] button')
+  groupButtons?.forEach((btn, idx) => {
+    const label = groupOptions[idx]?.label
+    if (label) btn.setAttribute('aria-label', `Group by ${label}`)
+  })
 }
+
+onMounted(syncToggleButtonLabels)
+onUpdated(syncToggleButtonLabels)
 
 function buttonInvoker(event: Event): HTMLElement | null {
   return event.currentTarget instanceof HTMLElement ? event.currentTarget : null
@@ -138,7 +144,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
 </script>
 
 <template>
-  <header class="kx-head wf-head-unified">
+  <header ref="headerEl" class="kx-head wf-head-unified">
     <div class="kx-head-icon"><Icon icon="tabler:route" aria-hidden="true" /></div>
     <div class="kx-head-text">
       <div class="wf-head-title-row">
@@ -157,7 +163,6 @@ function buttonInvoker(event: Event): HTMLElement | null {
         option-value="value"
         aria-label="View mode"
         :allow-empty="false"
-        :pt="toggleButtonPt()"
         @update:model-value="onViewMode"
       >
         <template #option="{ option }">
@@ -175,7 +180,6 @@ function buttonInvoker(event: Event): HTMLElement | null {
         option-value="value"
         aria-label="Group workflows by"
         :allow-empty="false"
-        :pt="toggleButtonPt('Group by')"
         @update:model-value="onGroupBy"
       />
 
