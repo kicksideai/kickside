@@ -617,5 +617,61 @@ return {run = test.run_cases(function()
                 end)
             end)
         end
+
+        test.it("checkpoints cleanly under a member scope that excludes cursor_committed", function()
+            local f = fixture.new()
+            f.owner = "transition-" .. f.owner
+            local id = uuid.v7()
+            created_component = id
+            assert(f.register_bare_component(f.owner, id, "app:declared_checkpoint_component", {}))
+            local attached, attach_err = f.run_as(f.owner, "ensure_thread", {
+                component_id = id,
+                impl_id = "app:declared_checkpoint_descriptor",
+            })
+            assert(attached, tostring(attach_err))
+            local input, append_err = f.run_as(f.owner, "append_event", {
+                thread_id = id,
+                event = {type = TRIGGER, body = {}},
+            })
+            assert(input, tostring(append_err))
+
+            local before = in_db(function(db)
+                assert(db:execute([[CREATE TABLE IF NOT EXISTS declared_checkpoint_effect (
+                    thread_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL)]]))
+                assert(db:execute([[INSERT INTO kickside_component_meta (meta_id,component_id,key,value)
+                    VALUES ($1,$2,$3,$4)]], {uuid.v7(), id, "core_test.scope_name", "app:narrow_checkpoint_member_scope"}))
+                return registration(db, id, "source", "source")
+            end)
+
+            -- Prove the test scope actually excludes kickside.core.threads:cursor_committed.
+            local member_scope, scope_err = security.named_scope("app:narrow_checkpoint_member_scope")
+            assert(member_scope, tostring(scope_err))
+            local member_actor = security.new_actor(f.owner, {security_groups = {}})
+            local _, denied_err = funcs.new():with_actor(member_actor):with_scope(member_scope)
+                :call("kickside.core.threads:cursor_committed", {cursor_id = before.id, last_seq = 1})
+            test.is_true(errors.is(denied_err, errors.PERMISSION_DENIED), tostring(denied_err))
+
+            -- Execute via kickside.core.projections:advance (privileged frame spawns worker under member_scope).
+            local result, run_err = funcs.new():call("kickside.core.projections:advance", {
+                job = lease(before),
+                payload = {cursor_id = before.id},
+            })
+            test.is_nil(run_err, tostring(run_err))
+            test.not_nil(result)
+            test.eq(tonumber(result.last_seq), 1)
+            test.is_true(result.self_completed)
+
+            in_db(function(db)
+                local after = registration(db, id, "source", "source")
+                local effects = assert(db:query("SELECT actor_id FROM declared_checkpoint_effect WHERE thread_id=$1", {id}))
+                local outputs = assert(db:query("SELECT body FROM kickside_event WHERE thread_id=$1 AND type=$2", {id, CHANGED}))
+                test.eq(after.status, "active")
+                test.is_nil(after.last_error)
+                test.eq(tonumber(after.last_seq), 1)
+                test.eq(#effects, 1)
+                test.eq(effects[1].actor_id, f.owner)
+                test.eq(#outputs, 1)
+            end)
+        end)
     end)
 end)}

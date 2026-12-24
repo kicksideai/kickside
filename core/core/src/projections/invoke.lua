@@ -328,7 +328,18 @@ local function run_checkpointed(binding: table, input: table, host: string, db_i
     if latest.status ~= "active" or latest.generation ~= current.generation then
         return apply.advance(db_id, job, current, first, {last_seq = first})
     end
-    if run_err then return nil, run_err, latest, owner end
+    if run_err then
+        if tonumber(latest.last_seq) and (tonumber(latest.last_seq) :: number) > first then
+            local notify_err = apply.notify_checkpoint_progress(latest, first)
+            if notify_err then
+                logger:warn("checkpoint partial progress notification failed", {
+                    cursor_id = tostring(latest.id),
+                    error = tostring(notify_err),
+                })
+            end
+        end
+        return nil, run_err, latest, owner
+    end
     if type(result) ~= "table" or result.checkpointed ~= true then
         return nil, response_error("checkpoint.worker_receipt"), latest, owner
     end
