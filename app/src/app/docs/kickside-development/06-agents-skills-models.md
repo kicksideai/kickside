@@ -309,18 +309,47 @@ The tool accepts exactly one content mode
 
 1. bounded Markdown or HTML text with its required `content_type`
    (`text/markdown` or `text/html`);
-2. an auto-registered component tag present in the live component registry;
-3. a component or page registry id from which the server constructs package
+2. a chart spec (`chart`: `kind` bar, line, area or pie; `labels`; `series`
+   with one value per label; optional `title`, `caption`, `units`), which the
+   tool draws on the server into SVG with a data table and stores as Markdown
+   (`platform/agents/src/traits/chart_svg.lua`);
+3. an auto-registered component tag present in the live component registry;
+4. a component or page registry id from which the server constructs package
    JSON.
 
 Arbitrary package JSON, unregistered tags, mixed modes, unknown registry ids,
-undeclared or unsafe component props, oversized props, and empty content fail
-before an artifact control record is emitted. Component props are validated
-against the live projected JSON schema and cannot set event-handler or
-host-control attributes. Catalog output is sorted, deduplicated,
-identifier-only, and bounded so registry descriptions cannot become artifact
-prompt instructions
+undeclared or unsafe component props, oversized props, charts that cannot be
+drawn and empty content fail before an artifact control record is emitted.
+Component props are validated against the live projected JSON schema and
+cannot set event-handler or host-control attributes. The catalog appended to
+the prompt lists each approved component tag with its declared description,
+its props (name, type, meaning) and a tiny example call, from the same
+projected metadata the tool validates against; package ids stay
+identifier-only. Declared text is cut to one bounded line
 (`platform/agents/src/traits/build_artifacts_catalog.lua`).
+
+### What renders where
+
+- Markdown (documents, tables, code): rendered and sanitized in the thread;
+  rendered in the side panel.
+- Chart spec: an SVG chart and its data table, the same in the thread and the
+  side panel.
+- Component tag (diagrams and math through `wc-render-markdown`): mounted in
+  both.
+- HTML: sanitized in the thread (no script, no `style`, no classes beyond the
+  allowlist); runs with its script in the side panel.
+
+- HTML that carries `<script>` is placed in the side panel (`render`
+  `standalone`) unless the author asks for a frame (`inline-interactive`):
+  inline it would render half-stripped.
+- The thread's SVG allowlist is the facade parameter `allow_additional_tags`
+  (`app/src/app/deps/_index.yaml`); the Host compares attribute names with
+  their case, so camel-case SVG attributes are listed as SVG spells them
+  (`viewBox`).
+- In a chat whose agent carries tool approval, the Host runs every artifact
+  isolated (opaque origin, no token) and mounts no component tag except
+  `wippy-form`; Session refuses to store tag and package artifacts there
+  (`isolation_required`). Diagrams and math have no path in such a chat yet.
 
 The tool returns `_control.artifacts` with canonical
 `display_type: standalone|inline`; `type` is reserved for the persisted artifact
