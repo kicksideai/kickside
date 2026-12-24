@@ -103,3 +103,17 @@ entries:
     method: migrate
     imports:
       migration: wippy.migration:migration
+
+  - name: 08_models_revision
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Monotonic catalog revision counter for cluster cache synchronization.
+      depends_on:
+        - ns:wippy.migration
+        - kickside.models.migrations:07_provider_profile_icon
+      timestamp: "2026-12-24T00:00:01Z"
+    source: file://08_models_revision.lua
+    method: migrate
+    imports:
+      migration: wippy.migration:migration

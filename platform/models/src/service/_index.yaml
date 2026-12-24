@@ -35,9 +35,10 @@ entries:
       comment: Per-node models cache change keeper; reloads local snapshot on peer writes and member join.
     source: file://keeper.lua
     method: main
-    modules: [pg, process, channel, logger]
+    modules: [pg, process, channel, logger, funcs]
     imports:
       models_repo: kickside.models.persist:repo
+      models_cache: kickside.models.service:models_cache
       await: wippy.migration:await
 
   - name: keeper.service
@@ -57,6 +58,8 @@ entries:
         actor:
           id: kickside.models.service:keeper
         policies:
+          - wippy.migration:await_caller
           - kickside.models:change_keeper_access
           - kickside.models:reload_profiles_call
-          - kickside.models.persist:profile_changed_transport
+          - kickside.models.catalog:catalog_read
+          - kickside.models.persist:profile_changed_call
