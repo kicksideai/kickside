@@ -338,4 +338,67 @@ describe('Hub setup step: catalog problems', () => {
     await settle()
     expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
   })
+
+  it('shows a calm offline message in Browse everything when the Hub catalog cannot be reached', async () => {
+    seed({ catalogError: new Error('Hub is unreachable') })
+    const w = await open()
+    await named(w, 'Browse everything').trigger('click')
+    expect(w.find('.obm-empty-offline').text()).toContain('Hub catalog is unavailable right now')
+    expect(w.find('.obm-empty-offline').text()).toContain('System → Modules')
+  })
+})
+
+describe('Hub setup step: dynamic tag-driven discovery', () => {
+  function seedTaggedCatalog() {
+    seed()
+    const tagged = [
+      { full_name: 'kickside/kb10', display_name: 'Knowledge Base', description: 'Live docs and wiki', visibility: 'public', latest_version: '0.2.83', status: 'published', type: 'plugin', keywords: ['kickside', 'knowledge', 'documents', 'wiki'] },
+      { full_name: 'kickside/dashboards', display_name: 'Dashboards', description: 'Live analytics charts', visibility: 'public', latest_version: '0.1.0', status: 'published', type: 'plugin', keywords: ['kickside', 'dashboards', 'analytics', 'workflows'] },
+      { full_name: 'kickside/workflows', display_name: 'Workflows', description: 'Visual workflow builder', visibility: 'public', latest_version: '0.2.44', status: 'published', type: 'plugin', keywords: ['kickside', 'workflows', 'automation'] },
+      { full_name: 'kickside/fresh-plugin', display_name: 'Fresh Plugin', description: 'Brand new tagged capability', visibility: 'public', latest_version: '0.0.1', status: 'published', type: 'plugin', keywords: ['kickside', 'fresh-capability', 'documents'] },
+    ]
+    fixture.hub.fetchAllByKeyword.mockResolvedValue(tagged)
+    fixture.hub.browseModules.mockImplementation(async ({ query }: { query: string }) => ({
+      items: tagged.filter(module => module.full_name === `kickside/${query}`),
+    }))
+  }
+
+  it('renders live tag pills from Hub keywords and jumps to filtered Browse from Explore by tag', async () => {
+    seedTaggedCatalog()
+    const w = await open()
+    const explore = w.find('.obm-explore-tags')
+    expect(explore.exists()).toBe(true)
+    const exploreLabels = explore.findAll('.obm-tag-pill').map(b => b.text())
+    expect(exploreLabels.some(text => text.includes('Documents') && text.includes('2'))).toBe(true)
+    expect(exploreLabels.some(text => text.includes('Fresh Capability'))).toBe(true)
+    expect(exploreLabels.some(text => text.toLowerCase().includes('kickside'))).toBe(false)
+
+    await explore.findAll('.obm-tag-pill').find(b => b.text().includes('Fresh Capability'))!.trigger('click')
+    expect(w.find('.obm-browse-count').text()).toBe('1 available')
+    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).toEqual(['kickside/fresh-plugin'])
+  })
+
+  it('filters by one or more tags, toggles from row chips, and clears filters cleanly', async () => {
+    seedTaggedCatalog()
+    const w = await open()
+    await named(w, 'Browse everything').trigger('click')
+    expect(w.find('.obm-browse-count').text()).toBe('4 available')
+
+    const bar = w.find('.obm-tag-bar')
+    await bar.findAll('.obm-tag-pill').find(b => b.text().includes('Documents'))!.trigger('click')
+    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).toEqual([
+      'kickside/fresh-plugin',
+      'kickside/kb10',
+    ])
+
+    // Click row tag chip `Wiki` to narrow further with AND semantics.
+    await w.findAll('.obm-row-tag').find(b => b.text() === 'Wiki')!.trigger('click')
+    expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).toEqual(['kickside/kb10'])
+
+    // Add an incompatible tag and confirm Clear filters restores the full catalog.
+    await bar.findAll('.obm-tag-pill').find(b => b.text().includes('Dashboards'))!.trigger('click')
+    expect(w.find('.obm-empty').text()).toContain('No packages match these filters')
+    await named(w, 'Clear filters').trigger('click')
+    expect(w.find('.obm-browse-count').text()).toBe('4 available')
+  })
 })

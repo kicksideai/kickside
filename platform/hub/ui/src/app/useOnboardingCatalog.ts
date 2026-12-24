@@ -5,6 +5,7 @@ import { isInstallableCatalogModule, moduleComponent, moduleIsPrivate, moduleLab
 import { availableRecommendationModules, isSetupOfferedModule, configuredComponentContext, groupRecommendations, installedModuleKeys, searchTokens } from '../recommendations.ts'
 import { ONBOARDING_PROFILE_TYPE, normalizeOnboardingProfiles, profileComponents, type OnboardingProfile } from '../onboardingProfiles.ts'
 import { administratorComponents, type InstalledState } from '../onboardingSelection.ts'
+import { extractCatalogTags, filterModulesByTags } from '../tagCatalog.ts'
 
 // The registry list endpoint answers at most this many entries per page.
 const PROFILE_PAGE = 100
@@ -13,6 +14,7 @@ interface OnboardingCatalogOptions {
   hub: ReturnType<typeof keeperHub>
   prompt: Ref<string>
   browseQuery: Ref<string>
+  selectedTags?: Ref<string[]>
 }
 
 export type ComponentAvailability = 'checking' | 'available' | 'unavailable'
@@ -20,7 +22,8 @@ export type ComponentAvailability = 'checking' | 'available' | 'unavailable'
 // The setup step renders from the declared profiles alone. The installed graph
 // and the Hub catalog load in the background; the review reads them to mark
 // what is installed and to flag a package the catalog cannot provide.
-export function useOnboardingCatalog({ hub, prompt, browseQuery }: OnboardingCatalogOptions) {
+export function useOnboardingCatalog({ hub, prompt, browseQuery, selectedTags }: OnboardingCatalogOptions) {
+  const activeTags = selectedTags ?? ref<string[]>([])
   const profilesLoading = ref(true)
   const profileError = ref('')
   const error = ref('')
@@ -68,9 +71,11 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery }: OnboardingCat
     return availableIds.value.has(key)
   }))
   const selectableIds = computed(() => new Set(selectableCandidates.value.map(candidateKey)))
+  const catalogTags = computed(() => extractCatalogTags(available.value))
   const catalogGroups = computed(() => groupRecommendations(available.value, [], organizations.value))
   const matchingGroups = computed(() => groupRecommendations(available.value, tokens.value, organizations.value))
-  const browseGroups = computed(() => groupRecommendations(available.value, browseTokens.value, organizations.value))
+  const browseCandidates = computed(() => filterModulesByTags(available.value, activeTags.value))
+  const browseGroups = computed(() => groupRecommendations(browseCandidates.value, browseTokens.value, organizations.value))
   const browseResultCount = computed(() => browseGroups.value.reduce((total, group) => total + group.modules.length, 0))
   const workspaceComponents = computed(() => configuredComponentContext(
     installedDependencies.value,
@@ -238,7 +243,7 @@ function whenCatalogReady(): Promise<void> {
   return {
     profilesLoading, profileError, error, catalogReady, catalogError, installedKnown, profiles,
     candidates, installed, installedState, installedDependencies, installedModules, organizations,
-    tokens, browseTokens, available, selectableCandidates, catalogGroups,
+    tokens, browseTokens, available, selectableCandidates, catalogTags, catalogGroups,
     matchingGroups, browseGroups, browseResultCount, workspaceComponents,
     apiMessage, candidateKey, candidateById, queuedLabel, availability, mergeCandidates,
     loadInstalled, load, whenCatalogReady,

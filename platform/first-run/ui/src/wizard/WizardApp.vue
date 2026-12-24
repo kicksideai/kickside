@@ -6,6 +6,7 @@ import { errMsg } from '@kickside/ui-kit/errMsg'
 import SoloView from '../components/SoloView.vue'
 import Alert from '../components/Alert.vue'
 import ChecklistItem from '../components/ChecklistItem.vue'
+import FeatureShowcase from '../components/FeatureShowcase.vue'
 import WorkspaceStep from '../steps/WorkspaceStep.vue'
 import BrandingStep from '../steps/BrandingStep.vue'
 import ModelsStep from '../steps/ModelsStep.vue'
@@ -218,6 +219,7 @@ onMounted(start)
         </ul>
         <FinishBar :finish="finish" :installing="setup.facts.installRun.state === 'running'" @finished="finished" @open-workspace="openWorkspace" />
       </div>
+      <FeatureShowcase />
     </main>
   </div>
 </template>
