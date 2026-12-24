@@ -298,6 +298,15 @@ local function define_tests()
             test.eq(seen.proofs[1], "proof-old")
         end)
 
+        test.it("ends a conversation handed over after its idle window", function()
+            local seen = drive({ script = { { idle = true } }, state = {
+                thread_id = "thread-1", session_pid = "session-pid", session_busy = false, pending = {},
+                idle_due = 1000, agent_options = {},
+                reply_config = { component_id = "conn-1", resource_id = "dm-1", reply_proof = "proof-old" } } })
+            test.is_nil(seen.error)
+            test.eq(seen.cancelled[1], "session-pid")
+        end)
+
         test.it("reports a failure carried over from the previous release", function()
             local seen = drive({ script = { IDLE }, state = { thread_id = "thread-1", session_pid = "session-pid",
                 session_busy = true, agent_failed = true, pending = {}, idle_due = 4102444800000,
