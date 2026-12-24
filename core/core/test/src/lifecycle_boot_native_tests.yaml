@@ -10,6 +10,7 @@ entries:
   - time
   imports:
     process: app:lifecycle_boot_native_process
+    events: app:lifecycle_boot_native_events
     lifecycle_converge: app:lifecycle_boot_native_converge
     lifecycle_consts: kickside.core.lifecycle:consts
     proc_supervisor: kickside.core.jobs:proc_supervisor
@@ -24,6 +25,8 @@ entries:
     process: app:lifecycle_boot_native_process
     security: app:lifecycle_boot_native_security
     provision: app:lifecycle_boot_native_provision
+    autoinit: app:lifecycle_boot_native_autoinit
+    canonical_json: kickside.contract:canonical_json
     lifecycle_consts: kickside.core.lifecycle:consts
     error_envelope: kickside.contract:error_envelope
     proc_supervisor: kickside.core.jobs:proc_supervisor
@@ -75,5 +78,15 @@ entries:
 - name: lifecycle_boot_native_migration
   kind: library.lua
   source: file://lifecycle_boot_native_migration.lua
+  imports:
+    fixture: app:lifecycle_boot_native_fixture
+- name: lifecycle_boot_native_events
+  kind: library.lua
+  source: file://lifecycle_boot_native_events.lua
+  imports:
+    fixture: app:lifecycle_boot_native_fixture
+- name: lifecycle_boot_native_autoinit
+  kind: library.lua
+  source: file://lifecycle_boot_native_autoinit.lua
   imports:
     fixture: app:lifecycle_boot_native_fixture

@@ -1,9 +1,35 @@
 local process = require("process")
 local channel = require("channel")
 local M = {event = process.event, registry = {CONSISTENT = process.registry.CONSISTENT}}
+local function hit(name: string): () M.calls[name] = (M.calls[name] or 0) + 1 end
 function M.reset(stage: string, source: error?, override: any?, pending: boolean?): ()
     M.stage, M.source, M.override, M.pending = stage, source, override, pending == true
     M.calls, M.ledger, M.exclusion_errors, M.exclusion_finish, M.events_ch, M.pages = {}, nil, nil, false, nil, nil
+    M.registry_ch, M.auto_finish, M.on_converge, M.provision_errors = nil, true, nil, nil
+    M.system_decls = { { impl_id = "kickside.core.lifecycle:system_lifecycle", class = "lifecycle", scope = "system", grants = {}, projections = {} } }
+    M.kind_decls = {}
+end
+function M.set_declarations(system_decls: { any }, kind_decls: { any }?): ()
+    M.system_decls = system_decls
+    M.kind_decls = kind_decls or {}
+end
+function M.declarations(): { any }
+    return M.system_decls or {}
+end
+function M.declared_kinds(): { any }
+    return M.kind_decls or {}
+end
+function M.emit_registry_commit(): ()
+    if M.registry_ch then M.registry_ch:send({ kind = "registry.commit" }) end
+end
+function M.registry_subscribe(_source: string, _kind: string): (any, error?)
+    hit("registry_subscribe")
+    if M.stage == "registry_subscribe" then M.finish(); return M.override, M.source end
+    M.registry_ch = channel.new(16)
+    return {
+        channel = function() return M.registry_ch end,
+        close = function() hit("registry_close"); return true, nil end,
+    }, nil
 end
 -- Scripts successive migration waits: "unavailable" fails the wait to start,
 -- "applied" answers.
@@ -15,7 +41,6 @@ function M.script_exclusion(errs: { error? }, finish_on_error: boolean?): ()
 end
 -- A closed events channel ends the resident loop the way runtime channel closure does.
 function M.finish(): () if M.events_ch then M.events_ch:close() end end
-local function hit(name: string): () M.calls[name] = (M.calls[name] or 0) + 1 end
 local function response(name: string, value: any): (any, error?)
     hit(name)
     if M.stage == name then M.finish(); return M.override, M.source end
@@ -23,7 +48,15 @@ local function response(name: string, value: any): (any, error?)
 end
 function M.new_actor(...): any hit("actor"); return {} end
 function M.named_scope(...): (any, error?) return response("scope", {}) end
-function M.ensure_system(...): (any, error?) return response("provision", {"system"}) end
+function M.ensure_system(...): (any, error?)
+    hit("provision")
+    if M.provision_errors then
+        local err = M.provision_errors[M.calls.provision]
+        if err then return nil, err end
+    end
+    if M.stage == "provision" then M.finish(); return M.override, M.source end
+    return {"system"}, nil
+end
 function M.converge(_actor: any, _scope: any, continuation: table?): (any, error?)
     local pages: any = M.pages
     if pages then
@@ -34,7 +67,11 @@ function M.converge(_actor: any, _scope: any, continuation: table?): (any, error
             return response("converge", {checked = 1, healed = 0, skipped = {}, continuation = {after = 256}})
         end
     end
-    M.finish()
+    if M.on_converge then
+        M.on_converge((tonumber(M.calls.converge) or 0) + 1)
+    elseif M.auto_finish then
+        M.finish()
+    end
     return response("converge", {checked = 1, healed = 0, skipped = {}})
 end
 function M.set_options(opts: table): (any, error?)

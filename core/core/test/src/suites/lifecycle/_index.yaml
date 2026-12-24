@@ -29,6 +29,7 @@ entries:
       test: wippy.test:test
       provision: kickside.core.threads:provision
       lifecycle_consts: kickside.core.lifecycle:consts
+      autoinit: kickside.component:autoinit
       migration_runner: wippy.migration:runner
       core_db: kickside.core:db
 
@@ -69,6 +70,7 @@ entries:
       test: wippy.test:test
       provision: kickside.core.threads:provision
       lifecycle_consts: kickside.core.lifecycle:consts
+      autoinit: kickside.component:autoinit
       migration_runner: wippy.migration:runner
       core_db: kickside.core:db
 

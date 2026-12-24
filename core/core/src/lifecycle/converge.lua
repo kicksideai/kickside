@@ -8,6 +8,8 @@ local process = require("process")
 local time = require("time")
 local security = require("security")
 local provision = require("provision")
+local autoinit = require("autoinit")
+local canonical_json = require("canonical_json")
 local logger = require("logger"):named("kickside.lifecycle")
 local consts = require("lifecycle_consts")
 local error_envelope = require("error_envelope")
@@ -105,6 +107,45 @@ local function exclusive(fn: any): (any, any, any)
     local a, b, c = fn()
     process.registry.unregister(EXCLUSION_NAME, process.registry.CONSISTENT)
     return a, b, c
+end
+
+local function sort_by_impl_id(left: { [string]: any }, right: { [string]: any }): boolean
+    return tostring(left.impl_id or "") < tostring(right.impl_id or "")
+end
+
+-- Computes a deterministic hash over every registry declaration that affects
+-- system provisioning or declared-thread convergence. Used by the resident boot
+-- loop to detect hot-installed or updated modules on registry.commit without
+-- running convergence for unrelated commits (scopes, settings, agents, ...).
+function M.declaration_signature(): (string?, error?)
+    local system: { { [string]: any } } = {}
+    for _, decl in ipairs(autoinit.declarations()) do
+        if decl.scope == autoinit.SCOPE.SYSTEM then
+            system[#system + 1] = {
+                impl_id = decl.impl_id,
+                class = decl.class,
+                title = decl.title,
+                icon = decl.icon,
+                retention = decl.retention,
+                grants = decl.grants,
+                projections = decl.projections,
+            }
+        end
+    end
+    table.sort(system, sort_by_impl_id)
+
+    local kinds: { { [string]: any } } = {}
+    for _, kind in ipairs(autoinit.declared_kinds()) do
+        kinds[#kinds + 1] = {
+            impl_id = kind.impl_id,
+            component_impl_id = kind.component_impl_id,
+            class = kind.class,
+            projections = kind.projections,
+        }
+    end
+    table.sort(kinds, sort_by_impl_id)
+
+    return canonical_json.hash({ system = system, kinds = kinds })
 end
 
 -- Provisions the system components and converges the first page: (count, error, pending).
