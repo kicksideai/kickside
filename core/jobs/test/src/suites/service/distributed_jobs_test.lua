@@ -870,7 +870,7 @@ local function define_tests()
             -- Single-job coordinator wake with a SIGKILLed peer still sorted first in pg:
             -- local-first guarantees node1-pool wakes immediately (zero black-hole),
             -- arms one-shot <=2s watchdog, and disarms completely once due_backlog == 0.
-            sent = {}
+            for i = #sent, 1, -1 do sent[i] = nil end
             local events_ch = { case_receive = function(self) return self end }
             local registry_ch = { case_receive = function(self) return self end }
             local wake_ch = { case_receive = function(self) return self end }
