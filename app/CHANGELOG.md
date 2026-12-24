@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.112](https://github.com/kicksideai/kickside/compare/kickside-v0.2.111...kickside-v0.2.112) (2026-12-24)
+
+
+### Features
+
+* **app:** tool approvals from bots, channels and automations reach the owner's Inbox ([#1398](https://github.com/kicksideai/kickside/issues/1398)) ([e50b3cd](https://github.com/kicksideai/kickside/commit/e50b3cd784aa86479c8e466e06e3194f7d88131f))
+
+
+### Bug Fixes
+
+* **app,users:** gate app:db, app:processes, app:gateway, and web_server_check behind instance_check.service ([#1531](https://github.com/kicksideai/kickside/issues/1531)) ([fc3d8d3](https://github.com/kicksideai/kickside/commit/fc3d8d39a750f99af852108ed15518d126403789))
+
 ## [0.2.111](https://github.com/kicksideai/kickside/compare/kickside-v0.2.110...kickside-v0.2.111) (2026-12-24)
 
 

@@ -1,9 +1,9 @@
 {
   "core/component": "0.3.46",
   "core/contract": "0.3.20",
-  "core/core": "0.3.77",
+  "core/core": "0.3.78",
   "core/execution": "0.2.15",
-  "core/jobs": "0.1.114",
+  "core/jobs": "0.1.115",
   "platform/agents": "0.2.39",
   "platform/automation": "0.2.64",
   "platform/blocks": "0.1.51",
@@ -32,9 +32,9 @@
   "platform/ui": "0.2.31",
   "platform/ui-kit": "1.8.4",
   "platform/uploads": "0.3.60",
-  "platform/users": "0.2.54",
+  "platform/users": "0.2.55",
   "platform/webhooks": "0.1.55",
   "platform/widgets": "0.1.85",
   "platform/workflows": "0.2.44",
-  "app": "0.2.111"
+  "app": "0.2.112"
 }
