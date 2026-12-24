@@ -752,7 +752,7 @@ entries:
       comment: The supervised Core retention sweeper runs the uploads owner under its declared identity.
     source: file://retention_sweeper_test.lua
     method: run
-    modules: [sql, uuid, time, process, security, contract, funcs, json, env, fs]
+    modules: [sql, uuid, time, process, security, contract, funcs, json, env, fs, registry]
     imports:
       test: wippy.test:test
       provision: kickside.core.threads:provision

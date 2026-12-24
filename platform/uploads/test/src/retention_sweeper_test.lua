@@ -9,6 +9,7 @@ local funcs = require("funcs")
 local json = require("json")
 local env = require("env")
 local fs = require("fs")
+local registry = require("registry")
 local provision = require("provision")
 local notifier = require("retention_notifier")
 local upload_types = require("types")
@@ -57,6 +58,39 @@ local function await_sweeper(): string
         time.sleep("50ms")
     end
     error("the Core retention sweeper service is not running")
+end
+
+local function copy_table(value: table): table
+    local out: table = {}
+    for k, v in pairs(value) do
+        out[k] = type(v) == "table" and copy_table(v) or v
+    end
+    return out
+end
+
+local function with_sweeper(run: (string) -> ()): ()
+    local service_id = "app:uploads_retention_sweeper_test_service"
+    local base = assert(registry.get("kickside.core.retention.service:sweeper.service"))
+    local data = copy_table(base.data)
+    data.lifecycle = copy_table(data.lifecycle)
+    data.lifecycle.auto_start = true
+    local changes = assert(registry.snapshot()):changes()
+    changes:create({ id = service_id, kind = base.kind, meta = base.meta, data = data })
+    assert(changes:apply())
+    local ok, failure = pcall(function()
+        local pid = await_sweeper()
+        run(pid)
+    end)
+    local cleanup = assert(registry.snapshot()):changes()
+    cleanup:delete(service_id)
+    local _, cleanup_err = cleanup:apply()
+    local deadline = time.now():unix_nano() + WAIT_MS * 1000000
+    while sweeper_pid() ~= nil and time.now():unix_nano() < deadline do
+        time.sleep("50ms")
+    end
+    if not ok then error(failure) end
+    test.is_nil(cleanup_err, tostring(cleanup_err))
+    test.is_nil(sweeper_pid(), "the temporary retention sweeper stops after the test")
 end
 
 local function stamp(days: integer): string
@@ -653,21 +687,22 @@ return test.run_cases(function()
                 exec("UPDATE kickside_uploads SET storage_state=$1 WHERE uuid=$2",
                     { item.failed and "failed" or "completed", item.upload_id })
             end
-            await_sweeper()
-            local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
-            test.is_nil(wake_err, tostring(wake_err))
-            local deadline = time.now():unix_nano() + WAIT_MS * 1000000
-            for _, checkpoint in ipairs(checkpoints) do
-                local event_type = checkpoint.failed and upload_types.EVENT.FAILED or upload_types.EVENT.COMPLETED
-                local events = outcomes(checkpoint.upload_id)
-                while #events == 0 and time.now():unix_nano() < deadline do
-                    time.sleep("50ms")
-                    events = outcomes(checkpoint.upload_id)
+            with_sweeper(function(_pid)
+                local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
+                test.is_nil(wake_err, tostring(wake_err))
+                local deadline = time.now():unix_nano() + WAIT_MS * 1000000
+                for _, checkpoint in ipairs(checkpoints) do
+                    local event_type = checkpoint.failed and upload_types.EVENT.FAILED or upload_types.EVENT.COMPLETED
+                    local events = outcomes(checkpoint.upload_id)
+                    while #events == 0 and time.now():unix_nano() < deadline do
+                        time.sleep("50ms")
+                        events = outcomes(checkpoint.upload_id)
+                    end
+                    test.eq(#events, 1, "normal recovery publishes the stored outcome")
+                    test.eq(events[1].external_version, checkpoint.job_id)
+                    test.eq(events[1].type, event_type)
                 end
-                test.eq(#events, 1, "normal recovery publishes the stored outcome")
-                test.eq(events[1].external_version, checkpoint.job_id)
-                test.eq(events[1].type, event_type)
-            end
+            end)
             local repeated = assert(funcs.call("kickside.uploads:retention", {}))
             test.is_true(repeated.success, tostring(repeated.error))
             for _, checkpoint in ipairs(checkpoints) do
@@ -702,16 +737,17 @@ return test.run_cases(function()
             local pruned = model(component_id, 3)
             local retained = model(component_id, 9)
 
-            local before = await_sweeper()
-            local woken, wake_err = notifier.notify({ kind = "uploads_retention_test" })
-            test.is_nil(wake_err, tostring(wake_err))
-            test.is_true(woken == true, "the sweeper service receives the wake")
+            with_sweeper(function(before)
+                local woken, wake_err = notifier.notify({ kind = "uploads_retention_test" })
+                test.is_nil(wake_err, tostring(wake_err))
+                test.is_true(woken == true, "the sweeper service receives the wake")
 
-            local deadline = time.now():unix_nano() + WAIT_MS * 1000000
-            while count(pruned) > 0 and time.now():unix_nano() < deadline do time.sleep("100ms") end
-            test.eq(count(pruned), 0, "a tombstone below the Core prune boundary is reclaimed by the sweeper")
-            test.eq(count(retained), 1, "a tombstone above the Core prune boundary stays as a replay fence")
-            test.eq(sweeper_pid(), before, "the sweeper process survives the uploads owner pass")
+                local deadline = time.now():unix_nano() + WAIT_MS * 1000000
+                while count(pruned) > 0 and time.now():unix_nano() < deadline do time.sleep("100ms") end
+                test.eq(count(pruned), 0, "a tombstone below the Core prune boundary is reclaimed by the sweeper")
+                test.eq(count(retained), 1, "a tombstone above the Core prune boundary stays as a replay fence")
+                test.eq(sweeper_pid(), before, "the sweeper process survives the uploads owner pass")
+            end)
 
             exec("DELETE FROM kickside_upload_read_model WHERE upload_id=$1", { retained })
         end)
