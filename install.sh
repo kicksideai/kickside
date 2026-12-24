@@ -121,18 +121,19 @@ select_wippy() {
 }
 
 # The Wippy home directory is also named .wippy; a KickSide installation also records kickside/kickside in wippy.lock.
-has_installation() {
+# It runs in a subshell, so its variables stay its own.
+has_installation() (
   dir=${1:-.}
-  [ -d "$dir/.wippy" ] || return 1
+  [ -d "$dir/.wippy" ] || exit 1
   home=${WIPPY_HOME:-$HOME/.wippy}
   if [ -d "$home" ]; then
     here=$(cd "$dir/.wippy" && pwd -P)
     there=$(cd "$home" && pwd -P)
-    [ "$here" != "$there" ] || return 1
+    [ "$here" != "$there" ] || exit 1
   fi
-  [ -f "$dir/wippy.lock" ] || return 1
+  [ -f "$dir/wippy.lock" ] || exit 1
   grep -Eq '^[[:space:]]*-?[[:space:]]*name:[[:space:]]*["'\'']?'"$APP"'["'\'']?[[:space:]]*$' "$dir/wippy.lock"
-}
+)
 
 # Whether macOS says that iCloud Drive or another file provider controls the folder. It reads one
 # property of the folder; without an answer the folder counts as a normal one.
