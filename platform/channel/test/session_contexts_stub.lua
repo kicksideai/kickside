@@ -11,25 +11,33 @@ function M.reset()
 end
 
 function M.open(session_id: string)
-    return { contexts = function()
-        return { type = function(_, context_type: string)
-            return { count = function()
+    local reader = {}
+    function reader:contexts()
+        local contexts = {}
+        function contexts:type(context_type: string)
+            local query = {}
+            function query:count()
                 local count = 0
                 for _, row in ipairs(M.rows) do
                     if row.session_id == session_id and row.type == context_type then count = count + 1 end
                 end
                 return count, nil
-            end }
-        end }
-    end }, nil
+            end
+            return query
+        end
+        return contexts
+    end
+    return reader, nil
 end
 
 function M.new(session_id: string)
-    return { add_session_context = function(_, context_type: string, text: string)
+    local writer = {}
+    function writer:add_session_context(context_type: string, text: string, _timestamp: string?)
         if M.write_error then return nil, M.write_error end
         M.rows[#M.rows + 1] = { session_id = session_id, type = context_type, text = text }
         return "context-" .. tostring(#M.rows), nil
-    end }, nil
+    end
+    return writer, nil
 end
 
 return M
