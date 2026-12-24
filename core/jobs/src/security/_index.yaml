@@ -16,3 +16,33 @@ entries:
       resources: '*'
       actions: component.own.maintenance
       effect: deny
+
+  - name: execution_registry_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Allows job execution supervisors and children to register per-execution EVENTUAL names without Raft writes.
+    groups:
+      - wippy.security:process
+    policy:
+      resources:
+        - kickside.core.jobs.execution:*
+        - kickside.core.jobs.execution_child:*
+      actions:
+        - process.registry.register.eventual
+        - process.registry.unregister.eventual
+      effect: allow
+
+  - name: idle_pools_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Allows Jobs worker pools, coordinator, and nudges to coordinate idle capacity through the idle_pools process group scope.
+    groups:
+      - wippy.security:process
+    policy:
+      resources:
+        - kickside.core.jobs:idle_pools
+      actions:
+        - pg.open
+      effect: allow

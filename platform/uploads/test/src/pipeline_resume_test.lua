@@ -271,7 +271,7 @@ local function define_tests()
                 local ref = opts.cancel_ref
                 local controls = assert(process.listen(proc_supervisor.CONTROL_TOPIC))
                 local execution = proc_supervisor.execution_name(ref.job_id, ref.lease_token)
-                assert(process.registry.register(execution, nil, process.registry.CONSISTENT))
+                assert(process.registry.register(execution, nil, process.registry.EVENTUAL))
                 local renders, ocr = 0, 0
                 local get_pipeline, stage_executor = upload_type.get_pipeline, pipeline.upload_stage_executor
                 upload_type.get_pipeline = function() return {{func = "rasterize"}, {func = "enrich"}, {func = "ocr"}} end
@@ -323,7 +323,7 @@ local function define_tests()
                     test.is_true(channel.select({controls:case_receive(), default = true}).default)
                 end)
                 upload_type.get_pipeline, pipeline.upload_stage_executor = get_pipeline, stage_executor
-                assert(process.registry.unregister(execution, process.registry.CONSISTENT))
+                assert(process.registry.unregister(execution, process.registry.EVENTUAL))
                 process.unlisten(controls)
                 test.is_true(settings:set({namespace = "kickside.uploads.rasterize", key = "rasterize_batch_pages", value = previous.value}).success)
                 assert(storage:remove(upload.storage_path))

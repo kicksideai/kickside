@@ -29,6 +29,7 @@ worker.HEARTBEAT_TIMEOUT_MARKER = HEARTBEAT_TIMEOUT_MARKER
 local UNATTRIBUTED_POLICY = "kickside.core.jobs.security:unattributed_execution"
 local PROC_BLOCKED = {
     ["kickside.core.jobs.service:worker"] = "job worker is a daemon and cannot be used as a job worker_ref",
+    ["kickside.core.jobs.service:coordinator"] = "job coordinator is a daemon and cannot be used as a job worker_ref",
     ["kickside.core.jobs.service:loop"] = "job worker loop is a daemon and cannot be used as a job worker_ref",
     ["kickside.core.jobs.service:job_child"] = "job execution child cannot be used as a job worker_ref",
 }

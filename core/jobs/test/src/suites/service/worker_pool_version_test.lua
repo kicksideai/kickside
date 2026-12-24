@@ -81,7 +81,7 @@ local function define_tests()
                         return { channel = events_ch, value = { kind = process.event.EXIT, from = worker_id } }
                     end
                     selections = selections + 1
-                    test.eq(#cases, 5, "no idle discovery timer is armed beyond the exact retention deadline")
+                    test.eq(#cases, 4, "no idle discovery timer is armed on an idle node pool")
                     if selections == 1 then
                         return { channel = idle_ch,
                             value = { kind = "idle", worker_id = worker_id, version = "v2", epoch = 0 } }

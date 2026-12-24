@@ -46,10 +46,10 @@ local function supervise_fixture_call(handler, input)
     if not job.id or not job.lease_token or job.lease_token == "" then return handler(input) end
     local topic = process.listen(proc_supervisor.CONTROL_TOPIC)
     local name = proc_supervisor.execution_name(job.id, job.lease_token)
-    local registered, register_err = process.registry.register(name, nil, process.registry.CONSISTENT)
+    local registered, register_err = process.registry.register(name, nil, process.registry.EVENTUAL)
     test.is_true(registered, tostring(register_err))
     local ok, value, err = pcall(handler, input)
-    process.registry.unregister(name, process.registry.CONSISTENT)
+    process.registry.unregister(name, process.registry.EVENTUAL)
     process.unlisten(topic)
     if not ok then error(value) end
     return value, err

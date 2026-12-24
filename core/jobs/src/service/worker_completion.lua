@@ -75,8 +75,16 @@ local function fail_job(db: sql.DB, dbtype: string, job: table, output: any,
     if commit_err then
         return errors.wrap(commit_err, "failure commit failed"), false
     end
-    return lease_release.notify(tostring(job.id), tonumber(job.execution_seq),
-        { kind = job.owner_kind, id = job.owner_id }), true
+    local notify_err = lease_release.notify(tostring(job.id), tonumber(job.execution_seq),
+        { kind = job.owner_kind, id = job.owner_id })
+    if failure_class ~= "deterministic" then
+        -- An infrastructure failure reschedules the job with backoff; nudge
+        -- the cluster coordinator so its future-deadline timer picks it up.
+        notify_err = error_envelope.cleanup(function()
+            return wake.nudge_workers(db, dbtype, { future = true })
+        end, notify_err, "worker failure retry notification failed")
+    end
+    return notify_err, true
 end
 worker_completion.fail_job = fail_job
 
@@ -119,9 +127,9 @@ local function complete_job(db: sql.DB, dbtype: string, job: table, output: any,
         { kind = job.owner_kind, id = job.owner_id })
     if done.scheduled_at ~= nil then
         -- A replacement pool can scan before this rearm commits. Notify the
-        -- registered pool even when this worker reports idle to its old pool.
+        -- worker pool and refresh the coordinator's future-schedule deadline.
         notify_err = error_envelope.cleanup(function()
-            return wake.nudge_workers(db, dbtype)
+            return wake.nudge_workers(db, dbtype, { future = true })
         end, notify_err, "worker rearm notification failed")
     end
     return notify_err, true

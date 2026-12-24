@@ -250,7 +250,7 @@ local function define_tests()
                         done:send({value = value, err = err, replace = replace})
                     end)
                 end
-                local successor = nil
+                local successor: any = nil
                 for _ = 1, 2 do
                     local result = done:receive()
                     if result.replace then

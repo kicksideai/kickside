@@ -98,28 +98,64 @@ entries:
       error_envelope: kickside.contract:error_envelope
       canonical_json: kickside.contract:canonical_json
 
-  - name: worker
+  - name: coordinator
     kind: process.lua
     meta:
-      comment: Supervised pool root; claims into idle slots and respawns every exited loop.
-    source: file://worker_pool.lua
+      comment: Thin cluster-wide CONSISTENT singleton owning lease reclaim, retention sweeps, and future schedule timers.
+    source: file://coordinator.lua
     method: main
-    modules: [sql, logger, time, channel, process, events, registry]
+    modules: [sql, logger, time, channel, process, events, registry, pg]
     imports:
-      registry_version: kickside.core.jobs:registry_version
       proc_supervisor: kickside.core.jobs:proc_supervisor
       job_types: kickside.core.jobs:types
       config: kickside.core.jobs:config
       claim: kickside.core.jobs.persist:claim
       reclaim: kickside.core.jobs.persist:reclaim
-      claim_execution: kickside.core.jobs.persist:claim_execution
       jobs: kickside.core.jobs:jobs
       runtime_policy: kickside.core.jobs.policy:runtime
       retention_schedule: kickside.core.jobs.service:retention_schedule
-      claim_refusal: kickside.core.jobs.service:claim_refusal
-      job_class: kickside.core.jobs:job_class
       clock: kickside.core.jobs:clock
       migration_await: wippy.migration:await
+      pool_nudge: kickside.core.jobs.persist:pool_nudge_lib
+
+  - name: coordinator_lib
+    kind: library.lua
+    meta:
+      comment: Thin cluster coordinator logic and deadline calculation.
+    source: file://coordinator.lua
+    modules: [sql, logger, time, channel, process, events, registry, pg]
+    imports:
+      proc_supervisor: kickside.core.jobs:proc_supervisor
+      job_types: kickside.core.jobs:types
+      config: kickside.core.jobs:config
+      claim: kickside.core.jobs.persist:claim
+      reclaim: kickside.core.jobs.persist:reclaim
+      jobs: kickside.core.jobs:jobs
+      runtime_policy: kickside.core.jobs.policy:runtime
+      retention_schedule: kickside.core.jobs.service:retention_schedule
+      clock: kickside.core.jobs:clock
+      migration_await: wippy.migration:await
+      pool_nudge: kickside.core.jobs.persist:pool_nudge_lib
+
+  - name: worker
+    kind: process.lua
+    meta:
+      comment: Autonomous per-node worker pool; claims into local slots and supervises the local coordinator contender.
+    source: file://worker_pool.lua
+    method: main
+    modules: [sql, logger, time, channel, process, events, registry, pg]
+    imports:
+      registry_version: kickside.core.jobs:registry_version
+      job_types: kickside.core.jobs:types
+      config: kickside.core.jobs:config
+      claim: kickside.core.jobs.persist:claim
+      claim_execution: kickside.core.jobs.persist:claim_execution
+      runtime_policy: kickside.core.jobs.policy:runtime
+      claim_refusal: kickside.core.jobs.service:claim_refusal
+      job_class: kickside.core.jobs:job_class
+      migration_await: wippy.migration:await
+      coordinator: kickside.core.jobs.service:coordinator_lib
+      pool_nudge: kickside.core.jobs.persist:pool_nudge_lib
 
   - name: worker_shutdown
     kind: process.lua
@@ -136,24 +172,21 @@ entries:
   - name: worker_pool
     kind: library.lua
     meta:
-      comment: The pool root's sizing and respawn pacing.
+      comment: The per-node pool root's sizing, idle membership, and respawn pacing.
     source: file://worker_pool.lua
-    modules: [sql, logger, time, channel, process, events, registry]
+    modules: [sql, logger, time, channel, process, events, registry, pg]
     imports:
       registry_version: kickside.core.jobs:registry_version
-      proc_supervisor: kickside.core.jobs:proc_supervisor
       job_types: kickside.core.jobs:types
       config: kickside.core.jobs:config
       claim: kickside.core.jobs.persist:claim
-      reclaim: kickside.core.jobs.persist:reclaim
       claim_execution: kickside.core.jobs.persist:claim_execution
-      jobs: kickside.core.jobs:jobs
       runtime_policy: kickside.core.jobs.policy:runtime
-      retention_schedule: kickside.core.jobs.service:retention_schedule
       claim_refusal: kickside.core.jobs.service:claim_refusal
       job_class: kickside.core.jobs:job_class
-      clock: kickside.core.jobs:clock
       migration_await: wippy.migration:await
+      coordinator: kickside.core.jobs.service:coordinator_lib
+      pool_nudge: kickside.core.jobs.persist:pool_nudge_lib
 
   - name: retention_schedule
     kind: library.lua

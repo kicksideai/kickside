@@ -5,6 +5,7 @@ local test = require("test")
 local sql = require("sql")
 local process = require("process")
 local worker_pool = require("worker_pool")
+local coordinator = require("coordinator")
 local job_fixture = require("job_fixture")
 local time = require("time")
 local uuid = require("uuid")
@@ -200,34 +201,82 @@ local function define_tests()
             local scanning_fences = true
             local started = time.now()
             local dispatched_ms: number? = nil
-            local outcome = run_pool(function()
-                local batch, claim_err = claim.claim_batch(db, dbtype, 1, nil, nil, {WORKER_ID})
-                test.is_nil(claim_err)
-                test.eq(#batch, 1)
-                test.eq(batch[1].id, pending)
-                dispatched_ms = time.now():sub(started):nanoseconds() / 1000000
-                test.is_true(deleted > 0 and deleted < 100000, "dispatch runs before the backlog drains")
-                test.is_true(fence_passes > 0 and scanning_fences, "dispatch runs while fence inspection advances")
-                return batch, nil
-            end, nil, nil, nil, nil, nil, nil, {
-                sweep = function(job_cursor, completed_fence_cursor)
-                    local stats, err = retention.sweep(db, dbtype, job_cursor, completed_fence_cursor)
-                    if err then error(err) end
-                    if stats.job_runs > 0 then run_passes = run_passes + 1 end
-                    if completed_fence_cursor ~= false then fence_passes = fence_passes + 1 end
-                    deleted = deleted + stats.job_runs
-                    scanning_fences = stats.completed_fence_cursor ~= nil
-                    return stats, nil
-                end,
-                pending = function() return deleted < 100000 or scanning_fences end,
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local timer_ch = { case_receive = function(self) return self end }
+            local gate = job_fixture.schema_gate()
+            local did_dispatch = false
+            local coord = coordinator.new({
+                migrations_ready = function() return true, nil end, schema_channel = gate,
+                sql_get = function() return {
+                    type = function() return dbtype end,
+                    query = function() return {}, nil end,
+                    release = function() end,
+                }, nil end,
+                policy = function() return job_fixture.pool_policy({ worker_count_sqlite = 1,
+                    worker_count_postgres = 1 }), nil end,
+                reclaim = {
+                    reclaim_expired = function() return 0, nil end,
+                    reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0, nil end,
+                },
+                claim = { due_backlog = function() return { count = 0, oldest_age_ms = 0, overdue = 0 }, nil end },
+                pool_nudge = { wake_idle_pools = function() return 0, nil end, run = function() return 0, nil end },
+                jobs = {
+                    retention_sweep = function(job_cursor, completed_fence_cursor)
+                        local stats, err = retention.sweep(db, dbtype, job_cursor, completed_fence_cursor)
+                        if err then error(err) end
+                        if stats.job_runs > 0 then run_passes = run_passes + 1 end
+                        if completed_fence_cursor ~= false then fence_passes = fence_passes + 1 end
+                        deleted = deleted + stats.job_runs
+                        scanning_fences = stats.completed_fence_cursor ~= nil
+                        return stats, nil
+                    end,
+                },
+                process = {
+                    event = process.event,
+                    pid = function() return "retention-coordinator" end,
+                    events = function() return events_ch end,
+                    set_options = function() end,
+                    listen = function() return wake_ch end,
+                    unlisten = function() end,
+                    registry = job_fixture.process_registry("retention-coordinator"),
+                },
+                time = {
+                    now = function() return { unix_nano = function() return 0 end } end,
+                    after = function() return timer_ch end,
+                },
+                channel = { select = function(cases: any)
+                    local gated = gate.deliver(cases); if gated then return gated end
+                    if cases.default == true then return { default = true } end
+                    if not did_dispatch and deleted > 0 and fence_passes > 0 then
+                        did_dispatch = true
+                        local batch, claim_err = claim.claim_batch(db, dbtype, 1, nil, nil, {WORKER_ID})
+                        test.is_nil(claim_err)
+                        test.eq(#batch, 1)
+                        test.eq(batch[1].id, pending)
+                        dispatched_ms = time.now():sub(started):nanoseconds() / 1000000
+                        test.is_true(deleted > 0 and deleted < 100000, "dispatch runs before the backlog drains")
+                        test.is_true(fence_passes > 0 and scanning_fences, "dispatch runs while fence inspection advances")
+                    end
+                    if deleted < 100000 or scanning_fences then
+                        return { channel = timer_ch }
+                    end
+                    return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                end },
+                events = { subscribe = function()
+                    return { channel = function() return registry_ch end, close = function() end }, nil
+                end },
             })
+            local _, coord_err = coord.main()
             db:release()
+            test.is_nil(coord_err)
             test.eq(deleted, 100000)
             test.eq(run_passes, 200)
             test.is_true(fence_passes > 200)
             test.is_false(scanning_fences)
-            test.eq(outcome.assignments, 1)
-            test.eq(outcome.cancels, 1)
+            test.is_true(did_dispatch)
             test.not_nil(dispatched_ms)
             test.is_true(dispatched_ms < 5000, "dispatch exceeds the existing five-second start bound")
         end)

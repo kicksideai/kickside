@@ -116,7 +116,7 @@ end
 
 function M.child_alive(job_id: string, lease_token: string): (boolean, error?)
     if lease_token == "" then return false, nil end
-    local pid, lookup_err = process.registry.lookup(M.child_name(job_id, lease_token), process.registry.CONSISTENT)
+    local pid, lookup_err = process.registry.lookup(M.child_name(job_id, lease_token), process.registry.EVENTUAL)
     if lookup_err then
         if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
         return false, (errors.wrap(lookup_err, "job execution child lookup failed") :: error)
@@ -142,7 +142,7 @@ function M.signal_execution(job_id: string, lease_token: string, execution_seq: 
         return false, (errors.new({ message = "unknown job execution control: " .. tostring(kind), kind = errors.INVALID }) :: error)
     end
     local name = M.execution_name(job_id, lease_token)
-    local pid, lookup_err = process.registry.lookup(name, process.registry.CONSISTENT)
+    local pid, lookup_err = process.registry.lookup(name, process.registry.EVENTUAL)
     if lookup_err then
         if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
         return false, (errors.wrap(lookup_err, "job execution owner lookup failed") :: error)

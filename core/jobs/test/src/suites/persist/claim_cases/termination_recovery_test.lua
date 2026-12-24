@@ -159,9 +159,9 @@ local function define_tests()
                 else
                     assert(db:execute("UPDATE kickside_job SET lease_until=$1 WHERE id=$2", {past(dbtype), job.id}))
                     local child_name = proc_supervisor.child_name(job.id, job.lease_token)
-                    assert(process.registry.register(child_name, nil, process.registry.CONSISTENT))
+                    assert(process.registry.register(child_name, nil, process.registry.EVENTUAL))
                     local progress, expiry_err = reclaim.reclaim_expired(db, dbtype, 1)
-                    assert(process.registry.unregister(child_name, process.registry.CONSISTENT))
+                    assert(process.registry.unregister(child_name, process.registry.EVENTUAL))
                     test.is_nil(expiry_err)
                     test.eq(progress, 1)
                 end
@@ -197,7 +197,7 @@ local function define_tests()
             local jobs = {leased(db, dbtype), leased(db, dbtype), leased(db, dbtype)}
             for _, job in ipairs(jobs) do
                 assert(db:execute("UPDATE kickside_job SET lease_until=$1 WHERE id=$2", {past(dbtype), job.id}))
-                assert(process.registry.register(proc_supervisor.child_name(job.id, job.lease_token), nil, process.registry.CONSISTENT))
+                assert(process.registry.register(proc_supervisor.child_name(job.id, job.lease_token), nil, process.registry.EVENTUAL))
             end
             local ok, err = pcall(function()
                 for _ = 1, #jobs do test.eq(assert(reclaim.reclaim_expired(db, dbtype, 1)), 1) end
@@ -205,7 +205,7 @@ local function define_tests()
                 for _, job in ipairs(jobs) do test.is_true(fenced(read(db, job.id).last_error)) end
             end)
             for _, job in ipairs(jobs) do
-                assert(process.registry.unregister(proc_supervisor.child_name(job.id, job.lease_token), process.registry.CONSISTENT))
+                assert(process.registry.unregister(proc_supervisor.child_name(job.id, job.lease_token), process.registry.EVENTUAL))
             end
             assert(db:release())
             if not ok then error(err) end
@@ -438,7 +438,7 @@ local function define_tests()
             local job = leased(db, dbtype)
             fence(db, dbtype, job)
             local name = proc_supervisor.child_name(tostring(job.id), tostring(job.lease_token))
-            local registered, register_err = process.registry.register(name, nil, process.registry.CONSISTENT)
+            local registered, register_err = process.registry.register(name, nil, process.registry.EVENTUAL)
             test.is_nil(register_err)
             test.is_true(registered)
 
@@ -447,7 +447,7 @@ local function define_tests()
             test.eq(kept, 0)
             test.eq(read(db, job.id).status, job_types.JOB_STATE.RUNNING)
 
-            process.registry.unregister(name, process.registry.CONSISTENT)
+            process.registry.unregister(name, process.registry.EVENTUAL)
             local _, age_err = sql.builder.update("kickside_job"):set("lease_until", past(dbtype))
                 :where(sql.builder.eq({ id = job.id })):run_with(db):exec()
             test.is_nil(age_err)
@@ -551,10 +551,10 @@ end
 local function child(args: table): boolean
     local finish = process.listen("termination_test_finish")
     assert(process.registry.register(proc_supervisor.child_name(args.job_id, args.token), nil,
-        process.registry.CONSISTENT))
+        process.registry.EVENTUAL))
     assert(process.send(args.parent, "termination_test_ready", {}))
     finish:receive()
-    assert(process.registry.unregister(proc_supervisor.child_name(args.job_id, args.token), process.registry.CONSISTENT))
+    assert(process.registry.unregister(proc_supervisor.child_name(args.job_id, args.token), process.registry.EVENTUAL))
     return true
 end
 
