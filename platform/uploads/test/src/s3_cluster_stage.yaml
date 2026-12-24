@@ -40,6 +40,7 @@ entries:
       upload_types: kickside.uploads:types
       artifact_content_repo: app:s3_cluster_artifact_content
       uploads_resources: app:s3_cluster_resources
+      storage_location: kickside.uploads.binding:storage_location
       persisted_json: kickside.contract:persisted_json
 
   - name: s3_cluster_response
