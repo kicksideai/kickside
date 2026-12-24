@@ -53,9 +53,7 @@ local function merge_registry_overlay(base: any, overlay: any): any
     return merged
 end
 
-local function by_name_map(): ({ [string]: any }?, any?)
-    local snapshot, err = models_repo.snapshot()
-    if err then return nil, err end
+local function build_by_name_map(snapshot: any): { [string]: any }
     if snapshot.catalog_by_name then return snapshot.catalog_by_name end
     local map = {}
     local registry_cards = registry_models.get_all() or {}
@@ -69,6 +67,19 @@ local function by_name_map(): ({ [string]: any }?, any?)
     end
     snapshot.catalog_by_name = map
     return map
+end
+
+local function by_name_map(): ({ [string]: any }?, any?)
+    local snapshot, err = models_repo.snapshot()
+    if err then return nil, err end
+    return build_by_name_map(snapshot)
+end
+
+local function refreshed_map_on_miss(): ({ [string]: any }?, any?)
+    local fresh, err, reloaded = models_repo.sync_if_stale()
+    if err then return nil, err end
+    if not reloaded or not fresh then return nil, nil end
+    return build_by_name_map(fresh), nil
 end
 
 local function sorted_values(map: any): { any }
@@ -121,6 +132,11 @@ function M.get_public_by_name(name: string): (any?, any?)
     local map, err = by_name_map()
     if err then return nil, err end
     local card = (map :: { [string]: any })[name]
+    if not card then
+        local fresh_map, sync_err = refreshed_map_on_miss()
+        if sync_err then return nil, sync_err end
+        if fresh_map then card = fresh_map[name] end
+    end
     if not card then return nil, "No model card named: " .. name end
     return catalog_card_policy.public_card(card)
 end
@@ -129,8 +145,16 @@ function M.get_by_name(name: string): (any?, any?)
     if not name or name == "" then return nil, "Model name is required" end
     local map, err = by_name_map()
     if err then return nil, err end
-    local card = map[name]
+    local card = (map :: { [string]: any })[name]
     if card and card.error then return nil, card.error end
+    if not card or card.enabled == false then
+        local fresh_map, sync_err = refreshed_map_on_miss()
+        if sync_err then return nil, sync_err end
+        if fresh_map then
+            card = fresh_map[name]
+            if card and card.error then return nil, card.error end
+        end
+    end
     if not card or card.enabled == false then return nil, "No model found with name: " .. name end
     return card
 end
@@ -166,37 +190,49 @@ function M.get_by_class(class_name: string): ({ any }?, any?)
     return cards
 end
 
-function M.resolve(model_identifier: string): (any?, any?)
-    if not model_identifier or model_identifier == "" then return nil, "Model is required" end
-    local map, err = by_name_map()
-    if err then return nil, err end
+local function resolve_in_map(map: { [string]: any }, model_identifier: string): (any?, any?, boolean)
     local class_name = model_identifier:match("^class:(.+)")
     if not class_name then
         local card = map[model_identifier]
-        if card and card.error then return nil, card.error end
-        if card and card.enabled ~= false then return card end
+        if card and card.error then return nil, card.error, false end
+        if card and card.enabled ~= false then return card, nil, false end
     end
     local requested_class = class_name or model_identifier
-    local class_models, unavailable = class_cards(map :: { [string]: any }, requested_class)
+    local class_models, unavailable = class_cards(map, requested_class)
     if #class_models > 0 then
         local selected = {}
         for key, value in pairs(class_models[1]) do selected[key] = value end
         selected.candidates = class_models
-        return selected
+        return selected, nil, false
     end
     if unavailable then
         return nil, errors.new({ kind = errors.UNAVAILABLE,
             message = 'The provider behind the "' .. requested_class .. '" model class is unavailable. Check its connection in System > Models.',
-            details = { code = "model_class_unavailable", class = requested_class } })
+            details = { code = "model_class_unavailable", class = requested_class } }), false
     end
     if class_name then
         return nil, errors.new({ kind = errors.NOT_FOUND,
             message = 'No model is set up for the "' .. class_name .. '" class. Add a model provider in System > Models.',
-            details = { code = "model_class_empty", class = class_name } })
+            details = { code = "model_class_empty", class = class_name } }), true
     end
     return nil, errors.new({ kind = errors.NOT_FOUND,
         message = "Model or class not found: " .. model_identifier,
-        details = { code = "model_not_found", model = model_identifier } })
+        details = { code = "model_not_found", model = model_identifier } }), true
+end
+
+function M.resolve(model_identifier: string): (any?, any?)
+    if not model_identifier or model_identifier == "" then return nil, "Model is required" end
+    local map, err = by_name_map()
+    if err then return nil, err end
+    local card, resolve_err, miss = resolve_in_map(map :: { [string]: any }, model_identifier)
+    if miss then
+        local fresh_map, sync_err = refreshed_map_on_miss()
+        if sync_err then return nil, sync_err end
+        if fresh_map then
+            card, resolve_err = resolve_in_map(fresh_map, model_identifier)
+        end
+    end
+    return card, resolve_err
 end
 
 function M.get_all_classes(): ({ any }?, any?)

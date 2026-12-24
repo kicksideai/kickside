@@ -12,7 +12,7 @@ local policy = require("catalog_policy")
 local card_policy = require("catalog_card_policy")
 
 local function broadcast_peer_change(payload: table): ()
-    pcall(funcs.call, "kickside.models.persist:cache_changed_signal", payload)
+    local _, _ = funcs.call("kickside.models.persist:cache_changed_signal", payload)
 end
 
 local M = {}
@@ -30,7 +30,37 @@ local function db()
     return handle
 end
 
+local function read_revision(exec: Executor): (number?, any?)
+    local rows, qerr = exec:query("SELECT revision FROM kickside_models_revision WHERE id = 1", {})
+    if qerr then return nil, qerr end
+    local row = rows and rows[1]
+    if not row or row.revision == nil then return nil, "models revision row is missing" end
+    return tonumber(row.revision), nil
+end
+
+local function bump_revision(exec: Executor): (number?, any?)
+    local _, uerr = exec:execute("UPDATE kickside_models_revision SET revision = revision + 1 WHERE id = 1", {})
+    if uerr then return nil, uerr end
+    return read_revision(exec)
+end
+
+local function read_stored_revision(): (number?, any?)
+    local handle, derr = db()
+    if not handle then return nil, derr end
+    local dbh = handle :: sql.DB
+    local rev, rerr = read_revision(dbh)
+    dbh:release()
+    return rev, rerr
+end
+
+function M.stored_revision(): (number?, any?)
+    return read_stored_revision()
+end
+
 local function read_snapshot(exec: Executor): (any?, any?, any?)
+    local revision, rerr = read_revision(exec)
+    if rerr then return nil, rerr end
+
     local profile_rows, perr = exec:query([[
         SELECT id, name, provider_id, icon, config_json, secret_json, enabled, status, message,
                last_discovered_at, created_at, updated_at
@@ -65,7 +95,7 @@ local function read_snapshot(exec: Executor): (any?, any?, any?)
         table.insert(cards, card)
     end
 
-    return { profiles = profiles, cards = cards }, nil, profiles_by_id
+    return { revision = revision, profiles = profiles, cards = cards }, nil, profiles_by_id
 end
 
 local function reload_snapshot(): (any?, any?)
@@ -108,11 +138,23 @@ local function reload_snapshot(): (any?, any?)
 end
 
 function M.reload_profiles(args: any?): any
-    local snapshot, err = reload_snapshot()
-    if not err and type(args) == "table" and (args :: any).notify_peers == true then
-        broadcast_peer_change({})
+    local opts = type(args) == "table" and (args :: any) or {}
+    if opts.if_stale == true then
+        local cached = models_cache.read()
+        local cached_rev = type(cached) == "table" and tonumber(cached.revision) or nil
+        if cached_rev ~= nil then
+            local stored_rev, rev_err = read_stored_revision()
+            if rev_err then return { snapshot = nil, error = rev_err, reloaded = false } end
+            if stored_rev ~= nil and stored_rev <= cached_rev then
+                return { snapshot = cached, error = nil, reloaded = false }
+            end
+        end
     end
-    return { snapshot = snapshot, error = err }
+    local snapshot, err = reload_snapshot()
+    if not err and opts.notify_peers == true then
+        broadcast_peer_change({ revision = snapshot and snapshot.revision or nil })
+    end
+    return { snapshot = snapshot, error = err, reloaded = err == nil }
 end
 
 function M.reload(notify_peers: boolean?): (any?, any?)
@@ -120,6 +162,12 @@ function M.reload(notify_peers: boolean?): (any?, any?)
         notify_peers == true and { notify_peers = true } or nil)
     if err then return nil, err end
     return result.snapshot, result.error
+end
+
+function M.sync_if_stale(): (any?, any?, boolean)
+    local result, err = funcs.call("kickside.models.persist:reload_profiles", { if_stale = true })
+    if err then return nil, err, false end
+    return result.snapshot, result.error, result.reloaded == true
 end
 
 function M.snapshot(): (any?, any?)
@@ -282,15 +330,30 @@ function M.create_profile(input: any): (any?, any?)
     local handle, derr = db()
     if not handle then return nil, derr end
     local dbh = handle :: sql.DB
-    local existing = dbh:query("SELECT id FROM kickside_model_provider_profiles WHERE id = $1", { id })
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return nil, "profile create transaction failed: " .. tostring(txerr)
+    end
+    local function fail(message: any): (any?, any?)
+        tx:rollback()
+        dbh:release()
+        return nil, message
+    end
+    local existing, qerr = tx:query("SELECT id FROM kickside_model_provider_profiles WHERE id = $1", { id })
+    if qerr then return fail("profile create lookup failed: " .. tostring(qerr)) end
     if existing and #existing > 0 then
         id = id .. "-" .. tostring(uuid.v4()):sub(1, 8)
     end
     local secret_json, serr = policy.encrypt_secret(cleaned.secret_config)
-    if secret_json == nil then dbh:release(); return nil, serr end
-    local err = insert_profile(dbh, id, cleaned, secret_json, now())
+    if secret_json == nil then return fail(serr) end
+    local err = insert_profile(tx, id, cleaned, secret_json, now())
+    if err then return fail(err) end
+    local _, rev_err = bump_revision(tx)
+    if rev_err then return fail("profile create revision failed: " .. tostring(rev_err)) end
+    local _, commit_err = tx:commit()
     dbh:release()
-    if err then return nil, err end
+    if commit_err then return nil, "profile create commit failed: " .. tostring(commit_err) end
     local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
     local _, emit_err = M.emit_profile_changed(id, cleaned.provider_id, nil)
@@ -322,9 +385,24 @@ function M.update_profile(id: string, input: any): (any?, any?)
     local handle, derr = db()
     if not handle then return nil, derr end
     local dbh = handle :: sql.DB
-    local err = update_profile_row(dbh, id, cleaned, secret_json, now(), input.icon ~= nil)
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return nil, "profile update transaction failed: " .. tostring(txerr)
+    end
+    local err = update_profile_row(tx, id, cleaned, secret_json, now(), input.icon ~= nil)
+    if not err then
+        local _, rev_err = bump_revision(tx)
+        if rev_err then err = "profile update revision failed: " .. tostring(rev_err) end
+    end
+    if err then
+        tx:rollback()
+        dbh:release()
+        return nil, err
+    end
+    local _, commit_err = tx:commit()
     dbh:release()
-    if err then return nil, err end
+    if commit_err then return nil, "profile update commit failed: " .. tostring(commit_err) end
     local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
     local _, emit_err = M.emit_profile_changed(id, cleaned.provider_id, existing.provider_id)
@@ -361,6 +439,8 @@ function M.delete_profile(id: string): (boolean, any?)
     end
     local _, err = tx:execute("DELETE FROM kickside_model_provider_profiles WHERE id = $1", { id })
     if err then return fail("profile delete failed: " .. tostring(err)) end
+    local _, rev_err = bump_revision(tx)
+    if rev_err then return fail("profile delete revision failed: " .. tostring(rev_err)) end
     local _, commit_err = tx:commit()
     dbh:release()
     if commit_err then return false, "profile delete commit failed: " .. tostring(commit_err) end
@@ -377,13 +457,27 @@ function M.set_profile_status(id: string, status: string, message: string?, disc
     local handle, open_err = db()
     if open_err then return nil, open_err end
     local dbh = handle :: sql.DB
-    local _, write_err = dbh:execute([[
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return nil, txerr
+    end
+    local _, write_err = tx:execute([[
         UPDATE kickside_model_provider_profiles
         SET status = $1, message = $2, last_discovered_at = COALESCE($3, last_discovered_at), updated_at = $4
         WHERE id = $5
     ]], { status, message or "", discovered_at, now(), id })
+    if not write_err then
+        _, write_err = bump_revision(tx)
+    end
+    if write_err then
+        tx:rollback()
+        dbh:release()
+        return nil, write_err
+    end
+    local _, commit_err = tx:commit()
     dbh:release()
-    if write_err then return nil, write_err end
+    if commit_err then return nil, commit_err end
     if reload_cache ~= false then
         local _, reload_err = M.reload(true)
         if reload_err then return nil, reload_err end
@@ -438,9 +532,24 @@ function M.upsert_card(input: any, base: any?, inferred_capabilities: any?): (an
     local handle, derr = db()
     if not handle then return nil, derr end
     local dbh = handle :: sql.DB
-    local err = write_card(dbh, card, input, now())
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return nil, "model save transaction failed: " .. tostring(txerr)
+    end
+    local err = write_card(tx, card, input, now())
+    if not err then
+        local _, rev_err = bump_revision(tx)
+        if rev_err then err = "model save revision failed: " .. tostring(rev_err) end
+    end
+    if err then
+        tx:rollback()
+        dbh:release()
+        return nil, err
+    end
+    local _, commit_err = tx:commit()
     dbh:release()
-    if err then return nil, err end
+    if commit_err then return nil, "model save commit failed: " .. tostring(commit_err) end
     local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
 
@@ -458,12 +567,26 @@ function M.disable_card(name: string): (any?, any?)
     local handle, derr = db()
     if not handle then return nil, derr end
     local dbh = handle :: sql.DB
-    local _, write_err = dbh:execute([[
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return nil, txerr
+    end
+    local result, write_err = tx:execute([[
         UPDATE kickside_model_cards SET enabled = 0, updated_at = $1
         WHERE name = $2 AND enabled <> 0
     ]], { now(), name })
+    if not write_err and result and (result.rows_affected or 0) > 0 then
+        _, write_err = bump_revision(tx)
+    end
+    if write_err then
+        tx:rollback()
+        dbh:release()
+        return nil, write_err
+    end
+    local _, commit_err = tx:commit()
     dbh:release()
-    if write_err then return nil, write_err end
+    if commit_err then return nil, commit_err end
 
     local snapshot, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
@@ -639,6 +762,10 @@ function M.import(doc: any): (any?, any?)
             if write_err then break end
         end
     end
+    if not write_err and (#profile_writes > 0 or #card_writes > 0) then
+        local _, rev_err = bump_revision(tx)
+        if rev_err then write_err = "import revision failed: " .. tostring(rev_err) end
+    end
     if write_err then return fail(write_err) end
     local _, commit_err = tx:commit()
     dbh:release()
@@ -661,12 +788,22 @@ function M.delete_card(name: string, retired_only: boolean?): (boolean, any?)
     local handle, derr = db()
     if not handle then return false, derr end
     local dbh = handle :: sql.DB
+    local tx, txerr = dbh:begin()
+    if txerr or not tx then
+        dbh:release()
+        return false, "model delete transaction failed: " .. tostring(txerr)
+    end
     local statement = "DELETE FROM kickside_model_cards WHERE name = $1"
     if retired_only then statement = statement .. " AND enabled = 0" end
-    local result, err = dbh:execute(statement, { name })
-    if err then dbh:release(); return false, "model delete failed: " .. tostring(err) end
+    local result, err = tx:execute(statement, { name })
+    if err then
+        tx:rollback()
+        dbh:release()
+        return false, "model delete failed: " .. tostring(err)
+    end
     if retired_only and result.rows_affected == 0 then
-        local rows, read_err = dbh:query("SELECT 1 FROM kickside_model_cards WHERE name = $1", { name })
+        local rows, read_err = tx:query("SELECT 1 FROM kickside_model_cards WHERE name = $1", { name })
+        tx:rollback()
         dbh:release()
         if read_err then return false, read_err end
         if rows[1] then
@@ -676,7 +813,15 @@ function M.delete_card(name: string, retired_only: boolean?): (boolean, any?)
         end
         return false, "No stored model card named: " .. name
     end
+    local _, rev_err = bump_revision(tx)
+    if rev_err then
+        tx:rollback()
+        dbh:release()
+        return false, "model delete revision failed: " .. tostring(rev_err)
+    end
+    local _, commit_err = tx:commit()
     dbh:release()
+    if commit_err then return false, "model delete commit failed: " .. tostring(commit_err) end
     local _, reload_err = M.reload(true)
     if reload_err then return false, reload_err end
     return true

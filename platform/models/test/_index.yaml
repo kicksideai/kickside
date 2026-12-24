@@ -690,3 +690,22 @@ entries:
       provider_read_model: kickside.models.providers:provider_read_model
       discover_handler: app:diagnostics_discover_profile
       fake_http: app:card_save_fake_http
+
+  - name: models_keeper_peer
+    kind: process.lua
+    meta: {type: test_helper}
+    source: file://models_keeper_peer.lua
+    method: main
+    modules: [pg, process]
+
+  - name: cache_cluster_sync_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_models}
+    source: file://cache_cluster_sync_test.lua
+    method: run
+    modules: [sql, pg, funcs, process, channel, time, registry, security]
+    imports:
+      test: wippy.test:test
+      models_repo: kickside.models.persist:repo
+      models_cache: kickside.models.service:models_cache
+      model_catalog: kickside.models.catalog:model_catalog

@@ -42,6 +42,7 @@ local function define_tests()
                 local function assert_unknown_storage(name)
                     local db, db_err = sql.get("app:db")
                     test.is_nil(db_err)
+                    db = assert(db)
                     local rows, query_err = db:query([[SELECT name FROM kickside_model_cards
                         WHERE name = $1 AND max_tokens IS NULL AND output_tokens IS NULL AND dimensions IS NULL]], { name })
                     db:release()
@@ -467,7 +468,7 @@ local function define_tests()
                 end
                 migrate("05_optional_model_limits", "-replay")
             end)
-            db:release()
+            if db then db:release() end
             if not ok then error(err, 0) end
         end)
 
