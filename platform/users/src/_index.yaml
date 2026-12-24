@@ -646,6 +646,7 @@ entries:
     process: kickside.users:web_server_process
     host: kickside.users:boot_checks
     lifecycle:
+      depends_on: [kickside.users:instance_check.service]
       auto_start: true
       startup: complete
       security:
