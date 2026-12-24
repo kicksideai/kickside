@@ -135,10 +135,11 @@ local function actor_seam(args: Map): Map
     elseif op == "grant_access" then
         local db, db_err = store.open_db()
         if db_err or not db then return { ok = false, err = tostring(db_err) } end
+        local wid = tostring(args.workflow_id)
         local _, gerr = db:execute(
-            [[INSERT INTO kickside_component_access (id, component_id, subject_id, subject_type, access_mask, granted_by, granted_at)
-              VALUES ($1, $2, $3, 'user', $4, $5, '2026-12-23T12:00:00Z')]],
-            { uuid.v4(), tostring(args.workflow_id), tostring(args.subject_id), tonumber(args.mask) or 1, aid }
+            [[INSERT INTO kickside_component_access (access_id, subject_id, component_id, source_component_id, access_mask, inherited, subject_type, created_at)
+              VALUES ($1, $2, $3, $4, $5, 0, 'user', '2026-12-23T12:00:00Z')]],
+            { uuid.v4(), tostring(args.subject_id), wid, wid, tonumber(args.mask) or 1 }
         )
         db:release()
         if gerr then return { ok = false, err = tostring(gerr) } end
