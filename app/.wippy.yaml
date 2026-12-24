@@ -51,6 +51,9 @@ vars:
   cluster_raft_data_dir: ./.wippy/raft
 override:
   app:data_dir:directory: ${instance_data_dir}
+  # Single-box uses local disk. Multi-node clusters either mount a shared RWX volume
+  # at app:uploads:directory OR configure kickside.uploads.env:storage_s3 (plus
+  # kickside.uploads:storage_runtime_policy) for S3-first zero-node-affinity storage.
   app:uploads:directory: ${instance_data_dir}/uploads
   app:tmp:directory: ${instance_data_dir}/tmp
   app:branding_fs:directory: ${instance_data_dir}/branding

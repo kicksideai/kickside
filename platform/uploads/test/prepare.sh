@@ -16,6 +16,9 @@ cp "$upload_test_dir/../src/api/artifacts.lua" "$upload_test_dir/src/fixtures/ar
 cp "$upload_test_dir/../src/api/delete_upload.lua" "$upload_test_dir/src/fixtures/delete_upload.lua"
 cp "$upload_test_dir/../src/api/get_raw.lua" "$upload_test_dir/src/fixtures/get_raw.lua"
 cp "$upload_test_dir/../src/documents/processor.lua" "$upload_test_dir/src/fixtures/documents_processor.lua"
+cp "$upload_test_dir/../src/persist/artifact_content_repo.lua" "$upload_test_dir/src/fixtures/artifact_content_repo.lua"
+cp "$upload_test_dir/../src/persist/artifact_cleanup_repo.lua" "$upload_test_dir/src/fixtures/artifact_cleanup_repo.lua"
+cp "$upload_test_dir/../src/persist/upload_record_repo.lua" "$upload_test_dir/src/fixtures/upload_record_repo.lua"
 awk -v wanted="user.runtime_contracts" '
   /^version:|^namespace:/ { print; next }
   /^entries:/ { print; next }

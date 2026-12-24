@@ -298,6 +298,17 @@ local function place_duplicate(existing: any, actor_id: string, metadata: any): 
     return nil
 end
 
+local function default_s3_id(storage_id: string?): string?
+    if storage_id ~= nil and storage_id ~= "" and storage_id ~= resources.get_storage_id() then
+        return nil
+    end
+    local s3_id = resources.get_s3_id()
+    if type(s3_id) == "string" and s3_id ~= "" then
+        return s3_id
+    end
+    return nil
+end
+
 local function persist_file(actor_id: string, file_data: string | stream.Stream, filename: string, size: number, mime_type: string?, storage_id: string?, metadata: any, parent_upload_id: string?, processing: boolean, multipart_token: string?, admission_id: string?)
     metadata = type(metadata) == "table" and metadata or {}
     local bound_id, multipart_payload
@@ -338,10 +349,14 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     end
 
     local ext = get_file_extension(filename)
-    local storage_path = uuid.v4()
+    local blob_name = uuid.v4()
     if ext and ext ~= "" then
-        storage_path = storage_path .. "." .. ext
+        blob_name = blob_name .. "." .. ext
     end
+    local s3_id = default_s3_id(storage_id)
+    local storage_path = s3_id
+        and ("s3://" .. s3_id .. "/" .. actor_id .. "/" .. upload_uuid .. "/" .. blob_name)
+        or blob_name
 
     metadata.filename = filename
     local trace_context, trace_err = token_flow.take_trace_context(metadata, multipart_payload)
@@ -364,7 +379,7 @@ local function persist_file(actor_id: string, file_data: string | stream.Stream,
     end
 
     if ext:lower() == "dot" and mime_type == "text/vnd.graphviz" then
-        local file, open_err = storage:open(storage_path, "r")
+        local file, open_err = storage:open(storage_path, "r", 8)
         local signature, inspect_err
         if file then
             local read_err
@@ -573,7 +588,12 @@ function upload_lib.store_component_file(component_id: string, version_id: strin
     local expired = errors.new({kind = errors.CONFLICT, message = "asset adoption lease expired",
         details = {code = "asset_lease_expired"}})
     if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
-    local path, owner_key = uuid.v4(), upload_types.component_owner_key(component_id)
+    local blob_name = uuid.v4()
+    local s3_id = default_s3_id(nil)
+    local path = s3_id
+        and ("s3://" .. s3_id .. "/components/" .. component_id .. "/" .. version_id .. "/" .. blob_name)
+        or blob_name
+    local owner_key = upload_types.component_owner_key(component_id)
     local asset, record_err = reserve_component_upload(version_id, owner_key, #data,
         filename, mime_type, type_id, owner_impl, digest, lease_ms, path)
     if record_err or not asset then return nil, record_err end
@@ -581,12 +601,19 @@ function upload_lib.store_component_file(component_id: string, version_id: strin
     if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
     local storage, storage_err = resources.get_storage(asset.storage_id :: string)
     if storage_err then return nil, storage_err end
-    local file, file_err = upload_record_repo.open_component_upload(version_id, owner_key, path, storage)
-    if file_err then return nil, file_err end
-    local written, write_err = file:write(data)
-    local _, close_err = file:close()
-    if write_err or close_err or not written then
-        return nil, typed(write_err or close_err, errors.UNAVAILABLE, "infrastructure", "failed to store component-owned bytes: ")
+    if s3_id then
+        local written, write_err = upload_record_repo.write_component_upload(version_id, owner_key, path, storage, data)
+        if write_err or not written then
+            return nil, typed(write_err, errors.UNAVAILABLE, "infrastructure", "failed to store component-owned bytes: ")
+        end
+    else
+        local file, file_err = upload_record_repo.open_component_upload(version_id, owner_key, path, storage)
+        if file_err then return nil, file_err end
+        local written, write_err = file:write(data)
+        local _, close_err = file:close()
+        if write_err or close_err or not written then
+            return nil, typed(write_err or close_err, errors.UNAVAILABLE, "infrastructure", "failed to store component-owned bytes: ")
+        end
     end
     if time.now():unix_nano() // 1000000 >= lease_ms then return nil, expired end
     local published, publish_err = upload_record_repo.complete_component_upload(version_id, owner_key, path)

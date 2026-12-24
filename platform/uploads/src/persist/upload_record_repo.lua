@@ -387,6 +387,37 @@ function upload_record_repo.open_component_upload(uuid: string, owner: string, p
     return file, nil
 end
 
+-- Cloud equivalent of open_component_upload: holds the staging row fence while
+-- writing bytes to packed cloud storage so a concurrent reaper cannot interleave.
+function upload_record_repo.write_component_upload(uuid: string, owner: string, path: string, storage: any, data: string): (boolean?, error?)
+    local db, open_err = resources.get_db()
+    if open_err then return nil, open_err end
+    local tx, begin_err = db:begin()
+    if begin_err then db:release(); return nil, begin_err end
+    local held, fence_err = sql.builder.update("kickside_uploads")
+        :set("storage_state", upload_types.ASSET_STAGING)
+        :where("uuid = ? AND actor_id = ? AND storage_path = ? AND storage_state = ? AND delete_fence = 0",
+            uuid, owner, path, upload_types.ASSET_STAGING):run_with(tx):exec()
+    if fence_err or not held or tonumber(held.rows_affected) ~= 1 then
+        tx:rollback()
+        db:release()
+        return nil, fence_err or typed(errors.CONFLICT, "component upload reservation is no longer writable")
+    end
+    local written, write_err = storage:writefile(path, data)
+    if write_err or not written then
+        tx:rollback()
+        db:release()
+        return nil, write_err or typed(errors.UNAVAILABLE, "component cloud storage write failed")
+    end
+    local _, commit_err = tx:commit()
+    db:release()
+    if commit_err then
+        storage:remove(path)
+        return nil, commit_err
+    end
+    return true, nil
+end
+
 function upload_record_repo.fence_component_reap(uuid: string, owner: string, path: string, storage_id: string): error?
     local db, open_err = resources.get_db()
     if open_err then return open_err end

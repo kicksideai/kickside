@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: s3_cluster_resources
+    kind: library.lua
+    source: file://s3_cluster_resources.lua
+    modules: [sql]
+    imports:
+      adapter: app:packed_cloud_adapter
+      cloud: app:packed_cloud_fake
+      base_resources: kickside.uploads.binding:uploads_resources
+
+  - name: s3_cluster_artifact_cleanup
+    kind: library.lua
+    source: file://fixtures/artifact_cleanup_repo.lua
+    modules: [sql]
+    imports:
+      persisted_json: kickside.contract:persisted_json
+      uploads_resources: app:s3_cluster_resources
+
+  - name: s3_cluster_artifact_content
+    kind: library.lua
+    source: file://fixtures/artifact_content_repo.lua
+    modules: [json, time, uuid, hash, sql]
+    imports:
+      persisted_json: kickside.contract:persisted_json
+      job_types: kickside.core.jobs:types
+      uploads_resources: app:s3_cluster_resources
+      artifact_schema: kickside.uploads.persist:artifact_schema
+      artifact_cleanup_repo: app:s3_cluster_artifact_cleanup
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+
+  - name: s3_cluster_upload_records
+    kind: library.lua
+    source: file://fixtures/upload_record_repo.lua
+    modules: [json, time, sql]
+    imports:
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+      upload_types: kickside.uploads:types
+      artifact_content_repo: app:s3_cluster_artifact_content
+      uploads_resources: app:s3_cluster_resources
+      persisted_json: kickside.contract:persisted_json
+
+  - name: s3_cluster_response
+    kind: library.lua
+    source: file://fixtures/response.lua
+    modules: [time, registry]
+    imports:
+      uploads_resources: app:s3_cluster_resources
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
+      upload_mime: kickside.uploads:uploads_mime
+
+  - name: s3_cluster_uploads
+    kind: library.lua
+    source: file://fixtures/uploads.lua
+    modules: [uuid, time, hash, funcs, logger]
+    imports:
+      execution_identity: kickside.execution:execution_identity
+      binding_errors: kickside.uploads.binding:binding_errors
+      upload_record_repo: app:s3_cluster_upload_records
+      upload_query_repo: kickside.uploads.persist:upload_query_repo
+      upload_response: app:s3_cluster_response
+      upload_tokens: kickside.uploads.persist:upload_tokens
+      upload_read_model: kickside.uploads.persist:upload_read_model
+      upload_type: kickside.uploads:upload_type
+      artifact_cleanup_repo: app:s3_cluster_artifact_cleanup
+      relocation_cleanup_repo: kickside.uploads.persist:relocation_cleanup_repo
+      uploads_resources: app:s3_cluster_resources
+      uploads_events: kickside.uploads.persist:uploads_events
+      types: kickside.uploads:types
+      pipeline_lib: kickside.uploads:pipeline
+      jobs: kickside.core.jobs:jobs
+      process_worker: kickside.uploads.service:process_worker
+      metadata_sanitizer: kickside.uploads:metadata_sanitizer
+      upload_mime: kickside.uploads:uploads_mime
+      uploads_tokens: kickside.uploads:uploads_tokens
+      uploads_presigned: kickside.uploads:uploads_presigned
+
+  - name: s3_cluster_stage_test
+    kind: function.lua
+    meta: { type: test, suite: s3_cluster_stage }
+    source: file://s3_cluster_stage_test.lua
+    method: run
+    modules: [fs, uuid, time, security, sql, registry]
+    security:
+      actor:
+        id: "11111111-1111-4111-8111-111111111111"
+        meta:
+          security_groups:
+            - app:uploads_test
+    imports:
+      test: wippy.test:test
+      uploads: app:s3_cluster_uploads
+      artifacts: app:s3_cluster_artifact_content
+      resources: app:s3_cluster_resources
+      cloud: app:packed_cloud_fake
+      fs_fake: app:packed_fs_fake
+      adapter: app:packed_cloud_adapter
+      query_repo: kickside.uploads.persist:upload_query_repo
+      types: kickside.uploads:types
+      provision: kickside.core.threads:provision
