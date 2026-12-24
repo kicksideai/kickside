@@ -157,6 +157,11 @@ local function run_deadline_case(kind: string, reclaim_failure: boolean?): (inte
                 test.eq(cases[#cases], timer_ch)
                 now_ms = deadline_ms
                 return { channel = timer_ch }
+            elseif not reclaim_failure and did_wake and selections == 2 then
+                test.eq(cases[#cases], timer_ch, "one-shot due watchdog must arm after waking workers")
+                test.eq(timer_durations[#timer_durations], "2000ms")
+                now_ms = now_ms + 2000
+                return { channel = timer_ch }
             elseif reclaim_failure and selections == 2 then
                 test.eq(timer_durations[#timer_durations], tostring(retry_ms) .. "ms")
                 return { channel = wake_ch, value = { kind = "wake" } }

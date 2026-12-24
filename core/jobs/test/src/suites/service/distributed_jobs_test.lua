@@ -829,6 +829,286 @@ local function define_tests()
             test.eq(#woken_counts, 1, "wake_ch must trigger due_backlog wake when a short retry is already due")
             test.eq(woken_counts[1], 2)
         end)
+
+        test.it("wakes guaranteed-alive local pool first despite stale dead peer in pg, spills burst to peers, and disarms watchdog on idle", function()
+            local idle_members: { string } = { "dead-node2-pool", "node1-pool", "node3-pool" }
+            local sent: { { pid: string, topic: string } } = {}
+            local real_nudge = pool_nudge.new({
+                process = {
+                    send = function(pid: string, topic: string)
+                        sent[#sent + 1] = { pid = pid, topic = topic }
+                        return true, nil
+                    end,
+                    registry = {
+                        LOCAL = process.registry.LOCAL,
+                        CONSISTENT = process.registry.CONSISTENT,
+                        lookup = function(name: string, scope: any)
+                            if name == config.POOL_NAME and scope == process.registry.LOCAL then
+                                return "node1-pool", nil
+                            end
+                            return nil, errors.new({ kind = errors.NOT_FOUND, message = "not found" })
+                        end,
+                    },
+                },
+                pg = {
+                    open = function()
+                        return {
+                            get_members = function() return idle_members, nil end,
+                            release = function() end,
+                        }, nil
+                    end,
+                },
+            })
+
+            -- Multi-job burst wakes local pool first, then spills count - 1 to peers.
+            local burst_woken, burst_err = real_nudge.run({ count = 3 })
+            test.is_nil(burst_err)
+            test.eq(burst_woken, 3)
+            test.eq(sent[1].pid, "node1-pool", "local pool must always be woken first")
+            test.eq(#sent, 3)
+
+            -- Single-job coordinator wake with a SIGKILLed peer still sorted first in pg:
+            -- local-first guarantees node1-pool wakes immediately (zero black-hole),
+            -- arms one-shot <=2s watchdog, and disarms completely once due_backlog == 0.
+            sent = {}
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local timer_ch = { case_receive = function(self) return self end }
+            local epoch = assert(time.parse(time.RFC3339, "2026-01-01T00:00:00Z"))
+            local now_ms = 0
+            local backlog_reads = 0
+            local selections = 0
+            local timer_durations: { string } = {}
+            local gate = job_fixture.schema_gate()
+
+            local c = coordinator.new({
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES end,
+                        query = function()
+                            if now_ms == 0 then
+                                return { { deadline = epoch:add(3000 * time.MILLISECOND):utc():format("2006-01-02T15:04:05.000000Z"), kind = "due" } }, nil
+                            end
+                            return {}, nil
+                        end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function()
+                    return job_fixture.pool_policy({ slot_retry_after_ms = 10000 }), nil
+                end,
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
+                events = {
+                    subscribe = function() return { channel = function() return registry_ch end, close = function() end }, nil end,
+                },
+                reclaim = {
+                    reclaim_expired = function() return 0, nil end,
+                    reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0, nil end,
+                },
+                claim = {
+                    due_backlog = function()
+                        backlog_reads = backlog_reads + 1
+                        if backlog_reads == 2 then
+                            return { count = 1, oldest_age_ms = 5, overdue = 0 }, nil
+                        end
+                        return { count = 0, oldest_age_ms = 0, overdue = 0 }, nil
+                    end,
+                },
+                retention_schedule = {
+                    new = function() return { deadline = function() return nil end, run = function() end } end,
+                },
+                pool_nudge = real_nudge,
+                process = {
+                    pid = function() return "coord-sigkill-local" end,
+                    events = function() return events_ch end,
+                    set_options = function() return true, nil end,
+                    listen = function() return wake_ch end,
+                    unlisten = function() end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT, LOCAL = process.registry.LOCAL,
+                        register = function() return true, nil end,
+                        unregister = function() return true, nil end,
+                        lookup = function() return nil, nil end,
+                    },
+                    event = process.event,
+                },
+                time = {
+                    now = function() return epoch:add(now_ms * time.MILLISECOND) end,
+                    after = function(duration: string)
+                        timer_durations[#timer_durations + 1] = duration
+                        return timer_ch
+                    end,
+                },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        selections = selections + 1
+                        if selections == 1 then
+                            test.eq(cases[#cases], timer_ch)
+                            test.eq(timer_durations[1], "3000ms")
+                            now_ms = 3000
+                            return { channel = timer_ch }
+                        elseif selections == 2 then
+                            -- Watchdog armed for <= 2000ms after waking local pool.
+                            test.eq(cases[#cases], timer_ch)
+                            test.eq(timer_durations[2], "2000ms")
+                            now_ms = 5000
+                            return { channel = timer_ch }
+                        elseif selections == 3 then
+                            -- After due_backlog == 0, watchdog disarmed: ZERO timers in select!
+                            test.is_true(cases[#cases] ~= timer_ch, "idle coordinator must arm zero timers once due_backlog clears")
+                            return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                        end
+                        return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                    end,
+                },
+            })
+
+            local res, err = c.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.eq(#sent, 1)
+            test.eq(sent[1].pid, "node1-pool", "coordinator must wake local pool first, bypassing dead-node2-pool")
+            test.eq(#timer_durations, 2, "must arm only the due deadline and one-shot watchdog, zero idle timers")
+        end)
+
+        test.it("recovers via due watchdog force_local when busy local pool spills to a dead peer, then disarms to zero timers", function()
+            -- Local node1-pool is temporarily busy (absent from idle_pools),
+            -- while dead-node2-pool is still lingering in pg idle_pools.
+            local idle_members: { string } = { "dead-node2-pool" }
+            local sent: { { pid: string, topic: string } } = {}
+            local real_nudge = pool_nudge.new({
+                process = {
+                    send = function(pid: string, topic: string)
+                        sent[#sent + 1] = { pid = pid, topic = topic }
+                        return true, nil
+                    end,
+                    registry = {
+                        LOCAL = process.registry.LOCAL,
+                        CONSISTENT = process.registry.CONSISTENT,
+                        lookup = function(name: string, scope: any)
+                            if name == config.POOL_NAME and scope == process.registry.LOCAL then
+                                return "node1-pool", nil
+                            end
+                            return nil, errors.new({ kind = errors.NOT_FOUND, message = "not found" })
+                        end,
+                    },
+                },
+                pg = {
+                    open = function()
+                        return {
+                            get_members = function() return idle_members, nil end,
+                            release = function() end,
+                        }, nil
+                    end,
+                },
+            })
+
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local timer_ch = { case_receive = function(self) return self end }
+            local epoch = assert(time.parse(time.RFC3339, "2026-01-01T00:00:00Z"))
+            local now_ms = 0
+            local claimed = false
+            local selections = 0
+            local timer_durations: { string } = {}
+            local gate = job_fixture.schema_gate()
+
+            local c = coordinator.new({
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES end,
+                        query = function() return {}, nil end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function()
+                    return job_fixture.pool_policy({ slot_retry_after_ms = 10000 }), nil
+                end,
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
+                events = {
+                    subscribe = function() return { channel = function() return registry_ch end, close = function() end }, nil end,
+                },
+                reclaim = {
+                    reclaim_expired = function() return 0, nil end,
+                    reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0, nil end,
+                },
+                claim = {
+                    due_backlog = function()
+                        if not claimed then
+                            return { count = 1, oldest_age_ms = 5, overdue = 0 }, nil
+                        end
+                        return { count = 0, oldest_age_ms = 0, overdue = 0 }, nil
+                    end,
+                },
+                retention_schedule = {
+                    new = function() return { deadline = function() return nil end, run = function() end } end,
+                },
+                pool_nudge = real_nudge,
+                process = {
+                    pid = function() return "coord-watchdog-recovery" end,
+                    events = function() return events_ch end,
+                    set_options = function() return true, nil end,
+                    listen = function() return wake_ch end,
+                    unlisten = function() end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT, LOCAL = process.registry.LOCAL,
+                        register = function() return true, nil end,
+                        unregister = function() return true, nil end,
+                        lookup = function() return nil, nil end,
+                    },
+                    event = process.event,
+                },
+                time = {
+                    now = function() return epoch:add(now_ms * time.MILLISECOND) end,
+                    after = function(duration: string)
+                        timer_durations[#timer_durations + 1] = duration
+                        return timer_ch
+                    end,
+                },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        selections = selections + 1
+                        if selections == 1 then
+                            -- First wake went to dead-node2-pool; watchdog must fire in 2000ms.
+                            test.eq(cases[#cases], timer_ch)
+                            test.eq(timer_durations[1], "2000ms")
+                            test.eq(#sent, 1)
+                            test.eq(sent[1].pid, "dead-node2-pool")
+                            now_ms = 2000
+                            return { channel = timer_ch }
+                        elseif selections == 2 then
+                            -- Watchdog re-check woke local node1-pool via force_local!
+                            test.eq(cases[#cases], timer_ch)
+                            test.eq(timer_durations[2], "2000ms")
+                            test.eq(sent[#sent].pid, "node1-pool", "watchdog must force-wake local pool to recover from dead peer")
+                            claimed = true
+                            now_ms = 4000
+                            return { channel = timer_ch }
+                        elseif selections == 3 then
+                            -- Once claimed (due_backlog == 0), watchdog disarms to ZERO timers!
+                            test.is_true(cases[#cases] ~= timer_ch, "coordinator must disarm watchdog completely once due_backlog clears")
+                            return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                        end
+                        return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                    end,
+                },
+            })
+
+            local res, err = c.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.eq(#timer_durations, 2)
+        end)
     end)
 end
 
