@@ -18,6 +18,8 @@ local function run(args)
         },
         current_agent_id = ctx.current_agent_id,
         current_model = ctx.current_model,
+        current_traits = ctx:get_current_traits(),
+        compiled_options = agent.agent_options,
     }
 end
 

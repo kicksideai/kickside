@@ -83,6 +83,11 @@ function M.with_default_traits(additions: { string }, held: { string }?): { stri
     return traits
 end
 
+-- Every resolved agent carries native tool-call approval in its default mode
+-- (require: marked): a tool whose registry meta declares `approval` asks the
+-- person before it runs; every other tool runs as it does without the trait.
+M.TOOL_APPROVAL_TRAIT = "wippy.session.traits:tool_approval"
+
 -- The agent configuration persisted in a component's private_context. Built by
 -- agents.create and consumed by agent_resolver.resolve.
 type AgentConfig = {

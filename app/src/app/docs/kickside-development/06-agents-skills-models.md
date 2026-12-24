@@ -234,6 +234,52 @@ Current examples:
   `_control` directive; a tool that returns either Markdown or a control
   object declares `output_schema` as a `oneOf`.
 
+### Ask the person before a tool runs
+
+Every KickSide agent carries native tool-call approval
+(`wippy.session.traits:tool_approval`, attached by the agent resolver in its
+default mode `require: marked`). A tool asks before it runs when its registry
+meta says so:
+
+```yaml
+    meta:
+      type: tool
+      approval: required
+```
+
+Use the object form when one decision may cover the tool for the rest of the
+conversation:
+
+```yaml
+      approval: { required: true, approve_all: true }
+```
+
+The chat then shows a card before the call: Approve, Deny, "Deny and tell the
+assistant what to do instead", and Approve all when the tool allows it. The
+call runs only after an approval, under the person's own access.
+
+Mark the tools that destroy, reach other people or systems, change access, or
+spend; leave reads and easily undone workspace writes unmarked.
+
+What authors get wrong:
+
+- **A private tool cannot be marked.** A tool with `meta.private: true` cannot
+  show a card, so a marked private tool never runs (the session logs
+  `private_approval_required`).
+- **Approve all shows only when the tool allows it.** Agents default to
+  `approve_all: off`; `approve_all: true` on the tool offers "this tool for the
+  rest of the conversation", and the person can revoke that grant.
+- **Approval is not access.** An approved call still runs under the person's
+  roles; a call their roles refuse is refused after the approval.
+- **Only chat calls ask.** A bot or channel conversation has no window to
+  show the card, so a marked call there does not run
+  (`approval_ui_unavailable`). Automations, workflows and the tools of a
+  delegated agent run through Dataflow and are not checked.
+- **A malformed `approval` value asks.** An unknown short form is read as
+  `required`.
+- **Remote MCP tools share one entry.** Every tool of a remote MCP connection is
+  `kickside.mcp_client:invoke_tool`; a mark there would apply to all of them.
+
 ## Rich Artifacts
 
 `kickside.agents.traits:artifacts` is the public **Artifacts** capability. New
@@ -365,8 +411,9 @@ Agent config persists in the component's private context as `AgentConfig`
    READ access (lines 124-145, 183-194).
 3. Rejects components whose `impl_id` is not `kickside.agents:user_agent`.
 4. Builds traits from `private_ctx.traits`, attaching validated per-trait
-   `context` and `agent_options`; seeds master-trait runtime context
-   (lines 221-264).
+   `context` and `agent_options`, appends `wippy.session.traits:tool_approval`
+   unless the agent lists it, and seeds master-trait runtime context
+   (lines 221-264). Registry agents get the approval trait too.
 5. Auto-attaches the private `delegate` trait when delegates exist and turns
    each delegate into a sanitized LLM tool (lines 273-302).
 6. Copies `private_ctx.tools` verbatim into the tool list (lines 266-271).
