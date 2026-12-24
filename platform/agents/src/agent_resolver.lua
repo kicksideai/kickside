@@ -280,7 +280,7 @@ local function resolve(input)
     end
 
     local self_ref = agent_ref.user(component_id)
-    traits = curator_specs.seed(with_tool_approval(traits), self_ref)
+    traits = with_tool_approval(curator_specs.seed(traits, self_ref))
 
     local tools = {}
     if private_ctx.tools and type(private_ctx.tools) == "table" then
