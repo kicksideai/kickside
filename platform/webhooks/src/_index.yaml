@@ -11,6 +11,7 @@ namespace: kickside.webhooks
 entries:
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide Webhooks
       comment: User-minted, secret-secured, schema-validated public webhook endpoints that act as data-flow trigger sources.

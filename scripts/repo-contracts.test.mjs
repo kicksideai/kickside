@@ -5,6 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkRepoModuleReadmes, validateModuleReadme } from './module-readmes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP_DIRS = new Set(['.git', '.wippy', 'node_modules'])
@@ -1362,4 +1363,18 @@ function checkHostOwnedResources(root) {
 
 test('rule 13: reusable modules do not select host-owned resources directly', () => {
   assert.deepEqual(checkHostOwnedResources(ROOT), [])
+})
+
+test('rule 27: module README guard rejects missing, traversing, empty, or dev-stub Hub READMEs', () => {
+  assert.ok(validateModuleReadme({ modulePath: 'demo', definitionFile: 'demo/src/_index.yaml', readmeDecl: undefined, readmeFile: 'demo/src/README.md', readmeContent: '# Demo\n' + 'x'.repeat(100) }).length > 0)
+  assert.ok(validateModuleReadme({ modulePath: 'demo', definitionFile: 'demo/src/_index.yaml', readmeDecl: 'file://../README.md', readmeFile: 'demo/src/README.md', readmeContent: '# Demo\n' + 'x'.repeat(100) }).length > 0)
+  assert.ok(validateModuleReadme({ modulePath: 'demo', definitionFile: 'demo/src/_index.yaml', readmeDecl: 'file://README.md', readmeFile: 'demo/src/README.md', readmeContent: null }).length > 0)
+  assert.ok(validateModuleReadme({ modulePath: 'demo', definitionFile: 'demo/src/_index.yaml', readmeDecl: 'file://README.md', readmeFile: 'demo/src/README.md', readmeContent: '# Demo source\n\nSee the package README for installation and usage across hosts.' }).length > 0)
+  assert.deepEqual(validateModuleReadme({ modulePath: 'demo', definitionFile: 'demo/src/_index.yaml', readmeDecl: 'file://README.md', readmeFile: 'demo/src/README.md', readmeContent: '# kickside/demo\n\nUser-facing overview of what this module provides and how to install it.' }), [])
+})
+
+test('rule 27: every published module declares and ships a non-empty user-facing Hub README', () => {
+  // platform/workflows is under active development in its own lane and excluded from the dev-stub check for now.
+  const findings = checkRepoModuleReadmes(ROOT, { parseYaml, allowLegacySourceStubs: new Set(['platform/workflows']) })
+  assert.deepEqual(findings, [])
 })
