@@ -84,4 +84,20 @@ describe('WorkflowListHeader single-row unified toolbar', () => {
 
     wrapper.unmount()
   })
+
+  it('gives view-mode and group-by toggle buttons accessible aria-labels and tooltips', () => {
+    const wrapper = head()
+    const viewButtons = wrapper.findAll('[data-testid="view-mode"] button')
+    expect(viewButtons.map((b) => b.attributes('aria-label'))).toEqual(['List', 'Cards'])
+    const groupButtons = wrapper.findAll('[data-testid="group-by-seg"] button')
+    expect(groupButtons.map((b) => b.attributes('aria-label'))).toEqual([
+      'Group by Folder',
+      'Group by Label',
+      'Group by Status',
+      'Group by Flat',
+    ])
+    expect(wrapper.get('[data-testid="group-by-select"]').attributes('title')).toBe('Group workflows by')
+    expect(wrapper.get('.kx-search-input').attributes('placeholder')).toBe('Search…')
+    wrapper.unmount()
+  })
 })

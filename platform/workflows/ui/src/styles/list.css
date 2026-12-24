@@ -36,16 +36,32 @@
 .wf-list .kx-seg,
 .wf-list .kx-seg .p-togglebutton { flex-shrink: 0; white-space: nowrap; }
 
+.wf-list .kx-head-actions .p-button,
+.wf-list .kx-head-actions .p-select,
+.wf-list .kx-head-actions .kx-search-input,
+.wf-list .kx-seg {
+  height: var(--kx-control-height);
+  box-sizing: border-box;
+}
+.wf-list .kx-head-actions .p-button { display: inline-flex; align-items: center; }
+.wf-list .kx-seg { display: inline-flex; align-items: stretch; }
+.wf-list .kx-seg .p-togglebutton {
+  height: 100%;
+  padding-block: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 .kx-search { display: flex; align-items: center; }
 .kx-search-ico { width: 15px; height: 15px; color: var(--p-text-muted-color); pointer-events: none; }
-.wf-list .kx-search { flex: 1 1 130px; min-width: 96px; width: auto; max-width: 196px; }
+.wf-list .kx-search { flex: 1 1 140px; min-width: 112px; width: auto; max-width: 196px; }
 .kx-search-input { width: 100%; }
 
 .kx-seg { flex: none; }
 .kx-seg .p-togglebutton:not(:disabled) { color: var(--p-text-color); }
 .wf-seg-ico { width: 14px; height: 14px; flex: none; }
 header.wf-head-unified .wf-group-select.p-select,
-.wf-group-select { display: none; min-width: 118px; max-width: 158px; }
+.wf-group-select { display: none; min-width: 144px; max-width: 176px; }
 .wf-label-select .p-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wf-status-spinner,
 .wf-status-spinner.p-progressspinner { width: 13px; height: 13px; flex: none; margin: 0; }
@@ -284,6 +300,10 @@ header.wf-head-unified .wf-group-select.p-select,
 /* Status, Last Run, Updated */
 .wf-status-cell, .wf-lastrun { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .wf-status-tag, .wf-last-run-tag { white-space: nowrap; flex-shrink: 0; }
+.wf-status-tag.p-tag-warn {
+  color: var(--kx-ink-warn);
+  background: var(--kx-wash-warn);
+}
 .wf-pill-ico { width: 12px; height: 12px; flex: none; }
 .wf-status-spinner { width: 12px; height: 12px; }
 .wf-last-run-cause {

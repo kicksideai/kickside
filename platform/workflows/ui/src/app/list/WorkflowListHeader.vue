@@ -121,6 +121,17 @@ function resetFilters() {
   labelSearch.value = ''
 }
 
+function toggleButtonPt(prefix?: string) {
+  return {
+    pcToggleButton: {
+      root: ({ context }: { context: { option?: { label?: string } } }) => {
+        const label = context.option?.label
+        return label ? { 'aria-label': prefix ? `${prefix} ${label}` : label } : {}
+      },
+    },
+  }
+}
+
 function buttonInvoker(event: Event): HTMLElement | null {
   return event.currentTarget instanceof HTMLElement ? event.currentTarget : null
 }
@@ -146,6 +157,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
         option-value="value"
         aria-label="View mode"
         :allow-empty="false"
+        :pt="toggleButtonPt()"
         @update:model-value="onViewMode"
       >
         <template #option="{ option }">
@@ -163,6 +175,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
         option-value="value"
         aria-label="Group workflows by"
         :allow-empty="false"
+        :pt="toggleButtonPt('Group by')"
         @update:model-value="onGroupBy"
       />
 
@@ -173,6 +186,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
         :options="[...groupOptions]"
         option-label="compactLabel"
         option-value="value"
+        title="Group workflows by"
         aria-label="Group workflows by"
         @update:model-value="onGroupBy"
       />
@@ -183,7 +197,8 @@ function buttonInvoker(event: Event): HTMLElement | null {
           :value="q"
           class="kx-search-input"
           type="text"
-          placeholder="Search workflows…"
+          placeholder="Search…"
+          title="Search workflows"
           aria-label="Search Workflows"
           @input="emit('update:q', ($event.target as HTMLInputElement).value)"
         />
