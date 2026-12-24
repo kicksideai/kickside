@@ -48,6 +48,14 @@ end
 local STANDBY_BACKOFF_BASE_MS = 250
 local STANDBY_BACKOFF_MAX_MS = 2000
 
+local function is_transient_registry_error(err: error?): boolean
+    if err == nil then return false end
+    if errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT) then
+        return true
+    end
+    return err:retryable() == true
+end
+
 local function wait_standby_backoff(events_ch: any, attempt: integer, deps: any): (boolean, string?)
     local proc = deps.process or process
     local select = deps.channel or channel
@@ -57,7 +65,7 @@ local function wait_standby_backoff(events_ch: any, attempt: integer, deps: any)
     local timer = clock_mod.after(tostring(delay_ms) .. "ms")
     while true do
         local selected = select.select({ events_ch:case_receive(), timer:case_receive() })
-        if selected.ok == false then return true, nil end
+        if not selected or selected.ok == false then return true, nil end
         if selected.channel == timer then return false, nil end
         local event = selected.value
         if type(event) == "table" and (event.kind == proc.event.CANCEL or event.kind == proc.event.OUTDATED) then
@@ -73,9 +81,19 @@ function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (b
     local monitor_miss: error? = nil
     local last_owner_pid: string? = nil
     local same_owner_retries = 0
+    local transient_retries = 0
     while true do
         local claimed, owner, claim_err = claim_or_owner(name, deps, monitor_miss)
-        if claim_err then return false, false, claim_err end
+        if claim_err then
+            if is_transient_registry_error(claim_err) then
+                transient_retries = transient_retries + 1
+                local cancelled, stop_kind = wait_standby_backoff(events_ch, transient_retries, deps)
+                if cancelled then return false, true, nil, stop_kind end
+                goto continue_claim
+            end
+            return false, false, claim_err
+        end
+        transient_retries = 0
         if claimed then return true, false, nil end
         if owner then
             local owner_pid = tostring(owner)
@@ -115,6 +133,7 @@ function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (b
                 monitor_miss = nil
             end
         end
+        ::continue_claim::
     end
 end
 
