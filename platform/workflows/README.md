@@ -54,6 +54,25 @@ commit regenerated tracked assets with the source.
 
 Create a Workflow draft, add and connect Blocks, validate, and publish an immutable version. Launch or trigger that exact version and inspect its run history. A durable wait resumes under the run’s saved execution identity; the reviewer supplies a decision rather than becoming its executor.
 
+### Readable dataset interface (`kickside.data:readable`)
+
+`kickside/workflows` binds `kickside.data:readable` at `kickside.workflows.data:readable`.
+Any consumer that discovers readable sources via `contract.find_implementations("kickside.data:readable")`
+— including Dashboards (`kickside/dashboards-plugin`) — can list, describe, plan, query, and look up
+the latest completed run output of any published Workflow the caller holds `READ` access to:
+
+- **Root target (`workflow:<workflow_id>`):** reads the latest completed published run's Finish output
+  (as a multi-row table when Finish outputs an array of objects, or a 1-row table when Finish outputs an object).
+- **Named output tables (`workflow:<workflow_id>.<field>`):** when a Workflow's Finish output schema
+  (or latest completed payload) contains top-level array or object fields (for example `{ summary, by_area, recent_runs }`),
+  each field is exposed as its own readable target so a single scheduled Workflow can power KPI tiles,
+  charts, and tables simultaneously.
+- **Access & versioning:** every method enforces caller `READ` access on the Workflow component before reading
+  any version or run (`WRITE`/`DELETE` alone never reveals a target; unauthorized or unpublished workflows return
+  `not_found`). `data_version` tracks the latest completed `run_id` (or `"none"` before the first completed run).
+- **Zero custom SQL or storage tables:** combine a published Workflow + an Automation schedule to refresh
+  structured snapshots from any module's tools and serve them directly to Dashboards over `kickside.data:readable`.
+
 For an Automation source, `POST /api/v1/workflows` and `WorkflowsManage`
 `action=create` accept optional `source_context: {source, config, filter}`.
 `source` is the source port ID; `config` selects its instance, including

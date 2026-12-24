@@ -14,6 +14,14 @@ Block providers own their execution adapters and any configuration web component
 Workflows discovers those declarations at runtime and remains installable without any
 particular provider.
 
+## Readable outputs (`kickside.data:readable`)
+
+`src/data/` binds `kickside.data:readable` at `kickside.workflows.data:readable`
+(`list`, `describe`, `plan`, `query`, `lookup`). Each published Workflow visible under
+the caller's `READ` ACL exposes `workflow:<workflow_id>` plus any top-level structured
+Finish fields as `workflow:<workflow_id>.<field>`, backed by the latest completed
+published run's Finish output. No foreign-module SQL or extra storage tables are used.
+
 ## Run completion
 
 `run_sink.config.completion = {component_id, token_fields}` selects a typed

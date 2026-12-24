@@ -64,6 +64,7 @@ entries:
     - kickside.workflows.binding:*
     - kickside.workflows.catalog:*
     - kickside.workflows.compiler:*
+    - kickside.workflows.data:*
     - kickside.workflows.definitions:*
     - kickside.workflows.execution:*
     - kickside.workflows.migrations:*

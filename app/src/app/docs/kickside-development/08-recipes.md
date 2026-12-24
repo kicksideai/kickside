@@ -95,3 +95,13 @@ instead of creating feature-specific frameworks.
 3. The owner resolves its stored execution identity at the boundary.
 4. The action writes durable events or component public meta through canonical owners.
 5. Deleting the Automation tears down the drive.
+
+## Dashboard Powered By A Scheduled Workflow
+
+Power dashboards from any module or tool without writing custom host Lua or raw cross-module SQL:
+
+1. Create and publish a Workflow (`kickside/workflows`) whose steps call the canonical tools or Blocks of the source modules (for example AQA, Work, CRM, GitHub, or HubSpot) and assemble a typed Finish `output_schema`.
+   - Return a single array/object at Finish to expose `workflow:<workflow_id>`, or return named top-level array/object fields (such as `{ summary, by_area, recent_runs }`) so one Workflow exposes multiple datasets (`workflow:<workflow_id>.summary`, `workflow:<workflow_id>.by_area`, `workflow:<workflow_id>.recent_runs`).
+2. Attach a recurring or event-driven Automation (`kickside/automation` targeting `kickside.workflows:run_sink`) so the Workflow refreshes on your desired cadence.
+3. Activate `kickside.dashboards_plugin.agent:dashboards_mcp` (provided by `kickside/dashboards-plugin`, not legacy `kickside/dashboard`).
+4. Discover the Workflow's readable targets through `kickside.data:readable` (`kickside.workflows.data:readable`) and bind KPI tiles, charts, and tables directly to those targets. Every viewer's access is enforced by the Workflow component's `READ` ACL.

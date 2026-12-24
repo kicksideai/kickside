@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.workflows.data
+
+# Native kickside.data:readable implementation over latest completed outputs of
+# published Workflows. Consumers (including Dashboards) discover this binding via
+# contract.find_implementations("kickside.data:readable") and read published
+# workflow outputs under the caller's own ACL scope.
+
+entries:
+  - name: schema_extract
+    kind: library.lua
+    meta:
+      comment: Target addressing, Finish schema column derivation, and scalar row normalization.
+    source: file://schema_extract.lua
+    modules: [json]
+    imports:
+      canonical_json: kickside.contract:canonical_json
+
+  - name: query_engine
+    kind: library.lua
+    meta:
+      comment: Structural validator, planner, canonicalizer, evaluator, and keyed lookup engine for kickside.data:readable.
+    source: file://query_engine.lua
+    imports:
+      canonical_json: kickside.contract:canonical_json
+
+  - name: readable_lib
+    kind: library.lua
+    meta:
+      comment: Library entrypoint for kickside.data:readable over published workflows (supports dependency injection in tests).
+    source: file://readable.lua
+    modules: [json, security, time]
+    imports: &readable_imports
+      types: kickside.workflows:types
+      store: kickside.workflows.store:store
+      workflow_repo: kickside.workflows.repo:repo
+      version_read: kickside.workflows.repo:version_read
+      component: kickside.component:component
+      data_reader: userspace.dataflow.persist:data_reader
+      dataflow_consts: kickside.workflows.compiler:dataflow_consts
+      schema_extract: kickside.workflows.data:schema_extract
+      query_engine: kickside.workflows.data:query_engine
+
+  - name: list
+    kind: function.lua
+    meta:
+      comment: List published workflows (and named Finish output tables) readable by the caller.
+    source: file://readable.lua
+    method: list
+    modules: [json, security, time]
+    imports: *readable_imports
+
+  - name: describe
+    kind: function.lua
+    meta:
+      comment: Describe schema, capabilities, limits, and latest completed run version of a workflow target.
+    source: file://readable.lua
+    method: describe
+    modules: [json, security, time]
+    imports: *readable_imports
+
+  - name: plan
+    kind: function.lua
+    meta:
+      comment: Validate and canonicalize a structural query against a published workflow target.
+    source: file://readable.lua
+    method: plan
+    modules: [json, security, time]
+    imports: *readable_imports
+
+  - name: query
+    kind: function.lua
+    meta:
+      comment: Execute a structural query over the latest completed output of a published workflow target.
+    source: file://readable.lua
+    method: query
+    modules: [json, security, time]
+    imports: *readable_imports
+
+  - name: lookup
+    kind: function.lua
+    meta:
+      comment: Look up rows by natural key in the latest completed output of a published workflow target.
+    source: file://readable.lua
+    method: lookup
+    modules: [json, security, time]
+    imports: *readable_imports
+
+  - name: readable
+    kind: contract.binding
+    meta:
+      title: Workflows
+      comment: Read latest completed outputs of published Workflows as structured datasets.
+    contracts:
+      - contract: kickside.data:readable
+        methods:
+          list: kickside.workflows.data:list
+          describe: kickside.workflows.data:describe
+          plan: kickside.workflows.data:plan
+          query: kickside.workflows.data:query
+          lookup: kickside.workflows.data:lookup
