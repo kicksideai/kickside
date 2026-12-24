@@ -442,7 +442,7 @@ local function construct(dependencies: any): any
             return changed, err
         end
 
-        local function dispatch_pass(from_wake: boolean, due_evidence: table?): (boolean, table?)
+        local function dispatch_pass(from_wake: boolean, due_evidence: table?, became_idle: boolean?): (boolean, table?)
             if draining or not admitted or shutdown.requested() then return false, nil end
             local policy = active_policy
             if not policy then return false, nil end
@@ -621,16 +621,18 @@ local function construct(dependencies: any): any
                 if not has_general_idle() then
                     pcall(nudge.wake_idle_pools, 1, pid)
                 end
-            elseif from_wake and not claim_err then
-                if general_capacity == 0 then
+            elseif (from_wake or became_idle == true) and not claim_err then
+                if from_wake and general_capacity == 0 then
                     -- All general slots on this node are busy (only reserved
                     -- awaited/dedicated slots remained idle); spill the wake
                     -- to an idle peer pool so headless workers pick up demand.
                     pcall(nudge.wake_idle_pools, 1, pid)
                 else
-                    -- A wake arrived with idle general capacity and no due rows
-                    -- (e.g. a future scheduled_at job); nudge the coordinator
-                    -- so it refreshes its future-deadline timer.
+                    -- Either a wake arrived with idle general capacity and no
+                    -- due rows (e.g. a future scheduled_at job) or this pool
+                    -- just finished its last active job with no immediate work
+                    -- due (e.g. a deferred/rearmed/retried job); edge-nudge the
+                    -- coordinator so its future-deadline timer stays armed.
                     pcall(nudge.nudge_coordinator)
                 end
             end
@@ -638,10 +640,10 @@ local function construct(dependencies: any): any
             return recheck ~= nil or (#claimed > 0 and has_current_idle()), recheck
         end
 
-        local function dispatch_idle(from_wake: boolean?): ()
-            local more, due_evidence = dispatch_pass(from_wake == true, nil)
+        local function dispatch_idle(from_wake: boolean?, became_idle: boolean?): ()
+            local more, due_evidence = dispatch_pass(from_wake == true, nil, became_idle == true)
             while more do
-                more, due_evidence = dispatch_pass(false, due_evidence)
+                more, due_evidence = dispatch_pass(false, due_evidence, false)
             end
         end
 
@@ -929,7 +931,10 @@ local function construct(dependencies: any): any
                     local apply_err = apply_policy(false)
                     if apply_err then fail_policy(apply_err) end
                 end
-                if accept_idle(selected.value) then dispatch_idle(false) end
+                local was_busy = next(assigned) ~= nil
+                if accept_idle(selected.value) then
+                    dispatch_idle(false, was_busy and next(assigned) == nil)
+                end
             elseif selected.channel == wake_ch then
                 dispatch_idle(true)
             end

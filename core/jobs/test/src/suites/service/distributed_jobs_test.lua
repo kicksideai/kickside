@@ -604,6 +604,235 @@ local function define_tests()
             test.is_nil(gone_err, tostring(gone_err))
             test.is_false(gone)
         end)
+
+        test.it("falls back to CONSISTENT lookup for legacy execution owners and children", function()
+            local job_id, token = uuid.v7(), uuid.v7()
+            local exec_name = proc_supervisor.execution_name(job_id, token)
+            local child_name = proc_supervisor.child_name(job_id, token)
+            local mailbox = process.listen(proc_supervisor.CONTROL_TOPIC)
+
+            local reg_ok, reg_err = process.registry.register(exec_name, nil, process.registry.CONSISTENT)
+            test.is_nil(reg_err, tostring(reg_err))
+            test.is_true(reg_ok)
+            local child_ok, child_err = process.registry.register(child_name, nil, process.registry.CONSISTENT)
+            test.is_nil(child_err, tostring(child_err))
+            test.is_true(child_ok)
+
+            local alive, alive_err = proc_supervisor.child_alive(job_id, token)
+            test.is_nil(alive_err, tostring(alive_err))
+            test.is_true(alive)
+
+            local sent, notify_err = proc_supervisor.notify(job_id, token, 2, "heartbeat", nil)
+            test.is_nil(notify_err, tostring(notify_err))
+            test.is_true(sent)
+            local selected = channel.select({ mailbox:case_receive(), time.after("2s"):case_receive() })
+            test.eq(selected.channel, mailbox)
+            test.eq(selected.value.kind, "heartbeat")
+            test.eq(selected.value.job_id, job_id)
+            test.eq(selected.value.execution_seq, 2)
+
+            process.registry.unregister(child_name, process.registry.CONSISTENT)
+            process.registry.unregister(exec_name, process.registry.CONSISTENT)
+            process.unlisten(mailbox)
+        end)
+    end)
+
+    test.describe("coordinator wake & busy-to-idle timer refresh", function()
+        test.it("edge-nudges coordinator when a pool transitions from busy to idle with no due work", function()
+            local events_ch = fake_ch()
+            local registry_ch = fake_ch()
+            local idle_ch = fake_ch()
+            local wake_ch = fake_ch()
+            local gate = ready_schema()
+            local coord_nudges = 0
+            local claim_calls = 0
+            local selections = 0
+
+            local pool = worker_pool.new({
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES, nil end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function()
+                    return {
+                        worker_count_postgres = 1, worker_count_sqlite = 1,
+                        worker_awaited_slots = 0, worker_claim_batch = 1,
+                        slot_retry_after_ms = 500, slot_retry_max_delay_ms = 5000,
+                        dedicated_job_types = {},
+                    }, nil
+                end,
+                migrations_ready = gate.wait,
+                schema_channel = gate.channel,
+                registry = {
+                    current_version = function() return { id = function() return "v1" end }, nil end,
+                },
+                events = {
+                    subscribe = function() return { channel = function() return registry_ch end, close = function() end }, nil end,
+                },
+                job_class = {
+                    awaited_types = function() return {}, nil end,
+                    dedicated_types = function() return {}, nil end,
+                },
+                claim = {
+                    claim_batch = function()
+                        claim_calls = claim_calls + 1
+                        if claim_calls == 1 then
+                            return { { id = "deferred-job-1", worker_id = "slot-1", lease_token = "tok-1", execution_seq = 1 } }, nil, "2026-12-24T00:00:00Z"
+                        end
+                        return {}, nil, "2026-12-24T00:00:01Z"
+                    end,
+                    due_backlog = function() return { count = 0 }, nil end,
+                },
+                claim_execution = {
+                    record_assigned = function() return "run-1", nil end,
+                    release_unstarted = function() return false, nil end,
+                },
+                pool_nudge = {
+                    wake_idle_pools = function() return 0, nil end,
+                    nudge_coordinator = function() coord_nudges = coord_nudges + 1; return 1, nil end,
+                },
+                process = {
+                    pid = function() return "pool-busy-idle" end,
+                    events = function() return events_ch end,
+                    set_options = function() return true, nil end,
+                    listen = function(topic: string)
+                        if topic == cfg.IDLE_TOPIC then return idle_ch end
+                        return wake_ch
+                    end,
+                    unlisten = function() end,
+                    spawn_linked_monitored = function(target: string)
+                        if target == cfg.COORDINATOR_PROCESS_ID then return "coord-child", nil end
+                        return "slot-1", nil
+                    end,
+                    send = function() return true, nil end,
+                    cancel = function() return true, nil end,
+                    registry = {
+                        LOCAL = "local", CONSISTENT = "consistent",
+                        register = function() return true, nil end,
+                        unregister = function() return true, nil end,
+                    },
+                    event = process.event,
+                },
+                time = {
+                    now = function() return { unix_nano = function() return 0 end } end,
+                    after = function() return { case_receive = function(self) return self end } end,
+                },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        selections = selections + 1
+                        if selections == 1 then
+                            -- Slot-1 comes up idle and claims deferred-job-1 (idle->busy: coord_nudges = 1).
+                            return { channel = idle_ch, value = { kind = "idle", worker_id = "slot-1", version = "v1", epoch = 0 } }
+                        elseif selections == 2 then
+                            -- Slot-1 finishes deferred-job-1 (busy->idle with 0 due work: coord_nudges = 2).
+                            return { channel = idle_ch, value = { kind = "idle", worker_id = "slot-1", version = "v1", epoch = 1 } }
+                        elseif selections == 3 then
+                            return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                        end
+                        return { channel = events_ch, value = { kind = process.event.EXIT, from = "slot-1" } }
+                    end,
+                },
+            })
+
+            local res, err = pool.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.eq(coord_nudges, 2, "pool must edge-nudge coordinator both on idle->busy and busy->idle with no due work")
+        end)
+
+        test.it("wakes idle pools when coordinator wake arrives for an already-due retry", function()
+            local events_ch = fake_ch()
+            local registry_ch = fake_ch()
+            local wake_ch = fake_ch()
+            local gate = ready_schema()
+            local woken_counts: { integer } = {}
+            local backlog_calls = 0
+            local selections = 0
+
+            local c = coordinator.new({
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES, nil end,
+                        query = function() return {}, nil end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function()
+                    return { worker_claim_batch = 8, slot_retry_after_ms = 500, slot_retry_max_delay_ms = 5000 }, nil
+                end,
+                migrations_ready = gate.wait,
+                schema_channel = gate.channel,
+                events = {
+                    subscribe = function() return { channel = function() return registry_ch end, close = function() end }, nil end,
+                },
+                reclaim = {
+                    reclaim_expired = function() return 0, nil end,
+                    reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0, nil end,
+                },
+                claim = {
+                    due_backlog = function()
+                        backlog_calls = backlog_calls + 1
+                        if backlog_calls == 1 then return { count = 0 }, nil end
+                        return { count = 2 }, nil
+                    end,
+                },
+                retention_schedule = {
+                    new = function() return { deadline = function() return nil end, run = function() end } end,
+                },
+                pool_nudge = {
+                    wake_idle_pools = function(count: integer)
+                        woken_counts[#woken_counts + 1] = count
+                        return count, nil
+                    end,
+                    run = function() return 0, nil end,
+                },
+                process = {
+                    pid = function() return "coord-wake-due" end,
+                    events = function() return events_ch end,
+                    set_options = function() return true, nil end,
+                    listen = function() return wake_ch end,
+                    unlisten = function() end,
+                    registry = {
+                        CONSISTENT = "consistent", LOCAL = "local",
+                        register = function() return true, nil end,
+                        unregister = function() return true, nil end,
+                        lookup = function() return nil, nil end,
+                    },
+                    event = process.event,
+                },
+                time = {
+                    now = function()
+                        return {
+                            unix_nano = function() return 1000000000 end,
+                            utc = function() return { format = function() return "2026-12-24T00:00:00Z" end } end,
+                        }
+                    end,
+                    after = function() return { case_receive = function(self) return self end } end,
+                },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        selections = selections + 1
+                        if selections == 1 then
+                            return { channel = wake_ch, value = {} }
+                        end
+                        return { channel = events_ch, value = { kind = process.event.CANCEL } }
+                    end,
+                },
+            })
+
+            local res, err = c.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.eq(#woken_counts, 1, "wake_ch must trigger due_backlog wake when a short retry is already due")
+            test.eq(woken_counts[1], 2)
+        end)
     end)
 end
 

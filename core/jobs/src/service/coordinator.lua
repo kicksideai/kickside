@@ -439,7 +439,7 @@ local function construct(dependencies: any): any
                     policy_retry_ns = coord_time.now():unix_nano() + delay_ns
                 end
             elseif selected.channel == wake_ch then
-                if admitted then housekeeping_pass(false, false) end
+                if admitted then housekeeping_pass(false, true) end
             end
 
             now = coord_time.now():unix_nano()
