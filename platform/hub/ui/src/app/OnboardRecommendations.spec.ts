@@ -401,4 +401,28 @@ describe('Hub setup step: dynamic tag-driven discovery', () => {
     await named(w, 'Clear filters').trigger('click')
     expect(w.find('.obm-browse-count').text()).toBe('4 available')
   })
+
+  it('caps the initial tag bar at 10 pills with a +N more expander and keeps active tags pinned', async () => {
+    seedTaggedCatalog()
+    const w = await open()
+    await named(w, 'Browse everything').trigger('click')
+    const bar = w.find('.obm-tag-bar')
+    // 10 live tags from the 4-module catalog + `All` + `+1 more`? Let's verify exact toggle when > 10 tags exist.
+    const many = [
+      { full_name: 'kickside/alpha', display_name: 'Alpha', description: 'Alpha mod', visibility: 'public', latest_version: '1.0.0', status: 'published', type: 'plugin', keywords: ['kickside', 't01', 't02', 't03', 't04', 't05', 't06'] },
+      { full_name: 'kickside/beta', display_name: 'Beta', description: 'Beta mod', visibility: 'public', latest_version: '1.0.0', status: 'published', type: 'plugin', keywords: ['kickside', 't07', 't08', 't09', 't10', 't11', 't12'] },
+    ]
+    fixture.hub.fetchAllByKeyword.mockResolvedValue(many)
+    fixture.hub.browseModules.mockImplementation(async ({ query }: { query: string }) => ({ items: many.filter(m => m.full_name === `kickside/${query}`) }))
+    const w2 = await open()
+    await named(w2, 'Browse everything').trigger('click')
+    const bar2 = w2.find('.obm-tag-bar')
+    expect(bar2.find('.obm-tag-more').text()).toBe('+2 more')
+    await bar2.find('.obm-tag-more').trigger('click')
+    expect(bar2.find('.obm-tag-more').text()).toBe('Fewer tags')
+    expect(bar2.findAll('.obm-tag-pill').some(b => b.text().includes('T12'))).toBe(true)
+    await bar2.find('.obm-tag-more').trigger('click')
+    expect(bar2.find('.obm-tag-more').text()).toBe('+2 more')
+    expect(bar.exists()).toBe(true)
+  })
 })

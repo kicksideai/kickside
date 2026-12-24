@@ -40,7 +40,7 @@ describe('tagCatalog', () => {
     expect(tagLabel('gtm')).toBe('GTM')
     expect(tagLabel('event-sourced')).toBe('Event Sourced')
     expect(tagLabel('  reply-provider  ')).toBe('Reply Provider')
-    expect(tagLabel('oauth')).toBe('OAUTH')
+    expect(tagLabel('oauth')).toBe('OAuth')
     expect(tagLabel('')).toBe('')
   })
 

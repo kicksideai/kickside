@@ -38,7 +38,7 @@ const {
   browseResultCount, workspaceComponents, apiMessage, candidateKey, candidateById, queuedLabel,
   availability, mergeCandidates, loadInstalled, load, whenCatalogReady,
 } = catalog
-const exploreTags = computed(() => catalogTags.value.slice(0, 8))
+const exploreTags = computed(() => catalogTags.value.slice(0, 7))
 const modelCapabilities = useModelCapabilities(emit)
 const capabilities = modelCapabilities.capabilities
 

@@ -700,6 +700,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-tag-pill:hover { border-color: var(--kx-border-strong); color: var(--p-text-color); background: var(--kx-overlay-subtle); }
 .obm-tag-pill:focus-visible { border-color: var(--p-focus-ring-color); outline: none; box-shadow: var(--p-focus-ring-shadow); }
 .obm-tag-pill.is-active { border-color: var(--p-primary-color); background: var(--kx-wash-primary); color: var(--kx-ink-primary); }
+.obm-tag-pill.obm-tag-more { border-style: dashed; background: transparent; color: var(--p-text-muted-color); }
 .obm-tag-count { font-size: 11px; font-weight: 500; opacity: .78; font-variant-numeric: tabular-nums; }
 .obm-explore-tags { display: flex; flex-direction: column; gap: 9px; padding: 11px 12px; border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10); background: var(--kx-surface-1); }
 .obm-explore-tags-head { display: flex; align-items: center; gap: 6px; }

@@ -10,9 +10,13 @@ const NOISE_TAGS = new Set(['kickside', 'kickside-plugin', 'chestor', 'wippy'])
 
 const ACRONYMS = new Set([
   'ai', 'api', 'cli', 'crm', 'csv', 'db', 'dm', 'gtm', 'html', 'http',
-  'json', 'kpi', 'llm', 'mcp', 'oauth', 'ocr', 'pdf', 'sdk', 'sla', 'sql',
+  'json', 'kpi', 'llm', 'mcp', 'ocr', 'pdf', 'sdk', 'sla', 'sql',
   'sso', 'ui', 'url', 'ux', 'xml',
 ])
+
+const DISPLAY_CASING: Record<string, string> = {
+  oauth: 'OAuth',
+}
 
 export interface CatalogTag {
   tag: string
@@ -36,6 +40,7 @@ export function tagLabel(tag: string): string {
     .split(/[-_\s]+/)
     .filter(Boolean)
     .map(part => {
+      if (DISPLAY_CASING[part]) return DISPLAY_CASING[part]
       if (ACRONYMS.has(part)) return part.toUpperCase()
       return part.charAt(0).toUpperCase() + part.slice(1)
     })

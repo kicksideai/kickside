@@ -1,9 +1,12 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { HubModuleListItem } from '../keeper-hub.ts'
 import { moduleAccent, moduleComponent, moduleIcon, moduleIsPrivate, moduleLabel } from '../lib.ts'
 import { moduleDisplayTags, normalizeTag, type CatalogTag } from '../tagCatalog.ts'
+
+const INITIAL_TAG_LIMIT = 10
 
 interface BrowseGroup { id: string; title: string; private?: boolean; modules: HubModuleListItem[] }
 
@@ -31,9 +34,19 @@ const emit = defineEmits<{
   clearTags: []
 }>()
 
+const showAllTags = ref(false)
+const activeTagSet = computed(() => new Set(props.selectedTags.map(normalizeTag).filter(Boolean)))
+const visibleTags = computed(() => {
+  if (showAllTags.value || props.tags.length <= INITIAL_TAG_LIMIT) return props.tags
+  const top = props.tags.slice(0, INITIAL_TAG_LIMIT)
+  const shown = new Set(top.map(item => item.tag))
+  const pinned = props.tags.filter(item => activeTagSet.value.has(item.tag) && !shown.has(item.tag))
+  return [...top, ...pinned]
+})
+const hiddenTagCount = computed(() => Math.max(0, props.tags.length - visibleTags.value.length))
+
 function isTagActive(tag: string): boolean {
-  const key = normalizeTag(tag)
-  return props.selectedTags.some(value => normalizeTag(value) === key)
+  return activeTagSet.value.has(normalizeTag(tag))
 }
 
 function clearFilters() {
@@ -81,7 +94,7 @@ function clearFilters() {
         All
       </button>
       <button
-        v-for="item in tags"
+        v-for="item in visibleTags"
         :key="item.tag"
         type="button"
         class="obm-tag-pill"
@@ -91,6 +104,24 @@ function clearFilters() {
       >
         <span>{{ item.label }}</span>
         <span class="obm-tag-count">{{ item.count }}</span>
+      </button>
+      <button
+        v-if="hiddenTagCount > 0"
+        type="button"
+        class="obm-tag-pill obm-tag-more"
+        :aria-expanded="false"
+        @click="showAllTags = true"
+      >
+        +{{ hiddenTagCount }} more
+      </button>
+      <button
+        v-else-if="showAllTags && tags.length > INITIAL_TAG_LIMIT"
+        type="button"
+        class="obm-tag-pill obm-tag-more"
+        :aria-expanded="true"
+        @click="showAllTags = false"
+      >
+        Fewer tags
       </button>
     </div>
 
