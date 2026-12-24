@@ -17,8 +17,9 @@ local function drive_cte(dialect: string): (string?, error?)
         return nil, internal("unsupported receipt retention dialect " .. dialect)
     end
     local materialize = dialect == sql.type.POSTGRES and "MATERIALIZED " or ""
-    local port = dialect == sql.type.POSTGRES and "(d.action_json::json ->> 'source_ref')"
-        or "json_extract(d.action_json,'$.source_ref')"
+    local port = dialect == sql.type.POSTGRES
+        and "CASE WHEN left(btrim(d.action_json),1)='{' THEN (d.action_json::json ->> 'source_ref') END"
+        or "CASE WHEN json_valid(d.action_json) THEN json_extract(d.action_json,'$.source_ref') END"
     local occurrence_port = "(CASE WHEN d.source_kind='timer' THEN 'timer:' || d.drive_key ELSE COALESCE(NULLIF("
         .. port .. ",''),'timer:' || d.drive_key) END)"
     return "WITH drive_rows AS " .. materialize .. [[(
@@ -31,6 +32,7 @@ local function drive_cte(dialect: string): (string?, error?)
                ]] .. port .. [[ AS source_port,
                ]] .. occurrence_port .. [[ AS occurrence_port
         FROM kickside_automation_drive d
+        WHERE EXISTS (SELECT 1 FROM kickside_automation_receipt r WHERE r.owner_id=d.automation_id)
     ) ]], nil
 end
 
