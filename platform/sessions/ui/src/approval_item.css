@@ -58,7 +58,7 @@
   border-radius: 4px;
 }
 .kx-approval-link:hover .kx-cut { text-decoration: underline; text-underline-offset: 3px; }
-.kx-approval-link:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+.kx-approval-link:focus-visible { outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color); outline-offset: var(--p-focus-ring-offset); }
 .kx-approval-link svg { flex: none; width: 15px; height: 15px; color: var(--p-text-muted-color); }
 .kx-approval-link:hover svg { color: inherit; }
 
