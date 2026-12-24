@@ -13,6 +13,7 @@ local session_index=require("session_index")
 local links=require("links")
 local dm=require("dm")
 local funcs=require("funcs")
+local consts=require("security_consts")
 local reconcile=require("trigger_reconcile")
 local owned={}
 local function query(statement,args)
@@ -59,10 +60,29 @@ local function admission_state()
     return assert(json.encode(state))
 end
 
--- The scope projection commits in reaction to earlier registry changes; its
--- reply settles those commits before this change takes its snapshot.
+-- The scope projection commits in reaction to earlier registry changes; wait
+-- for its supervised process to register and accept requests before settling
+-- those commits and taking this test's registry snapshot.
+local function wait_reconcile()
+    local deadline = time.now():add(10 * time.SECOND)
+    while not process.registry.lookup(consts.SCOPE_PROJECTION_TOPIC) and time.now():before(deadline) do
+        time.sleep("10ms")
+    end
+    test.not_nil((process.registry.lookup(consts.SCOPE_PROJECTION_TOPIC)), "scope projector registered")
+    local reply, err
+    while true do
+        reply, err = reconcile.trigger()
+        if not err or not errors.is(err, errors.UNAVAILABLE) or not time.now():before(deadline) then
+            break
+        end
+        time.sleep("10ms")
+    end
+    test.is_nil(err, tostring(err))
+    test.not_nil(reply, "scope projector acknowledges readiness")
+end
+
 local function bind_host_only()
-    test.not_nil((reconcile.trigger()))
+    wait_reconcile()
     local original = assert(registry.current_version())
     local changes = assert(registry.snapshot()):changes()
     local entries = assert(registry.find({[".id"] = "kickside.contract:host_credential_eligibility"}))
@@ -154,7 +174,7 @@ return {run=test.run_cases(function()
                 { target = "app:guard_nil", kind = errors.INTERNAL },
                 { target = "app:guard_table", kind = errors.INTERNAL },
             }) do
-                test.not_nil((reconcile.trigger()))
+                wait_reconcile()
                 local original = assert(registry.current_version())
                 local changes = assert(registry.snapshot()):changes()
                 local config = assert(registry.get("kickside.identity:db_config"))
