@@ -678,14 +678,14 @@ local function define_tests()
                     claim_batch = function()
                         claim_calls = claim_calls + 1
                         if claim_calls == 1 then
-                            return { { id = "deferred-job-1", worker_id = "slot-1", lease_token = "tok-1", execution_seq = 1 } }, nil, "2026-12-24T00:00:00Z"
+                            return { { id = "deferred-job-1", worker_id = "slot-1", lease_token = "tok-1", execution_seq = 1, run_ctx = { id = "run-1" } } }, nil, "2026-12-24T00:00:00Z"
                         end
                         return {}, nil, "2026-12-24T00:00:01Z"
                     end,
                     due_backlog = function() return { count = 0 }, nil end,
                 },
                 claim_execution = {
-                    record_assigned = function() return "run-1", nil end,
+                    record_assigned = function() return { id = "run-1" }, nil end,
                     release_unstarted = function() return false, nil end,
                 },
                 pool_nudge = {
