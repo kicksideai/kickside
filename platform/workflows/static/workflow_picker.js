@@ -3,7 +3,7 @@ import { p as n, w as i } from "./wc-mount-DE7Netib.js";
 import { s as p } from "./workflow-embed-CWCV8Iat.js";
 import { define as a } from "@wippy-fe/proxy";
 const c = r(
-  () => import("./WorkflowPicker-BHYoOp2i.js").then(({ default: e }) => ({ rootComponent: e, plugins: [s] })),
+  () => import("./WorkflowPicker-DGVQcz7v.js").then(({ default: e }) => ({ rootComponent: e, plugins: [s] })),
   { surface: "compact", loading: "Loading the Workflow picker…", failed: "Could not load the Workflow picker. Reload the page to try again." }
 ), l = {
   type: "object",
