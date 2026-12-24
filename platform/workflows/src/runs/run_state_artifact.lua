@@ -1,14 +1,11 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Shows a run in the chat it started from: a component tag artifact for
--- <kickside-run-state>, announced to the session. Dataflow calls it when a run starts
--- (init function); it receives { dataflow_id, metadata } with session_id in the call
--- context. Workflow runs started from chat name it in launch.lua.
+-- The chat artifact of a run: a component tag artifact for <kickside-run-state>. Dataflow
+-- links this library as its session_artifact and stores and announces what it builds, for
+-- workflow runs, delegated agent runs and flow builder runs started from a chat.
 -- A chat that requires tool approval shows agent content isolated, and the Host mounts
 -- no component there; such a chat gets no run card and the call answers why.
 
 local json = require("json")
-local ctx = require("ctx")
-local artifact_repo = require("artifact_repo")
 local workflow_repo = require("workflow_repo")
 local approval_projection = require("approval_projection")
 
@@ -75,20 +72,6 @@ function M.build(run: any): (Map?, string?)
             display_type = "inline",
         },
     }, nil
-end
-
-function M.handle(args: any): Map
-    local a = type(args) == "table" and (args :: Map) or {}
-    local dataflow_id = str(a.dataflow_id)
-    if dataflow_id == "" then return { success = false, error = "dataflow_id is required" } end
-    local session_id = str((ctx.get("session_id")))
-    if session_id == "" then return { success = false, error = "session_id not found in context" } end
-    local built, build_err = M.build({ dataflow_id = dataflow_id, session_id = session_id, metadata = a.metadata })
-    if not built then return { success = false, error = build_err } end
-    local _, create_err = artifact_repo.create(dataflow_id, session_id, built.kind, built.title, built.content, built.meta)
-    if create_err then return { success = false, error = "Failed to create artifact: " .. tostring(create_err) } end
-    process.send("session." .. session_id, "command", { command = "artifact", artifact_id = dataflow_id })
-    return { success = true, artifact_id = dataflow_id }
 end
 
 return M

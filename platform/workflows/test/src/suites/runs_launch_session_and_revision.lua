@@ -309,7 +309,7 @@ local function define_tests()
 
 
 
-        test.it("starts session-bound workflow runs with the run state artifact initializer", function()
+        test.it("starts session-bound workflow runs with the session artifact initializer", function()
             local id = wid()
             publishable(id)
             local sink: Map = { created = 0, started = 0 }
@@ -328,7 +328,7 @@ local function define_tests()
             runs._update_public_meta = real_meta
             test.is_nil(launch_err)
             test.not_nil(launched)
-            test.eq((sink.last_start_options :: Map).init_func_id, "kickside.workflows.runs:run_state_artifact")
+            test.eq((sink.last_start_options :: Map).init_func_id, "userspace.dataflow.session:artifact")
         end)
 
         test.it("records one exact Automation revision without loose binding aliases", function()

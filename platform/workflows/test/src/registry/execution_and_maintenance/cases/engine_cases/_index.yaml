@@ -128,7 +128,7 @@ entries:
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
       run_state: kickside.workflows.runs:run_state
-      run_state_card: kickside.workflows.runs:run_state_card
+      run_state_card: kickside.workflows.runs:run_state_artifact
 
   - name: wait_answers_test
     kind: function.lua

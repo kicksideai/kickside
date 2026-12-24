@@ -76,8 +76,13 @@ entries:
     version: '>=0.7.50'
     kind: ns.dependency
     meta:
-      comment: Production Workflow compilation and runs directly create and execute Dataflow graphs.
+      comment: >-
+        Production Workflow compilation and runs directly create and execute Dataflow graphs.
+        Runs started from a chat show there as the run state component.
     component: wippy/dataflow
+    parameters:
+      - name: userspace.dataflow:session_artifact
+        value: kickside.workflows.runs:run_state_artifact
 
   - name: dep.wippy.llm
     version: '*'

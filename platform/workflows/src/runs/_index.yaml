@@ -51,27 +51,12 @@ entries:
       run_time: kickside.workflows.runs:run_time
       runs_completion: kickside.workflows.runs:runs_completion
 
-  - name: run_state_card
-    kind: library.lua
-    meta: { comment: "The kickside-run-state component tag artifact content of a run (run_state_artifact)." }
-    source: file://run_state_artifact.lua
-    modules: [json, ctx]
-    imports:
-      artifact_repo: wippy.session.persist:artifact_repo
-      approval_projection: wippy.session.approval:projection
-      workflow_repo: kickside.workflows.repo:repo
-
   - name: run_state_artifact
-    kind: function.lua
-    meta:
-      comment: >-
-        Dataflow init function that shows a run in the chat it started from: a component tag
-        artifact for kickside-run-state, announced to the session in the call context.
+    kind: library.lua
+    meta: { comment: "Builds the chat artifact of a run, the kickside-run-state component tag; linked into Dataflow as its session_artifact." }
     source: file://run_state_artifact.lua
-    method: handle
-    modules: [json, ctx]
+    modules: [json]
     imports:
-      artifact_repo: wippy.session.persist:artifact_repo
       approval_projection: wippy.session.approval:projection
       workflow_repo: kickside.workflows.repo:repo
 
