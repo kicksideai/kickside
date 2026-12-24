@@ -253,10 +253,12 @@ return test.run_cases(function()
             test.eq(active(), 0)
             exec("UPDATE kickside_thread SET max_pruned_seq=5 WHERE id=$1", { component_id })
             local last = model(component_id, 3)
-            local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
-            test.is_nil(wake_err, tostring(wake_err))
-            while count(last) > 0 and time.now():unix_nano() < deadline do time.sleep("20ms") end
-            test.eq(count(last), 0)
+            with_sweeper(function(_pid)
+                local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
+                test.is_nil(wake_err, tostring(wake_err))
+                while count(last) > 0 and time.now():unix_nano() < deadline do time.sleep("20ms") end
+                test.eq(count(last), 0)
+            end)
         end
 
         local function release(kind: string, id: string, job: string, cursor: string?): any
@@ -621,17 +623,19 @@ return test.run_cases(function()
             end
             test.eq(found, last_upload)
             db:release()
-            local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
-            test.is_nil(wake_err, tostring(wake_err))
-            local events = {}
-            local deadline = time.now():unix_nano() + WAIT_MS * 1000000
-            while #events == 0 and time.now():unix_nano() < deadline do
-                events = query("SELECT external_version FROM kickside_event WHERE thread_id=$1 AND external_id=$2 AND type=$3",
-                    { component_id, last_upload, upload_types.EVENT.COMPLETED })
-                if #events == 0 then time.sleep("50ms") end
-            end
-            test.eq(#events, 1, "the retention owner advances past empty pages")
-            test.eq(events[1].external_version, last_job)
+            with_sweeper(function(_pid)
+                local _, wake_err = notifier.notify({ kind = "uploads_retention_test" })
+                test.is_nil(wake_err, tostring(wake_err))
+                local events = {}
+                local deadline = time.now():unix_nano() + WAIT_MS * 1000000
+                while #events == 0 and time.now():unix_nano() < deadline do
+                    events = query("SELECT external_version FROM kickside_event WHERE thread_id=$1 AND external_id=$2 AND type=$3",
+                        { component_id, last_upload, upload_types.EVENT.COMPLETED })
+                    if #events == 0 then time.sleep("50ms") end
+                end
+                test.eq(#events, 1, "the retention owner advances past empty pages")
+                test.eq(events[1].external_version, last_job)
+            end)
             exec("DELETE FROM kickside_upload_read_model WHERE component_id=$1", { component_id })
             exec("DELETE FROM kickside_uploads WHERE actor_id=$1", { owner })
         end)
