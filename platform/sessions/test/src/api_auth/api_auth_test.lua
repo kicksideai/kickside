@@ -14,8 +14,8 @@ local function make_req(body: any, body_err: any?)
     }
 end
 
-local function make_res()
-    local state = { status = nil, body = nil, content_type = nil }
+local function make_res(): (any, any)
+    local state: any = { status = nil, body = nil, content_type = nil }
     return {
         set_content_type = function(_, ct) state.content_type = ct end,
         set_status = function(_, code) state.status = code end,
@@ -30,8 +30,8 @@ end
 local function invoke_favorite(actor: any, body: any, sessions: any)
     local req = make_req(body, nil)
     local res, state = make_res()
-    local writes = {}
-    local notices = {}
+    local writes: { any } = {}
+    local notices: { any } = {}
 
     local svc = favorite.new({
         http = {

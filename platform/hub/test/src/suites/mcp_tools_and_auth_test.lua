@@ -62,7 +62,7 @@ local function define_tests()
                 { method = "POST", path = "/api/onboarding/requirement-resolution", body = "{}" },
             }
             for _, spec in ipairs(checks) do
-                local opts = { timeout = 10, headers = { ["Content-Type"] = "application/json" } }
+                local opts: any = { timeout = 10, headers = { ["Content-Type"] = "application/json" } }
                 if spec.body then opts.body = spec.body end
                 local res, err = http_client.request(spec.method, base .. spec.path, opts)
                 test.is_nil(err, spec.method .. " " .. spec.path .. ": " .. tostring(err))
@@ -79,18 +79,18 @@ local function define_tests()
             test.is_nil(terr, tostring(terr))
 
             local base = assert(http_address.url("app:gateway"))
-            local headers = { Authorization = "Bearer " .. token, ["Content-Type"] = "application/json" }
+            local headers = { Authorization = "Bearer " .. tostring(token), ["Content-Type"] = "application/json" }
             for _, spec in ipairs({
                 { method = "GET", path = "/api/hub/required-setup?component=kickside/hub" },
                 { method = "POST", path = "/api/hub/required-setup", body = "{}" },
                 { method = "GET", path = "/api/hub/required-setups" },
             }) do
-                local opts = { timeout = 10, headers = headers }
+                local opts: any = { timeout = 10, headers = headers }
                 if spec.body then opts.body = spec.body end
                 local res, err = http_client.request(spec.method, base .. spec.path, opts)
                 test.is_nil(err, spec.method .. " " .. spec.path .. ": " .. tostring(err))
                 test.eq(res.status_code, 403, spec.method .. " " .. spec.path .. " body=" .. tostring(res.body))
-                local decoded = json.decode(res.body)
+                local decoded = json.decode(tostring(res.body or ""))
                 if type(decoded) == "table" and decoded.code ~= nil then
                     test.eq(decoded.code, "FORBIDDEN")
                 end
