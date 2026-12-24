@@ -62,11 +62,33 @@
 .wf-run-ver.is-draft { background: color-mix(in srgb, var(--wf-amber) 16%, transparent); color: color-mix(in srgb, var(--wf-amber) 35%, var(--p-text-color)); }
 .wf-panel-how .wf-run-ver { margin-right: 6px; vertical-align: middle; }
 .wf-run-tabs { margin-top: 14px; }
+.wf-run-tabs .p-tablist-tab-list {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--wf-line-soft);
+  margin-bottom: 10px;
+}
+.wf-run-tabs .p-tab {
+  padding: 6px 2px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--wf-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wf-run-tabs .p-tab:hover { color: var(--p-text-color); }
 /* The shared facade keeps the primary underline bright, but its primary text
    token is only 2.78:1 on this panel's light surface. Blend it toward the
    semantic text token so the selected Run-inspector tab stays recognisable and
    clears normal-text contrast in both product themes. */
-.wf-run-tabs .p-tab.p-tab-active { color: color-mix(in srgb, var(--p-primary-color) 50%, var(--p-text-color)); }
+.wf-run-tabs .p-tab.p-tab-active {
+  color: color-mix(in srgb, var(--p-primary-color) 50%, var(--p-text-color));
+  border-bottom-color: var(--p-primary-color);
+}
 .wf-run-select-hint { margin-top: 16px; }
 .wf-run-timeline { margin-top: 16px; }
 .wf-timeline-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
@@ -227,8 +249,8 @@
 }
 
 /* While a run overlay is showing, steps that haven't run read calm and dim so the ones
-   that did — completed, failed, running — carry the eye. */
-.wf--run .wfn.is-idle, .wf--run .wfn.is-pending { opacity: .5; transition: opacity .2s var(--wf-ease); }
+   that did — completed, failed, running — carry the eye without ghosting out. */
+.wf--run .wfn.is-idle, .wf--run .wfn.is-pending { opacity: .56; transition: opacity .2s var(--wf-ease); }
 
 /* Popovers stay inside compact embedded editors instead of clipping against the host. */
 .wf-sim-pop, .wf-runs-pop, .wf-vers-pop { max-width: calc(100cqw - 16px); }

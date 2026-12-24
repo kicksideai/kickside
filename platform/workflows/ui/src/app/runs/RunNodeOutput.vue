@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -21,20 +22,20 @@ import RunTimeline from './RunTimeline.vue'
 import { downloadJson } from '../mapping/portable'
 import { runExportFilename } from './run-debug'
 
-// The right panel while viewing a past run: replaces the editable NodeConfigPanel
-// entirely, so "viewing history" vs "editing" is a different panel, not a subtler
-// mode flag a user could miss. With no node selected it shows the run's own summary and
-// a re-run affordance; clicking a step folds that node's real data rows (getRunNodeData)
-// into one inspection — why it failed, what it received, what it produced, its agent
-// trace and its timing — all read-only.
 const props = defineProps<{
   workflowId: string
   run: RunRow
   node: WfNode | null
   nodeStatus?: NodeRunStatus
   nodeHeaders?: RunNodeHeader[]
+  pinnedOutput?: boolean
 }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'exit-run'): void; (e: 'rerun'): void }>()
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'exit-run'): void
+  (e: 'rerun'): void
+  (e: 'toggle-pin', nodeId: string, value: unknown): void
+}>()
 
 const loading = ref(false)
 const inspection = ref<NodeInspection | null>(null)
@@ -106,7 +107,6 @@ async function load() {
   }
 }
 watch(() => [props.run.run_id, props.node?.id, props.nodeStatus], load, { immediate: true })
-// The shared markdown element renders agent prose (a step's text output) formatted.
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => { /* no-op */ }) })
 
 const stepTitle = computed(() => humanTitle(props.node?.title, props.node?.ref) || 'Step')
@@ -114,7 +114,6 @@ const timingLabel = computed(() => {
   const ms = inspection.value?.timing.durationMs
   return ms != null ? formatDuration(ms) : ''
 })
-// Finish has no rows of its own; its result is the run's output.
 const outputValue = computed(() => {
   const own = inspection.value?.output
   if (own != null) return own
@@ -124,7 +123,6 @@ const hasData = computed(() => {
   const i = inspection.value
   return !!i && (i.input != null || outputValue.value != null || i.error != null || i.agentActions.length > 0)
 })
-// Retention deletes a finished run's step rows, so an empty list on a run past the window is expired data.
 const pastRetention = computed(() => {
   const days = props.run.step_data_retention_days
   const finished = Date.parse(props.run.finished_at ?? '')
@@ -204,7 +202,6 @@ async function downloadExport() {
       <div v-if="loading" class="wf-panel-note"><ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading step data" /><span>Loading this step’s data…</span></div>
       <Message v-else-if="loadError" severity="error" :closable="false">{{ loadError }}</Message>
       <template v-else-if="inspection">
-        <!-- Error first: a directed moment — what happened, then what to do next. -->
         <div v-if="inspection.error" class="wf-run-fail">
           <div class="wf-run-fail-h">
             <Icon icon="tabler:alert-triangle" aria-hidden="true" />
@@ -219,6 +216,22 @@ async function downloadExport() {
             icon="tabler:alert-triangle"
             :open="false"
           />
+        </div>
+
+        <div v-if="showOutput" class="wf-pin-bar">
+          <div class="wf-pin-bar-txt">
+            <strong>{{ pinnedOutput ? 'Test output pinned' : 'Pin test output' }}</strong>
+            <small>{{ pinnedOutput ? 'Downstream steps reuse this snapshot while editing.' : 'Freeze this output to test downstream steps without re-running.' }}</small>
+          </div>
+          <button
+            type="button"
+            class="wf-pin-btn"
+            :class="pinnedOutput && 'is-pinned'"
+            @click="emit('toggle-pin', node.id, outputValue)"
+          >
+            <Icon :icon="pinnedOutput ? 'tabler:pin-filled' : 'tabler:pin'" aria-hidden="true" />
+            <span>{{ pinnedOutput ? 'Pinned' : 'Pin data' }}</span>
+          </button>
         </div>
 
         <Message v-if="dataUnavailable" severity="info" :closable="false">Step data is no longer available<span v-if="run.step_data_retention_days != null">. Step data is kept for {{ run.step_data_retention_days }} days.</span></Message>

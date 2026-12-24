@@ -1,42 +1,71 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { BaseEdge, EdgeLabelRenderer, Position, getBezierPath, useVueFlow, type EdgeProps } from '@vue-flow/core'
+import { BaseEdge, EdgeLabelRenderer, Position, useVueFlow, type EdgeProps } from '@vue-flow/core'
 import { completenessBadgePosition } from './mapping-edge-position'
+import { buildRoutedEdgePath, type EdgeTone } from './edge-routing'
 
 interface MappingEdgeData {
   unmappedRequired?: string[]
   contractUnavailable?: boolean
+  tone?: EdgeTone
+  busX?: number
+  bypassLaneX?: number
+  bypassLandOffset?: number
+  targetOffset?: number
+  runPill?: string
+  dimmed?: boolean
+  highlighted?: boolean
+  active?: boolean
+  done?: boolean
 }
 
 const props = defineProps<EdgeProps<MappingEdgeData>>()
 const { getViewport } = useVueFlow()
-const path = computed(() => getBezierPath({
+
+const effectiveTargetX = computed(() => {
+  const offset = props.data?.targetOffset || 0
+  return (props.targetPosition || Position.Top) === Position.Top ? props.targetX + offset : props.targetX
+})
+
+const routed = computed(() => buildRoutedEdgePath({
   sourceX: props.sourceX,
   sourceY: props.sourceY,
   sourcePosition: props.sourcePosition || Position.Bottom,
-  targetX: props.targetX,
+  targetX: effectiveTargetX.value,
   targetY: props.targetY,
   targetPosition: props.targetPosition || Position.Top,
   curvature: props.curvature,
+  tone: props.data?.tone,
+  busX: props.data?.busX,
+  bypassLaneX: props.data?.bypassLaneX,
+  bypassLandOffset: props.data?.bypassLandOffset,
 }))
+
 const unmappedCount = computed(() => props.data?.unmappedRequired?.length || 0)
 const contractUnavailable = computed(() => props.data?.contractUnavailable === true)
-// The badge's translate lands inside VueFlow's zoom-scaled transform pane, so the
-// perpendicular clearance completenessBadgePosition computes must be given the live zoom
-// to stay a constant screen distance off the wire instead of ballooning outward on a
-// tightly auto-fit graph (a small workflow can fit well above 1x zoom).
+const showErrorHalo = computed(() => props.data?.tone === 'err' && !props.data?.dimmed)
+const runPill = computed(() => props.data?.runPill || '')
+
 const badgePosition = computed(() => completenessBadgePosition(
-  props.sourceX, props.sourceY, props.targetX, props.targetY, path.value[1], path.value[2], getViewport().zoom,
+  props.sourceX, props.sourceY, effectiveTargetX.value, props.targetY, routed.value.labelX, routed.value.labelY, getViewport().zoom,
 ))
 </script>
 
 <template>
+  <!-- Background halo under-stroke beneath red failure wires so crossings read cleanly as layered depth -->
+  <path
+    v-if="showErrorHalo"
+    :d="routed.path"
+    class="wf-edge-halo"
+    fill="none"
+  />
   <BaseEdge
     :id="id"
-    :path="path[0]"
+    :path="routed.path"
     :label="label"
-    :label-x="path[1]"
-    :label-y="path[2]"
+    :label-x="routed.labelX"
+    :label-y="routed.labelY"
     :label-style="labelStyle"
     :label-show-bg="labelShowBg"
     :label-bg-style="labelBgStyle"
@@ -46,6 +75,12 @@ const badgePosition = computed(() => completenessBadgePosition(
     :marker-end="markerEnd"
     :interaction-width="interactionWidth"
   />
+  <EdgeLabelRenderer v-if="runPill">
+    <span
+      class="wf-edge-run-pill"
+      :style="{ transform: `translate(-50%, -50%) translate(${routed.labelX}px, ${routed.labelY}px)` }"
+    >{{ runPill }}</span>
+  </EdgeLabelRenderer>
   <EdgeLabelRenderer v-if="unmappedCount || contractUnavailable">
     <span
       class="wf-edge-completeness-badge"

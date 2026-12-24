@@ -88,12 +88,13 @@ describe('workflow visual composition contract', () => {
     expect(nodes).toMatch(/\.wfn\s*\{[^}]*border:\s*1\.5px solid[^}]*background:\s*color-mix/s)
     expect(nodes).toMatch(/\.wfn--selected\s*\{[^}]*box-shadow:[^}]*var\(--wf-elev-2\)/s)
     expect(nodes).not.toContain('repeating-linear-gradient(90deg')
-    // Start/Finish/Error read as locked (lock badge + muted contract palette), never as
-    // a half-pill shape — no boundary selector overrides the card's own border-radius.
+    // Start/Finish/Error read as contract boundaries (dashed perimeter + calm palette, no mystery lock circle),
+    // never as a half-pill shape — no boundary selector overrides the card's own border-radius.
     expect(nodes).not.toMatch(/\.wfn--boundary-(?:start|finish|error)[^{]*\{[^}]*border-radius:\s*999px/s)
-    expect(nodes).toMatch(/\.wfn-await\s*\{[^}]*right:\s*12px[^}]*background:\s*var\(--wf-panel\)/s)
+    expect(nodes).not.toContain('.wfn-lock')
+    expect(nodes).toMatch(/\.wfn-inline-run--wait\s*\{[^}]*color:\s*var\(--kx-ink-warn\)/s)
     // A run-result mark is a badge on the icon tile (an avatar presence dot), not a
-    // detached bubble floating over the card's own header/lock area.
+    // detached bubble floating over the card's own header area.
     expect(nodes).toMatch(/\.wfn-well\s*\{[^}]*position:\s*relative/s)
     expect(nodes).toMatch(/\.wfn-status\s*\{[^}]*position:\s*absolute[^}]*bottom:\s*-4px[^}]*right:\s*-4px/s)
     expect(nodes).not.toMatch(/\.wfn-check\b/)

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import Button from 'primevue/button'
 import ButtonGroup from 'primevue/buttongroup'
@@ -5,15 +6,14 @@ import { computed, nextTick, ref, type ComponentPublicInstance } from 'vue'
 import { Icon } from '@iconify/vue'
 import { ADD_TRIGGER_PUBLISH_FIRST, canAddTrigger } from '../panels/add-trigger'
 
-// The editor's command surface. Primary actions (Undo/Redo, Add trigger, Run, Publish)
-// stay explicit at every width. Canvas-view controls (Fit/Auto layout/Layout direction/
-// Hide steps) collapse into one View menu; Export and Share — the least frequent
-// commands — collapse into one overflow menu. Past runs and Versions (renamed from
-// History, which read as a near-synonym of Past runs) are their own clearly labeled
-// buttons. Commands remain owned by WorkflowCanvas — this component only composes their
-// presentation, so there is still one state/mutation path.
+// The editor's command surface. Displays the full workflow identity (folder breadcrumb,
+// workflow title, published/draft status pill, step count) alongside explicit primary
+// actions (Undo/Redo/Connections, View menu, Past runs, Versions, Add trigger, Run,
+// Run published, overflow, Publish). Commands remain owned by WorkflowCanvas.
 const props = defineProps<{
   workflowTitle?: string
+  workflowFolder?: string
+  hasDraftChanges?: boolean
   paletteOpen: boolean
   countLabel: string
   canUndo: boolean
@@ -37,6 +37,28 @@ const addTriggerAriaLabel = computed(() => addTriggerAvailable.value
   ? 'Add trigger'
   : `Add trigger unavailable. ${ADD_TRIGGER_PUBLISH_FIRST}.`)
 
+const versionState = computed(() => {
+  if (props.publishedVersion > 0 && !props.hasDraftChanges) {
+    return {
+      tone: 'published' as const,
+      full: `v${props.publishedVersion} Published`,
+      short: `v${props.publishedVersion}`,
+    }
+  }
+  if (props.publishedVersion > 0 && props.hasDraftChanges) {
+    return {
+      tone: 'draft' as const,
+      full: `v${props.publishedVersion} · Draft`,
+      short: `v${props.publishedVersion}*`,
+    }
+  }
+  return {
+    tone: 'draft' as const,
+    full: 'Draft',
+    short: 'Draft',
+  }
+})
+
 const emit = defineEmits<{
   back: []
   'toggle-palette': []
@@ -45,9 +67,6 @@ const emit = defineEmits<{
   fit: []
   'auto-layout': []
   'toggle-direction': []
-  // A command that opens a surface reports the element that invoked it, so the canvas can
-  // anchor that surface and return focus here once it closes. A command dispatched from a
-  // menu reports the menu's own opener, which is what remains on screen.
   'edit-connections': [invoker: HTMLElement | null]
   'toggle-runs': [invoker: HTMLElement | null]
   'add-trigger': [invoker: HTMLElement | null]
@@ -63,9 +82,6 @@ function invokerOf(event: Event): HTMLElement | null {
   return event.currentTarget instanceof HTMLElement ? event.currentTarget : null
 }
 
-// One open/close/keyboard-nav contract shared by every toolbar dropdown (View, and the
-// Export/Share overflow). The menus stay in this component's own DOM so their items are
-// reachable from the toolbar's focus order at any width.
 function useToolbarMenu() {
   const open = ref(false)
   const button = ref<HTMLButtonElement | null>(null)
@@ -83,9 +99,6 @@ function useToolbarMenu() {
     open.value = false
     if (restoreFocus) nextTick(() => button.value?.focus())
   }
-  // A chosen command returns focus to the stable opener before emitting; a command that
-  // opens a dialog may then move focus into that dialog, while an immediate command
-  // retains a valid keyboard position in the toolbar.
   async function choose(run: () => void) {
     open.value = false
     await nextTick()
@@ -114,14 +127,9 @@ function useToolbarMenu() {
 
 const viewMenu = useToolbarMenu()
 const overflowMenu = useToolbarMenu()
-// Only one toolbar dropdown is open at a time — opening the other closes whichever is
-// already open, the standard single-open-menu contract.
 async function toggleView() { overflowMenu.close(); await viewMenu.toggle() }
 async function toggleOverflow() { viewMenu.close(); await overflowMenu.toggle() }
 
-// `ref="name"` string bindings only resolve a top-level setup binding, not a nested
-// property path — a function ref assigns into the menu's own button/menu refs instead.
-// A Button ref is the component instance, so the host element comes off `$el`.
 type TemplateRefEl = Element | ComponentPublicInstance | null
 function hostElement(el: TemplateRefEl): HTMLElement | null {
   if (el instanceof HTMLElement) return el
@@ -136,16 +144,23 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
 
 <template>
   <header class="wf-top">
-    <Button text rounded title="Back to Workflows" aria-label="Back to Workflows" @click="emit('back')"><Icon icon="tabler:arrow-left" aria-hidden="true" /></Button>
-    <span v-if="workflowTitle" class="wf-top-title" :title="workflowTitle">{{ workflowTitle }}</span>
-    <span class="wf-top-count">{{ countLabel }}</span>
+    <div class="wf-top-identity">
+      <Button severity="secondary" text rounded title="Back to Workflows" aria-label="Back to Workflows" @click="emit('back')"><Icon icon="tabler:arrow-left" aria-hidden="true" /></Button>
+      <span v-if="workflowFolder" class="wf-top-folder" :title="workflowFolder">
+        <Icon icon="tabler:folder" aria-hidden="true" />
+        <span>{{ workflowFolder }}</span>
+      </span>
+      <span v-if="workflowFolder && workflowTitle" class="wf-top-slash" aria-hidden="true">/</span>
+      <span v-if="workflowTitle" class="wf-top-title" :title="workflowTitle">{{ workflowTitle }}</span>
+      <span class="wf-top-status" :class="`is-${versionState.tone}`">
+        <span class="wf-top-status-dot" aria-hidden="true"></span>
+        <span class="wf-top-status-full">{{ versionState.full }}</span>
+        <span class="wf-top-status-short">{{ versionState.short }}</span>
+      </span>
+      <span v-if="countLabel" class="wf-top-count">{{ countLabel }}</span>
+    </div>
     <div class="wf-top-spacer"></div>
 
-    <!-- One group: three graph-editing actions that act on the canvas as a whole.
-         Same secondary/outlined treatment as View, Past runs and Versions further
-         along this row, so it reads as one bordered control rather than three
-         floating glyphs. ButtonGroup merges the adjacent borders and owns the
-         end radii, so the buttons drop `rounded`. -->
     <ButtonGroup class="wf-edit-actions">
       <Button severity="secondary" outlined :disabled="!canUndo || viewingRun" title="Undo (⌘Z)" aria-label="Undo" @click="emit('undo')"><Icon icon="tabler:arrow-back-up" aria-hidden="true" /></Button>
       <Button severity="secondary" outlined :disabled="!canRedo || viewingRun" title="Redo (⌘⇧Z)" aria-label="Redo" @click="emit('redo')"><Icon icon="tabler:arrow-forward-up" aria-hidden="true" /></Button>
@@ -166,9 +181,9 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
     </div>
 
     <Button class="wf-toolbar-compactable" severity="secondary" :outlined="!(runsOpen || viewingRun)" title="Past runs" aria-label="Past runs" @click="emit('toggle-runs', invokerOf($event))"><Icon icon="tabler:history" aria-hidden="true" /><span>Past runs</span></Button>
-    <Button class="wf-toolbar-compactable" severity="secondary" :outlined="!historyOpen" title="Version history" aria-label="Versions" @click="emit('toggle-history', invokerOf($event))"><Icon icon="tabler:versions" aria-hidden="true" /><span>Versions</span></Button>
+    <Button class="wf-toolbar-compactable wf-hide-phone" severity="secondary" :outlined="!historyOpen" title="Version history" aria-label="Versions" @click="emit('toggle-history', invokerOf($event))"><Icon icon="tabler:versions" aria-hidden="true" /><span>Versions</span></Button>
     <span class="wf-vsep"></span>
-    <Button class="wf-toolbar-compactable" severity="secondary" outlined :disabled="!addTriggerAvailable" :title="addTriggerTitle" :aria-label="addTriggerAriaLabel" @click="emit('add-trigger', invokerOf($event))"><Icon icon="tabler:plug-connected" aria-hidden="true" /><span>Add trigger</span></Button>
+    <Button class="wf-toolbar-compactable wf-hide-phone" severity="secondary" outlined :disabled="!addTriggerAvailable" :title="addTriggerTitle" :aria-label="addTriggerAriaLabel" @click="emit('add-trigger', invokerOf($event))"><Icon icon="tabler:plug-connected" aria-hidden="true" /><span>Add trigger</span></Button>
 
     <div class="wf-top-spacer"></div>
 
@@ -177,7 +192,7 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
       <span>{{ runActive ? 'Close run' : 'Run' }}</span>
     </Button>
 
-    <Button severity="secondary" outlined aria-label="Run published" :disabled="!publishedVersion || viewingRun" title="Run a published version with a selected account" @click="emit('run-published', invokerOf($event))">Run published</Button>
+    <Button class="wf-run-published-btn" severity="secondary" outlined aria-label="Run published" :disabled="!publishedVersion || viewingRun" title="Run a published version with a selected account" @click="emit('run-published', invokerOf($event))">Run published</Button>
 
     <div class="wf-toolbar-menu-wrap">
       <Button :ref="bindOverflowButton" text rounded :severity="overflowMenu.open.value ? undefined : 'secondary'" title="More workflow actions" aria-label="More workflow actions" aria-haspopup="menu" :aria-expanded="overflowMenu.open.value" @click="toggleOverflow"><Icon icon="tabler:dots" aria-hidden="true" /></Button>
@@ -188,6 +203,6 @@ function bindOverflowMenu(el: TemplateRefEl) { overflowMenu.menu.value = hostEle
       </div>
     </div>
 
-    <Button severity="secondary" outlined :disabled="publishBusy" :loading="publishBusy" title="Publish this workflow" @click="emit('publish')"><Icon v-if="!publishBusy" icon="tabler:rocket" aria-hidden="true" /><span>Publish</span></Button>
+    <Button class="wf-publish-btn" severity="secondary" outlined :disabled="publishBusy" :loading="publishBusy" title="Publish this workflow" @click="emit('publish')"><Icon v-if="!publishBusy" icon="tabler:rocket" aria-hidden="true" /><span>Publish</span></Button>
   </header>
 </template>

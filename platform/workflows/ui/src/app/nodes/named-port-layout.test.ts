@@ -8,9 +8,11 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 
 const nodeStyles = readFileSync(resolve(HERE, '../../styles/nodes.css'), 'utf8')
 
-describe('named outcome port layout', () => {
-  it('anchors the handle edge at the card boundary and keeps its label above the edge', () => {
-    expect(nodeStyles).toMatch(/\.wfn-portrow\s*\{[^}]*bottom:\s*-22px;/s)
-    expect(nodeStyles).toMatch(/\.wfn-portlabel\s*\{[^}]*top:\s*-16px;/s)
+describe('docked outcome port tray layout', () => {
+  it('docks output and Failed port pills cleanly inside the card footer without hanging overflow', () => {
+    expect(nodeStyles).toMatch(/\.wfn-ports\s*\{[^}]*display:\s*grid[^}]*border-top:/s)
+    expect(nodeStyles).toMatch(/\.wfn-port-pill\s*\{[^}]*cursor:\s*pointer/s)
+    expect(nodeStyles).toMatch(/\.wfn-port-pill--err\s*\{[^}]*color:\s*var\(--kx-ink-danger\)/s)
+    expect(nodeStyles).not.toContain('.wfn-lock')
   })
 })
