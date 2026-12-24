@@ -3,6 +3,7 @@ override:
   app:gateway:addr: ":${http_port}"
   app:db:file: ${sqlite_path}
   kickside.core.jobs.service:worker.service:lifecycle.auto_start: false
+  kickside.core.retention.service:sweeper.service:lifecycle.auto_start: false
 workspace:
   replacements:
     kickside/realtime-dispatch: ../../../core/realtime-dispatch
