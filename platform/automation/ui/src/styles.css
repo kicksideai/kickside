@@ -173,7 +173,7 @@ wippy-loading, wippy-error { height: 100%; }
   cursor: pointer;
 }
 .kx-status-opt:hover, .kx-status-opt:focus-visible { background: var(--kx-overlay-hover); outline: none; }
-.kx-status-opt.is-selected { font-weight: 600; color: var(--p-primary-color); background: var(--kx-wash-primary); }
+.kx-status-opt.is-selected { font-weight: 600; color: var(--kx-ink-primary); background: var(--kx-wash-primary); }
 .kx-status-opt-check { width: 14px; height: 14px; flex: none; }
 
 .kx-page-err { margin: 10px 20px 0; flex: none; }
@@ -324,13 +324,13 @@ wippy-loading, wippy-error { height: 100%; }
   justify-content: center;
   border: 1px solid transparent;
   background: var(--kx-wash-primary);
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 .kx-ficon svg { width: 17px; height: 17px; }
 .kx-ficon--primary {
   background: var(--kx-wash-primary);
   border-color: color-mix(in srgb, var(--p-primary-color) 28%, transparent);
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 .kx-ficon--info {
   background: var(--kx-wash-info);
@@ -433,7 +433,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-flow-target.is-link:hover {
   border-color: color-mix(in srgb, var(--p-primary-color) 42%, var(--p-content-border-color));
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 
 /* Health sparkline & timing column */
@@ -497,7 +497,7 @@ wippy-loading, wippy-error { height: 100%; }
   min-width: 0;
 }
 .kx-actions .is-active {
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
   border-color: color-mix(in srgb, var(--p-primary-color) 38%, var(--p-content-border-color));
   background: var(--kx-wash-primary);
 }
@@ -538,7 +538,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-admin-item strong { display: block; overflow: hidden; color: var(--p-text-color); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .kx-admin-item strong em { color: var(--p-text-muted-color); font-size: 11px; font-style: normal; font-weight: 600; }
 .kx-admin-item code { display: block; margin-top: 4px; overflow: hidden; color: var(--p-text-muted-color); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
-.kx-admin-item a { display: inline-block; margin-top: 4px; color: var(--p-primary-color); font-size: 11px; font-weight: 650; text-decoration: none; }
+.kx-admin-item a { display: inline-block; margin-top: 4px; color: var(--kx-ink-primary); font-size: 11px; font-weight: 650; text-decoration: none; }
 .kx-admin-item a:hover { text-decoration: underline; }
 
 /* ── Responsive breakpoints (1024px 2-row header, 560px / 390px mobile) ── */
@@ -704,7 +704,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-cat-ico svg { width: 18px; height: 18px; }
 .kx-cat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .kx-cat-name { font-size: 13px; font-weight: 600; }
-.kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--p-primary-color); visibility: hidden; }
+.kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--kx-ink-primary); visibility: hidden; }
 .kx-cat-card.sel .kx-cat-check { visibility: visible; }
 .kx-cat-empty { font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 2px; }
 
@@ -787,7 +787,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ActionMenu */
 .kx-menu { position: relative; display: inline-flex; }
 .kx-menu-trigger.is-active {
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
   border-color: color-mix(in srgb, var(--p-primary-color) 38%, var(--p-content-border-color));
   background: var(--kx-wash-primary);
 }
@@ -905,8 +905,8 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-drawer-tab svg { width: 15px; height: 15px; }
 .kx-drawer-tab:hover { color: var(--p-text-color); }
-.kx-drawer-tab.is-active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
-.kx-drawer-tab:focus-visible { outline: none; color: var(--p-primary-color); }
+.kx-drawer-tab.is-active { color: var(--kx-ink-primary); border-bottom-color: var(--p-primary-color); }
+.kx-drawer-tab:focus-visible { outline: none; color: var(--kx-ink-primary); }
 
 .kx-drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px; }
 .kx-dsec { display: flex; flex-direction: column; gap: 13px; }

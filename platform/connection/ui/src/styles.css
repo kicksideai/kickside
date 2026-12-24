@@ -60,13 +60,13 @@ wippy-loading, wippy-error { height: 100%; }
 .lt-section-header { margin: 0; font-size: 12px; line-height: 1.3; font-weight: 750; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
 .lt-empty-hero {
   width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
-  background: var(--acs); color: var(--ac);
+  background: var(--acs); color: var(--kx-ink-primary);
 }
 .lt-empty-hero svg { width: 28px; height: 28px; }
 /* The empty-state hero is not a Tag, so it keeps a class named for the state it
    is reporting; the colour is the theme's severity ramp, not a KickSide tone. */
 .lt-empty-hero.is-success { background: var(--gns); color: var(--kx-ink-success); }
-.lt-empty-hero.is-info { background: var(--acs); color: var(--ac); }
+.lt-empty-hero.is-info { background: var(--acs); color: var(--kx-ink-primary); }
 .lt-empty-hero.is-danger { background: var(--rds); color: var(--kx-ink-danger); }
 .e-title { font-size: 15px; font-weight: 750; color: var(--t1); }
 .e-sub { margin-top: 4px; font-size: 13px; color: var(--t3); }
@@ -138,7 +138,7 @@ wippy-loading, wippy-error { height: 100%; }
   width: 28px; height: 28px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
   background: var(--s2); border: 1px solid var(--b1); color: var(--t2); transition: background .15s, color .15s, border-color .15s;
 }
-.lc-add:hover { background: var(--acs); color: var(--ac); border-color: var(--ac); }
+.lc-add:hover { background: var(--acs); color: var(--kx-ink-primary); border-color: var(--ac); }
 .lc-add.lc-danger:hover, .lc-add.lc-danger.armed { background: var(--rds); color: var(--kx-ink-danger); border-color: color-mix(in srgb, var(--rd) 35%, transparent); }
 .lc-add.lc-danger.armed { opacity: 1; }
 .lc-add svg { width: 15px; height: 15px; }
@@ -172,7 +172,7 @@ wippy-loading, wippy-error { height: 100%; }
 .setup-name { font-family: var(--font-h); font-size: 14px; font-weight: 700; color: var(--t1); }
 .setup-desc { font-size: 12px; color: var(--t3); }
 .setup-arrow { width: 16px; height: 16px; color: var(--t4); transition: color .15s, transform .15s; }
-.setup-card:hover .setup-arrow { color: var(--ac); transform: translateX(2px); }
+.setup-card:hover .setup-arrow { color: var(--kx-ink-primary); transform: translateX(2px); }
 
 .connpick {
   display: grid;
@@ -256,7 +256,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-cat-ico svg { width: 18px; height: 18px; }
 .kx-cat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .kx-cat-name { font-size: 13px; font-weight: 600; }
-.kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--p-primary-color); }
+.kx-cat-check { width: 17px; height: 17px; flex: none; color: var(--kx-ink-primary); }
 .kx-cat-empty { font-size: 12.5px; color: var(--p-text-muted-color); padding: 4px 2px; }
 
 .kx-form { display: flex; flex-direction: column; gap: 14px; }

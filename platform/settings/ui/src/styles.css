@@ -70,7 +70,7 @@ wippy-loading, wippy-error { height: 100%; }
 .ks-about-facts > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; }
 .ks-about-facts dt { color: var(--p-text-muted-color); }
 .ks-about-facts dd { margin: 0; }
-.ks-about a { color: var(--p-primary-color); text-decoration: underline; }
+.ks-about a { color: var(--kx-ink-primary); text-decoration: underline; }
 .ks-about-runtime { margin-bottom: 28px; }
 .ks-about-runtime span { color: var(--p-text-muted-color); margin-left: 8px; }
 .ks-about h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
@@ -115,7 +115,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 /* Sizing is .kx-tag-caps. */
 .ks-tag { background: color-mix(in srgb, var(--p-text-color) 10%, transparent); color: var(--p-text-muted-color); }
-.ks-tag-on { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.ks-tag-on { background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .ks-desc { font-size: 12px; color: var(--p-text-muted-color); margin: 3px 0 0; }
 .ks-hint { font-size: 11px; color: var(--p-text-muted-color); margin: 3px 0 0; font-family: ui-monospace, monospace; }
 .ks-prov { font-size: 11px; color: var(--p-text-muted-color); margin-top: 4px; }
@@ -149,7 +149,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* Inline "Saved" confirmation that fades in beside the control after a write. */
 .ks-saved {
   display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
-  color: var(--p-primary-color); white-space: nowrap;
+  color: var(--kx-ink-primary); white-space: nowrap;
 }
 .ks-saved-tick { font-size: 13px; }
 

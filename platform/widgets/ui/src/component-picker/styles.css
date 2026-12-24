@@ -27,11 +27,11 @@
 .cp-create-foot {
   appearance: none; width: 100%; margin-top: 2px;
   border: 1px dashed color-mix(in srgb, var(--p-primary-color) 55%, transparent);
-  background: transparent; color: var(--p-primary-color);
+  background: transparent; color: var(--kx-ink-primary);
   border-radius: 8px; padding: 8px; font-size: 12.5px; font-weight: 650;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
 }
-.cp-create-foot:hover { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); }
+.cp-create-foot:hover { background: color-mix(in srgb, var(--p-primary-color) 10%, var(--kx-tint-ground)); }
 .cp-row--compound { gap: 2px; padding: 0; }
 .cp-row-del {
   flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;

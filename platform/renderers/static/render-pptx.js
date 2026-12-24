@@ -2,7 +2,7 @@ import { u as R, W as U } from "./wc-runtime-soyJW63L.js";
 import { defineComponent as N, ref as r, onMounted as V, watch as g, onBeforeUnmount as W, openBlock as c, createElementBlock as u, createVNode as p, unref as d, createElementVNode as a, toDisplayString as _, Fragment as z, normalizeStyle as w, createCommentVNode as B, nextTick as D } from "vue";
 import { Icon as v } from "@iconify/vue";
 import { api as I, define as M } from "@wippy-fe/proxy";
-import { s as F } from "./styles-XirkWmqC.js";
+import { s as F } from "./styles-VqzH2OJw.js";
 const j = { class: "pptxv" }, K = {
   key: 0,
   class: "rv-state"

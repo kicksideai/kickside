@@ -91,7 +91,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-mono { font-family: ui-monospace, monospace; }
 .km-dim { color: var(--p-text-muted-color); }
 .km-muted { font-size: 13px; color: var(--p-text-muted-color); }
-.km-accent { color: var(--p-primary-color); }
+.km-accent { color: var(--kx-ink-primary); }
 /* Decorative popularity marker; paired for contrast in both host schemes. */
 .km-flame { color: var(--km-flame); }
 .km-mt { margin-top: 8px; }
@@ -141,7 +141,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-installed { border-top: 1px solid var(--p-content-border-color); padding-top: 16px; }
 .km-collapse-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; color: var(--p-text-color); }
 .km-collapse-head > :not(.kx-cut) { flex: none; }
-.km-collapse-head:hover .km-h2 { color: var(--p-primary-color); }
+.km-collapse-head:hover .km-h2 { color: var(--kx-ink-primary); }
 .km-h2 { font-size: 14px; font-weight: 600; color: var(--p-text-color); }
 .km-sub { font-size: 12px; color: var(--p-text-muted-color); }
 /* Search and sort take one row; the page actions follow, on their own row where the first is full. */
@@ -170,7 +170,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg .km-code { flex: none; }
 .km-msg .km-mt { margin: 0 0 0 auto; }
 .km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
-.km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, transparent); color: var(--p-primary-color); }
+.km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .km-msg-warn { background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); color: var(--kx-ink-warn); }
 .km-msg-warn > .p-button { margin-left: auto; }
 .km-code { font-weight: 700; margin-right: 4px; }
@@ -185,7 +185,7 @@ wippy-loading, wippy-error { height: 100%; }
 .hub-tag { flex: none; background-color: color-mix(in srgb, var(--p-text-color) 7%, transparent); color: var(--p-text-color); }
 .badge-installed { background-color: color-mix(in srgb, var(--p-success-500) 14%, transparent); color: var(--kx-ink-success); }
 .badge-warn { background-color: color-mix(in srgb, var(--p-warn-500) 14%, transparent); color: var(--kx-ink-warn); }
-.badge-app { background-color: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--km-primary-ink); }
+.badge-app { background-color: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .badge-private { background-color: color-mix(in srgb, var(--p-help-500) 14%, transparent); color: var(--kx-ink-help); }
 
 /* Catalog. .mod-grid measures the width, .mod-list lays out: one bordered list of rows, in two columns where there is
@@ -308,7 +308,7 @@ wippy-loading, wippy-error { height: 100%; }
 .d-tab { padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--p-text-muted-color); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
 .d-tab:hover:not(:disabled) { color: var(--p-text-color); }
 .d-tab:disabled { opacity: .4; cursor: not-allowed; }
-.d-tab.active { color: var(--p-primary-color); border-bottom-color: var(--p-primary-color); }
+.d-tab.active { color: var(--kx-ink-primary); border-bottom-color: var(--p-primary-color); }
 .d-tab-body { min-height: 120px; }
 .d-empty { text-align: center; padding: 40px 0; color: var(--p-text-muted-color); font-size: 13px; }
 .km-group-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--p-text-color); margin-bottom: 6px; }
@@ -363,7 +363,7 @@ wippy-loading, wippy-error { height: 100%; }
 .rm h3 { font-size: 14px; }
 .rm h4 { font-size: 13px; }
 .rm p { margin: 0.7em 0; color: var(--p-text-muted-color); }
-.rm a { color: var(--p-primary-color); text-decoration: none; }
+.rm a { color: var(--kx-ink-primary); text-decoration: none; }
 .rm a:hover { text-decoration: underline; }
 .rm ul, .rm ol { margin: 0.7em 0; padding-left: 1.5em; color: var(--p-text-muted-color); }
 .rm ul { list-style: disc outside; }
@@ -391,7 +391,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .km-hub-auth-title { font-size: 13px; font-weight: 700; color: var(--p-text-color); margin-bottom: 4px; }
 .km-hub-auth-hint { font-size: 12px; color: var(--p-text-muted-color); margin: 0 0 8px; line-height: 1.5; }
-.km-hub-auth-hint a { color: var(--p-primary-color); text-decoration: none; white-space: nowrap; }
+.km-hub-auth-hint a { color: var(--kx-ink-primary); text-decoration: none; white-space: nowrap; }
 .km-hub-auth-hint a:hover { text-decoration: underline; }
 .km-hub-auth-input { width: 100%; margin-bottom: 8px; font-family: ui-monospace, monospace; font-size: 12px; }
 .km-hub-auth-actions { display: flex; gap: 8px; }
@@ -429,7 +429,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-hub-auth-orgs-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--p-text-muted-color); margin-bottom: 4px; }
 .km-hub-auth-org { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-color); padding: 2px 0; }
 .km-hub-auth-org-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.km-hub-auth-org-role { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 2px 6px; border-radius: var(--kx-radius-tag); background: color-mix(in srgb, var(--p-primary-color) 16%, transparent); color: var(--p-primary-color); }
+.km-hub-auth-org-role { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; padding: 2px 6px; border-radius: var(--kx-radius-tag); background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 
 /* ─────────────────────────────────────────────────────────────────────────
    Two-pane install / update dialog (InstallDialog.vue) — box sizing lives on
@@ -448,7 +448,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-2p-nav { border-right: 1px solid var(--p-content-border-color); padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; background: var(--kx-surface-1); }
 .km-2p-navitem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border: 0; background: none; border-radius: var(--kx-radius-8); cursor: pointer; text-align: left; color: var(--p-text-muted-color); font: inherit; font-size: 13px; font-weight: 600; transition: background .12s, color .12s; }
 .km-2p-navitem:hover { background: var(--kx-overlay-hover); color: var(--p-text-color); }
-.km-2p-navitem.active { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); color: var(--p-primary-color); }
+.km-2p-navitem.active { background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .km-2p-navlabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .km-2p-navstatus { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .km-navbadge { font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: color-mix(in srgb, var(--p-text-color) 10%, transparent); color: var(--p-text-muted-color); }
@@ -486,7 +486,7 @@ wippy-loading, wippy-error { height: 100%; }
 .km-seg-btn { display: inline-flex; align-items: center; min-height: 36px; gap: 4px; padding: 0 12px; border: 0; white-space: nowrap; background: var(--p-content-background); color: var(--p-text-muted-color); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .km-seg-label { min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .km-seg-btn + .km-seg-btn { border-left: 1px solid var(--p-content-border-color); }
-.km-seg-btn.active { background: color-mix(in srgb, var(--p-primary-color) 14%, transparent); color: var(--p-primary-color); }
+.km-seg-btn.active { background: color-mix(in srgb, var(--p-primary-color) 13%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 
 /* Modules list */
 .km-mlist { display: flex; flex-direction: column; gap: 6px; }
@@ -633,7 +633,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-offer-hint { font-size: 11.5px; line-height: 1.45; color: var(--p-text-muted-color); }
 .obm-offer-state { display: inline-flex; align-items: center; gap: 5px; min-width: 76px; justify-content: flex-end; font: 600 12px/1 var(--kx-font-body); color: var(--p-text-muted-color); white-space: nowrap; }
 .obm-offer-state > svg { font-size: 18px; }
-.obm-offer.is-open .obm-offer-state { color: var(--p-primary-color); }
+.obm-offer.is-open .obm-offer-state { color: var(--kx-ink-primary); }
 .obm-offer.is-installed .obm-offer-state { color: var(--kx-ink-success); }
 .obm-offer-body { display: flex; flex-direction: column; gap: 12px; padding: 2px 12px 12px 58px; }
 .obm-addons { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--p-content-border-color); }
@@ -739,7 +739,7 @@ wippy-loading, wippy-error { height: 100%; }
 .obm-review-name small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--p-text-muted-color); font-size: 11.5px; }
 .obm-review-settings { white-space: nowrap; }
 .obm-review-list em { font-style: normal; font-size: 11.5px; color: var(--p-text-muted-color); }
-.obm-review-list li.is-installing > svg, .obm-review-list li.is-installing em { color: var(--p-primary-color); }
+.obm-review-list li.is-installing > svg, .obm-review-list li.is-installing em { color: var(--kx-ink-primary); }
 .obm-review-list li.is-installed > svg, .obm-review-list li.is-installed em { color: var(--kx-ink-success); }
 .obm-review-list li.is-failed > svg, .obm-review-list li.is-failed em, .obm-review-error { color: var(--kx-ink-danger); }
 .obm-review-block.is-missing h3, .obm-review-block.is-missing li > svg { color: var(--kx-ink-warn); }

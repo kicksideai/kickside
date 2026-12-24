@@ -45,7 +45,7 @@
   justify-content: center;
   background: var(--kx-wash-primary);
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 20%, transparent);
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 .kxs-head-ico svg { width: 18px; height: 18px; }
 .kxs-head-text {
@@ -213,7 +213,7 @@
 .kxs-cap-check svg { width: 12px; height: 12px; }
 .kxs-cap-card.kxs-cap-on .kxs-cap-check {
   background: var(--p-primary-color);
-  border-color: var(--p-primary-color);
+  border-color: var(--kx-ink-primary);
 }
 .kxs-cap-copy {
   display: flex;
@@ -232,7 +232,7 @@
   text-overflow: ellipsis;
 }
 .kxs-cap-card.kxs-cap-on .kxs-cap-label {
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 .kxs-cap-description {
   font-size: 11.5px;
@@ -264,7 +264,7 @@
 .kxs-cap-sm.kxs-cap-on {
   background: var(--kx-wash-primary);
   border-color: color-mix(in srgb, var(--p-primary-color) 42%, transparent);
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
 }
 .kxs-cap:not(:disabled):focus-visible {
   border-color: var(--p-focus-ring-color);
@@ -352,7 +352,7 @@
   align-items: center;
   justify-content: center;
   background: var(--kx-wash-primary);
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 18%, transparent);
 }
 .kxs-ava svg { width: 15px; height: 15px; }
@@ -396,7 +396,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
-  color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
   background: var(--kx-wash-primary);
   padding: 2px 7px;
   border-radius: 999px;

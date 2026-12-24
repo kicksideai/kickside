@@ -72,7 +72,7 @@ wippy-loading, wippy-error { height: 100%; }
    "urgent" has to come from the danger ramp so re-theming reaches it. */
 .kx-priority-urgent { color: var(--kx-ink-danger); }
 .kx-priority-high { color: var(--kx-ink-warn); }
-.kx-priority-normal { color: var(--p-primary-color); }
+.kx-priority-normal { color: var(--kx-ink-primary); }
 .kx-priority-low { color: var(--p-text-muted-color); }
 .kx-priority-dot.kx-priority-urgent { background-color: var(--p-danger-500); }
 .kx-priority-dot.kx-priority-high { background-color: var(--p-warn-500); }

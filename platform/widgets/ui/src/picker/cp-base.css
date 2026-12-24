@@ -46,7 +46,7 @@
 .cp-row-on .cp-ico { color: var(--p-primary-color); }
 .cp-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .cp-meta { font-size: 11px; color: var(--p-text-muted-color); flex-shrink: 0; }
-.cp-check { width: 16px; height: 16px; color: var(--p-primary-color); flex-shrink: 0; }
+.cp-check { width: 16px; height: 16px; color: var(--kx-ink-primary); flex-shrink: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .cp-pop { transition: none; }
