@@ -366,6 +366,19 @@ return { run = test.run_cases(function()
             test.eq(#h.query("SELECT owner_id FROM kickside_automation_receipt WHERE owner_id=$1", { id }), 0)
             test.eq(#h.query("SELECT component_id FROM kickside_components WHERE component_id=$1", { id }), 0)
         end)
+        local function drain_retention(db, mailbox)
+            local settled
+            for _ = 1, 20 do
+                local pass, err = retention_runner.on_wake(db, tostring(process.pid()), {
+                    kind = "recurring_test_baseline" })
+                test.is_nil(err, tostring(err))
+                test.not_nil(pass)
+                settled = pass
+                if not pass.stats.needs_continue then break end
+            end
+            test.is_false(settled.stats.needs_continue, "prior test retention backlog did not settle")
+            while not channel.select({ mailbox:case_receive(), default = true }).default do end
+        end
         test.it("does not immediately requeue a pending slot with unsettled run history", function()
             local id = create()
             local job = h.query("SELECT * FROM kickside_job WHERE id=$1", { h.read_drive(id, "main").job_id })[1]
@@ -377,6 +390,10 @@ return { run = test.run_cases(function()
             local mailbox = process.listen("kickside.core.retention.changed")
             local db = h.db()
             local ok, failure = pcall(function()
+                -- Settle unrelated retention backlog (e.g. unpublished identity audits
+                -- accumulated by earlier suites while sweeper.service is disabled)
+                -- before probing whether unsettled run history triggers continuation.
+                drain_retention(db, mailbox)
                 local deleted, delete_err = call({ action = "delete", id = id })
                 test.is_nil(delete_err, tostring(delete_err))
                 test.is_true(deleted.result.cleanup_pending)
@@ -474,6 +491,11 @@ return { run = test.run_cases(function()
                             .. "execution_seq,attempt_no,status,lease_token) VALUES ($1,$2,$3,$4,$5,$6,1,'running',$7)",
                             { job.run_id, job_id, job.job_type, job.owner_kind, job.owner_id, job.execution_seq, token })
                     end
+                    local baseline_db = h.db()
+                    held_db = baseline_db
+                    drain_retention(baseline_db, continuation)
+                    baseline_db:release()
+                    held_db = nil
                     local deleted, delete_err = call({ action = "delete", id = id })
                     test.is_nil(delete_err, tostring(delete_err))
                     test.is_true(deleted.result.cleanup_pending)

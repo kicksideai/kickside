@@ -367,7 +367,80 @@ local function define_tests()
             end)
         end)
 
-        test.it("keeps scope policy denial while retaining its typed cause", function()
+        local function live_scope(frame: any, answer: any): (any?, any)
+            local result: any, result_err: any
+            with_security(frame, function()
+                with_contract({ get = function() return resolver_double(answer, nil) end }, function()
+                    result, result_err = execution_identity.resolve(v2_identity({ kind = "user", id = "u1" }, nil))
+                end)
+            end)
+            return result, result_err
+        end
+        local function live_decision(frame: any, descriptor: any): (any?, any)
+            local decision: any, decision_err: any
+            with_security(frame, function()
+                decision, decision_err = execution_identity.evaluate_live_scope({ principal = { kind = "user", id = "u1" },
+                    actor_id = "u1", scope_name = "app.security:user", meta = {},
+                    scope_groups = descriptor.scope_groups, scope_policy_ids = descriptor.scope_policy_ids }, "read", { "resource" })
+            end)
+            return decision, decision_err
+        end
+
+        test.it("refuses with the kind of a group or policy that does not load", function()
+            for _, kind in ipairs({ errors.UNAVAILABLE, errors.TIMEOUT, errors.INTERNAL, errors.NOT_FOUND, errors.PERMISSION_DENIED }) do
+                local passing = kind == errors.UNAVAILABLE or kind == errors.TIMEOUT
+                local cause = errors.new({ message = "scope storage answer", kind = kind,
+                    retryable = passing, details = { code = "scope_storage", source = "security" } })
+                local function group_fails(): any
+                    local frame = resolve_frame()
+                    frame.named_scope = function() return nil, cause end
+                    return frame
+                end
+                local function policy_fails(): any
+                    local frame = resolve_frame()
+                    frame.named_scope = function() return { policies = function() return {} end }, nil end
+                    frame.policy = function() return nil, cause end
+                    return frame
+                end
+                local function merge_fails(): any
+                    local frame = policy_fails()
+                    frame.policy = function(id: string): any return { id = function() return id end }, nil end
+                    frame.new_scope = function() return nil, cause end
+                    return frame
+                end
+                for _, case in ipairs({
+                    { frame = group_fails() },
+                    { frame = group_fails(), scope_groups = { "sales", "support" } },
+                    { frame = policy_fails(), scope_groups = { "sales" }, scope_policy_ids = { "test:limit" } },
+                    { frame = merge_fails(), scope_groups = { "sales" }, scope_policy_ids = { "test:limit" } },
+                } :: { any }) do
+                    local answer = live_answer({ kind = "user", id = "u1" })
+                    answer.scope_groups, answer.scope_policy_ids = case.scope_groups, case.scope_policy_ids
+                    local result, result_err = live_scope(case.frame, answer)
+                    local decision, decision_err = live_decision(case.frame, case)
+                    test.is_nil(result)
+                    test.is_nil(decision)
+                    for _, err in ipairs({ result_err, decision_err }) do
+                        test.eq(err:kind(), kind)
+                        test.eq(err:retryable(), passing)
+                        local subject = kind == errors.PERMISSION_DENIED or kind == errors.NOT_FOUND
+                        test.eq(err:details().code, subject and "subject" or "infrastructure")
+                        test.contains(tostring(err), "scope storage answer")
+                    end
+                end
+            end
+        end)
+
+        test.it("refuses a group that loads nothing without calling it a denial", function()
+            local frame = resolve_frame()
+            frame.named_scope = function() return nil, nil end
+            local result, err = live_scope(frame, live_answer({ kind = "user", id = "u1" }))
+            test.is_nil(result)
+            test.eq(err:kind(), errors.INTERNAL)
+            test.eq(err:details().code, "infrastructure")
+        end)
+
+        test.it("retains the typed cause of a group that does not load", function()
             local unavailable = errors.new({ message = "scope storage unavailable", kind = errors.UNAVAILABLE,
                 retryable = true, details = { code = "scope_storage", source = "security" } })
             with_security({
@@ -375,9 +448,9 @@ local function define_tests()
             }, function()
                 local scope, err = execution_identity.scope_from_groups({ "app.security:user", "app.security:admin" })
                 test.is_nil(scope)
-                test.eq(errors.is(err, errors.PERMISSION_DENIED), true)
-                test.eq((err :: any):retryable(), false)
-                test.eq((err :: any):details().code, "subject")
+                test.eq(errors.is(err, errors.UNAVAILABLE), true)
+                test.eq((err :: any):retryable(), true)
+                test.eq((err :: any):details().code, "infrastructure")
                 test.eq((err :: any):details().cause.kind, errors.UNAVAILABLE)
                 test.eq((err :: any):details().cause.message, "scope storage unavailable")
                 test.eq((err :: any):details().cause.retryable, true)
@@ -385,8 +458,6 @@ local function define_tests()
                 test.eq((err :: any):details().cause.details.source, "security")
             end)
         end)
-
-
 
         test.it("refuses component ADMIN self-grants and group grantors", function()
             local self_grant = execution_identity.check_grant(

@@ -47,6 +47,12 @@ entries:
     imports:
       error_envelope: kickside.contract:error_envelope
 
+  - name: connection_refusal
+    kind: library.lua
+    meta:
+      comment: Words the refusal of a connection for the person who reads it.
+    source: file://connection_refusal.lua
+
   - name: model_failure
     kind: library.lua
     meta:

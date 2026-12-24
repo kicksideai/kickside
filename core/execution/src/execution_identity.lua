@@ -74,6 +74,21 @@ local function dependency_failure(err: any, context: string, kind: string, error
     return failure(context .. ": " .. tostring(err), kind, error_kind, retryable)
 end
 
+-- load_failure is a group or policy that does not load. It keeps the kind of its
+-- cause. A denied or missing group or policy is a fault of the subject and final;
+-- every other cause is infrastructure and keeps its retry decision.
+local function load_failure(message: string, cause: any): error
+    local typed = type(cause) == "userdata" and cause :: error or nil
+    local kind = typed and typed:kind() or errors.INTERNAL
+    local text = message .. ": " .. tostring(cause or "no result")
+    if kind == errors.PERMISSION_DENIED or kind == errors.NOT_FOUND then
+        return failure(text, kind, "subject", false, cause)
+    end
+    local retryable: boolean? = true
+    if typed then retryable = typed:retryable() end
+    return failure(text, kind, "infrastructure", retryable, cause)
+end
+
 function M.scope_from_groups(groups: any, extra_policy_ids: any?): (any?, error?)
     if type(groups) ~= "table" or (#groups == 0 and extra_policy_ids == nil) then
         return nil, failure("scope groups must be a non-empty array", errors.PERMISSION_DENIED, "subject", false)
@@ -88,8 +103,7 @@ function M.scope_from_groups(groups: any, extra_policy_ids: any?): (any?, error?
         local scope, err = security.named_scope(name)
         if err and errors.is(err, errors.NOT_FOUND) then return nil, err end
         if err or not scope then
-            return nil, failure("could not recover scope " .. name .. ": " .. tostring(err),
-                errors.PERMISSION_DENIED, "subject", false, err)
+            return nil, load_failure("could not recover scope " .. name, err)
         end
         for _, policy in ipairs(scope:policies()) do
             local id = policy:id()
@@ -106,14 +120,13 @@ function M.scope_from_groups(groups: any, extra_policy_ids: any?): (any?, error?
         if not seen[id] then
             local policy, err = security.policy(id)
             if err or not policy then
-                return nil, failure("could not recover restriction policy " .. id .. ": " .. tostring(err),
-                    errors.PERMISSION_DENIED, "subject", false, err)
+                return nil, load_failure("could not recover restriction policy " .. id, err)
             end
             seen[id] = true
             policies[#policies + 1] = policy
         end
     end
-    return security.new_scope(policies), nil
+    return security.new_scope(policies)
 end
 
 -- Evaluate native policy declarations under an already-authorized descriptor.
@@ -162,8 +175,7 @@ function M.evaluate_live_scope(authorized: any, action: any, resources: any): (s
         scope, scope_err = security.named_scope(scope_name)
     end
     if scope_err or not scope then
-        return nil, failure("could not recover authorizer scope " .. scope_name .. ": " .. tostring(scope_err),
-            errors.PERMISSION_DENIED, "subject", false, scope_err)
+        return nil, load_failure("could not recover authorizer scope " .. scope_name, scope_err)
     end
     local allowed, denied = false, false
     for _, resource in ipairs(resources :: { any }) do
@@ -635,8 +647,7 @@ function M.resolve(identity: any, opts: any?): (any?, error?)
         scope, scope_err = security.named_scope(scope_name)
     end
     if scope_err or not scope then
-        return nil, failure("could not recover scope " .. scope_name .. ": " .. tostring(scope_err),
-            errors.PERMISSION_DENIED, "subject", false, scope_err)
+        return nil, load_failure("could not recover scope " .. scope_name, scope_err)
     end
     return { principal = authorized.principal,
         actor = actor, scope = scope, scope_name = scope_name, meta = meta }, nil

@@ -14,6 +14,7 @@ local M = {}
 type Map = { [string]: any }
 local MANAGE = "kickside.automation.agent:automations_manage"
 local STAGE = "app:command_recovery_stage"
+local AGENT = "kickside.automation.recurring.fixture:legacy_agent"
 
 function M.stage(args: Map): (any?, any)
     local engine = engine_factory.new({funcs={new=function()
@@ -22,7 +23,7 @@ function M.stage(args: Map): (any?, any)
                 retryable=args.failure_kind == nil,message="declaration target refuses the request"})
         end},nil
     end}})
-    return engine.update_portable_input(args.id,{thread_id=args.thread_id,start="all"},
+    return engine.update_portable_input(args.id,{thread_id=args.thread_id,start="all",agent_id=args.agent_id},
         {source=args.change_source ~= false and {source_kind="event",source_thread_id=args.thread_id,start="all",
             source_ref="fixture:events",event_type=h.EVENT_TYPE} or nil})
 end
@@ -108,10 +109,12 @@ M.run = test.run_cases(function()
             test.eq(h.read_drive(id,"main").source_thread_id,env.thread_id)
         end)
 
-        test.it("recovers a revoked reconfigure after pin lowering through the normal ADMIN control without losing configuration or debt",function()
+        for account,fault in pairs({["a revoked account"]={error_kind="subject",kind=errors.PERMISSION_DENIED},
+            ["an account without its group"]={error_kind="deleted_group",kind=errors.NOT_FOUND}}) do
+        test.it("recovers a reconfigure of "..account.." after pin lowering through the normal ADMIN control without losing configuration or debt",function()
             local env=h.setup("command_recovery")
             local installed,install_err=env.caller:call(MANAGE,{action="install",
-                type="kickside.automation.round.fixture:event_kind",input={thread_id=env.thread_id,start="all"}})
+                type="kickside.automation.round.fixture:event_kind",input={thread_id=env.thread_id,start="all",agent_id=AGENT}})
             test.is_nil(install_err,tostring(install_err))
             local id=installed.id
             local before=h.read_drive(id,"main")
@@ -132,7 +135,7 @@ M.run = test.run_cases(function()
             local admin=funcs.new():with_actor(actor):with_scope(env.scope)
             h.exec("INSERT INTO kickside_automation_prepared (automation_id,idempotency_key,payload_hash,prepared_json,created_at) VALUES ($1,'retained-debt','payload',$2,$3)",
                 {id,json.encode({title="retained prepared output"}),h.PAST})
-            local _,stage_err=env.caller:call(STAGE,{id=id,thread_id=next_thread})
+            local _,stage_err=env.caller:call(STAGE,{id=id,thread_id=next_thread,agent_id=AGENT})
             test.not_nil(stage_err)
             test.is_true(errors.is(stage_err,errors.UNAVAILABLE))
             local db=h.db()
@@ -142,7 +145,7 @@ M.run = test.run_cases(function()
             test.is_nil(lowered_err,tostring(lowered_err))
             test.not_nil(lowered)
             db:release()
-            h.exec("INSERT INTO round_authority_revocation (principal_id,error_kind) VALUES ($1,'subject')",{env.owner})
+            h.exec("INSERT INTO round_authority_revocation (principal_id,error_kind) VALUES ($1,$2)",{env.owner,fault.error_kind})
             local engine=engine_factory.new()
             local blocked,blocked_err=engine.recover_drive(id,"main")
             test.is_nil(blocked_err,tostring(blocked_err))
@@ -151,7 +154,7 @@ M.run = test.run_cases(function()
             local held=command.pending(db,id)
             db:release()
             test.not_nil(held)
-            test.eq(held.last_error.kind,errors.PERMISSION_DENIED)
+            test.eq(held.last_error.kind,fault.kind)
             test.eq(held.last_error.error_kind,"subject")
             test.eq(held.last_error.state,"blocked_authority")
             local receipt=component.get_identity_receipt(id)
@@ -194,12 +197,13 @@ M.run = test.run_cases(function()
             local again,again_err=admin:call(MANAGE,request)
             test.is_nil(again_err,tostring(again_err))
             test.eq(again.generation,recovered.generation)
-            local converged,converge_err=admin:call(MANAGE,{action="reconfigure",id=id,input={thread_id=next_thread,start="all"}})
+            local converged,converge_err=admin:call(MANAGE,{action="reconfigure",id=id,input={thread_id=next_thread,start="all",agent_id=AGENT}})
             test.is_nil(converge_err,tostring(converge_err))
             test.is_true(converged.success)
             test.eq(h.read_drive(id,"main").source_thread_id,next_thread)
             test.eq(#h.query("SELECT prepared_json FROM kickside_automation_prepared WHERE automation_id=$1 AND idempotency_key='retained-debt'",{id}),1)
         end)
+        end
     end)
 end)
 return M
