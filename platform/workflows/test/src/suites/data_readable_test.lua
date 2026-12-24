@@ -3,83 +3,14 @@
 -- implementing kickside.data:readable over published Workflow outputs.
 
 local test = require("test")
-local contract = require("contract")
 local security = require("security")
 local funcs = require("funcs")
-local json = require("json")
 local uuid = require("uuid")
+local schema_extract = require("schema_extract")
+local query_engine = require("query_engine")
+local readable = require("readable")
 
 type Map = { [string]: any }
-
-local SNAPSHOT_OUTPUT_SCHEMA: Map = {
-    type = "object",
-    properties = {
-        generated_at = { type = "string", format = "date-time" },
-        summary = {
-            type = "object",
-            title = "KPI Summary",
-            description = "Top-level quality metrics",
-            required = { "total_runs", "pass_rate", "open_failures" },
-            properties = {
-                total_runs = { type = "integer" },
-                pass_rate = { type = "number" },
-                open_failures = { type = "integer" },
-            },
-        },
-        by_area = {
-            type = "array",
-            title = "By Area",
-            items = {
-                type = "object",
-                required = { "area", "passed", "failed", "pass_rate" },
-                properties = {
-                    area = { type = "string" },
-                    passed = { type = "integer" },
-                    failed = { type = "integer" },
-                    pass_rate = { type = "number" },
-                },
-            },
-        },
-        recent_runs = {
-            type = "array",
-            title = "Recent Runs",
-            items = {
-                type = "object",
-                required = { "id", "area", "status", "duration_ms", "started_at" },
-                properties = {
-                    id = { type = "string" },
-                    area = { type = "string" },
-                    status = { type = "string" },
-                    duration_ms = { type = "integer" },
-                    started_at = { type = "string", format = "date-time" },
-                    note = { type = "string" },
-                },
-            },
-        },
-    },
-}
-
-local function snapshot_block(_input: any): Map
-    return {
-        generated_at = "2026-12-23T12:00:00Z",
-        summary = {
-            total_runs = 42,
-            pass_rate = 95.2,
-            open_failures = 2,
-        },
-        by_area = {
-            { area = "Auth", passed = 20, failed = 1, pass_rate = 95.2 },
-            { area = "Billing", passed = 15, failed = 0, pass_rate = 100.0 },
-            { area = "Workflows", passed = 5, failed = 1, pass_rate = 83.3 },
-        },
-        recent_runs = {
-            { id = "run-a", area = "Auth", status = "passed", duration_ms = 1200, started_at = "2026-12-21T10:00:00Z", note = "nightly ok" },
-            { id = "run-b", area = "Auth", status = "failed", duration_ms = 2400, started_at = "2026-12-22T14:30:00Z", note = "Timeout on login" },
-            { id = "run-c", area = "Billing", status = "passed", duration_ms = 900, started_at = "2026-12-23T09:15:00Z" },
-            { id = "run-d", area = "Workflows", status = "failed", duration_ms = 3100, started_at = "2026-12-23T11:45:00Z", note = "Retry exhausted" },
-        },
-    }
-end
 
 local function suite_scope(): any
     local policy, policy_err = security.policy("app:workflows_suite_policy")
@@ -98,110 +29,7 @@ local function call_as(actor_id: string, args: Map): (any?, any?)
         :call("app:data_readable_actor_seam", args)
 end
 
-local function actor_seam(args: Map): Map
-    local op = tostring(args.op or "")
-    local repo = require("workflow_repo")
-    local workflow = require("workflow")
-    local version_publish = require("version_publish")
-    local version_read = require("version_read")
-    local store = require("store")
-    local dataflow = require("dataflow")
-    local admission = require("admission")
-    local compiler = require("compiler")
-
-    if op == "discover" then
-        local impls, err = contract.find_implementations("kickside.data:readable")
-        return { ok = err == nil, impls = impls, err = err and tostring(err) or nil }
-    elseif op == "create_and_publish" then
-        local created, cerr = repo.create(args.title or "AQA Health Snapshot")
-        if cerr or not created then return { ok = false, err = tostring(cerr) } end
-        local wid = tostring(created.id)
-        local commands: { Map } = {
-            { type = "node.add", body = { id = "start", kind = "start", title = "Start", config = { input_schema = { type = "object" } } } },
-            { type = "node.add", body = { id = "snap", kind = "block", title = "Snapshot", ref = "app:block.dashboard_snapshot" } },
-            { type = "node.add", body = { id = "finish", kind = "finish", title = "Finish", config = { output_schema = args.output_schema or SNAPSHOT_OUTPUT_SCHEMA } } },
-            { type = "edge.add", body = { id = "e1", source_id = "start", target_id = "snap" } },
-            { type = "edge.add", body = { id = "e2", source_id = "snap", target_id = "finish" } },
-        }
-        local _, aerr = workflow.apply(wid, commands, security.actor():id())
-        if aerr then return { ok = false, err = tostring(aerr) } end
-        if args.description then
-            local _, derr = repo.set_workflow_description(wid, args.description)
-            if derr then return { ok = false, err = tostring(derr) } end
-        end
-        if args.draft_only then
-            return { ok = true, id = wid }
-        end
-        local pub, perr = version_publish.publish(wid, security.actor():id())
-        if perr or not pub or pub.ok ~= true then
-            return { ok = false, err = tostring(perr or (pub and json.encode(pub.errors)) or "publish failed") }
-        end
-        return { ok = true, id = wid, version = pub.version }
-    elseif op == "run_to_completion" then
-        local wid = tostring(args.workflow_id)
-        local version_num = tonumber(args.version) or 1
-        local ver, verr = version_read.get(wid, version_num)
-        if verr or not ver then return { ok = false, err = tostring(verr or "version missing") } end
-        local run_id = uuid.v4()
-        local dataflow_id = uuid.v4()
-        local commands, _, remint_err = compiler.remint(ver.compiled_commands, uuid.v4, {}, {
-            run_id = run_id, dataflow_id = dataflow_id, version = version_num,
-            workflow_stack = { wid }, depth = 0,
-        })
-        if remint_err or not commands then return { ok = false, err = tostring(remint_err) } end
-        local cli, cli_err = dataflow.new()
-        if cli_err or not cli then return { ok = false, err = tostring(cli_err) } end
-        local _, create_err = cli:create_workflow(commands, {
-            dataflow_id = dataflow_id,
-            type = "workflow",
-            metadata = { run_id = run_id, origin = "published", flow_ref = { kind = "flow", id = wid, version = version_num } },
-        })
-        if create_err then return { ok = false, err = tostring(create_err) } end
-        local exec_res, exec_err = cli:execute(dataflow_id, {})
-        if exec_err or not exec_res or exec_res.success ~= true then
-            return { ok = false, err = tostring(exec_err or "execute failed") }
-        end
-        local db, db_err = store.open_db()
-        if db_err or not db then return { ok = false, err = tostring(db_err) } end
-        local started = "2026-12-23T11:59:00Z"
-        local finished = "2026-12-23T12:00:00Z"
-        local _, ins_err = db:execute(
-            [[INSERT INTO workflow_runs (run_id, workflow_id, version, dataflow_id, trigger_kind, origin, status, started_at, finished_at, admission_state)
-              VALUES ($1, $2, $3, $4, 'manual', 'published', 'completed', $5, $6, 'admitted')]],
-            { run_id, wid, version_num, dataflow_id, started, finished }
-        )
-        db:release()
-        if ins_err then return { ok = false, err = tostring(ins_err) } end
-        return { ok = true, run_id = run_id, dataflow_id = dataflow_id }
-    elseif op == "grant_access" then
-        local db, db_err = store.open_db()
-        if db_err or not db then return { ok = false, err = tostring(db_err) } end
-        local _, gerr = db:execute(
-            [[INSERT INTO kickside_component_access (id, component_id, subject_id, subject_type, access_mask, granted_by, granted_at)
-              VALUES ($1, $2, $3, 'user', $4, $5, '2026-12-23T12:00:00Z')]],
-            { uuid.v4(), tostring(args.workflow_id), tostring(args.subject_id), tonumber(args.mask) or 1, security.actor():id() }
-        )
-        db:release()
-        if gerr then return { ok = false, err = tostring(gerr) } end
-        return { ok = true }
-    elseif op == "call_readable" then
-        local def, derr = contract.get("kickside.data:readable")
-        if derr or not def then return { ok = false, err = tostring(derr or "contract missing") } end
-        local inst, oerr = (def :: any):open("kickside.workflows.data:readable")
-        if oerr or not inst then return { ok = false, err = tostring(oerr or "open failed") } end
-        local method = tostring(args.method)
-        local res, cerr = (inst :: any)[method](inst, args.payload or {})
-        if cerr then return { ok = false, err = tostring(cerr) } end
-        return { ok = true, result = res }
-    end
-    return { ok = false, err = "unknown op: " .. op }
-end
-
 local function define_tests()
-    local schema_extract = require("schema_extract")
-    local query_engine = require("query_engine")
-    local readable = require("readable")
-
     test.describe("kickside.workflows.data:readable", function()
         test.it("discovers kickside.workflows.data:readable via contract.find_implementations", function()
             local owner = "readable-disc-" .. uuid.v4()
@@ -320,7 +148,7 @@ local function define_tests()
             test.eq((sr.rows :: { Map })[1].pass_rate, 95.2)
             test.eq((sr.rows :: { Map })[1].open_failures, 2)
 
-            -- 7. Grouped aggregate + filtered aggregate + derived ratio + bucket + order_by
+            -- 7. Grouped aggregate + filtered aggregate + derived ratio + order_by
             local agg_q = call_as(owner, {
                 op = "call_readable",
                 method = "query",
@@ -400,7 +228,7 @@ local function define_tests()
             test.eq(#(lkr.missing :: { any }), 1)
             test.eq((lkr.missing :: { Map })[1].id, "run-missing")
 
-            -- 10. Stranger gets empty list & not_found on describe/plan/query/lookup
+            -- 10. Stranger gets empty list & not_found on describe
             local s_list = call_as(stranger, { op = "call_readable", method = "list", payload = { query = wid } }) :: Map
             test.is_true(s_list.ok)
             test.eq(#((s_list.result :: Map).targets :: { any }), 0)
@@ -460,7 +288,7 @@ local function define_tests()
                 joins = { { target = "workflow:wf-2", as = "j", via = "rel" } },
                 select = {
                     { expr = { col = "does_not_exist" } },
-                    { expr = { fn = "add", args = { { col = "passed" }, { value = 1 } } } }, -- missing alias
+                    { expr = { fn = "add", args = { { col = "passed" }, { value = 1 } } } },
                 },
                 where = { op = "eq", args = { { col = "passed" }, { param = "missing_p" } } },
                 limit = 5000,
@@ -615,6 +443,4 @@ end
 local run_cases = test.run_cases(define_tests)
 return {
     run = function(options: any): any return run_cases(options) end,
-    snapshot_block = snapshot_block,
-    actor_seam = actor_seam,
 }

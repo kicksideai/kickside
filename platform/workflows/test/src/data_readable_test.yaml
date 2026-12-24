@@ -6,7 +6,7 @@ entries:
   - name: dashboard_snapshot_block_fn
     kind: function.lua
     meta: { type: test_helper, private: true, environment: test }
-    source: file://suites/data_readable_test.lua
+    source: file://suites/data_readable_block.lua
     method: snapshot_block
 
   - name: block.dashboard_snapshot
@@ -24,28 +24,26 @@ entries:
   - name: data_readable_actor_seam
     kind: function.lua
     meta: { type: test_helper, private: true, environment: test }
-    source: file://suites/data_readable_test.lua
+    source: file://suites/data_readable_seam.lua
     method: actor_seam
     modules: [contract, security, json, uuid]
     imports:
       workflow_repo: kickside.workflows.repo:repo
       workflow: kickside.workflows:workflow
       version_publish: kickside.workflows.repo:version_publish
+      version_read: kickside.workflows.repo:version_read
       store: kickside.workflows.store:store
       dataflow: userspace.dataflow:client
-      admission: kickside.workflows.runs:admission
       compiler: kickside.workflows.compiler:compiler
-      version_read: kickside.workflows.repo:version_read
 
   - name: data_readable_test
     kind: function.lua
     meta: { type: test, suite: workflows, group: Workflows kickside.data:readable }
     source: file://suites/data_readable_test.lua
     method: run
-    modules: [contract, security, funcs, json, uuid]
+    modules: [security, funcs, uuid]
     imports:
       test: wippy.test:test
       readable: kickside.workflows.data:readable_lib
       schema_extract: kickside.workflows.data:schema_extract
       query_engine: kickside.workflows.data:query_engine
-      store: kickside.workflows.store:store

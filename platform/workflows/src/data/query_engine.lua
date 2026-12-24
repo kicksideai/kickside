@@ -213,7 +213,8 @@ end
 local function iso_weekday(y: number, m: number, d: number): number
     local t = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 }
     local yy = m < 3 and (y - 1) or y
-    local sun0 = (yy + math.floor(yy / 4) - math.floor(yy / 100) + math.floor(yy / 400) + t[m] + d) % 7
+    local tm: number = t[m] or 0
+    local sun0 = (yy + math.floor(yy / 4) - math.floor(yy / 100) + math.floor(yy / 400) + tm + d) % 7
     return sun0 == 0 and 7 or sun0
 end
 
@@ -422,7 +423,8 @@ analyze_pred = function(
                             "in list exceeds limit " .. tostring(M.LIMITS.max_in_values))
                     end
                     local lt = arg_types[1]
-                    for vi, v in ipairs(vals) do
+                    for vi = 1, #vals do
+                        local v = vals[vi]
                         if v == nil then
                             add_problem(ctx.problems, "type_mismatch", arg_path .. "/values/" .. tostring(vi - 1),
                                 "null cannot be compared in an in list; use is_null")
@@ -1685,33 +1687,37 @@ function M.execute(plan: Map, target: Map): (Map?, string?)
 
         for idx, gkey in ipairs(groups_order) do
             local grp = groups_map[gkey]
-            local keep = true
-            if plan.having ~= nil then
-                local hok, herr = eval_pred(plan.having, grp.sample, grp.rows, params)
-                if herr then return nil, herr end
-                keep = hok
-            end
-            if keep then
-                local out_row: Map = {}
-                for _, sel in ipairs(planned_select) do
-                    local raw_v, verr = eval_expr(sel.expr, grp.sample, grp.rows, params)
-                    if verr then return nil, verr end
-                    local v, cerr = coerce_output_value(raw_v, sel.type :: string)
-                    if cerr then return nil, cerr end
-                    if v ~= nil then out_row[sel.name :: string] = v end
+            if grp then
+                local grp_sample: Map? = grp.sample
+                local grp_rows: { Map } = grp.rows
+                local keep = true
+                if plan.having ~= nil then
+                    local hok, herr = eval_pred(plan.having, grp_sample, grp_rows, params)
+                    if herr then return nil, herr end
+                    keep = hok
                 end
-                local ord_vals: { any } = {}
-                for oi, ord in ipairs(planned_order) do
-                    local ov, oerr = eval_expr(ord.expr, grp.sample, grp.rows, params)
-                    if oerr then return nil, oerr end
-                    ord_vals[oi] = ov
+                if keep then
+                    local out_row: Map = {}
+                    for _, sel in ipairs(planned_select) do
+                        local raw_v, verr = eval_expr(sel.expr, grp_sample, grp_rows, params)
+                        if verr then return nil, verr end
+                        local v, cerr = coerce_output_value(raw_v, sel.type :: string)
+                        if cerr then return nil, cerr end
+                        if v ~= nil then out_row[sel.name :: string] = v end
+                    end
+                    local ord_vals: { any } = {}
+                    for oi, ord in ipairs(planned_order) do
+                        local ov, oerr = eval_expr(ord.expr, grp_sample, grp_rows, params)
+                        if oerr then return nil, oerr end
+                        ord_vals[oi] = ov
+                    end
+                    result_entries[#result_entries + 1] = {
+                        row = out_row,
+                        order_vals = ord_vals,
+                        tie = out_row,
+                        seq = idx,
+                    }
                 end
-                result_entries[#result_entries + 1] = {
-                    row = out_row,
-                    order_vals = ord_vals,
-                    tie = out_row,
-                    seq = idx,
-                }
             end
         end
     else
