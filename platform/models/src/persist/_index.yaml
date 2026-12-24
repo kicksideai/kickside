@@ -32,7 +32,7 @@ entries:
     kind: function.lua
     meta:
       private: true
-      comment: Delivers one committed profile change to the registered profile.changed subscriber.
+      comment: Delivers one committed profile change to the registered profile.changed subscriber and broadcasts to peer nodes.
     source: file://repo.lua
     method: deliver_profile_changed
     modules: [sql, uuid, funcs, process]
@@ -46,6 +46,29 @@ entries:
         id: kickside.models.persist:profile_changed_signal
       policies:
         - kickside.models.persist:profile_changed_transport
+        - kickside.models.persist:cache_changed_call
+
+  - name: cache_changed_signal
+    kind: function.lua
+    meta:
+      private: true
+      comment: Broadcasts a committed model/card cache reload notice to every peer node's keeper.
+    source: file://change_signal.lua
+    method: broadcast
+    modules: [process, pg]
+    security:
+      actor:
+        id: kickside.models.persist:cache_changed_signal
+      policies:
+        - kickside.models:change_publisher
+
+  - name: cache_changed_call
+    kind: security.policy
+    meta: {private: true}
+    policy:
+      resources: [kickside.models.persist:cache_changed_signal]
+      actions: [funcs.call, funcs.security]
+      effect: allow
 
   - name: models_secrets
     kind: library.lua
@@ -73,6 +96,7 @@ entries:
         - kickside.models.catalog:catalog_database
         - kickside.models.persist:publish_profile_cache
         - kickside.models.persist:decode_profiles_call
+        - kickside.models.persist:cache_changed_call
 
   - name: load_profile
     kind: function.lua

@@ -95,6 +95,23 @@ return {run = test.run_cases(function()
             test.is_true(result.refused)
         end)
 
+        test.it("grants members EVENTUAL session and UUID dataflow registry scopes without CONSISTENT or overseer escalation", function()
+            local actor = assert(security.new_actor("cluster-runtime-member", {}))
+            local scope = assert(execution.scope_from_groups({"app.security:user", "app.security:members"}))
+            for _, action in ipairs({"process.registry.register.eventual", "process.registry.unregister.eventual"}) do
+                test.eq(scope:evaluate(actor, action, "session.abc"), "allow", action .. " session.abc")
+                test.eq(scope:evaluate(actor, action, "session_plugin.user-1"), "allow", action .. " session_plugin.user-1")
+                test.eq(scope:evaluate(actor, action, "dataflow.12345678-1234-1234-1234-123456789abc"), "allow", action .. " dataflow uuid")
+                test.eq(scope:evaluate(actor, action, "dataflow.overseer"), "undefined", action .. " dataflow.overseer")
+                test.eq(scope:evaluate(actor, action, "wippy.central"), "undefined", action .. " wippy.central")
+            end
+            for _, action in ipairs({"process.registry.register.consistent", "process.registry.unregister.consistent"}) do
+                test.eq(scope:evaluate(actor, action, "session.abc"), "undefined", action .. " session.abc")
+                test.eq(scope:evaluate(actor, action, "dataflow.12345678-1234-1234-1234-123456789abc"), "undefined", action .. " dataflow uuid")
+                test.eq(scope:evaluate(actor, action, "dataflow.overseer"), "undefined", action .. " dataflow.overseer")
+            end
+        end)
+
         test.it("preserves every retained legacy policy rule and effective decision with fewer group grants", function()
             local previous, current, before_rules, after_rules = {}, {}, {}, {}
             local actions, resources = {}, { ["unrelated:item"] = true,
@@ -124,11 +141,16 @@ return {run = test.run_cases(function()
             for _, oracle_id in ipairs(oracle_ids) do
                 previous[#previous + 1] = assert(security.policy(oracle_id))
             end
+            local LATER_CAPABILITIES = {
+                ["app.security:user.usage_tracking"] = true,
+                ["app.security:user.cluster_session_registry"] = true,
+                ["app.security:user.cluster_dataflow_registry"] = true,
+            }
             for _, entry in ipairs(assert(registry.find({[".kind"] = "security.policy"}))) do
-                -- This proof covers the compaction's original grants. Usage
-                -- tracking is a later capability with separate grant/denial tests.
+                -- This proof covers the compaction's original grants. Later
+                -- capabilities have separate grant/denial tests above.
                 if tostring(entry.id):sub(1, 13) == "app.security:"
-                    and tostring(entry.id) ~= "app.security:user.usage_tracking" then
+                    and not LATER_CAPABILITIES[tostring(entry.id)] then
                     for _, group in ipairs(entry.data.groups or {}) do
                         if group == "app.security:user" then
                             current[#current + 1] = assert(security.policy(tostring(entry.id)))

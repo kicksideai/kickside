@@ -76,7 +76,9 @@ function M.claim_singleton(name: string, events_ch: any, dependencies: any?): (b
                         return false, true, nil, event.kind :: string
                     end
                     if type(event) == "table" and tostring(event.from) == tostring(owner)
-                        and (event.kind == proc.event.EXIT or event.kind == proc.event.LINK_DOWN) then break end
+                        and (event.kind == proc.event.EXIT
+                            or event.kind == proc.event.LINK_DOWN
+                            or event.kind == proc.event.MONITOR_DOWN) then break end
                 end
                 monitor_miss = nil
             end

@@ -11,6 +11,10 @@ local models_cache = require("models_cache")
 local policy = require("catalog_policy")
 local card_policy = require("catalog_card_policy")
 
+local function broadcast_peer_change(payload: table): ()
+    pcall(funcs.call, "kickside.models.persist:cache_changed_signal", payload)
+end
+
 local M = {}
 
 type Executor = sql.DB | sql.Transaction
@@ -103,13 +107,17 @@ local function reload_snapshot(): (any?, any?)
     return snapshot
 end
 
-function M.reload_profiles(): any
+function M.reload_profiles(args: any?): any
     local snapshot, err = reload_snapshot()
+    if not err and type(args) == "table" and (args :: any).notify_peers == true then
+        broadcast_peer_change({})
+    end
     return { snapshot = snapshot, error = err }
 end
 
-function M.reload(): (any?, any?)
-    local result, err = funcs.call("kickside.models.persist:reload_profiles")
+function M.reload(notify_peers: boolean?): (any?, any?)
+    local result, err = funcs.call("kickside.models.persist:reload_profiles",
+        notify_peers == true and { notify_peers = true } or nil)
     if err then return nil, err end
     return result.snapshot, result.error
 end
@@ -117,7 +125,7 @@ end
 function M.snapshot(): (any?, any?)
     local cached = models_cache.read()
     if cached then return cached end
-    return M.reload()
+    return M.reload(false)
 end
 
 function M.list_profiles_public(): ({ any }?, any?)
@@ -174,6 +182,12 @@ function M.emit_profile_changed(profile_id: any, provider_id: any, previous_prov
 end
 
 function M.deliver_profile_changed(change: table): (boolean, error?)
+    if type(change) == "table" and (change :: any)._from_keeper ~= true then
+        local forwarded: { [string]: any } = {}
+        for k, v in pairs(change) do forwarded[k] = v end
+        forwarded._from_keeper = true
+        broadcast_peer_change({ change = forwarded })
+    end
     local pid, lookup_err = process.registry.lookup(models_types.VERTEX_TOKEN_SUPERVISOR_PROCESS, process.registry.LOCAL)
     if lookup_err then
         if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
@@ -277,7 +291,7 @@ function M.create_profile(input: any): (any?, any?)
     local err = insert_profile(dbh, id, cleaned, secret_json, now())
     dbh:release()
     if err then return nil, err end
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
     local _, emit_err = M.emit_profile_changed(id, cleaned.provider_id, nil)
     if emit_err then return nil, "profile change notification failed: " .. tostring(emit_err) end
@@ -311,7 +325,7 @@ function M.update_profile(id: string, input: any): (any?, any?)
     local err = update_profile_row(dbh, id, cleaned, secret_json, now(), input.icon ~= nil)
     dbh:release()
     if err then return nil, err end
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
     local _, emit_err = M.emit_profile_changed(id, cleaned.provider_id, existing.provider_id)
     if emit_err then return nil, "profile change notification failed: " .. tostring(emit_err) end
@@ -350,7 +364,7 @@ function M.delete_profile(id: string): (boolean, any?)
     local _, commit_err = tx:commit()
     dbh:release()
     if commit_err then return false, "profile delete commit failed: " .. tostring(commit_err) end
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return false, reload_err end
     if provider_id ~= nil then
         local _, emit_err = M.emit_profile_changed(id, provider_id, provider_id)
@@ -371,7 +385,7 @@ function M.set_profile_status(id: string, status: string, message: string?, disc
     dbh:release()
     if write_err then return nil, write_err end
     if reload_cache ~= false then
-        local _, reload_err = M.reload()
+        local _, reload_err = M.reload(true)
         if reload_err then return nil, reload_err end
     end
 end
@@ -427,7 +441,7 @@ function M.upsert_card(input: any, base: any?, inferred_capabilities: any?): (an
     local err = write_card(dbh, card, input, now())
     dbh:release()
     if err then return nil, err end
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
 
     local overlays, read_err = M.list_card_overlays()
@@ -451,7 +465,7 @@ function M.disable_card(name: string): (any?, any?)
     dbh:release()
     if write_err then return nil, write_err end
 
-    local snapshot, reload_err = M.reload()
+    local snapshot, reload_err = M.reload(true)
     if reload_err then return nil, reload_err end
     for _, card in ipairs(snapshot.cards) do
         if card.name == name then return card_policy.public_card(card) end
@@ -630,7 +644,7 @@ function M.import(doc: any): (any?, any?)
     dbh:release()
     if commit_err then return nil, "import commit failed: " .. tostring(commit_err) end
 
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return report, "import committed; model cache reload failed: " .. tostring(reload_err) end
     for _, write in ipairs(profile_writes) do
         local previous = write.existing and write.existing.provider_id or nil
@@ -663,7 +677,7 @@ function M.delete_card(name: string, retired_only: boolean?): (boolean, any?)
         return false, "No stored model card named: " .. name
     end
     dbh:release()
-    local _, reload_err = M.reload()
+    local _, reload_err = M.reload(true)
     if reload_err then return false, reload_err end
     return true
 end

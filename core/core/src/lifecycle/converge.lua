@@ -17,6 +17,12 @@ local M = {}
 
 local EXCLUSION_NAME = "kickside.core.lifecycle:convergence"
 local EXCLUSION_POLL = "25ms"
+local RAFT_READY_POLL = "100ms"
+local RAFT_READY_MAX_ATTEMPTS = 150
+
+local function is_transient_raft_error(err: error): boolean
+    return errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT)
+end
 
 function M.response_error(field: string): error
     return errors.new({kind = errors.INTERNAL, retryable = false, message = "lifecycle boot response is invalid",
@@ -74,13 +80,24 @@ local function run_state(): (integer?, error?, table?)
 end
 
 
--- Runs fn while holding the convergence name; waits while another process holds it.
+-- Runs fn while holding the convergence name; waits while another process holds it
+-- or while Raft is completing initial leader election during concurrent cold boot.
 local function exclusive(fn: any): (any, any, any)
+    local raft_attempts = 0
     while true do
         local claimed, owner, claim_err = proc_supervisor.claim_or_owner(EXCLUSION_NAME, {process = process})
-        if claim_err then return nil, claim_err, nil end
-        if claimed then break end
-        time.sleep(EXCLUSION_POLL)
+        if claim_err then
+            if is_transient_raft_error(claim_err) and raft_attempts < RAFT_READY_MAX_ATTEMPTS then
+                raft_attempts = raft_attempts + 1
+                time.sleep(RAFT_READY_POLL)
+            else
+                return nil, claim_err, nil
+            end
+        elseif claimed then
+            break
+        else
+            time.sleep(EXCLUSION_POLL)
+        end
     end
     local a, b, c = fn()
     process.registry.unregister(EXCLUSION_NAME, process.registry.CONSISTENT)

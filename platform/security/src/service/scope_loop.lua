@@ -7,6 +7,7 @@ local logger = require("logger"):named("kickside.security.scope_service")
 local channel = require("channel")
 local process = require("process")
 local time = require("time")
+local pg = require("pg")
 local consts = require("security_consts")
 local projection = require("scope_projection")
 local group_sets = require("group_sets")
@@ -18,6 +19,9 @@ local await = require("await")
 local M = {}
 
 local MIGRATIONS_NAMESPACE = "kickside.security.migrations"
+local PG_SCOPE = "kickside.security.service:scope_changes"
+local PG_GROUP = "kickside.security.projectors"
+local PG_SYNC_TOPIC = "kickside.security.scope.sync"
 
 local function migrations_applied(): (boolean?, error?)
     return await.wait({namespace = MIGRATIONS_NAMESPACE})
@@ -66,8 +70,39 @@ function M.run(dependencies: any?)
     end
     local events_ch = process.events()
     local msg_ch = process.listen(consts.RECONCILE_TOPIC, { message = true })
+    local pg_mod = deps.pg or pg
+    local pg_scope: any = nil
+    local pg_membership: any = nil
+    local sync_ch: any = nil
+    if pg_mod and type(pg_mod.open) == "function" then
+        local opened, pg_err = pg_mod.open(PG_SCOPE)
+        if opened and not pg_err then
+            local joined, jerr = opened:join(PG_GROUP)
+            if joined and not jerr then
+                pg_scope = opened
+                sync_ch = process.listen(PG_SYNC_TOPIC)
+                local mon, _, merr = opened:monitor(PG_GROUP)
+                if mon and not merr then pg_membership = mon end
+            else
+                opened:release()
+                logger:warn("scope projection pg join failed; peer sync degraded", { error = tostring(jerr) })
+            end
+        else
+            logger:debug("scope projection pg scope unavailable", { error = tostring(pg_err) })
+        end
+    end
+    local function cleanup_pg()
+        if pg_membership then pcall(function() pg_membership:close() end); pg_membership = nil end
+        if sync_ch then pcall(process.unlisten, sync_ch); sync_ch = nil end
+        if pg_scope then
+            pcall(function() pg_scope:leave(PG_GROUP) end)
+            pcall(function() pg_scope:release() end)
+            pg_scope = nil
+        end
+    end
     local ready, ready_err = migrations_ready()
     if ready_err or not ready then
+        cleanup_pg()
         process.unlisten(msg_ch)
         subscription:close()
         return exit_retryable("scope projection migrations not applied: " .. tostring(ready_err), ready_err)
@@ -83,21 +118,48 @@ function M.run(dependencies: any?)
         logger:error("boot reconcile failed", { error = err })
     end
 
+    local self_pid = tostring(process.pid())
     while true do
-        local result = channel.select({
+        local select_cases = {
             events_ch:case_receive(),
             msg_ch:case_receive(),
             registry_ch:case_receive(),
-        })
+        }
+        if sync_ch then select_cases[#select_cases + 1] = sync_ch:case_receive() end
+        if pg_membership then select_cases[#select_cases + 1] = pg_membership:channel():case_receive() end
+        local result = channel.select(select_cases)
         if result.channel == events_ch then
             local event = result.value
             if event.kind == process.event.CANCEL or event.kind == process.event.OUTDATED then
+                cleanup_pg()
                 subscription:close()
                 -- Upgrade keeps unread requests for the next generation; an explicit unlisten discards them.
                 if event.kind == process.event.OUTDATED then return process.upgrade() end
                 process.unlisten(msg_ch)
                 logger:info("scope projection service stopping")
                 return
+            end
+        elseif sync_ch and result.channel == sync_ch then
+            local notice = result.value
+            if type(notice) == "table" and tostring(notice.origin or "") ~= self_pid then
+                local _, peer_err, peer_applied = projection.reconcile(nil, notice.scope_slugs)
+                if peer_err then
+                    projected = nil
+                    logger:error("peer scope sync reconcile failed", { error = peer_err })
+                elseif peer_applied then
+                    projected = peer_applied
+                end
+            end
+        elseif pg_membership and result.channel == pg_membership:channel() then
+            local ev = result.value
+            if type(ev) == "table" and ev.kind == "member.joined" then
+                local _, join_err, join_applied = projection.reconcile()
+                if join_err then
+                    projected = nil
+                    logger:error("member.joined scope reconcile failed", { error = join_err })
+                elseif join_applied then
+                    projected = join_applied
+                end
             end
         else
             -- One projection pass answers every request and commit queued so far:
@@ -186,6 +248,23 @@ function M.run(dependencies: any?)
                 logger:error("reconcile failed", { error = rerr })
             elseif applied then
                 projected = applied
+            end
+            if not rerr and pg_scope and #answered > 0 then
+                local should_sync = (stats.created or 0) + (stats.updated or 0) + (stats.deleted or 0) > 0
+                if not should_sync then
+                    for _, pending in ipairs(answered) do
+                        if pending.require_pass then should_sync = true; break end
+                    end
+                end
+                if should_sync then
+                    local _, berr = pg_scope:broadcast(PG_GROUP, PG_SYNC_TOPIC, {
+                        origin = self_pid,
+                        scope_slugs = #scope_slugs > 0 and scope_slugs or nil,
+                    })
+                    if berr then
+                        logger:warn("scope projection peer broadcast failed", { error = tostring(berr) })
+                    end
+                end
             end
             for _, pending in ipairs(answered) do
                 if rerr then
