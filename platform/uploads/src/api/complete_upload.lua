@@ -112,11 +112,15 @@ local function handler()
     local upload, err = upload_lib.complete_presigned_url(actor_id, upload_id, etag, metadata_updates)
 
     if err then
-        res:set_status((http_errors.classify(err)))
+        local status, classified = http_errors.classify(err)
+        local code = type(classified.details) == "table" and classified.details.code or nil
+        res:set_status(status)
         res:write_json({
             success = false,
             error = "Failed to complete upload",
-            details = tostring(err)
+            details = tostring(err),
+            code = code,
+            retryable = code and classified.retryable,
         })
         return
     end

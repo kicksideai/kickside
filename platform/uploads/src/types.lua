@@ -42,8 +42,8 @@ M.CLASS = "kickside.uploads"
 M.IMPL = "kickside.uploads:uploads_component"
 M.EVENT_SOURCE = "uploads"
 
--- Default lifetime of a presigned S3 upload URL (15 minutes).
-M.DEFAULT_PRESIGN_EXPIRES_SECONDS = 900
+-- Lifetime of a presigned S3 upload URL unless a shorter one is requested.
+M.PRESIGN_EXPIRES_SECONDS = 3600
 
 M.EVENT = {
     QUEUED = "kickside.uploads.events:upload.queued",

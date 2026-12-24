@@ -8,6 +8,7 @@ local upload_query_repo = require("upload_query_repo")
 local persisted_json = require("persisted_json")
 local artifact_content_repo = require("artifact_content_repo")
 local upload_types = require("upload_types")
+local storage_location = require("storage_location")
 
 local upload_record_repo = {}
 
@@ -246,10 +247,7 @@ function upload_record_repo.finalize_tx(tx, dbtype, upload_id, metadata_updates,
     local trace_json, trace_err = encode_trace_context(upload.trace_context)
     if trace_err then return nil, trace_err end
     -- Completion supplies an object key, retaining the stored resource authority.
-    if type(key) == "string" and key ~= "" then
-        local authority = type(upload.storage_path) == "string" and upload.storage_path:match("^.-://[^/]+/") or nil
-        upload.storage_path = authority and (authority .. key) or key
-    end
+    upload.storage_path = storage_location.at_key(upload.storage_path, key)
     upload.storage_state, upload.metadata = "uploaded", metadata
     upload.processing_intent_state = upload.processing_intent_state or "pending"
     upload.processing_max_execution_ms = upload.processing_max_execution_ms or max_execution_ms

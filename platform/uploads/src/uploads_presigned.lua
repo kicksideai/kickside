@@ -1,9 +1,13 @@
 local upload_mime = require("upload_mime")
+local logger = require("logger")
+local storage_location = require("storage_location")
+
+local log = logger:named("uploads.presigned")
 
 -- Direct-object upload lifecycle, attached to the public uploads library.
-local function failure(message, kind, error_kind, retryable)
+local function failure(message, kind, error_kind, retryable, code)
     return errors.new({ message = message, kind = kind, retryable = retryable == true,
-        details = { error_kind = error_kind } })
+        details = { error_kind = error_kind, code = code } })
 end
 
 local function typed(err, kind, error_kind, prefix)
@@ -24,6 +28,31 @@ local function attach(upload_lib, deps)
     local freeze_current_identity = deps.freeze_current_identity
     local process_worker = deps.process_worker
 
+    local function storage_unavailable(upload_id, message, err)
+        log:error(message, { upload_id = upload_id, error = tostring(err) })
+        return failure(message, errors.UNAVAILABLE, "infrastructure",
+            type(err) == "userdata" and err:retryable() == true, "storage_unavailable")
+    end
+
+    -- An upload enters processing only with the bytes it declared. A rejected one is deleted, so its
+    -- object never outlives the record that names it and its callback token can start a new upload.
+    local function verify_received(upload)
+        local storage, storage_err = resources.get_storage(upload.storage_id)
+        if storage_err then return storage_unavailable(upload.uuid, "Storage could not check the uploaded file", storage_err) end
+        local object, stat_err = storage:stat(upload.storage_path)
+        if errors.is(stat_err, errors.NOT_FOUND) then
+            return failure("The file has not finished uploading", errors.CONFLICT, "subject", true, "upload_not_received")
+        end
+        if stat_err then return storage_unavailable(upload.uuid, "Storage could not check the uploaded file", stat_err) end
+        if tonumber(object.size) == tonumber(upload.size) then return nil end
+        local _, delete_err = upload_lib.delete_upload(upload.uuid)
+        if delete_err and not errors.is(delete_err, errors.NOT_FOUND) then
+            log:error("cannot delete a rejected upload", { upload_id = upload.uuid, error = tostring(delete_err) })
+        end
+        return failure("The uploaded file does not match its declared size", errors.INVALID, "declaration", false,
+            "size_mismatch")
+    end
+
     function upload_lib.generate_presigned_url(actor_id, filename, size, mime_type, expires_in, metadata)
         if not actor_id or actor_id == "" then
             return nil, failure("Invalid actor ID", errors.INVALID, "declaration")
@@ -33,11 +62,16 @@ local function attach(upload_lib, deps)
             return nil, failure("Invalid filename", errors.INVALID, "declaration")
         end
 
-        if not size or type(size) ~= "number" or size <= 0 then
+        if not size or type(size) ~= "number" or size <= 0 or size ~= math.floor(size) then
             return nil, failure("Invalid file size", errors.INVALID, "declaration")
         end
 
-        expires_in = expires_in or upload_types.DEFAULT_PRESIGN_EXPIRES_SECONDS
+        if expires_in == nil then expires_in = upload_types.PRESIGN_EXPIRES_SECONDS end
+        expires_in = tonumber(expires_in)
+        if not expires_in or not (expires_in >= 1) then
+            return nil, failure("expires_in must be a positive number of seconds", errors.INVALID, "declaration")
+        end
+        expires_in = math.floor(math.min(expires_in, upload_types.PRESIGN_EXPIRES_SECONDS))
         if metadata ~= nil and type(metadata) ~= "table" then
             return nil, failure("metadata must be an object", errors.INVALID, "declaration")
         end
@@ -72,12 +106,13 @@ local function attach(upload_lib, deps)
 
         local s3, err = resources.get_s3()
         if err then
-            return nil, typed(err, errors.UNAVAILABLE, "infrastructure", "")
+            return nil, storage_unavailable(id, "Upload storage is unavailable", err)
         end
 
         local presigned_url
         presigned_url, err = s3:presigned_put_url(object_key, {
-            expires_in = expires_in,
+            expiration = expires_in,
+            content_length = size,
             -- Sign the PUT header the caller supplies. Processing uses the stored upload MIME.
             content_type = mime_type or "application/octet-stream",
             metadata = {
@@ -89,7 +124,7 @@ local function attach(upload_lib, deps)
         s3:release()
 
         if err then
-            return nil, typed(err, errors.UNAVAILABLE, "infrastructure", "Failed to generate presigned URL: ")
+            return nil, storage_unavailable(id, "Storage could not issue an upload URL", err)
         end
 
         local _, create_err = deps.upload_record_repo.create(
@@ -182,6 +217,17 @@ local function attach(upload_lib, deps)
         -- may add callback metadata; apply it idempotently and return the full record.
         if upload.storage_state ~= "pending" and upload.storage_state ~= "uploaded" then
             return nil, failure("Upload is in invalid storage state: " .. tostring(upload.storage_state), errors.CONFLICT, "declaration")
+        end
+
+        -- An upload URL writes one object, so a completion names that object or none.
+        if storage_location.at_key(upload.storage_path, key) ~= upload.storage_path then
+            return nil, failure("The object key does not belong to this upload", errors.INVALID, "declaration", false,
+                "key_mismatch")
+        end
+
+        if upload.storage_state == "pending" then
+            local received_err = verify_received(upload)
+            if received_err then return nil, received_err end
         end
 
         local submitted, submit_err = process_worker.enqueue_upload_job(upload, true, function(tx, dbtype, ceiling)

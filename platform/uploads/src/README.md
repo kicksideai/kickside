@@ -68,6 +68,16 @@ An upload moves through storage, processing, and completion:
 1. The client or module submits bytes: `POST /uploads` (multipart), the presigned
    flow (`POST /uploads/presigned`, then `POST /uploads/complete`), or
    `kickside.uploads:uploads.upload_file(actor_id, data, filename, size, mime_type, storage_id, metadata, parent_upload_id)`.
+   A presigned URL is signed for the declared `size` and lives one hour, or
+   the shorter number of seconds given in `expires_in`; a longer request gets one
+   hour. `expires_at` states when the URL ends. A value that is not a positive
+   number is refused with 400. `POST /uploads/complete`
+   compares the declared size with the stored object: `409 upload_not_received` means
+   the PUT has not finished and complete can be repeated, `400 size_mismatch` deletes
+   the upload, and `503 storage_unavailable` means the storage could not be asked,
+   which needs `s3:GetObject`. Without `s3:ListBucket` S3 answers 403 for an object that
+   is not there yet, so an unfinished upload is answered with 503 too.
+   `uploads.complete_s3_upload` takes the `object_key` that was issued for the upload, or none.
 2. Uploads stores the original and queues the processing pipeline that the
    matching `upload.type` declares (text extraction, Markdown conversion, OCR,
    archive expansion). Each stage writes artifacts; the primary artifact holds

@@ -34,7 +34,7 @@ return {
 							return "app:uploads"
 						end,
 					},
-					upload_types = { DEFAULT_PRESIGN_EXPIRES_SECONDS = 300 },
+					upload_types = { PRESIGN_EXPIRES_SECONDS = 3600 },
 					token_flow = { bound_token_upload_id = function() end, take_trace_context = function() end },
 					determine_upload_type = upload_mime.determine_upload_type,
 					freeze_current_identity = function() end,
