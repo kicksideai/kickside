@@ -582,11 +582,9 @@ entries:
     default: app:processes
     meta:
       value_kind: process.host
-      description: Process host the startup banner and the web server check run on.
+      description: Process host the startup banner runs on.
     targets:
       - entry: kickside.users:banner.service
-        path: .host
-      - entry: kickside.users:web_server_check.service
         path: .host
 
   - name: banner.service
@@ -634,12 +632,19 @@ entries:
     imports:
       web_server_check: kickside.users:web_server_check
 
+  - name: boot_checks
+    kind: process.host
+    meta:
+      comment: Runs the boot gates of this module, so a start depends on no host of the app.
+    lifecycle:
+      auto_start: true
+
   - name: web_server_check.service
     kind: process.service
     meta:
       comment: Stops the start when the web server cannot listen.
     process: kickside.users:web_server_process
-    host: ""
+    host: kickside.users:boot_checks
     lifecycle:
       auto_start: true
       startup: complete

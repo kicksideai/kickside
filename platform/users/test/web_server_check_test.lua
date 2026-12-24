@@ -81,5 +81,13 @@ return {run = test.run_cases(function()
             test.eq(entry.data.lifecycle.startup, "complete")
             test.is_true(entry.data.lifecycle.auto_start)
         end)
+
+        test.it("runs on a process host of its own", function()
+            local entry = assert(registry.get("kickside.users:web_server_check.service"))
+            test.eq(entry.data.host, "kickside.users:boot_checks")
+            local host = assert(registry.get("kickside.users:boot_checks"))
+            test.eq(host.kind, "process.host")
+            test.is_true(host.data.lifecycle.auto_start)
+        end)
     end)
 end)}
