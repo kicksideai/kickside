@@ -1,8 +1,8 @@
-import { B as yt, f as gt, a as xt, n as kt, l as bt, P as _t } from "./wc-runtime-D-UdhneU.js";
-import { mergeProps as lt, openBlock as r, createElementBlock as o, defineComponent as wt, computed as b, ref as p, watch as St, nextTick as tt, onMounted as Ct, onBeforeUnmount as Tt, normalizeClass as $t, createElementVNode as u, Fragment as U, createVNode as g, unref as d, createCommentVNode as h, createTextVNode as v, withDirectives as q, toDisplayString as _, renderList as et, createBlock as zt, withModifiers as at } from "vue";
+import { B as gt, g as yt, b as xt, u as kt, m as bt, P as _t } from "./wc-runtime-BBSBE2tV.js";
+import { mergeProps as lt, openBlock as r, createElementBlock as o, defineComponent as wt, computed as b, ref as p, watch as St, nextTick as tt, onMounted as Ct, onBeforeUnmount as Tt, normalizeClass as $t, createElementVNode as u, Fragment as U, createVNode as y, unref as d, createCommentVNode as h, createTextVNode as v, withDirectives as q, toDisplayString as _, renderList as et, createBlock as zt, withModifiers as at } from "vue";
 import { v as D } from "./cutTitle-D7TT1NGn.js";
 import { Icon as x } from "@iconify/vue";
-import { a as At, s as Pt } from "./index-CG8BrS0R.js";
+import { a as At, s as Pt } from "./index-CkLygmcI.js";
 import { host as w, on as nt, api as Rt } from "@wippy-fe/proxy";
 import { d as Et, u as Lt } from "./useSessionsApi-BIuCYu5K.js";
 import It from "markdown-it";
@@ -104,7 +104,7 @@ var Bt = `
       "p-textarea-fluid": s.$fluid
     }];
   }
-}, Mt = yt.extend({
+}, Mt = gt.extend({
   name: "textarea",
   style: Bt,
   classes: Nt
@@ -187,7 +187,7 @@ var ut = {
       }), this.formField);
     },
     dataP: function() {
-      return gt(Ut({
+      return yt(Ut({
         invalid: this.$invalid,
         fluid: this.$fluid,
         filled: this.$variant === "filled"
@@ -251,7 +251,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
 }, ve = {
   key: 1,
   class: "kx-chat-start-default"
-}, me = { class: "kx-cut" }, ye = ["disabled"], ge = {
+}, me = { class: "kx-cut" }, ge = ["disabled"], ye = {
   key: 2,
   class: "kx-chat-start-note is-error",
   role: "alert"
@@ -278,7 +278,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
 }, Se = /* @__PURE__ */ wt({
   __name: "ChatEmptyState",
   setup(t) {
-    const n = Lt(), s = xt(), c = kt(), k = b(() => c.value?.surface === "sessions" ? "sessions" : "sidebar"), l = p(Et(k.value)), dt = b(() => l.value.intro === "markdown" ? Ft(l.value.markdown) : ""), I = p(""), C = p([]), V = p(""), T = p(!0), $ = p(""), y = p(!1), H = p(""), z = p(""), F = p(!1), G = p(!1), Q = p(!1), B = b(() => !!z.value || F.value || Q.value), A = p(""), N = p(null), Y = p(null);
+    const n = Lt(), s = xt(), c = kt(), k = b(() => c.value?.surface === "sessions" ? "sessions" : "sidebar"), l = p(Et(k.value)), dt = b(() => l.value.intro === "markdown" ? Ft(l.value.markdown) : ""), I = p(""), C = p([]), V = p(""), T = p(!0), $ = p(""), g = p(!1), H = p(""), z = p(""), F = p(!1), G = p(!1), Q = p(!1), B = b(() => !!z.value || F.value || Q.value), A = p(""), N = p(null), Y = p(null);
     let P = 0;
     const M = [], f = b(() => C.value.flatMap((a) => a.agents).find((a) => a.name === (l.value.show_agent_picker ? V.value : l.value.default_agent))), J = b(() => !!f.value && !T.value && !$.value && G.value && !B.value), R = b(() => C.value.length > 0), j = p(!1);
     async function ct() {
@@ -309,10 +309,10 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
       }
     }
     function pt() {
-      B.value || !R.value || (y.value ? S() : y.value = !0);
+      B.value || !R.value || (g.value ? S() : g.value = !0);
     }
     function S(a = !1) {
-      y.value && (y.value = !1, H.value = "", a && tt(() => Y.value?.focus()));
+      g.value && (g.value = !1, H.value = "", a && tt(() => Y.value?.focus()));
     }
     function ft(a) {
       V.value = a.name, S(!0);
@@ -332,12 +332,12 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
       a.sourcePanelId !== E || !Vt(a.payload) || (a.channel === rt && (G.value = a.payload.ready === !0, F.value = a.payload.pending === !0), !(a.channel !== ot || a.payload.id !== z.value) && a.payload.state !== "accepted" && (z.value = "", a.payload.state === "finished" && (Q.value = !0, I.value = ""), typeof a.payload.error == "string" && (A.value = a.payload.error)));
     }
     function Z(a) {
-      y.value && N.value && !a.composedPath().includes(N.value) && S();
+      g.value && N.value && !a.composedPath().includes(N.value) && S();
     }
     function mt(a) {
-      a.key === "Escape" && y.value && (a.stopPropagation(), S(!0));
+      a.key === "Escape" && g.value && (a.stopPropagation(), S(!0));
     }
-    return St(y, (a) => {
+    return St(g, (a) => {
       a && tt(() => N.value?.querySelector("#chat-start-search")?.focus());
     }), bt(O), Ct(() => {
       s ? M.push(s.subscribe(W)) : M.push(w.layout.on(rt, W), w.layout.on(ot, W)), s ? s.send(E, st, {}) : w.layout.send(E, st, {}), M.push(nt("nav.changed", () => {
@@ -358,7 +358,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
         l.value.intro === "default" ? (r(), o("div", Yt, [
           k.value === "sessions" ? (r(), o("h2", Jt, "What can I help you with?")) : (r(), o(U, { key: 1 }, [
             u("span", Xt, [
-              g(d(x), {
+              y(d(x), {
                 icon: "tabler:message-circle",
                 "aria-hidden": "true"
               })
@@ -379,7 +379,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
               v("Message "),
               u("span", { class: "kx-chat-start-optional" }, "(optional)")
             ], -1)),
-            g(d(ut), {
+            y(d(ut), {
               modelValue: I.value,
               "onUpdate:modelValue": e[1] || (e[1] = (i) => I.value = i),
               placeholder: "Type a message…",
@@ -396,11 +396,11 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
                 type: "button",
                 class: "kx-btn kx-btn-ghost kx-chat-start-picker",
                 "aria-controls": "chat-start-agents",
-                "aria-expanded": y.value,
+                "aria-expanded": g.value,
                 disabled: T.value || B.value || !R.value,
                 onClick: pt
               }, [
-                g(d(x), {
+                y(d(x), {
                   icon: f.value?.icon || "wippy:agent",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"]),
@@ -409,18 +409,18 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
                 ])), [
                   [d(D)]
                 ]),
-                g(d(x), {
+                y(d(x), {
                   icon: "tabler:chevron-down",
                   "aria-hidden": "true"
                 })
               ], 8, re),
-              y.value ? (r(), o("div", se, [
+              g.value ? (r(), o("div", se, [
                 u("div", ie, [
                   e[8] || (e[8] = u("label", {
                     class: "sr-only",
                     for: "chat-start-search"
                   }, "Search agents", -1)),
-                  g(d(Pt), {
+                  y(d(Pt), {
                     id: "chat-start-search",
                     modelValue: H.value,
                     "onUpdate:modelValue": e[2] || (e[2] = (i) => H.value = i),
@@ -443,7 +443,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
                       onClick: (Ce) => ft(m)
                     }, [
                       u("span", ce, [
-                        g(d(x), {
+                        y(d(x), {
                           icon: m.icon || "wippy:agent",
                           "aria-hidden": "true"
                         }, null, 8, ["icon"]),
@@ -464,7 +464,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
                 ])
               ])) : h("", !0)
             ])) : f.value ? (r(), o("div", ve, [
-              g(d(x), {
+              y(d(x), {
                 icon: f.value.icon || "wippy:agent",
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
@@ -487,10 +487,10 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
                 "aria-hidden": "true"
               })) : h("", !0),
               e[9] || (e[9] = u("span", null, "Start chat", -1))
-            ], 8, ye)
+            ], 8, ge)
           ])
         ]),
-        $.value ? (r(), o("p", ge, [
+        $.value ? (r(), o("p", ye, [
           v(_($.value) + " ", 1),
           u("button", {
             type: "button",
@@ -498,7 +498,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
             onClick: O
           }, "Retry")
         ])) : T.value ? (r(), o("p", xe, "Loading agents…")) : !l.value.show_agent_picker && !f.value ? (r(), o("p", ke, " The default agent is unavailable for your account. ")) : !R.value && j.value ? (r(), o("p", be, [
-          g(d(x), {
+          y(d(x), {
             icon: "tabler:alert-circle",
             "aria-hidden": "true"
           }),
@@ -516,7 +516,7 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
             e[12] || (e[12] = v(". ", -1))
           ])
         ])) : R.value ? h("", !0) : (r(), o("p", _e, [
-          g(d(x), {
+          y(d(x), {
             icon: "tabler:alert-circle",
             "aria-hidden": "true"
           }),
@@ -541,4 +541,4 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
 export {
   He as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-DbA30fa6.js.map
+//# sourceMappingURL=chat_empty_state-mount-D5knPRCx.js.map

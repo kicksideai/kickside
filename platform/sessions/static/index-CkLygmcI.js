@@ -1,5 +1,5 @@
 import { mergeProps as a, openBlock as u, createElementBlock as p } from "vue";
-import { b as s, g as d, B as f, f as c } from "./wc-runtime-D-UdhneU.js";
+import { c as s, h as d, B as f, g as c } from "./wc-runtime-BBSBE2tV.js";
 var m = {
   name: "BaseEditableHolder",
   extends: s,
@@ -351,4 +351,4 @@ export {
   h as a,
   _ as s
 };
-//# sourceMappingURL=index-CG8BrS0R.js.map
+//# sourceMappingURL=index-CkLygmcI.js.map
