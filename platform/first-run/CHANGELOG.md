@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11](https://github.com/kicksideai/kickside/compare/first-run-v0.1.10...first-run-v0.1.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.10](https://github.com/kicksideai/kickside/compare/first-run-v0.1.9...first-run-v0.1.10) (2026-12-22)
 
 

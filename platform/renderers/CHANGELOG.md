@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/renderers-v0.1.50...renderers-v0.1.51) (2026-12-24)
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **renderers:** restore list markers for markdown ul and ol elements ([#1510](https://github.com/kicksideai/kickside/issues/1510)) ([1357ca3](https://github.com/kicksideai/kickside/commit/1357ca31dc6a4e56a4e4b850beed160164477a98))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/renderers-v0.1.49...renderers-v0.1.50) (2026-12-22)
 
 

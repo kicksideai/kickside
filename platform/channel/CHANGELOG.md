@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.26](https://github.com/kicksideai/kickside/compare/channel-v0.2.25...channel-v0.2.26) (2026-12-24)
+
+
+### Features
+
+* **sessions:** a tool approval no chat window can show waits in the owner's Inbox ([#1373](https://github.com/kicksideai/kickside/issues/1373)) ([5b1a7f5](https://github.com/kicksideai/kickside/commit/5b1a7f53dfb5650b448f9b7b16b57be23fcea80d))
+
+
+### Bug Fixes
+
+* **channel,models:** work whose retry time passed is tried again ([#1471](https://github.com/kicksideai/kickside/issues/1471)) ([d8cde74](https://github.com/kicksideai/kickside/commit/d8cde74d977f317e15a6f34c9f7dce79435c012c))
+* **channel:** keep responder instructions out of the person's message ([#1451](https://github.com/kicksideai/kickside/issues/1451)) ([0564640](https://github.com/kicksideai/kickside/commit/0564640a5c11de737b6dd7c6f66ca58e6d6bd062))
+* **core:** let retention sleep until something is due ([#1469](https://github.com/kicksideai/kickside/issues/1469)) ([e4c06c9](https://github.com/kicksideai/kickside/commit/e4c06c9f3d91f8286ea3b6c2bee0650e7b060db3))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.2.25](https://github.com/kicksideai/kickside/compare/channel-v0.2.24...channel-v0.2.25) (2026-12-22)
 
 

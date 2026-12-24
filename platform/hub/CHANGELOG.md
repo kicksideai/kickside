@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.99](https://github.com/kicksideai/kickside/compare/hub-v0.1.98...hub-v0.1.99) (2026-12-24)
+
+
+### Bug Fixes
+
+* **hub,release:** register install_run worker CONSISTENT and sync first-run exclusions ([f46c96a](https://github.com/kicksideai/kickside/commit/f46c96afed93fbdc7b4bccdc9deeeb8fb1472aa6))
+* **hub:** cancel in-flight first-boot steps and migration wait promptly on shutdown ([030d53f](https://github.com/kicksideai/kickside/commit/030d53f98fd0f47786cfa14be44b82600dc73af2))
+* **hub:** guard skipScan and disable Skip scan until install plan is current ([4959dd5](https://github.com/kicksideai/kickside/commit/4959dd543fd67f1a17a4646dc7bef115bfca5e9c))
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **platform,app:** remove hardcoded host placeholders and bind explicit host defaults ([ee525e0](https://github.com/kicksideai/kickside/commit/ee525e0949f01d164c6152643ca7ccb6c112bf43))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.98](https://github.com/kicksideai/kickside/compare/hub-v0.1.97...hub-v0.1.98) (2026-12-22)
 
 

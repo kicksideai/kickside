@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.53](https://github.com/kicksideai/kickside/compare/identity-v0.1.52...identity-v0.1.53) (2026-12-24)
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+
 ## [0.1.52](https://github.com/kicksideai/kickside/compare/identity-v0.1.51...identity-v0.1.52) (2026-12-22)
 
 

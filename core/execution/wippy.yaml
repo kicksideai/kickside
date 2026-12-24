@@ -1,8 +1,8 @@
 organization: kickside
 module: execution
-version: 0.2.14
+version: 0.2.15
 type: library
-description: "Makes sure work runs with the rights of the person who started it."
+description: Makes sure work runs with the rights of the person who started it.
 license: LicenseRef-KickSide-Community-1.0
 repository: https://github.com/kicksideai/kickside
 homepage: https://wippy.ai

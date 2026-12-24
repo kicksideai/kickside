@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.31](https://github.com/kicksideai/kickside/compare/ui-v0.2.30...ui-v0.2.31) (2026-12-24)
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** the branding form's error box follows the theme ([#1455](https://github.com/kicksideai/kickside/issues/1455)) ([924ea5e](https://github.com/kicksideai/kickside/commit/924ea5eb638ce39f81682b3149815247fe8904d1))
+
 ## [0.2.30](https://github.com/kicksideai/kickside/compare/ui-v0.2.29...ui-v0.2.30) (2026-12-22)
 
 

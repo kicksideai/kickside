@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.39](https://github.com/kicksideai/kickside/compare/agents-v0.2.38...agents-v0.2.39) (2026-12-24)
+
+
+### Features
+
+* **agents,connection:** capabilities that work with several providers ([#1456](https://github.com/kicksideai/kickside/issues/1456)) ([45ae061](https://github.com/kicksideai/kickside/commit/45ae0617850f3152bf0dccfe1cf9802a4544015f))
+* **agents:** describe artifact components to the model and say when to use which form ([#1369](https://github.com/kicksideai/kickside/issues/1369)) ([cb20956](https://github.com/kicksideai/kickside/commit/cb2095607753d24e662d2fadd35a9204528f2411))
+* **agents:** draw data charts from a chart spec in CreateArtifact ([#1368](https://github.com/kicksideai/kickside/issues/1368)) ([86d4913](https://github.com/kicksideai/kickside/commit/86d4913e1b4180d8a539463e726588498ba1317c))
+* **agents:** every agent carries tool approval in its default mode ([#1360](https://github.com/kicksideai/kickside/issues/1360)) ([1fcef35](https://github.com/kicksideai/kickside/commit/1fcef3505b099c904e51e5194a23ce99c73da978))
+
+
+### Bug Fixes
+
+* **agents:** an agent whose model class has no model reports the class and the next step ([#1295](https://github.com/kicksideai/kickside/issues/1295)) ([de3d194](https://github.com/kicksideai/kickside/commit/de3d19474f79781cde1bcb1a4773d2bade6cd242))
+* **agents:** extended thinking and the response cap clear when the editor turns them off ([#1268](https://github.com/kicksideai/kickside/issues/1268)) ([8291916](https://github.com/kicksideai/kickside/commit/829191698ec21489f83a05d80f33a2f7064e204f))
+* **agents:** prevent system prompt footnote from overlapping textarea ([#1495](https://github.com/kicksideai/kickside/issues/1495)) ([183495e](https://github.com/kicksideai/kickside/commit/183495ee4db93ae70e810d8a0ad7109b44b6ac74))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.2.38](https://github.com/kicksideai/kickside/compare/agents-v0.2.37...agents-v0.2.38) (2026-12-21)
 
 

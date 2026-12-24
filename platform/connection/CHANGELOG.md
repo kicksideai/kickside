@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.22](https://github.com/kicksideai/kickside/compare/connection-v0.5.21...connection-v0.5.22) (2026-12-24)
+
+
+### Features
+
+* **agents,connection:** capabilities that work with several providers ([#1456](https://github.com/kicksideai/kickside/issues/1456)) ([45ae061](https://github.com/kicksideai/kickside/commit/45ae0617850f3152bf0dccfe1cf9802a4544015f))
+* **connection:** count the permissions a person can choose and name the included ones ([f93291c](https://github.com/kicksideai/kickside/commit/f93291c4ef5df4644b23c20ea29792b5521f6282))
+* **connection:** keep the connect result in sight below the permissions ([275a22d](https://github.com/kicksideai/kickside/commit/275a22d7f83fb08afedf865ea230f0463e88983f))
+* **connection:** page links pinned to their route and announced unavailability ([3fcd28b](https://github.com/kicksideai/kickside/commit/3fcd28bbf06dd752b882249277988d3a16385abd))
+* **connection:** reconnect with the permissions a connection has and name the included ones in one sentence ([156d573](https://github.com/kicksideai/kickside/commit/156d57391a319d8efd287e08ced520be7b5abc0c))
+* **connection:** show only the chosen service in the connect dialog on narrow screens ([b1cd3da](https://github.com/kicksideai/kickside/commit/b1cd3da2d3a1ab6f47e19806c51f7c6004761541))
+
+
+### Bug Fixes
+
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.5.21](https://github.com/kicksideai/kickside/compare/connection-v0.5.20...connection-v0.5.21) (2026-12-21)
 
 

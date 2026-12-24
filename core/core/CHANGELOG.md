@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.77](https://github.com/kicksideai/kickside/compare/core-v0.3.76...core-v0.3.77) (2026-12-24)
+
+
+### Features
+
+* **core:** a module update can change a projection's waiting times ([#1502](https://github.com/kicksideai/kickside/issues/1502)) ([562d6eb](https://github.com/kicksideai/kickside/commit/562d6eb65459e7bf51cc422ec9f4c6af51694714))
+
+
+### Bug Fixes
+
+* **cluster:** cluster-mode failover hardening, pg cache/scope sync, EVENTUAL policies, and --profile cluster ([#1513](https://github.com/kicksideai/kickside/issues/1513)) ([722f87b](https://github.com/kicksideai/kickside/commit/722f87bf715740ba6c061e06590eea6b9db5ce75))
+* **core:** defer projection checkpoint notifications to advance privileged frame ([#1520](https://github.com/kicksideai/kickside/issues/1520)) ([1155684](https://github.com/kicksideai/kickside/commit/1155684c125fc7d22fa07771cdda39b740d900be))
+* **core:** knowledge bases from earlier releases accept new content after an update ([#1446](https://github.com/kicksideai/kickside/issues/1446)) ([8b75a15](https://github.com/kicksideai/kickside/commit/8b75a15a6589bbf04d2e1791b0ab8762e5717f92))
+* **core:** let retention sleep until something is due ([#1469](https://github.com/kicksideai/kickside/issues/1469)) ([e4c06c9](https://github.com/kicksideai/kickside/commit/e4c06c9f3d91f8286ea3b6c2bee0650e7b060db3))
+* **core:** prune threads whose events start behind the boundary ([#1458](https://github.com/kicksideai/kickside/issues/1458)) ([56e6110](https://github.com/kicksideai/kickside/commit/56e6110b7b7bca5cc359dbdc4d8c80cdec90fa65))
+* **core:** re-attach freshness waiters on LINK_DOWN and MONITOR_DOWN from broker ([#1527](https://github.com/kicksideai/kickside/issues/1527)) ([f3965a1](https://github.com/kicksideai/kickside/commit/f3965a155c6f2b5eb7fcd5b77ca016fae5b67287))
+
+
+### Performance Improvements
+
+* **core:** run retention owner hooks once per thread rotation ([#1517](https://github.com/kicksideai/kickside/issues/1517)) ([b894fdb](https://github.com/kicksideai/kickside/commit/b894fdba6e2c1addcfb12a18349c945cffd44855))
+
 ## [0.3.76](https://github.com/kicksideai/kickside/compare/core-v0.3.75...core-v0.3.76) (2026-12-22)
 
 

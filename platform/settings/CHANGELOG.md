@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.30](https://github.com/kicksideai/kickside/compare/settings-v0.3.29...settings-v0.3.30) (2026-12-24)
+
+
+### Features
+
+* **connection:** keep the connect result in sight below the permissions ([275a22d](https://github.com/kicksideai/kickside/commit/275a22d7f83fb08afedf865ea230f0463e88983f))
+* **settings:** provider cards show the steps to take at the provider with the callback address ([66f2a22](https://github.com/kicksideai/kickside/commit/66f2a22128e483809e71355db62e148c07a6ba61))
+* **settings:** show the callback address the server uses ([00a6bb6](https://github.com/kicksideai/kickside/commit/00a6bb6d57e8d11cae191dfe5dbc5ab9a416e850))
+
+
+### Bug Fixes
+
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.3.29](https://github.com/kicksideai/kickside/compare/settings-v0.3.28...settings-v0.3.29) (2026-12-22)
 
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.92](https://github.com/kicksideai/kickside/compare/inbox-v0.1.91...inbox-v0.1.92) (2026-12-24)
+
+
+### Bug Fixes
+
+* **inbox,blocks,users:** deliver Inbox reviews from bot-executed runs to the authorizing user ([f7c5a21](https://github.com/kicksideai/kickside/commit/f7c5a21bef72d392cf784542b5749f7625ea63c9))
+* **inbox:** the open item's page stays when the item is read again ([#1450](https://github.com/kicksideai/kickside/issues/1450)) ([a757efd](https://github.com/kicksideai/kickside/commit/a757efd9fd7687b547800fc5ef5757d6733cece5))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** compact headers and eliminate sparse strips across knowledge, users, models, inbox, and uploads ([#1511](https://github.com/kicksideai/kickside/issues/1511)) ([5c68f19](https://github.com/kicksideai/kickside/commit/5c68f19884a20c56253c520a37219112f3a433f2))
+* **workflows:** a run that waits for a person holds no run slot and closes its reviews when it ends ([#1473](https://github.com/kicksideai/kickside/issues/1473)) ([966eadc](https://github.com/kicksideai/kickside/commit/966eadc5ee273c506cbe93c5aa680f9e73a1db7f))
+
 ## [0.1.91](https://github.com/kicksideai/kickside/compare/inbox-v0.1.90...inbox-v0.1.91) (2026-12-22)
 
 

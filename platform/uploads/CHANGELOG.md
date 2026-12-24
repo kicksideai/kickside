@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.60](https://github.com/kicksideai/kickside/compare/uploads-v0.3.59...uploads-v0.3.60) (2026-12-24)
+
+
+### Features
+
+* **uploads:** persist uploads, artifacts, and component assets to S3 when storage_s3 is configured ([#1519](https://github.com/kicksideai/kickside/issues/1519)) ([af7a5d5](https://github.com/kicksideai/kickside/commit/af7a5d59d5d7e2171bbf114ec2eafe0bfc4e873a))
+
+
+### Bug Fixes
+
+* **core:** let retention sleep until something is due ([#1469](https://github.com/kicksideai/kickside/issues/1469)) ([e4c06c9](https://github.com/kicksideai/kickside/commit/e4c06c9f3d91f8286ea3b6c2bee0650e7b060db3))
+* **platform,app:** remove hardcoded host placeholders and bind explicit host defaults ([ee525e0](https://github.com/kicksideai/kickside/commit/ee525e0949f01d164c6152643ca7ccb6c112bf43))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+* **ui:** compact headers and eliminate sparse strips across knowledge, users, models, inbox, and uploads ([#1511](https://github.com/kicksideai/kickside/issues/1511)) ([5c68f19](https://github.com/kicksideai/kickside/commit/5c68f19884a20c56253c520a37219112f3a433f2))
+* **uploads:** a file no model can read is kept and says that a model is missing ([168fe1f](https://github.com/kicksideai/kickside/commit/168fe1f466c04c293f8d479ac850db532541fb18))
+* **uploads:** completing a direct upload takes only the key that was issued for it ([46b44ad](https://github.com/kicksideai/kickside/commit/46b44adfe6859c03c0cc28046b7139f5ad3446c3))
+* **uploads:** the reason for missing text follows the text stored after every stage ([0422c4a](https://github.com/kicksideai/kickside/commit/0422c4ad469d71e7bf55b0de22f7938bd37cf9bc))
+* **uploads:** the storage key needs s3:GetObject to complete a direct upload ([46b44ad](https://github.com/kicksideai/kickside/commit/46b44adfe6859c03c0cc28046b7139f5ad3446c3))
+* **uploads:** uploads are checked against their declared size, and an upload link lives as long as the answer says ([#1477](https://github.com/kicksideai/kickside/issues/1477)) ([46b44ad](https://github.com/kicksideai/kickside/commit/46b44adfe6859c03c0cc28046b7139f5ad3446c3))
+
 ## [0.3.59](https://github.com/kicksideai/kickside/compare/uploads-v0.3.58...uploads-v0.3.59) (2026-12-22)
 
 

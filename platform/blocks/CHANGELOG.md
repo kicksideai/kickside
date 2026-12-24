@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.51](https://github.com/kicksideai/kickside/compare/blocks-v0.1.50...blocks-v0.1.51) (2026-12-24)
+
+
+### Features
+
+* **workflows:** a run started from chat shows its state inline as a component ([#1367](https://github.com/kicksideai/kickside/issues/1367)) ([0d98ccf](https://github.com/kicksideai/kickside/commit/0d98ccf8eee6c0388c1adcce77807bb5470a83f8))
+
+
+### Bug Fixes
+
+* **blocks,workflows:** align agent retry_policy with wippy/dataflow 0.7.50 ([#1479](https://github.com/kicksideai/kickside/issues/1479)) ([5e02252](https://github.com/kicksideai/kickside/commit/5e022521b2c5827c0daa26b99c4c876e2d406c52))
+* **blocks,workflows:** preserve array allocation for empty Flow artifact arrays ([a786be5](https://github.com/kicksideai/kickside/commit/a786be512795e083ddd06fd1ac840a3631f9cf4c))
+* **inbox,blocks,users:** deliver Inbox reviews from bot-executed runs to the authorizing user ([f7c5a21](https://github.com/kicksideai/kickside/commit/f7c5a21bef72d392cf784542b5749f7625ea63c9))
+* **workflows:** a run that waits for a person holds no run slot and closes its reviews when it ends ([#1473](https://github.com/kicksideai/kickside/issues/1473)) ([966eadc](https://github.com/kicksideai/kickside/commit/966eadc5ee273c506cbe93c5aa680f9e73a1db7f))
+
 ## [0.1.50](https://github.com/kicksideai/kickside/compare/blocks-v0.1.49...blocks-v0.1.50) (2026-12-21)
 
 

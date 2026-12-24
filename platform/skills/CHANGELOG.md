@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.60](https://github.com/kicksideai/kickside/compare/skills-v0.1.59...skills-v0.1.60) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.59](https://github.com/kicksideai/kickside/compare/skills-v0.1.58...skills-v0.1.59) (2026-12-21)
 
 

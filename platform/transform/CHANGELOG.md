@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.60](https://github.com/kicksideai/kickside/compare/transform-v0.1.59...transform-v0.1.60) (2026-12-24)
+
+
+### Bug Fixes
+
+* **modules:** ship user-facing Hub READMEs and add contract guard ([#1522](https://github.com/kicksideai/kickside/issues/1522)) ([787696f](https://github.com/kicksideai/kickside/commit/787696f0be06ee0a2e5212ddaa94c4346493b133))
+* **ui-kit:** text in the primary colour is readable for any tone a person picks ([#1402](https://github.com/kicksideai/kickside/issues/1402)) ([3bcf8ce](https://github.com/kicksideai/kickside/commit/3bcf8ce5de78e973356012db800c73be754d965b))
+
 ## [0.1.59](https://github.com/kicksideai/kickside/compare/transform-v0.1.58...transform-v0.1.59) (2026-12-22)
 
 
