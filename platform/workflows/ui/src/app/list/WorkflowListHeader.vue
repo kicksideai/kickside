@@ -124,8 +124,8 @@ function resetFilters() {
 function toggleButtonPt(prefix?: string) {
   return {
     pcToggleButton: {
-      root: ({ context }: { context: { option?: { label?: string } } }) => {
-        const label = context.option?.label
+      root: (ctx: { props?: { onLabel?: string; offLabel?: string }; context?: { option?: { label?: string } } }) => {
+        const label = ctx.props?.onLabel ?? ctx.context?.option?.label
         return label ? { 'aria-label': prefix ? `${prefix} ${label}` : label } : {}
       },
     },
