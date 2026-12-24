@@ -1604,7 +1604,8 @@ local function sort_entries(entries: { Map }, order_spec: { Map }, tiebreak_cols
                 if y == nil then return spec.nulls == "last" end
                 local cmp = compare_values(x, y)
                 if cmp ~= 0 then
-                    return spec.dir == "desc" and cmp > 0 or cmp < 0
+                    if spec.dir == "desc" then return cmp > 0 end
+                    return cmp < 0
                 end
             end
         end
