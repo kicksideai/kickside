@@ -232,6 +232,36 @@ return {run = test.run_cases(function()
             test.eq(lookups, 2)
         end)
 
+        for _, event_kind in ipairs({"exit", "link_down", "monitor_down"}) do
+            test.it("re-attaches to the promoted broker immediately on " .. event_kind .. " from the monitored broker", function()
+                fixture.reset()
+                local lookups, unmonitored = 0, {}
+                local orig_unmonitor = fixture.unmonitor
+                fixture.registry.lookup = function()
+                    lookups = lookups + 1
+                    return lookups == 1 and "old-broker" or "new-broker", nil
+                end
+                fixture.unmonitor = function(pid: string)
+                    unmonitored[#unmonitored + 1] = pid
+                end
+                fixture.on_send = function(pid: string, topic: string, data: table)
+                    if topic == "cursor_waiter.register" and pid == "new-broker" then
+                        enqueue(data.reply_topic, {request_id = data.request_id, kind = "covered", terminal = true})
+                    end
+                end
+                enqueue("events", {kind = event_kind, from = "other-pid"})
+                enqueue("events", {kind = event_kind, from = "old-broker"})
+                enqueue("backoff", nil, 1025000000)
+                local ok, result, wait_err = pcall(waiter.wait, fixture.snapshot, 15, 5000000000, true, false, function() end)
+                fixture.unmonitor = orig_unmonitor
+                assert(ok, tostring(result))
+                local got = assert(result, wait_err)
+                test.eq((got :: table).kind, "covered")
+                test.eq(lookups, 2)
+                test.eq(unmonitored[1], "old-broker")
+            end)
+        end
+
         test.it("hands over only live unexpired waiters and drains them at deadline", function()
             fixture.reset()
             register("dead", 3000000000)

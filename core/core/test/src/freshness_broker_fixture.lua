@@ -26,7 +26,7 @@ function M.reset(): ()
         end}
 end
 
-M.event = {OUTDATED = "outdated", CANCEL = "cancel"}
+M.event = {OUTDATED = "outdated", CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down", MONITOR_DOWN = "monitor_down"}
 function M.set_options(_options: table): () end
 function M.events(): table return new_channel("events") end
 function M.listen(topic: string): table return new_channel(topic) end

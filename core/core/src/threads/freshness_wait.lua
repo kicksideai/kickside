@@ -89,7 +89,10 @@ local function wait(cursor: table, target: number, deadline_ns: number, observed
                     local message = selected.value
                     if selected.channel == events then
                         if stopping(message) then return stop_waiting() end
-                        if type(message) == "table" and message.kind == process.event.EXIT
+                        if type(message) == "table"
+                            and (message.kind == process.event.EXIT
+                                or message.kind == process.event.LINK_DOWN
+                                or message.kind == process.event.MONITOR_DOWN)
                             and tostring(message.from) == broker then break end
                     elseif selected.ok == false then
                         return finish({kind = "timeout"}, nil)
