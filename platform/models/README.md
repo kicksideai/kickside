@@ -46,7 +46,7 @@ commit regenerated tracked assets with the source.
 
 ## Use
 
-In **System → Models**, create a provider profile, configure its credentials, discover or add model cards, and assign model classes. Profiles and discovered cards live in the database; registry declarations provide adapters and presets. Agents can select a model or an administrator-assigned `class:<name>`.
+In **System → Models**, create a provider profile, configure its credentials, discover or add model cards, and assign model classes. Discovering a provider's models gives each class that no model holds a default; a class that a model holds, a switched-off one included, stays as it is. Profiles and discovered cards live in the database; registry declarations provide adapters and presets. Agents can select a model or an administrator-assigned `class:<name>`.
 
 ## Reference
 

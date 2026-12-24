@@ -1,61 +1,25 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 // Focused model setup over the models admin API, behind the model setup
 // element: pick a provider, enter only the credential it needs, connect, then
-// choose which model backs each capability class. The
-// preset supplies endpoint defaults, and defaults are picked for empty tiers.
+// choose which model backs each capability class. The preset supplies endpoint
+// defaults; useClassDefaults picks the models of empty classes.
 import { computed, ref } from 'vue'
-import type { ClassGroup, ModelCard, Preset } from '../types.ts'
+import type { ModelCard, Preset } from '../types.ts'
+import { useClassDefaults } from './useClassDefaults.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { makeLookups } from './presenters.ts'
 import { editorTagFor, isBuiltInEditorTag, specForProviderTag } from '../providerSpecs.ts'
-import { availableForGeneration, hasEmbedding } from '../modelReadiness.ts'
 import { connectFailure, type ProviderErrorType } from '../providerBilling.ts'
 
 export type ModelStage = 'pick' | 'connect' | 'review'
-
-// Non-text variants that never back a generation tier.
-const NON_CHAT = /embed|whisper|tts|audio|image|imagen|dall-?e|lyria|veo|sora|music|\baqa\b|moderation|rerank|guard|realtime|transcribe|speech|\bsearch\b|vision-?only/i
-
-// Capability proxy for ranking: completion price, then context window.
-function capabilityScore(model: ModelCard): number | undefined {
-  const pricing = model.pricing as Record<string, unknown> | undefined
-  const price = Number(pricing?.completion ?? pricing?.output ?? pricing?.prompt ?? 0)
-  if (Number.isFinite(price) && price > 0) return price
-  if (model.max_tokens != null) return model.max_tokens / 1e6
-}
-
-function compareOptionalLimit(a?: number | null, b?: number | null): number {
-  if (a == null) return b == null ? 0 : -1
-  return b == null ? 1 : a - b
-}
-
-// A full card overlay that sets the model's class list and priority exactly.
-function cardWithClasses(model: ModelCard, classList: string[], priority: number): Record<string, unknown> {
-  return {
-    name: model.name,
-    title: model.title || model.name,
-    description: model.description || '',
-    provider_id: model.provider_id,
-    provider_profile_id: model.provider_profile_id || undefined,
-    provider_model: model.provider_model || model.name,
-    capabilities: [...(model.capabilities ?? [])],
-    classes: classList,
-    priority,
-    pricing: model.pricing ?? {},
-    options: model.options ?? {},
-    metadata: model.metadata ?? {},
-    source: model.source === 'registry' ? 'overlay' : (model.source || 'overlay'),
-  }
-}
 
 export function useModelSetup() {
   const store = useModelsApi()
   const { adapters, presets, profiles, models, classes, loading, saving, error } = store
   const lookups = makeLookups(() => adapters.value, () => profiles.value)
-
-  // A provider whose catalog is curated declares it; aggregators carry hundreds
-  // of obscure models, so defaults come from a curated catalog while one exists.
-  const curated = (model: ModelCard) => lookups.adapterFor(model.provider_id)?.curated_catalog === true
+  const {
+    generateModels, embedModels, generateClasses, embedClasses, topModelFor, setClassModel, autoSelectDefaults,
+  } = useClassDefaults(store, lookups)
 
   const stage = ref<ModelStage>('pick')
   const selectedPreset = ref<Preset | null>(null)
@@ -81,11 +45,7 @@ export function useModelSetup() {
   // The provider declares whether it offers a billed generation probe.
   const offersGenerationCheck = computed(() => selectedAdapter.value?.generation_check === true)
 
-  const generateModels = computed(() => models.value.filter(availableForGeneration))
-  const embedModels = computed(() => models.value.filter(model => model.enabled !== false && hasEmbedding(model)))
   const discoveredModels = computed(() => models.value.filter(model => model.source === 'discovered'))
-  const generateClasses = computed(() => classes.value.filter(c => c.declared && c.capability !== 'embed'))
-  const embedClasses = computed(() => classes.value.filter(c => c.declared && c.capability === 'embed'))
   const sections = computed(() => [
     { key: 'generate', title: 'Default model per capability', classes: generateClasses.value, models: generateModels.value },
     { key: 'embed', title: 'Embeddings', classes: embedClasses.value, models: embedModels.value },
@@ -95,10 +55,6 @@ export function useModelSetup() {
   // that class:fast resolves to a runnable model on an enabled profile.
   const configuredFastModel = computed(() => store.readiness.value?.fast ?? null)
   const ready = computed(() => store.readiness.value?.ready === true)
-
-  function topModelFor(name: string): string {
-    return classes.value.find(c => c.name === name)?.models?.[0]?.name ?? ''
-  }
 
   function selectedModelFor(name: string, options: ModelCard[]): string {
     const top = topModelFor(name)
@@ -132,84 +88,6 @@ export function useModelSetup() {
   function cancelConnect() {
     if (profiles.value.length) stage.value = 'review'
     else goPick()
-  }
-
-  async function applyAssignments(pairs: { cls: string; model: string }[]) {
-    const chosen = new Map<string, string>()
-    for (const pair of pairs) if (pair.model) chosen.set(pair.cls, pair.model)
-    if (!chosen.size) return
-    const tiers = new Set(chosen.keys())
-    const final = new Map<string, Set<string>>()
-    for (const model of models.value) {
-      const set = new Set(model.class ?? [])
-      for (const tier of tiers) set.delete(tier)
-      final.set(model.name, set)
-    }
-    for (const [cls, model] of chosen) final.get(model)?.add(cls)
-    const isChosen = new Set(chosen.values())
-    const bodies: Record<string, unknown>[] = []
-    for (const model of models.value) {
-      const before = new Set(model.class ?? [])
-      const after = final.get(model.name)!
-      if (before.size === after.size && [...after].every(c => before.has(c))) continue
-      bodies.push(cardWithClasses(model, [...after], isChosen.has(model.name) ? 1000 : Number(model.priority ?? 10)))
-    }
-    if (!bodies.length) return
-    await store.saveCards(bodies)
-    await store.loadClasses()
-  }
-
-  async function setClassModel(className: string, modelName: string) {
-    if (modelName) await applyAssignments([{ cls: className, model: modelName }])
-  }
-
-  function chatCandidates(): ModelCard[] {
-    const chat = generateModels.value.filter(model => !NON_CHAT.test(model.name))
-    const native = chat.filter(curated)
-    if (native.length) return native
-    return chat.length ? chat : generateModels.value
-  }
-
-  // Tiers are weight-ordered, candidates ranked by score and spread by
-  // quantile; a model already tagged with a tier wins over a guess.
-  function suggestGenerate(tiers: ClassGroup[]): Map<string, string> {
-    const map = new Map<string, string>()
-    const pool = chatCandidates()
-    if (!pool.length || !tiers.length) return map
-    const ranked = [...pool].sort((a, b) => compareOptionalLimit(capabilityScore(a), capabilityScore(b)))
-    const last = ranked.length - 1
-    tiers.forEach((tier, index) => {
-      const tagged = pool
-        .filter(model => (model.class ?? []).includes(tier.name))
-        .sort((a, b) => compareOptionalLimit(capabilityScore(b), capabilityScore(a)))
-      if (tagged.length) { map.set(tier.name, tagged[0].name); return }
-      const at = tiers.length <= 1 ? last : Math.round((index * last) / (tiers.length - 1))
-      map.set(tier.name, ranked[Math.min(at, last)].name)
-    })
-    return map
-  }
-
-  function suggestEmbed(): string {
-    const pool = [...embedModels.value].sort((a, b) =>
-      (curated(b) ? 1 : 0) - (curated(a) ? 1 : 0) || compareOptionalLimit(b.dimensions, a.dimensions))
-    return pool[0]?.name || ''
-  }
-
-  // force=false fills only empty tiers; force=true re-picks every tier.
-  async function autoSelectDefaults(force = false) {
-    const pairs: { cls: string; model: string }[] = []
-    const generate = suggestGenerate(generateClasses.value)
-    for (const tier of generateClasses.value) {
-      if (!force && topModelFor(tier.name)) continue
-      const pick = generate.get(tier.name)
-      if (pick) pairs.push({ cls: tier.name, model: pick })
-    }
-    const embed = suggestEmbed()
-    for (const tier of embedClasses.value) {
-      if (!force && topModelFor(tier.name)) continue
-      if (embed) pairs.push({ cls: tier.name, model: embed })
-    }
-    await applyAssignments(pairs)
   }
 
   // Saves the form: creates the provider, or updates the one a failed check left

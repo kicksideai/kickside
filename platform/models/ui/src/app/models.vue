@@ -13,6 +13,7 @@ import ModelEditor from './ModelEditor.vue'
 import ProviderProfileEditor from './ProviderProfileEditor.vue'
 import ExternalProviderEditor from './ExternalProviderEditor.vue'
 import { editorTagFor, isBuiltInEditorTag, specKeyForTag } from '../providerSpecs.ts'
+import { useClassDefaults } from './useClassDefaults.ts'
 import { useModelsApi } from './useModelsApi.ts'
 import { connectFailure } from '../providerBilling.ts'
 import { makeLookups } from './presenters.ts'
@@ -30,6 +31,7 @@ const { adapters, presets, profiles, models, classes, loading, saving, discoveri
 // Main-pane view: the model pool or the registry-resolved class catalog.
 const view = ref<'models' | 'classes'>('models')
 const lookups = makeLookups(() => adapters.value, () => profiles.value)
+const { generateModels, autoSelectDefaults } = useClassDefaults(store, lookups)
 
 const poolProfileId = ref('all')
 
@@ -45,6 +47,7 @@ const probeState = ref<ModelProbeState>({ status: 'idle' })
 const probeDetailsModel = ref('')
 const importInput = ref<HTMLInputElement | null>(null)
 const importSummary = ref('')
+const missingTextModel = ref('')
 
 // Capability / class suggestion universe for the model editor, drawn from the
 // live catalog so token inputs propose what already exists.
@@ -181,6 +184,19 @@ function onProbeDetailsToggle(model: ModelCard) {
   probeDetailsModel.value = probeDetailsModel.value === model.name ? '' : model.name
 }
 
+// Reads the provider's models, then gives the classes nobody holds a model, so an
+// agent on the default model can answer.
+async function onDiscover(profile: Profile) {
+  missingTextModel.value = ''
+  const result = await store.discover(profile.id)
+  if (!result.ok) return
+  await store.loadClasses()
+  await autoSelectDefaults(false)
+  if (!generateModels.value.length) {
+    missingTextModel.value = `${profile.name} has no model for text. Agents need one: add a provider that offers it.`
+  }
+}
+
 async function onExport() {
   const doc = await store.exportSetup()
   if (!doc) return
@@ -277,6 +293,7 @@ useHostVisibilityRefresh(async () => {
     </div>
     <Notice v-if="error" severity="danger" class="km-top-notice" @dismiss="error = ''">{{ error }}</Notice>
     <Notice v-if="importSummary" class="km-top-notice" @dismiss="importSummary = ''">{{ importSummary }}</Notice>
+    <Notice v-if="missingTextModel" class="km-top-notice" @dismiss="missingTextModel = ''">{{ missingTextModel }}</Notice>
 
     <Spinner v-if="loading && !models.length && !profiles.length" label="Loading models…" />
 
@@ -301,7 +318,7 @@ useHostVisibilityRefresh(async () => {
             @select="poolProfileId = $event"
             @add="openAdd"
             @edit="openEditProfile"
-            @discover="store.discover($event.id)"
+            @discover="onDiscover"
             @delete="askDeleteProfile"
           />
         </div>
