@@ -21,33 +21,81 @@ local function hand_off(pid: string, topic: string, change: table): error?
     return nil
 end
 
--- run_owners completes a pass whose Core share is described by stats.
-local function run_owners(db: sql.DB, stats: table, change: table?): (PassResult?, error?)
-    -- Core passes no foreign table names, cutoff or batch. Each owner callback
-    -- applies its own public retention operation and its own policy.
-    local owners, owner_err = owner_hooks.run(change)
-    if owner_err or not owners then
-        local err = owner_err or invalid_response("retention owner discovery returned no report", "owner_hooks.run")
-        logger:error("retention owner discovery failed: " .. tostring(err))
-        return nil, err
-    end
-    -- A failed owner keeps its rows until a later pass; the other owners and
-    -- Core's own retention proceed.
-    for _, failed in ipairs((owners :: table).failures) do
-        logger:error("retention owner operation failed: " .. tostring(failed.error), { owner = failed.owner })
-    end
-    local owner_rows = (owners :: table).deleted :: integer
+local CORE_ONLY_WAKES: { [string]: boolean } = {
+    events_appended = true,
+    projection_eligibility_changed = true,
+    pin_advanced = true,
+    pin_released = true,
+    thread_policy_changed = true,
+    receipt_resolution = true,
+}
 
+local function earliest(left: integer?, right: integer?): integer?
+    if left == nil or right == nil then return left or right end
+    return math.min(left, right)
+end
+
+local function should_run_owners(change: table?, traversal: table?, mid_rotation: boolean, owners_pending: boolean): boolean
+    if not traversal or not mid_rotation or owners_pending then return true end
+    if change == nil then return false end
+    if change.owner_locator ~= nil then return true end
+    return change.kind ~= "continue" and not CORE_ONLY_WAKES[change.kind]
+end
+
+-- run_owners completes a pass whose Core share is described by stats.
+local function run_owners(db: sql.DB, stats: table, change: table?, traversal: table?, run_owner_hooks: boolean): (PassResult?, error?)
     local s = stats :: table
-    if s.events > 0 or s.write_receipts > 0 or (owner_rows :: integer) > 0 then
+    local owner_failures: { table } = {}
+    local owner_blocked: { table } = {}
+    local owner_deadline: integer? = nil
+    if run_owner_hooks then
+        -- Core passes no foreign table names, cutoff or batch. Each owner callback
+        -- applies its own public retention operation and its own policy.
+        local owners, owner_err = owner_hooks.run(change)
+        if owner_err or not owners then
+            local err = owner_err or invalid_response("retention owner discovery returned no report", "owner_hooks.run")
+            logger:error("retention owner discovery failed: " .. tostring(err))
+            return nil, err
+        end
+        -- A failed owner keeps its rows until a later pass; the other owners and
+        -- Core's own retention proceed.
+        for _, failed in ipairs((owners :: table).failures) do
+            logger:error("retention owner operation failed: " .. tostring(failed.error), { owner = failed.owner })
+        end
+        local owner_rows = (owners :: table).deleted :: integer
+        owner_failures = (owners :: table).failures
+        owner_blocked = (owners :: table).blocked
+        owner_deadline = (owners :: table).deadline_ms
+        if traversal then
+            traversal.owners_continue = (owners :: table).needs_continue == true
+            if change == nil or change.owner_locator == nil then
+                traversal.owner_deadline_ms = owner_deadline
+            else
+                traversal.owner_deadline_ms = earliest(traversal.owner_deadline_ms, owner_deadline)
+            end
+        end
+        if s.events > 0 or s.write_receipts > 0 or (owner_rows :: integer) > 0 then
+            logger:info("Core retention pass complete", {
+                events_deleted = s.events,
+                write_receipts_deleted = s.write_receipts,
+                owner_rows_deleted = owner_rows,
+            })
+        end
+        s.needs_continue = s.needs_continue or (owners :: table).needs_continue == true
+    elseif s.events > 0 or s.write_receipts > 0 then
         logger:info("Core retention pass complete", {
             events_deleted = s.events,
             write_receipts_deleted = s.write_receipts,
-            owner_rows_deleted = owner_rows,
+            owner_rows_deleted = 0,
         })
     end
+    if traversal then
+        owner_deadline = earliest(traversal.owner_deadline_ms, owner_deadline)
+        if traversal.after_thread_id == nil then
+            traversal.owner_deadline_ms = nil
+        end
+    end
 
-    s.needs_continue = s.needs_continue or (owners :: table).needs_continue == true
     local deadline_ms = s.deadline_ms
     if deadline_ms ~= 0 and not s.needs_continue then
         -- A caller can commit a pending receipt while an owner hook runs.
@@ -57,21 +105,24 @@ local function run_owners(db: sql.DB, stats: table, change: table?): (PassResult
             deadline_ms = deadline_ms == nil and receipt_deadline or math.min(deadline_ms, receipt_deadline)
         end
     end
-    local owner_deadline = (owners :: table).deadline_ms
     if owner_deadline ~= nil then
         deadline_ms = deadline_ms == nil and owner_deadline or math.min(deadline_ms, owner_deadline)
     end
-    return { stats = s, deadline_ms = deadline_ms, owner_failures = (owners :: table).failures, owner_blocked = (owners :: table).blocked }, nil
+    return { stats = s, deadline_ms = deadline_ms, owner_failures = owner_failures, owner_blocked = owner_blocked }, nil
 end
 
 local function perform(db: sql.DB, pid: string, change: table?, traversal: table?): (PassResult?, error?)
-    local stats, sweep_err = sweeper.run(db, traversal or {})
+    local state = traversal or {}
+    local mid_rotation = state.after_thread_id ~= nil
+    local owners_pending = state.owners_continue == true
+    local stats, sweep_err = sweeper.run(db, state)
     if sweep_err or not stats then
         local err = sweep_err or invalid_response("retention sweep returned no result", "sweeper.run")
         logger:error("retention sweep failed: " .. tostring(err))
         return nil, err
     end
-    local result, err = run_owners(db, stats, change)
+    local run_owner_hooks = should_run_owners(change, traversal, mid_rotation, owners_pending)
+    local result, err = run_owners(db, stats, change, traversal, run_owner_hooks)
     if err or not result then return nil, err end
     if result.stats.needs_continue then
         local send_err = hand_off(pid, "kickside.core.retention.changed",
@@ -154,7 +205,7 @@ function M.on_releases(db: sql.DB, pid: string, changes: table[]): (PassResult?,
     if pending_err or not pending then return nil, pending_err end
     local aggregate: PassResult? = nil
     for _, request in ipairs(pending) do
-        local result, err = run_owners(db, { events = 0, write_receipts = 0, needs_continue = false }, request.change)
+        local result, err = run_owners(db, { events = 0, write_receipts = 0, needs_continue = false }, request.change, nil, true)
         if err or not result then return nil, err end
         aggregate = merge(aggregate, result)
     end

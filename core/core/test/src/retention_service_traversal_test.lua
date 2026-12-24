@@ -42,7 +42,7 @@ local function add_empty_threads(prefix: string, from: integer, to: integer): ()
 end
 
 local function continue_after_cap(): table
-    test.eq(fixture.continuations, fixture.hooks, "each capped pass queues a continuation")
+    test.eq(fixture.continuations, fixture.candidates, "each capped pass queues a continuation")
     local change = assert(fixture.continuation)
     test.eq(change.kind, "continue")
     fixture.continuation = nil
@@ -117,36 +117,37 @@ return {run = test.run_cases(function()
         test.it("reuses its cursor across continuation wakes", function()
             add_backlogs()
             local function assert_turn(a: integer, b: integer, c: integer): ()
-                test.eq(seed.boundary_of(first), a, "first thread after pass " .. tostring(fixture.hooks))
-                test.eq(seed.boundary_of(middle), b, "middle thread after pass " .. tostring(fixture.hooks))
-                test.eq(seed.boundary_of(last), c, "last thread after pass " .. tostring(fixture.hooks))
+                test.eq(seed.boundary_of(first), a, "first thread after pass " .. tostring(fixture.candidates))
+                test.eq(seed.boundary_of(middle), b, "middle thread after pass " .. tostring(fixture.candidates))
+                test.eq(seed.boundary_of(last), c, "last thread after pass " .. tostring(fixture.candidates))
             end
             fixture.before_select = function(): table?
-                if fixture.hooks == 1 then assert_turn(cap, 0, 0); return continue_after_cap() end
-                if fixture.hooks == 2 then assert_turn(cap, cap, 0); return continue_after_cap() end
-                if fixture.hooks == 3 then assert_turn(cap, cap, cap); return continue_after_cap() end
+                if fixture.candidates == 1 then assert_turn(cap, 0, 0); return continue_after_cap() end
+                if fixture.candidates == 2 then assert_turn(cap, cap, 0); return continue_after_cap() end
+                if fixture.candidates == 3 then assert_turn(cap, cap, cap); return continue_after_cap() end
                 assert_turn(2 * cap, cap, cap)
                 return nil
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, 4)
+            test.eq(fixture.candidates, 4)
+            test.eq(fixture.hooks, 2, "owners run once per rotation, not on intermediate continuation pages")
         end)
 
         test.it("seeks past a deleted cursor thread", function()
             add_backlogs()
             fixture.before_select = function(): table?
-                if fixture.hooks == 1 then
+                if fixture.candidates == 1 then
                     test.eq(seed.boundary_of(first), cap)
                     return continue_after_cap()
                 end
-                if fixture.hooks == 2 then
+                if fixture.candidates == 2 then
                     test.eq(seed.boundary_of(middle), cap)
                     seed.exec("DELETE FROM kickside_thread WHERE id=$1", {middle})
                     return continue_after_cap()
                 end
                 test.eq(seed.boundary_of(last), cap)
-                if fixture.hooks == 3 then
+                if fixture.candidates == 3 then
                     test.eq(seed.boundary_of(first), cap)
                     return continue_after_cap()
                 end
@@ -155,7 +156,7 @@ return {run = test.run_cases(function()
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, 4)
+            test.eq(fixture.candidates, 4)
         end)
 
         test.it("starts from the beginning after restart", function()
@@ -189,9 +190,9 @@ return {run = test.run_cases(function()
             end
             fixture.before_select = function(): table?
                 test.eq(fixture.candidates - last_candidates, 1, "each pass reads one candidate page")
-                test.is_true(fixture.candidate_rows <= fixture.hooks * page_size)
+                test.is_true(fixture.candidate_rows <= fixture.candidates * page_size)
                 last_candidates = fixture.candidates
-                if fixture.hooks == 1 then
+                if fixture.candidates == 1 then
                     test.eq(seed.boundary_of(first), cap)
                     seed.exec([[INSERT INTO kickside_write_receipt
                         (sink_id,idempotency_key,identity_key,payload_hash,status,created_at,completed_at)
@@ -202,15 +203,16 @@ return {run = test.run_cases(function()
                     test.eq(#receipts, 0, "the first continuation runs receipt cleanup")
                     if seed.boundary_of(first) == 2 * cap then return nil end
                 end
-                test.is_true(fixture.hooks < pass_limit, "the initial rotation ends despite newly created higher IDs")
-                local from = (fixture.hooks - 1) * page_size + 1
+                test.is_true(fixture.candidates < pass_limit, "the initial rotation ends despite newly created higher IDs")
+                local from = (fixture.candidates - 1) * page_size + 1
                 add_empty_threads("f1000000-0000-4000-8000-", from, from + page_size - 1)
-                if fixture.hooks == 1 then return continue_after_cap() end
+                if fixture.candidates == 1 then return continue_after_cap() end
                 return {kind = "events_appended"}
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, pass_limit)
+            test.eq(fixture.candidates, pass_limit)
+            test.eq(fixture.hooks, 2, "owners run once per rotation, not on intermediate pages")
             test.eq(seed.boundary_of(first), 2 * cap)
         end)
 
@@ -245,8 +247,7 @@ return {run = test.run_cases(function()
             add_event(last, 2, 180)
             local pages = 16384 / page_size
             fixture.before_select = function(delay: integer?): any
-                local pass = fixture.hooks
-                test.eq(fixture.candidates, pass, "one candidate query per pass")
+                local pass = fixture.candidates
                 test.eq(fixture.candidate_rows, pass * page_size, "each pass visits one full page")
                 if pass < pages then
                     test.eq(delay, 1, "the initial rotation advances without waiting for eligibility")
@@ -272,7 +273,8 @@ return {run = test.run_cases(function()
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, 3 * pages)
+            test.eq(fixture.candidates, 3 * pages)
+            test.eq(fixture.hooks, 3, "three rotations invoke owners three times")
             test.eq(fixture.event_deadline_queries, 0, "no global event deadline read")
         end)
 
@@ -283,7 +285,7 @@ return {run = test.run_cases(function()
             local pages = math.ceil((assert(existing) + page_size) / page_size)
             add_empty_threads("f0000000-0000-4000-8000-", 1, page_size)
             fixture.before_select = function(delay: integer?): any
-                local pass = fixture.hooks
+                local pass = fixture.candidates
                 if pass == 1 then
                     test.eq(delay, 1)
                     add_event(first, 1, 60)
@@ -298,7 +300,8 @@ return {run = test.run_cases(function()
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, 2 * pages)
+            test.eq(fixture.candidates, 2 * pages)
+            test.eq(fixture.hooks, 2, "two rotations invoke owners twice")
         end)
 
         test.it("uses the receipt deadline when it precedes the event minimum", function()
@@ -312,7 +315,7 @@ return {run = test.run_cases(function()
             local count = tonumber(seed.query("SELECT COUNT(*) AS n FROM kickside_thread", {})[1].n)
             local pages = math.ceil(assert(count) / page_size)
             fixture.before_select = function(delay: integer?): any
-                if fixture.hooks == pages then
+                if fixture.candidates == pages then
                     test.eq(delay, 60001)
                     return nil
                 end
@@ -321,7 +324,8 @@ return {run = test.run_cases(function()
             end
             local _, err = source.main()
             test.is_nil(err, tostring(err))
-            test.eq(fixture.hooks, pages)
+            test.eq(fixture.candidates, pages)
+            test.eq(fixture.hooks, 1)
         end)
 
         test.it("purges a receipt at its exact deadline and then sleeps", function()
@@ -354,13 +358,13 @@ return {run = test.run_cases(function()
             local pages = math.ceil((assert(count) + page_size) / page_size)
             local released = 0
             fixture.before_select = function(delay: integer?): any
-                if fixture.hooks < pages then
+                if fixture.candidates < pages then
                     test.eq(delay, 1)
                     return "timer"
                 end
                 test.is_true(delay == nil or delay > 1, "a rested rotation arms no immediate timer")
                 test.eq(fixture.candidates, pages, "a released job reads no thread page")
-                test.eq(fixture.hooks, pages + released, "each release reaches the owners once")
+                test.eq(fixture.hooks, 1 + released, "one owner pass for the rotation plus one per release")
                 if released > 0 then test.eq((fixture.owner_change :: any).job_id, "job-" .. tostring(released)) end
                 if released == 20 then return nil end
                 released = released + 1
@@ -418,7 +422,7 @@ return {run = test.run_cases(function()
             test.is_nil(err, tostring(err))
             test.eq(released, 74)
             test.eq(tostring(fixture.candidates) .. " pages, " .. tostring(fixture.hooks) .. " owner passes",
-                tostring(pages) .. " pages, " .. tostring(pages + 74) .. " owner passes")
+                tostring(pages) .. " pages, " .. tostring(1 + 74) .. " owner passes")
         end)
 
         test.it("brings the timer forward for owner work found after a release", function()
