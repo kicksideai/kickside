@@ -936,7 +936,8 @@ local function define_tests()
                         test.not_nil(builder_err)
                         test.eq(errors.is(builder_err, errors.UNAVAILABLE), true)
                     end)
-                    local scope_denied: any = {
+                    local scope_denied: any = nil
+                    scope_denied = {
                         with_actor = function(_self: any, _a: any) return scope_denied end,
                         with_scope = function(_self: any, _s: any) return nil, "scope denied" end,
                     }
@@ -944,6 +945,7 @@ local function define_tests()
                         local _, scope_err = execution_identity.bind(identity, nil)
                         test.not_nil(scope_err)
                         test.eq(errors.is(scope_err, errors.PERMISSION_DENIED), true)
+                        test.contains(tostring(scope_err), "funcs scope grant failed: scope denied")
                     end)
                 end)
             end)
