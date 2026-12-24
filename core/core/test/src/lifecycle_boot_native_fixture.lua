@@ -3,11 +3,16 @@ local channel = require("channel")
 local M = {event = process.event, registry = {CONSISTENT = process.registry.CONSISTENT}}
 function M.reset(stage: string, source: error?, override: any?, pending: boolean?): ()
     M.stage, M.source, M.override, M.pending = stage, source, override, pending == true
-    M.calls, M.ledger, M.events_ch, M.pages = {}, nil, nil, nil
+    M.calls, M.ledger, M.exclusion_errors, M.exclusion_finish, M.events_ch, M.pages = {}, nil, nil, false, nil, nil
 end
 -- Scripts successive migration waits: "unavailable" fails the wait to start,
 -- "applied" answers.
 function M.script_ledger(reads: { string }): () M.ledger = reads end
+-- Scripts successive convergence exclusion register attempts (nil entry succeeds).
+function M.script_exclusion(errs: { error? }, finish_on_error: boolean?): ()
+    M.exclusion_errors = errs
+    M.exclusion_finish = finish_on_error == true
+end
 -- A closed events channel ends the resident loop the way runtime channel closure does.
 function M.finish(): () if M.events_ch then M.events_ch:close() end end
 local function hit(name: string): () M.calls[name] = (M.calls[name] or 0) + 1 end
@@ -58,7 +63,18 @@ function M.wait(_options: any, deps: any): (boolean?, error?)
 end
 -- The convergence exclusion name is counted apart from the boot name.
 local function name_hit(name: string): string return string.find(name, "convergence", 1, true) and "exclusion" or "register" end
-function M.registry.register(_name: string, _pid: any, _scope: any): (boolean?, error?) hit(name_hit(_name)); return true, nil end
+function M.registry.register(_name: string, _pid: any, _scope: any): (boolean?, error?)
+    local key = name_hit(_name)
+    hit(key)
+    if key == "exclusion" and M.exclusion_errors then
+        local err = M.exclusion_errors[M.calls.exclusion]
+        if err then
+            if M.exclusion_finish then M.finish() end
+            return nil, err
+        end
+    end
+    return true, nil
+end
 function M.registry.unregister(_name: string, _scope: any): (boolean?, error?) hit("un" .. name_hit(_name)); return true, nil end
 function M.registry.lookup(_name: string, _scope: any): (any, error?) return nil, errors.new({kind = errors.NOT_FOUND, message = "name is free"}) end
 return M

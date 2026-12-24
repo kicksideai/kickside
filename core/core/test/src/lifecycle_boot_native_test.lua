@@ -108,5 +108,25 @@ return {run = test.run_cases(function()
             for _, step in ipairs({"events", "register", "migrations", "options"}) do test.eq(fixture.calls[step], 1) end
             for _, step in ipairs({"actor", "scope", "provision", "converge"}) do test.is_nil(fixture.calls[step]) end
         end)
+        test.it("retries retryable and unavailable raft leader errors on convergence exclusion before succeeding", function()
+            fixture.reset("", nil)
+            fixture.script_exclusion({
+                errors.new({kind = errors.INTERNAL, retryable = true, message = "kv: no raft leader for forwarded write"}),
+                errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "raft leadership transfer in progress"}),
+            })
+            local out = boot.main(nil)
+            test.is_true(out.ok)
+            test.eq(out.count, 1)
+            test.eq(fixture.calls.exclusion, 3)
+            test.eq(fixture.calls.unexclusion, 1)
+        end)
+        test.it("fails fast when convergence exclusion returns a non-transient error", function()
+            fixture.reset("", nil)
+            local source = errors.new({kind = errors.INTERNAL, retryable = false, message = "permanent registry corruption"})
+            fixture.script_exclusion({source}, true)
+            fields(invoke(), source)
+            test.eq(fixture.calls.exclusion, 1)
+            test.is_nil(fixture.calls.provision)
+        end)
     end)
 end)}

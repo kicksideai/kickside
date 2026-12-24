@@ -21,7 +21,10 @@ local RAFT_READY_POLL = "100ms"
 local RAFT_READY_MAX_ATTEMPTS = 150
 
 local function is_transient_raft_error(err: error): boolean
-    return errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT)
+    if errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT) then
+        return true
+    end
+    return err:retryable() == true
 end
 
 function M.response_error(field: string): error
