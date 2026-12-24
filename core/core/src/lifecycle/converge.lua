@@ -24,15 +24,7 @@ local function is_transient_raft_error(err: error): boolean
     if errors.is(err, errors.UNAVAILABLE) or errors.is(err, errors.TIMEOUT) then
         return true
     end
-    if type(err) == "userdata" then
-        local ok, retryable = pcall(function() return err:retryable() end)
-        if ok and retryable == true then
-            return true
-        end
-    end
-    local msg = string.lower(tostring(err))
-    return msg:find("no raft leader", 1, true) ~= nil
-        or msg:find("raft leadership", 1, true) ~= nil
+    return err:retryable() == true
 end
 
 function M.response_error(field: string): error
