@@ -43,6 +43,7 @@ entries:
 
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide Identity
       comment: Provider-neutral linking of external accounts to KickSide users via short-lived dashboard codes; the resolve/link service every bot uses to answer "who is this external sender".

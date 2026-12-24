@@ -9,6 +9,7 @@ namespace: kickside.renderers
 entries:
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide Content Renderers
       comment: Isolated, reusable content viewers — <wc-resource-view> host + <wc-render-markdown>/<wc-render-pdf>/<wc-render-image>. Mounted by tag wherever a resource needs inline rendering (wiki, uploads, inbox).

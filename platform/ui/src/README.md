@@ -1,137 +1,89 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 # kickside/ui
 
-Admin UI surfaces for a KickSide app. Currently the **Appearance** editor: a
-self-contained web component (`kickside-appearance`) that mounts as a **System**
-tab and edits the navigation appearance.
+Navigation discovery and appearance administration.
 
-It edits the nav layout (vertical / horizontal), custom categories, custom items,
-and per-surface overrides (hide / reorder / relabel / re-icon), then persists them
-to `kickside.ui` settings over `/nav/config`.
+Logo uploads accept PNG, JPEG (`.jpg` and `.jpeg`), WebP, and GIF, up to 2 MB.
+The filename extension and MIME type must agree. Uploaded SVG is excluded because
+logos are served on the application origin without an SVG sanitizer; bundled,
+trusted application SVGs remain available. `BRANDING_UPLOAD` in `src/types.lua`
+declares the upload contract returned by `GET /nav/list?manage=1` and used by the
+Appearance editor for its file picker and hint.
 
-## Shape
+This module installs independently into a [KickSide](https://kickside.ai) host.
 
-- `src/_index.yaml` — namespace `kickside.ui`. Declares the nav aggregation API,
-  the `nav_provider` contract and its registry implementation, settings
-  definitions, UI mount (`fs.directory` + `http.static`), the `view.component`,
-  and a `ui.settings_tab` so the System page discovers the tab without any
-  app-side edit.
-- `ui/` — the Vue 3 web component. Builds to `static/index.js`.
+## Quick start
 
-## Where nav items come from
+In **System → Modules**, select the package from the Wippy Hub and review its
+requirements. For CLI dependency setup, run from the host application directory:
 
-Every item on `/nav/list` arrives through an implementation of
-`kickside.ui:nav_provider` — including the declared ones: `registry_nav_provider`
-scans the `ui.nav_item` / `ui.nav_category` registry entries and is always collected
-first. A module whose surfaces exist only at runtime (pages per entity kind,
-per-tenant sections) binds the same contract and is asked on every request, so
-nothing needs to be declared statically.
-
-- `list({ locale, manage, timeout_ms }) -> { items, categories }`. Items use the `ui.nav_item`
-  field shape plus a stable `id`. A provider contributes raw fields and the core
-  validates them (`nav.normalize_provided` / `nav.normalize_category`) — one
-  normalizer for every source, the registry scan included, so a provider cannot
-  inject an unsafe path or tag and a bad declaration cannot be quietly repaired into
-  an item pointing at `/`. `nav.lua` opens no contract and merges only collected items.
-- Providers run under the **caller's** actor and scope — a provider may (and should)
-  filter its surfaces by what that user can see.
-- Remaining providers run in deterministic priority order, then binding id;
-  `nav.effective` resolves duplicate `path` / `route_name` first-wins, so a declared
-  surface always beats a dynamic item that would shadow it.
-- Providers are capped at `ui_types.NAV_LIMITS.PROVIDERS` and run concurrently through
-  cancellable contract futures under one short deadline. Each receives the same
-  cooperative `timeout_ms` budget. A failed, timed-out, or malformed provider loses
-  only its own entries: the menu shows what the other providers returned and the
-  failure is logged with the provider id and a stable code. Contributions over a
-  provider's item or category cap are dropped and logged with their count. The
-  endpoint returns the stable public `nav_unavailable` error only when the fan-out
-  itself cannot run (no port, no bindings), while raw details remain logs-only.
-- Future cancellation is best-effort: it bounds the request's wait for normal Wippy
-  operations but cannot preempt CPU-bound code that never yields. Installed in-process
-  provider code is therefore privileged and reviewed like every other Wippy module;
-  its binding metadata, returned items/categories, and errors remain untrusted input
-  and are revalidated, capped, sanitized, and never exposed verbatim. Hostile-code
-  isolation requires a separate runtime/process boundary and is not provided by this
-  in-process extension contract.
-- `nav_providers.collect` caps each provider's items and categories and reports
-  drops. Provenance is derived by the collector: only the registry binding can
-  produce `source: declared`; a provider payload cannot claim it.
-
-## Data
-
-The editor reads `/nav/list` and writes `/nav/config`. Those compatibility routes
-are owned by this module; internally, persisted navigation controls live under
-the `kickside.ui` settings namespace.
-
-`GET /nav/list?manage=1` returns `config.chat_appearance` as `{}` when chat
-appearance inherits the built-in defaults. Sending `{"chat_appearance": {}}` to
-`PUT /nav/config` clears the stored chat appearance override. Omitting the
-field preserves the current chat appearance.
-
-## Scoped System access
-
-The UI member capability includes `kickside.ui.security:system_tabs_access`
-for `GET /settings/tabs`. Each `ui.settings_tab` requires its own declared
-`access` capability, so signed-in callers see only the tabs they can open.
-
-## Splash
-
-A `ui.splash` registry entry declares optional `meta.presentation`:
-
-| Value | Presentation |
-| --- | --- |
-| `fullscreen` (default) | Full-screen wizard with a step rail. |
-| `dialog` | Compact centered modal over the running app, without a rail. |
-
-Unknown values are declaration errors: splash resolution returns a typed `Invalid` error and `/nav/list` answers 503 `nav_unavailable` with the cause logged. Presentation changes only rendering;
-`meta.scope` continues to determine whose completion record is written.
-
-```yaml
-meta:
-  type: ui.splash
-  id: first_agent
-  scope: user
-  presentation: dialog
+```sh
+wippy add kickside/ui
+wippy install
 ```
 
-A step that mounts a component and declares no `title` owns its heading: the
-shell renders no step heading and labels the modal with the splash `title`.
+Apply host bindings and migrations through the application install plan.
+Review the manifest and registry requirements before enabling the module.
+Host resources and security groups bind through the install plan.
 
-Dialog content sizes to its steps within a maximum width and viewport height.
-The native modal dialog traps focus, carries `aria-modal` and a labelled title,
-and leaves the app visible through a light backdrop. Its visible close button
-and Escape dismiss it through `POST /api/v1/ui/splash/{id}/seen`. Dismissal and
-step completion keep it open on persistence failure and show the error for retry.
-A user-scoped dialog appears once per user, including after reload or on another
-device, unless its `dismissal` is `sign_in` or an explicit replay action clears
-its seen record.
+## Requirements
 
-### Eligibility
+For repository validation, use the Wippy release pinned in
+[CI](https://github.com/kicksideai/kickside/blob/main/.github/workflows/ci.yml). Use current Hub dependencies
+for the contracts declared by the module.
+The standalone harness uses SQLite and declares a PostgreSQL test profile.
+Frontend development also uses Node.js 22, npm, and Make.
 
-Declarative `ui.splash` entries support optional `meta.eligibility`, a function
-reference that returns a boolean under the caller's actor and scope. The
-resolver evaluates it after scope state and audience checks. `false` omits the
-splash for that request; it does not mark the splash complete. Errors and
-nonboolean results return a typed error from resolution. Entries without the field keep their existing
-behavior.
+## Development
 
-### Dismissal
+From this module directory:
 
-`meta.dismissal` of a user-scoped splash says how long a dismissal lasts:
-
-| Value | Dismissal |
-| --- | --- |
-| `user` (default) | The splash stays hidden for that user. |
-| `sign_in` | The splash stays hidden until the user signs in again; its `eligibility` decides whether it still applies. |
-
-User-scoped splashes store their dismissals in the caller's `kickside.ui:seen_splashes`
-profile field through the users profile owner. Instance-scoped splashes use the
-settings owner. `POST /ui/splash/{id}/seen` marks the current scope complete;
-`DELETE /ui/splash/{id}/seen` clears the mark. The shell persists completion
-before honoring a component step's `navigate` event.
-
-## Build
-
-```bash
-make build      # cd ui && npm install && npm run build  -> static/index.js
-make lint       # wippy lint
+```sh
+make lockrefresh
+make lint
+make test
+(cd test && wippy test --profile postgres --set vars.pg_database=kickside_readme_test)
 ```
+
+Create a dedicated PostgreSQL database before the profile run and drop it
+afterward. Set the `pg_host`, `pg_port`, `pg_username`, and `pg_password`
+variables in the harness configuration for your test server.
+Edit frontend source under `ui/` and run `make -C ../../ build MOD=ui` from this directory;
+commit regenerated tracked assets with the source.
+
+### Contracts
+
+| Definition | Methods |
+| --- | --- |
+| [`kickside.ui:nav_provider`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/_index.yaml) | `list` |
+
+### Host requirements
+
+Bind these exact requirement IDs through the module’s dependency declaration
+or Hub plan. Existing explicit bindings take precedence over defaults.
+
+| Requirement | Declared default |
+| --- | --- |
+| [`kickside.ui:api_router`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/_index.yaml) | Host supplies the value |
+| [`kickside.ui:public_api_router`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/_index.yaml) | Host supplies the value |
+| [`kickside.ui:ui_server`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/_index.yaml) | Host supplies the value |
+| [`kickside.ui:branding_fs`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/_index.yaml) | `kickside.ui:legacy_branding_fs` |
+| [`kickside.ui:facade_resolver_handler_settings_contract_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:public_branding_settings_contract` |
+| [`kickside.ui:facade_resolver_handler_settings_registry_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:public_branding_settings_registry` |
+| [`kickside.ui:facade_resolver_handler_settings_cache_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:public_branding_settings_cache` |
+| [`kickside.ui:facade_resolver_handler_static_read_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:facade_resolver_static_read` |
+| [`kickside.ui:facade_resolver_handler_content_fs_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:facade_resolver_content_fs_read` |
+| [`kickside.ui:facade_resolver_handler_contract_policy`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/registry/facade/_index.yaml) | `kickside.ui:facade_resolver_contract_access` |
+| [`kickside.ui.security:admin_scope`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/security/_index.yaml) | Host supplies the value |
+| [`kickside.ui.security:user_security_scope`](https://github.com/kicksideai/kickside/blob/main/platform/ui/src/security/module_access/_index.yaml) | `kickside.security.groups:members` |
+
+## Links
+
+- [KickSide](https://kickside.ai)
+- [Module authoring](https://github.com/kicksideai/docs/blob/main/building-modules/index.md)
+- [Wippy documentation](https://wippy.ai)
+- [Wippy Hub](https://hub.wippy.ai/kickside/ui)
+
+## License
+
+[KickSide Community License 1.0](https://github.com/kicksideai/kickside/blob/main/platform/ui/LICENSE). Vendored dependencies retain their own licenses.

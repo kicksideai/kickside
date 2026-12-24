@@ -1,70 +1,110 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 # kickside/hub
 
-The module-management surface for a KickSide app: a self-contained web component
-(`kickside-hub`) that mounts as a **System** tab (labeled Modules) and drives the
-keeper hub.
+Module discovery, install plans, requirements, and lifecycle management.
 
-It browses the hub catalog (scoped to project tags or the full hub), shows a
-per-module detail page (README, provided entries, versions), plans transitive
-installs and binds their requirements, runs install / update / uninstall with a
-migration policy, and lists installed modules.
+This module installs independently into a [KickSide](https://kickside.ai) host.
 
-## Shape
+## Quick start
 
-- `src/_index.yaml` — namespace `kickside.hub`. Declares the UI mount
-  (`fs.directory` + `http.static`), the `view.component`, and a `ui.settings_tab`
-  so the System page discovers the tab without any app-side edit.
-- `ui/` — the Vue 3 web component. Builds to `static/index.js`.
+In **System → Modules**, select the package from the Wippy Hub and review its
+requirements. For CLI dependency setup, run from the host application directory:
 
-## Data
-
-Package and registry data comes from Keeper — the Hub API
-(`/api/v1/keeper/hub/*`), the registry-entry search
-(`/api/v1/keeper/registry/entries`), and `/api/v1/user/me`. This module ships no
-package-lifecycle backend: Keeper owns that boundary. Hub supplies its own
-Hub credential, required-setup and requirement-resolution endpoints, as well as
-the static bundle and System tab.
-
-The onboarding component (the setup Modules step) discovers profiles from
-`registry.entry` declarations with `meta.type: kickside.hub:onboarding_profile`.
-Display fields and ordered package roots are entry data; source ownership is
-never inferred from `meta.module` or a hard-coded namespace. The Hub owns this
-consumer contract but ships no concrete profiles: the consuming application or
-another composition module declares them. Package roots are component
-identities, never version pins; Keeper resolves the current installable
-versions when each package is planned.
-
-`placement` decides where a profile appears:
-
-- `offer` (the default): one job on the "What you want to do" tab. `packages`
-  install when it is picked, `addons` are optional switches inside it, and each
-  `choose_one` group (`id`, `title`, `description`, `options`) picks at most one
-  provider; choosing none defers the choice. `selected: true` preselects it. An
-  add-on with `needs_model: <capability>` stays disabled until the app host
-  reports a configured model with that capability through the
-  `instrumentModelCapabilities` event.
-- `included`: ships with the base install and is listed as already included.
-  A package the installed graph lacks joins the install list.
-- `connection`: an app that needs an outside account (`needs_account: true`),
-  grouped by `group` on the "Connect apps" tab and never preselected.
-- `administrator`: installed later from System → Modules; its packages are left
-  out of "Browse everything".
-
-A profile with `within: <offer>` carries a signup journey card whose packages
-are a choice inside that offer and is not rendered on its own.
-
-The step renders from the declarations alone. The installed graph, the Hub
-catalog and private organizations load in the background; the review marks a
-declared package the catalog cannot provide (or, for `public_only` profiles, a
-package without a public release) and leaves it out of the install.
-
-Discovery uses the filtered registry list endpoint for profile IDs, then reads
-each full registry entry from the single-entry endpoint. This is deliberate: the
-list response is a summary (`id`, `kind`, `meta`) and does not expose entry data.
-
-## Build
-
-```bash
-make build      # cd ui && npm install && npm run build  -> static/index.js
-make lint       # wippy lint
+```sh
+wippy add kickside/hub
+wippy install
 ```
+
+Apply host bindings and migrations through the application install plan.
+Review the manifest and registry requirements before enabling the module.
+Host resources and security groups bind through the install plan.
+
+## Requirements
+
+For repository validation, use the Wippy release pinned in
+[CI](https://github.com/kicksideai/kickside/blob/main/.github/workflows/ci.yml). Use current Hub dependencies
+for the contracts declared by the module.
+The standalone harness uses SQLite and declares a PostgreSQL test profile.
+Frontend development also uses Node.js 22, npm, and Make.
+
+## Development
+
+From this module directory:
+
+```sh
+make lockrefresh
+make lint
+make test
+(cd test && wippy test --profile postgres --set vars.pg_database=kickside_readme_test)
+```
+
+Create a dedicated PostgreSQL database before the profile run and drop it
+afterward. Set the `pg_host`, `pg_port`, `pg_username`, and `pg_password`
+variables in the harness configuration for your test server.
+Edit frontend source under `ui/` and run `make -C ../../ build MOD=hub` from this directory;
+commit regenerated tracked assets with the source.
+
+## Use
+
+Use **System → Modules** to inspect packages, dependencies, and host requirements. Choose **Scan updates**, then **Update all** to plan the available updates together. If any module lacks required settings, the batch is not applied and the affected rows show which settings need attention. Open that module’s update dialog to configure its requirements. When the combined plan is applicable, Update all submits its returned bindings and dependencies in one install request. Planning does not reserve the registry: Keeper validates again when applying, and migration or bootloader errors can still occur after registry changes commit. Refresh module and migration status after an interrupted request before retrying. The owning modules ship data migrations; installation-specific data conversion is not part of the update procedure.
+
+### First-boot recovery
+
+First boot checks failed preflight checkpoints against Keeper inventory and
+checks acknowledged installs against their required setup status. A descriptor
+that reports `building` for ten minutes moves to administrator review. If its
+status later reports `ready`, first boot records that result. Deselected
+checkpoints are removed after verification or when they stopped before dispatch.
+
+Keeper applies an install atomically. On the next start, first boot resolves
+every install without a Keeper receipt the same way, whichever release wrote
+it: an install that stopped when the container was replaced, a timeout, or an
+invalid receipt. It reads Keeper inventory once for that component. If Keeper
+has it, first boot verifies its required setup. If Keeper does not have it,
+first boot installs it once more. If that install fails, the module stops with
+`REINSTALL_FAILED` and its cause. Missing or invalid package settings also stop
+the install.
+
+A module that stopped with `REINSTALL_FAILED` or a Keeper error code requires
+administrator review. After checking the package, migrations, and
+required setup in Hub, use the administrator Settings API to edit
+`kickside.hub/first_boot_install`. Stop the first-boot service if it is
+running. Remove just the affected component from `modules` and `retained`
+after confirming that it is fully installed and configured, or that it is safe
+to install from scratch. Keep the other checkpoints and start the workspace
+again.
+
+First boot logs each module status change, each Keeper and required setup step
+with its duration, and one line for each failed module with its code and cause.
+
+### Agent tools
+
+Tool names link to their input/output schemas. Capabilities and the caller’s
+resource access determine which tools are available.
+
+| Tool | Selection and paging inputs |
+| --- | --- |
+| [`InspectModuleArtifact`](https://github.com/kicksideai/kickside/blob/main/platform/hub/src/instruments/_index.yaml) | `limit`, `cursor` |
+| [`InspectRegistryCandidates`](https://github.com/kicksideai/kickside/blob/main/platform/hub/src/instruments/_index.yaml) | See the operation schema |
+
+### Host requirements
+
+Bind these exact requirement IDs through the module’s dependency declaration
+or Hub plan. Existing explicit bindings take precedence over defaults.
+
+| Requirement | Declared default |
+| --- | --- |
+| [`kickside.hub:api_router`](https://github.com/kicksideai/kickside/blob/main/platform/hub/src/_index.yaml) | Host supplies the value |
+| [`kickside.hub:ui_server`](https://github.com/kicksideai/kickside/blob/main/platform/hub/src/_index.yaml) | Host supplies the value |
+| [`kickside.hub.instruments:admin_security_scope`](https://github.com/kicksideai/kickside/blob/main/platform/hub/src/instruments/_index.yaml) | Host supplies the value |
+
+## Links
+
+- [KickSide](https://kickside.ai)
+- [Module authoring](https://github.com/kicksideai/docs/blob/main/building-modules/index.md)
+- [Wippy documentation](https://wippy.ai)
+- [Wippy Hub](https://hub.wippy.ai/kickside/hub)
+
+## License
+
+[KickSide Community License 1.0](https://github.com/kicksideai/kickside/blob/main/platform/hub/LICENSE). Vendored dependencies retain their own licenses.

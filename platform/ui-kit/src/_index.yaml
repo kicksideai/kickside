@@ -21,6 +21,7 @@ namespace: kickside.ui_kit
 entries:
   - name: definition
     kind: ns.definition
+    readme: file://README.md
     meta:
       title: KickSide UI Kit
       comment: Shared frontend vocabulary and component deletion tracking consumed at build time as @kickside/ui-kit.
