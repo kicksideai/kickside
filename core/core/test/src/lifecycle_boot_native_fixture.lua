@@ -5,7 +5,7 @@ local function hit(name: string): () M.calls[name] = (M.calls[name] or 0) + 1 en
 function M.reset(stage: string, source: error?, override: any?, pending: boolean?): ()
     M.stage, M.source, M.override, M.pending = stage, source, override, pending == true
     M.calls, M.ledger, M.exclusion_errors, M.exclusion_finish, M.events_ch, M.pages = {}, nil, nil, false, nil, nil
-    M.registry_ch, M.auto_finish, M.on_converge, M.provision_errors = nil, true, nil, nil
+    M.registry_ch, M.auto_finish, M.on_converge, M.on_provision, M.provision_errors = nil, true, nil, nil, nil
     M.system_decls = { { impl_id = "kickside.core.lifecycle:system_lifecycle", class = "lifecycle", scope = "system", grants = {}, projections = {} } }
     M.kind_decls = {}
 end
@@ -55,6 +55,7 @@ function M.ensure_system(...): (any, error?)
         if err then return nil, err end
     end
     if M.stage == "provision" then M.finish(); return M.override, M.source end
+    if M.on_provision then M.on_provision(M.calls.provision) end
     return {"system"}, nil
 end
 function M.converge(_actor: any, _scope: any, continuation: table?): (any, error?)

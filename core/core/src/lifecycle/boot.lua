@@ -141,7 +141,7 @@ local function main(_args: any): any
     local schema = wait_for_schema(events)
     if schema == OUTDATED then close_subscription(); return process.upgrade() end
     if schema == STOPPED then close_subscription(); return { ok = true } end
-    local last_signature = converge.declaration_signature()
+    local last_signature = converge.system_signature()
     local count, converge_err, pending = converge.state()
     if converge_err then converge.report(converge_err) end
     local reconcile_retry = false
@@ -187,7 +187,7 @@ local function main(_args: any): any
                 if converge_err then error(converge_err) end
                 return { ok = true, count = count }
             end
-            local current_signature = converge.declaration_signature()
+            local current_signature = converge.system_signature()
             if reconcile_retry or current_signature == nil or current_signature ~= last_signature then
                 reconcile_retry = false
                 local next_schema = wait_for_schema(events)
@@ -200,11 +200,9 @@ local function main(_args: any): any
                     if converge_err then error(converge_err) end
                     return { ok = true, count = count }
                 end
-                local next_signature = converge.declaration_signature()
-                local next_count, next_err, next_pending = converge.state()
+                local next_signature = converge.system_signature()
+                local next_count, next_err = converge.ensure_system()
                 if next_count ~= nil then count = next_count end
-                converge_err = next_err
-                pending = next_pending
                 if next_err then
                     converge.report(next_err)
                     if next_err:retryable() then

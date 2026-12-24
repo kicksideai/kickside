@@ -141,7 +141,7 @@ return {run = test.run_cases(function()
             fixture.auto_finish = false
             fixture.on_converge = function(step: integer)
                 if step == 1 then
-                    -- Unrelated commit (unchanged declarations) must not re-run provisioning.
+                    -- Unrelated commit (unchanged system declarations) must not re-run provisioning.
                     fixture.emit_registry_commit()
                     -- Followed by a hot-installed scope:system declaration (e.g. kickside/mail).
                     coroutine.spawn(function()
@@ -154,14 +154,17 @@ return {run = test.run_cases(function()
                         })
                         fixture.emit_registry_commit()
                     end)
-                elseif step == 2 then
+                end
+            end
+            fixture.on_provision = function(step: integer)
+                if step == 2 then
                     fixture.finish()
                 end
             end
             local out = boot.main(nil)
             test.is_true(out.ok)
             test.eq(fixture.calls.provision, 2)
-            test.eq(fixture.calls.converge, 2)
+            test.eq(fixture.calls.converge, 1)
             test.eq(fixture.calls.registry_subscribe, 1)
             test.eq(fixture.calls.registry_close, 1)
         end)
@@ -178,14 +181,17 @@ return {run = test.run_cases(function()
                         { impl_id = "kickside.mail.binding:library", class = "mail.library", scope = "system", grants = {}, projections = {} },
                     })
                     fixture.emit_registry_commit()
-                elseif step == 2 then
+                end
+            end
+            fixture.on_provision = function(step: integer)
+                if step == 3 then
                     fixture.finish()
                 end
             end
             local out = boot.main(nil)
             test.is_true(out.ok)
             test.eq(fixture.calls.provision, 3)
-            test.eq(fixture.calls.converge, 2)
+            test.eq(fixture.calls.converge, 1)
             test.eq(fixture.calls.registry_close, 1)
         end)
     end)
