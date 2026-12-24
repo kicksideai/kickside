@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.55](https://github.com/kicksideai/kickside/compare/users-v0.2.54...users-v0.2.55) (2026-12-24)
+
+
+### Bug Fixes
+
+* **app,users:** gate app:db, app:processes, app:gateway, and web_server_check behind instance_check.service ([#1531](https://github.com/kicksideai/kickside/issues/1531)) ([fc3d8d3](https://github.com/kicksideai/kickside/commit/fc3d8d39a750f99af852108ed15518d126403789))
+
 ## [0.2.54](https://github.com/kicksideai/kickside/compare/users-v0.2.53...users-v0.2.54) (2026-12-24)
 
 

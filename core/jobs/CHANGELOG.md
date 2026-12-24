@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.115](https://github.com/kicksideai/kickside/compare/jobs-v0.1.114...jobs-v0.1.115) (2026-12-24)
+
+
+### Bug Fixes
+
+* **core/jobs:** wake local pool first in coordinator and add bounded due-backlog watchdog ([#1535](https://github.com/kicksideai/kickside/issues/1535)) ([7d82d2a](https://github.com/kicksideai/kickside/commit/7d82d2a861436d55387761e1593f515ab70de65c))
+
 ## [0.1.114](https://github.com/kicksideai/kickside/compare/jobs-v0.1.113...jobs-v0.1.114) (2026-12-24)
 
 

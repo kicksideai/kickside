@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.78](https://github.com/kicksideai/kickside/compare/core-v0.3.77...core-v0.3.78) (2026-12-24)
+
+
+### Bug Fixes
+
+* **core:** retry transient raft leadership errors during convergence exclusion ([#1533](https://github.com/kicksideai/kickside/issues/1533)) ([4c86ffa](https://github.com/kicksideai/kickside/commit/4c86fface244894eb75824f9df350c56fc370a90))
+
 ## [0.3.77](https://github.com/kicksideai/kickside/compare/core-v0.3.76...core-v0.3.77) (2026-12-24)
 
 
