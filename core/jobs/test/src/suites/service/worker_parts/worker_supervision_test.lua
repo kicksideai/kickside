@@ -193,6 +193,89 @@ local function define_tests()
                 test.eq(#d.trace, 3)
             end
         end)
+        test.it("backs off exponentially on repeated MONITOR_DOWN for the same standby owner", function()
+            local exists = errors.new({ kind = errors.ALREADY_EXISTS, message = "owned" })
+            local owner_pid = "{node-2@app:processes|0x00026}"
+            local delays = {}
+            local pending_timer = nil
+            local reg_calls = 0
+            local source = { case_receive = function(self) return self end }
+            local deps = {
+                process = {
+                    pid = function() return "self" end,
+                    event = process.event,
+                    monitor = function() return true, nil end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT,
+                        register = function()
+                            reg_calls = reg_calls + 1
+                            if reg_calls >= 6 then return true, nil end
+                            return false, exists
+                        end,
+                        lookup = function() return owner_pid, nil end,
+                    },
+                },
+                time = {
+                    after = function(delay)
+                        delays[#delays + 1] = delay
+                        pending_timer = { case_receive = function(self) return self end }
+                        return pending_timer
+                    end,
+                },
+                channel = {
+                    select = function(cases)
+                        if #cases == 2 and pending_timer then
+                            local t = pending_timer
+                            pending_timer = nil
+                            return { ok = true, channel = t, value = true }
+                        end
+                        return { ok = true, channel = source, value = { kind = process.event.MONITOR_DOWN, from = owner_pid } }
+                    end,
+                },
+            }
+            local claimed, cancelled, err = proc_supervisor.claim_singleton("test:singleton", source, deps)
+            test.is_true(claimed)
+            test.is_false(cancelled)
+            test.is_nil(err)
+            test.eq(#delays, 4)
+            test.eq(delays[1], "250ms")
+            test.eq(delays[2], "500ms")
+            test.eq(delays[3], "1000ms")
+            test.eq(delays[4], "2000ms")
+        end)
+        test.it("wakes immediately on CANCEL during standby backoff", function()
+            local exists = errors.new({ kind = errors.ALREADY_EXISTS, message = "owned" })
+            local owner_pid = "{node-2@app:processes|0x00026}"
+            local source = { case_receive = function(self) return self end }
+            local deps = {
+                process = {
+                    pid = function() return "self" end,
+                    event = process.event,
+                    monitor = function() return true, nil end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT,
+                        register = function() return false, exists end,
+                        lookup = function() return owner_pid, nil end,
+                    },
+                },
+                time = {
+                    after = function() return { case_receive = function(self) return self end } end,
+                },
+                channel = {
+                    select = function(cases)
+                        if #cases == 2 then
+                            return { ok = true, channel = source, value = { kind = process.event.CANCEL } }
+                        end
+                        return { ok = true, channel = source, value = { kind = process.event.MONITOR_DOWN, from = owner_pid } }
+                    end,
+                },
+            }
+            local claimed, cancelled, err, stop_kind = proc_supervisor.claim_singleton("test:singleton", source, deps)
+            test.is_false(claimed)
+            test.is_true(cancelled)
+            test.is_nil(err)
+            test.eq(stop_kind, process.event.CANCEL)
+        end)
     end)
     test.describe("jobs.worker child outcome", function()
         test.it("returns the native error kind and message when a child cannot start", function()

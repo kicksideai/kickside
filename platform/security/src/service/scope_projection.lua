@@ -307,17 +307,27 @@ local function clear_deleted_memberships(slugs: {string}?): (boolean?, error?)
     return fence_delegations(removed, false, nil, "custom scopes deleted", removed)
 end
 
--- reconcile runs one projection pass against the current registry snapshot and
--- returns its statistics and the registry version it leaves. A registry commit
--- landing between the snapshot and the apply fails the pass with the registry
--- conflict; that commit's own event starts the next pass.
-function M.reconcile(fence_groups: any?, scope_slugs: {string}?): (any, error?, any?)
-    local snap, serr = registry.snapshot()
-    if serr then return nil, serr end
-    if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
-        message = "registry snapshot failed"}) :: error) end
-    local stats, project_err, applied = project(snap, fence_groups)
-    if project_err then return nil, project_err, applied end
+local RECONCILE_CONFLICT_ATTEMPTS = 3
+
+-- reconcile runs a projection pass against a fresh registry snapshot and
+-- returns its statistics and the registry version it leaves. When a peer node
+-- commits to the shared registry between snapshot() and changes:apply(),
+-- reconcile retries up to RECONCILE_CONFLICT_ATTEMPTS times against a fresh
+-- snapshot before surfacing the conflict error.
+function M.reconcile(fence_groups: any?, scope_slugs: {string}?, snapshot_fn: (() -> (any, error?))?): (any, error?, any?)
+    local take_snapshot = snapshot_fn or registry.snapshot
+    local stats, project_err, applied = nil, nil, nil
+    for attempt = 1, RECONCILE_CONFLICT_ATTEMPTS do
+        local snap, serr = take_snapshot()
+        if serr then return nil, serr end
+        if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
+            message = "registry snapshot failed"}) :: error) end
+        stats, project_err, applied = project(snap, fence_groups)
+        if not project_err then break end
+        if not errors.is(project_err, errors.CONFLICT) or attempt == RECONCILE_CONFLICT_ATTEMPTS then
+            return nil, project_err, applied
+        end
+    end
     local _, cleanup_err = clear_deleted_memberships(scope_slugs)
     if cleanup_err then return nil, cleanup_err, applied end
     return stats, nil, applied

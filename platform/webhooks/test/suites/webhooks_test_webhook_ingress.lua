@@ -552,6 +552,38 @@ local function define_tests()
             test.eq(status, 400)
         end)
 
+        test.it("returns 413 when append rejects an oversized payload row", function()
+            local rec = active_record("s3cr3t")
+            local oversized_repo = make_repo(rec, {})
+            oversized_repo.append_event = function()
+                return false, errors.new({
+                    kind = errors.INVALID,
+                    retryable = false,
+                    message = "append_events row of 4500000 bytes exceeds the 4194304-byte row limit",
+                    details = { reason = "row_too_large", cap = 4194304, used = 4500000 },
+                })
+            end
+            local status, body = ingress.process("wh-1", "s3cr3t", { data = "huge" }, { repo = oversized_repo })
+            test.eq(status, 413)
+            test.is_false(body.success)
+            test.contains(body.error, "row limit")
+        end)
+
+        test.it("returns 400 when append rejects an invalid payload", function()
+            local rec = active_record("s3cr3t")
+            local invalid_repo = make_repo(rec, {})
+            invalid_repo.append_event = function()
+                return false, errors.new({
+                    kind = errors.INVALID,
+                    retryable = false,
+                    message = "invalid event body",
+                })
+            end
+            local status, body = ingress.process("wh-1", "s3cr3t", { ok = true }, { repo = invalid_repo })
+            test.eq(status, 400)
+            test.is_false(body.success)
+        end)
+
         test.it("fails closed when no webhook actor can be synthesized", function()
             local out, err = security_core.call_as_actor("", "kickside.webhooks:test_target", {})
             test.is_nil(out)

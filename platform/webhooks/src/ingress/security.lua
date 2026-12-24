@@ -99,7 +99,7 @@ function M.append_event(args: any): any
     local inst, open_err = (def :: any):with_actor(actor):with_scope(scope):open()
     if open_err or not inst then return { success = false, error = "failed to open threads as webhook actor: " .. tostring(open_err) } end
     local result, append_err = (inst :: any):append_event({ thread_id = thread_id, event = input.event })
-    if append_err then return { success = false, error = "webhook event append failed: " .. tostring(append_err) } end
+    if append_err then return nil, append_err end
     if result == nil then return { success = false, error = "webhook event append returned no result" } end
     return { success = true, result = result }
 end
