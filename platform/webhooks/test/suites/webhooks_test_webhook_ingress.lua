@@ -324,6 +324,7 @@ local function define_tests()
             test.eq(#event_rows(id), 1)
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error(tostring(db_err)) end
             local _, update_err = db:execute("UPDATE webhook_test_principals SET active=0 WHERE id=$1", {owner})
             db:release()
             test.is_nil(update_err)
@@ -340,6 +341,7 @@ local function define_tests()
                 seed_public_ingress(id, owner, "live-secret")
                 local db, db_err = sql.get("app:db")
                 test.is_nil(db_err)
+                if not db then error(tostring(db_err)) end
                 local _, update_err
                 if boundary == "missing" then
                     _, update_err = db:execute("DELETE FROM webhook_test_principals WHERE id=$1", {owner})
@@ -363,6 +365,7 @@ local function define_tests()
             seed_public_ingress(id, owner, "live-secret")
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error(tostring(db_err)) end
             local _, rename_err = db:execute("ALTER TABLE webhook_test_principals RENAME TO webhook_test_principals_held")
             test.is_nil(rename_err)
             local response, request_err = http_client.post(gateway_url("/public/hooks/" .. id), {
@@ -386,6 +389,7 @@ local function define_tests()
                 seed_public_ingress(id, actor_id, "typed-secret")
                 local db, db_err = sql.get("app:db")
                 test.is_nil(db_err)
+                if not db then error(tostring(db_err)) end
                 local _, update_err = db:execute("UPDATE kickside_component_access SET subject_type=$1, subject_id=$2 WHERE component_id=$3", {kind, owner, id})
                 db:release()
                 test.is_nil(update_err)
