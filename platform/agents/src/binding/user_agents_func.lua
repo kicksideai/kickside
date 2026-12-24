@@ -279,7 +279,10 @@ local function update(component_id: string, args: table, get_service: any): (any
         local model_err = validate_model(args.model)
         if model_err then return nil, model_err end
     end
-    local budget, budget_err = agent_types.response_token_budget(args.max_tokens)
+    local clear_budget = args.max_tokens == false
+    local requested_budget = args.max_tokens
+    if clear_budget then requested_budget = nil end
+    local budget, budget_err = agent_types.response_token_budget(requested_budget)
     if budget_err then return nil, budget_err end
 
     local ok, verr = validate_entry_ids(args.traits, "trait")
@@ -326,7 +329,10 @@ local function update(component_id: string, args: table, get_service: any): (any
             if type(wanted) ~= "number" then return nil end
             return clamp(wanted, agent_types.DEFAULT_TEMPERATURE, 0, 2)
         end)(),
-        max_tokens = budget or existing_ctx.max_tokens,
+        max_tokens = (function(): number?
+            if clear_budget then return nil end
+            return budget or existing_ctx.max_tokens
+        end)(),
         traits = args.traits ~= nil and args.traits or existing_ctx.traits or {},
         trait_contexts = args.trait_contexts ~= nil and args.trait_contexts or existing_ctx.trait_contexts or {},
         trait_agent_options = args.trait_agent_options ~= nil and args.trait_agent_options or existing_ctx.trait_agent_options or {},
@@ -335,8 +341,11 @@ local function update(component_id: string, args: table, get_service: any): (any
         delegates = args.delegates ~= nil and args.delegates or existing_ctx.delegates or {},
         -- false is the explicit clear marker: JSON null decodes to nil, which is
         -- indistinguishable from "field not sent" and must keep the stored value.
-        thinking_effort = args.thinking_effort == false and nil
-            or (args.thinking_effort ~= nil and args.thinking_effort or existing_ctx.thinking_effort),
+        thinking_effort = (function(): number?
+            if args.thinking_effort == false then return nil end
+            if args.thinking_effort ~= nil then return args.thinking_effort end
+            return existing_ctx.thinking_effort
+        end)(),
         memory_target_id = args.memory_target_id ~= nil and args.memory_target_id or existing_ctx.memory_target_id or "",
         memory_provider_id = args.memory_provider_id ~= nil and args.memory_provider_id or existing_ctx.memory_provider_id or "",
     }
