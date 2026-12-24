@@ -103,12 +103,15 @@ local function construct(dependencies: any?): any
     end
 
     -- Local-first wake with targeted idle peer spillover:
-    -- 1. If the local node's pool has idle capacity, wake it directly (0 hops).
+    -- 1. If the local node's pool has idle capacity, wake it directly (0 hops)
+    --    and spill any remaining requested wakes (count - 1) to idle peers.
     -- 2. If the local pool is full or absent and peer pools are idle (e.g.
-    --    headless worker nodes), pick 1 idle peer via rotating cursor.
-    -- 3. If all pools are currently busy, send a coalesced local wake if a
-    --    local pool exists; otherwise fall back to CONSISTENT lookup so
-    --    isolated test probes registered on POOL_NAME keep working.
+    --    headless worker nodes), pick up to `count` idle peers via rotating cursor.
+    -- 3. If all pools are currently busy (or `force_local` is requested by a
+    --    watchdog re-check after a peer wake failed to drain due work), send a
+    --    coalesced local wake if a local pool exists; otherwise fall back to
+    --    CONSISTENT lookup so isolated test probes registered on POOL_NAME keep
+    --    working.
     function M.run(opts: table?): (integer, error?)
         if not names or type(names.lookup) ~= "function" then return 0, nil end
         local local_pid: string? = nil
@@ -123,6 +126,10 @@ local function construct(dependencies: any?): any
             end
         end
 
+        local want = type(opts) == "table" and tonumber((opts :: any).count) or 1
+        local want_count = math.max(1, math.floor(want :: number))
+        local force_local = type(opts) == "table" and (opts :: any).force_local == true
+
         local members = read_idle_members()
         local local_is_idle = false
         if local_pid then
@@ -136,15 +143,19 @@ local function construct(dependencies: any?): any
             local ok, err = send_wake(local_pid)
             if err then return 0, err end
             if ok then sent_count = 1 end
+            if want_count > sent_count then
+                local spilled, spill_err = M.wake_idle_pools(want_count - sent_count, local_pid)
+                if spill_err then return sent_count, spill_err end
+                sent_count = sent_count + spilled
+            end
         elseif #members > 0 then
-            local want = type(opts) == "table" and tonumber((opts :: any).count) or 1
-            local woken, err = M.wake_idle_pools(math.max(1, math.floor(want :: number)), local_pid)
+            local woken, err = M.wake_idle_pools(want_count, local_pid)
             if err then return 0, err end
             sent_count = woken
-            if sent_count == 0 and local_pid then
+            if (sent_count == 0 or force_local) and local_pid then
                 local ok, local_send_err = send_wake(local_pid)
-                if local_send_err then return 0, local_send_err end
-                if ok then sent_count = 1 end
+                if local_send_err then return sent_count, local_send_err end
+                if ok then sent_count = sent_count + 1 end
             end
         elseif local_pid then
             local ok, err = send_wake(local_pid)

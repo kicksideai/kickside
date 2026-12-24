@@ -27,6 +27,7 @@ local runtime_policy = require("runtime_policy")
 local pool_nudge = require("pool_nudge")
 
 local MIGRATIONS_NAMESPACE = "kickside.core.jobs.migrations"
+local DUE_WATCHDOG_MAX_MS = 2000
 
 local function migrations_applied(cancel: any): (boolean?, error?)
     return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE },
@@ -96,18 +97,19 @@ local function construct(dependencies: any): any
     end
     coord.next_deadline = next_deadline
 
-    local function wake_workers(count: integer): ()
+    -- Prefer the coordinator's guaranteed-alive local node_pool first (spilling
+    -- count - 1 to idle peers via pool_nudge.run) so a freshly SIGKILLed peer
+    -- still present in pg idle_pools cannot black-hole a single-job wake.
+    local function wake_workers(count: integer, from_watchdog: boolean?): ()
         if count <= 0 then return end
-        local woken, wake_err = coord_nudge.wake_idle_pools(count)
-        if wake_err then
-            coord_logger:warn("job_coordinator idle pool wake failed: " .. tostring(wake_err))
+        local woken, run_err = coord_nudge.run({ count = count, force_local = from_watchdog == true })
+        if run_err then
+            coord_logger:warn("job_coordinator local-first wake failed: " .. tostring(run_err))
         end
-        if woken == 0 then
-            -- Fall back to local pool wake when no pg scope members are present
-            -- (e.g. single-node boot race or isolated test without pg).
-            local _, local_err = coord_nudge.run()
-            if local_err then
-                coord_logger:warn("job_coordinator fallback wake failed: " .. tostring(local_err))
+        if (woken or 0) == 0 then
+            local _, wake_err = coord_nudge.wake_idle_pools(count)
+            if wake_err then
+                coord_logger:warn("job_coordinator idle pool wake failed: " .. tostring(wake_err))
             end
         end
     end
@@ -166,6 +168,7 @@ local function construct(dependencies: any): any
         local policy_retry_ns: number? = nil
         local deadline_ns: number? = nil
         local deadline_kind: string? = nil
+        local due_watchdog_ns: number? = nil
 
         local function start_schema_wait(): ()
             if schema_cancel ~= nil then return end
@@ -255,7 +258,7 @@ local function construct(dependencies: any): any
             retry_reclaim = reclaim_due
         end
 
-        local function housekeeping_pass(reclaim_due: boolean, wake_due: boolean): ()
+        local function housekeeping_pass(reclaim_due: boolean, wake_due: boolean, from_watchdog: boolean?): ()
             if not admitted then return end
             local policy = active_policy
             if not policy then return end
@@ -338,7 +341,14 @@ local function construct(dependencies: any): any
                 retry_count = 0
             end
             if wake_count > 0 then
-                wake_workers(math.floor(wake_count) :: integer)
+                wake_workers(math.floor(wake_count) :: integer, from_watchdog)
+                local watchdog_ms = math.max(1, math.min(
+                    tonumber((policy :: any).slot_retry_after_ms) or DUE_WATCHDOG_MAX_MS,
+                    DUE_WATCHDOG_MAX_MS
+                ))
+                due_watchdog_ns = coord_time.now():unix_nano() + watchdog_ms * 1000000
+            elseif wake_due then
+                due_watchdog_ns = nil
             end
         end
 
@@ -378,6 +388,7 @@ local function construct(dependencies: any): any
                 if not (deadline_kind == "lease" and retry_ns ~= nil and retry_reclaim) then
                     consider(deadline_ns)
                 end
+                consider(due_watchdog_ns)
                 consider(retention_driver.deadline())
             end
 
@@ -457,14 +468,20 @@ local function construct(dependencies: any): any
                 retry_ns = nil
                 deadline_ns = nil
                 deadline_kind = nil
-                housekeeping_pass(do_reclaim, true)
+                due_watchdog_ns = nil
+                housekeeping_pass(do_reclaim, true, false)
             elseif admitted and deadline_ns ~= nil and deadline_ns <= now
                 and not (deadline_kind == "lease" and retry_ns ~= nil and retry_reclaim) then
                 local do_reclaim = deadline_kind == "lease"
-                local do_wake = deadline_kind == "due"
+                local watchdog_due = due_watchdog_ns ~= nil and due_watchdog_ns <= now
+                local do_wake = deadline_kind == "due" or watchdog_due
                 deadline_ns = nil
                 deadline_kind = nil
-                housekeeping_pass(do_reclaim, do_wake)
+                if watchdog_due then due_watchdog_ns = nil end
+                housekeeping_pass(do_reclaim, do_wake, watchdog_due)
+            elseif admitted and due_watchdog_ns ~= nil and due_watchdog_ns <= now then
+                due_watchdog_ns = nil
+                housekeeping_pass(false, true, true)
             end
             local retention_at = retention_driver.deadline()
             if admitted and retention_at ~= nil and retention_at <= now then
