@@ -99,11 +99,11 @@ entries:
           "properties": {
             "action": {
               "type": "string",
-              "description": "catalog lists the authoring vocabulary; catalog_id selects one full record. list shows workflow summaries; read returns one folded definition state; versions lists published versions; export returns the published Flow artifact; runs lists run summaries; run_detail reads one run and its output; node_data reads one selected node payload; events lists journal event summaries; event_detail reads one event payload; export_run returns its redacted record",
-              "enum": ["catalog", "list", "read", "versions", "export", "runs", "run_detail", "node_data", "events", "event_detail", "export_run"]
+              "description": "catalog lists the authoring vocabulary; catalog_id selects one full record. list shows workflow summaries; read returns one folded definition state; versions lists published versions; export returns the published Flow artifact; runs lists run summaries; run_detail reads one run and its output; node_data reads one selected node payload; events lists journal event summaries; event_detail reads one event payload; export_run returns its redacted record; run_state says in plain text where one run is, how long each step took, why it failed and what it returned",
+              "enum": ["catalog", "list", "read", "versions", "export", "runs", "run_detail", "node_data", "events", "event_detail", "export_run", "run_state"]
             },
             "id": { "type": "string", "description": "Workflow id. Required for read, versions, and export." },
-            "run_id": { "type": "string", "description": "Run id from runs, required for run_detail, node_data, events and export_run." },
+            "run_id": { "type": "string", "description": "Run id from runs or from run_flow, required for run_detail, run_state, node_data, events and export_run." },
             "node_id": { "type": "string", "description": "Definition node id from run_detail.nodes, required for node_data." },
             "event_seq": { "type": "integer", "minimum": 1, "description": "Sequence from events, required for event_detail." },
             "status": { "type": "string", "description": "runs filter: pending, running, completed, failed, cancelled or terminated." },
@@ -213,7 +213,7 @@ entries:
           ]
         }
       llm_alias: WorkflowsRead
-      llm_description: "Read workflows and their authoring vocabulary. catalog returns compact rows; call catalog_id=<section>:<id> for the selected full record before building or editing. Follow next_offset for more rows. list and runs return compact pages; read returns state; run_detail returns a run; events returns journal summaries and event_detail returns one event payload; export returns the portable Flow; export_run returns its redacted record. An AI step is kind block with an exact Block ref. Every action is read-only. Failures return no result and a typed error."
+      llm_description: "Read workflows and their authoring vocabulary. catalog returns compact rows; call catalog_id=<section>:<id> for the selected full record before building or editing. Follow next_offset for more rows. list and runs return compact pages; read returns state; run_detail returns a run; events returns journal summaries and event_detail returns one event payload; export returns the portable Flow; export_run returns its redacted record; run_state(run_id) answers where a run is and why it failed. An AI step is kind block with an exact Block ref. Every action is read-only. Failures return no result and a typed error."
       mcp:
         required_scopes: [state.read]
     source: file://flows_read.lua
@@ -233,6 +233,7 @@ entries:
       runs_debug: kickside.workflows.runs:runs_debug
       runs_completion: kickside.workflows.runs:runs_completion
       exec_api: kickside.workflows.api:exec_api
+      run_state: kickside.workflows.runs:run_state
 
   - name: flows_manage
     kind: function.lua

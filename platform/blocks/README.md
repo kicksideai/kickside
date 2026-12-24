@@ -60,8 +60,9 @@ A wait Block can declare `execution.arm_id`, the function invoked after
 plus Dataflow's stable `idempotency_key`. Arm side effects must be idempotent.
 
 An arm whose wait a person ends declares where they answer in `meta.answer_route`, an app
-route with `{dataflow_id}` and `{signal_id}` in place of the wait's ids. An arm without it
-opens a wait that continues without a person.
+route with `{dataflow_id}` and `{signal_id}` in place of the wait's ids. A view of the run
+offers it to the person who started the run. An arm without it opens a wait that continues
+without a person.
 
 An arm that leaves something open for the wait, for example an Inbox item, names the
 function that closes it in `meta.close_ref`. Blocks calls it with `{dataflow_id,

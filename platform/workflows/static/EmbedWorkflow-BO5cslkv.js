@@ -1,4 +1,4 @@
-import { defineComponent as oe, defineAsyncComponent as ie, computed as g, ref as h, onBeforeUnmount as de, watch as ce, openBlock as n, createElementBlock as m, createVNode as d, unref as s, createElementVNode as o, createBlock as v, withCtx as c, createTextVNode as b, toDisplayString as w, withModifiers as fe, createCommentVNode as W, Fragment as ve } from "vue";
+import { defineComponent as ue, defineAsyncComponent as ie, computed as g, ref as h, onBeforeUnmount as de, watch as ce, openBlock as n, createElementBlock as m, createVNode as d, unref as s, createElementVNode as u, createBlock as v, withCtx as c, createTextVNode as b, toDisplayString as w, withModifiers as fe, createCommentVNode as W, Fragment as ve } from "vue";
 import A from "primevue/button";
 import k from "primevue/message";
 import z from "primevue/progressspinner";
@@ -6,12 +6,14 @@ import pe from "primevue/tag";
 import { u as me, a as be } from "./wc-runtime-BGqR6wyP.js";
 import { on as G } from "@wippy-fe/proxy";
 import { Icon as j } from "@iconify/vue";
-import { L as he, X as ye, l as we, J as ke, h as _e } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-CTGfhjRn.js";
-import { a as ge, b as Re, B as Ee, _ as K, g as Ce, C as Ie, x as Se, i as We } from "./http-error-D9f__PMv.js";
-import { _ as Oe } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-vxsOOKJj.js";
+import { r as he, B as ye, l as we, q as ke } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
+import { _ as K, g as _e, d as ge } from "./RunPayload.vue_vue_type_script_setup_true_lang-BsWidUjO.js";
+import { _ as Re } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-T5TwY71E.js";
+import { h as Ee } from "./node-policy-DPNYAcJ6.js";
+import { a as Ce, b as Ie, v as Se, o as We, i as Oe } from "./http-error-7zUgxzVo.js";
 const Pe = "Run Workflow";
-function X(t, u) {
-  const l = t[u];
+function Y(t, o) {
+  const l = t[o];
   return typeof l == "string" ? l : "";
 }
 function Ae(t) {
@@ -22,10 +24,10 @@ function je(t) {
   if (typeof t == "object")
     return Array.isArray(t) ? { value: null, error: "Input must be a JSON object." } : { value: t, error: "" };
   if (typeof t == "string") {
-    const u = t.trim();
-    if (!u) return { value: null, error: "" };
+    const o = t.trim();
+    if (!o) return { value: null, error: "" };
     try {
-      const l = JSON.parse(u);
+      const l = JSON.parse(o);
       return !l || typeof l != "object" || Array.isArray(l) ? { value: null, error: "Input must be a JSON object." } : { value: l, error: "" };
     } catch {
       return { value: null, error: "Input is not valid JSON." };
@@ -33,18 +35,18 @@ function je(t) {
   }
   return { value: null, error: "Input must be a JSON object." };
 }
-function Le(t) {
-  const u = t && typeof t == "object" ? t : {}, { value: l, error: f } = je(u.input), i = X(u, "label").trim() || Pe;
+function Ne(t) {
+  const o = t && typeof t == "object" ? t : {}, { value: l, error: f } = je(o.input), i = Y(o, "label").trim() || Pe;
   return {
-    workflowId: X(u, "flowId").trim(),
+    workflowId: Y(o, "flowId").trim(),
     input: l,
     inputError: f,
-    mode: Ae(u.mode),
+    mode: Ae(o.mode),
     label: i
   };
 }
-function Ne(t, u) {
-  const l = he(u), f = Array.isArray(l?.required) ? l?.required.map(String) : [];
+function Le(t, o) {
+  const l = he(o), f = Array.isArray(l?.required) ? l?.required.map(String) : [];
   if (!f.length) return [];
   const i = t && typeof t == "object" && !Array.isArray(t) ? t : {};
   return f.filter((r) => {
@@ -52,21 +54,21 @@ function Ne(t, u) {
     return I == null || typeof I == "string" && I.trim() === "";
   });
 }
-function Ve(t, u) {
-  const l = Ne(t, u);
+function Ve(t, o) {
+  const l = Le(t, o);
   return l.length ? { ok: !1, message: `Provide ${l.length === 1 ? `the ${l[0]} field` : `these fields: ${l.join(", ")}`} before running.`, missing: l } : { ok: !0, message: "", missing: l };
 }
 function $e(t) {
-  const u = ge(t.status), l = Re(t.status);
-  if (u === "error") {
-    const f = Ee(t.error);
-    return { phase: "failed", tone: u, statusLabel: l, output: void 0, hasOutput: !1, outputPending: !1, reason: f, hasReason: !!f };
+  const o = Ce(t.status), l = Ie(t.status);
+  if (o === "error") {
+    const f = Se(t.error);
+    return { phase: "failed", tone: o, statusLabel: l, output: void 0, hasOutput: !1, outputPending: !1, reason: f, hasReason: !!f };
   }
-  if (u === "ok") {
+  if (o === "ok") {
     const f = t.output !== void 0;
     return {
       phase: "completed",
-      tone: u,
+      tone: o,
       statusLabel: l,
       output: t.output,
       hasOutput: f,
@@ -75,15 +77,15 @@ function $e(t) {
       hasReason: !1
     };
   }
-  return { phase: "running", tone: u, statusLabel: l, output: void 0, hasOutput: !1, outputPending: !1, reason: "", hasReason: !1 };
+  return { phase: "running", tone: o, statusLabel: l, output: void 0, hasOutput: !1, outputPending: !1, reason: "", hasReason: !1 };
 }
-const xe = { class: "wf-embed" }, Fe = {
+const Fe = { class: "wf-embed" }, xe = {
   key: 0,
   class: "wf-embed-note"
 }, Be = {
   key: 3,
   class: "wf-embed-run"
-}, Te = { class: "wf-embed-hd" }, Je = { class: "wf-embed-hd-ico" }, qe = { class: "wf-embed-hd-main" }, De = ["title"], Me = { class: "wf-embed-input" }, Ue = {
+}, Te = { class: "wf-embed-hd" }, qe = { class: "wf-embed-hd-ico" }, Je = { class: "wf-embed-hd-main" }, De = ["title"], Me = { class: "wf-embed-input" }, Ue = {
   key: 3,
   class: "wf-embed-subtle"
 }, He = { class: "wf-embed-actions" }, ze = {
@@ -95,10 +97,10 @@ const xe = { class: "wf-embed" }, Fe = {
 }, Ke = {
   key: 2,
   class: "wf-embed-result"
-}, Xe = {
+}, Ye = {
   key: 0,
   class: "wf-embed-runid"
-}, Ye = { class: "wf-embed-actions" }, Qe = {
+}, Qe = { class: "wf-embed-actions" }, Xe = {
   key: 3,
   class: "wf-embed-result"
 }, Ze = {
@@ -107,35 +109,35 @@ const xe = { class: "wf-embed" }, Fe = {
 }, et = { class: "wf-embed-actions" }, tt = {
   key: 4,
   class: "wf-embed-result"
-}, at = { class: "wf-embed-actions" }, pt = /* @__PURE__ */ oe({
+}, at = { class: "wf-embed-actions" }, bt = /* @__PURE__ */ ue({
   __name: "EmbedWorkflow",
   setup(t) {
-    const u = ie(() => import("./SchemaEditor-CSDw7LMp.js")), l = me(), f = be(), i = g(() => Le(l.value)), r = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), L = h(!1), E = h(""), _ = h(""), y = h(null);
-    let $ = null, M = null, x = !1;
-    const Y = g(() => r.value ? `/workflows/${r.value.id}` : "");
-    function Q() {
+    const o = ie(() => import("./SchemaEditor-Bf5qjyNC.js")), l = me(), f = be(), i = g(() => Ne(l.value)), r = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), N = h(!1), E = h(""), _ = h(""), y = h(null);
+    let $ = null, M = null, F = !1;
+    const Q = g(() => r.value ? `/workflows/${r.value.id}` : "");
+    function X() {
       r.value && f("navigate", { route: `/workflows/${r.value.id}` });
     }
-    const F = g(() => r.value?.input_schema), Z = g(() => ye(F.value)), ee = g(() => i.value.input !== null), B = g(() => Ve(O.value, F.value)), U = g(() => p.value === "ready" && !L.value && !i.value.inputError && V.value && B.value.ok), N = g(() => E.value.length > 8 ? E.value.slice(0, 8) : E.value), te = g(() => !i.value.workflowId);
+    const x = g(() => r.value?.input_schema), Z = g(() => ye(x.value)), ee = g(() => i.value.input !== null), B = g(() => Ve(O.value, x.value)), U = g(() => p.value === "ready" && !N.value && !i.value.inputError && V.value && B.value.ok), L = g(() => E.value.length > 8 ? E.value.slice(0, 8) : E.value), te = g(() => !i.value.workflowId);
     function T(a, e) {
-      return Se(a) === 403 ? "You don’t have access to this Workflow." : _e(a, e);
+      return We(a) === 403 ? "You don’t have access to this Workflow." : Ee(a, e);
     }
     function P() {
       $?.(), $ = null;
     }
-    async function J() {
+    async function q() {
       const a = r.value?.id || "", e = E.value;
-      if (!(!a || !e || x)) {
-        x = !0;
+      if (!(!a || !e || F)) {
+        F = !0;
         try {
-          const { run: C } = await Ce(a, e);
+          const { run: C } = await _e(a, e);
           if (r.value?.id !== a || E.value !== e) return;
           const S = $e(C);
           y.value = S, p.value = S.phase;
         } catch (C) {
           _.value = T(C, "Lost track of this run."), p.value = "failed";
         } finally {
-          x = !1;
+          F = !1;
         }
       }
     }
@@ -143,7 +145,7 @@ const xe = { class: "wf-embed" }, Fe = {
       P();
       try {
         const e = G(`kickside.thread.${a}`, (C) => {
-          We(C, a) && J();
+          Oe(C, a) && q();
         });
         $ = typeof e == "function" ? e : null;
       } catch {
@@ -151,14 +153,14 @@ const xe = { class: "wf-embed" }, Fe = {
     }
     async function se() {
       if (!(!r.value || !U.value)) {
-        _.value = "", L.value = !0;
+        _.value = "", N.value = !0;
         try {
-          const a = Number(r.value.published_version), e = await Ie(r.value.id, a, O.value || {});
-          E.value = e, i.value.mode === "dispatch" ? p.value = "dispatched" : (y.value = null, p.value = "running", ae(r.value.id), await J());
+          const a = Number(r.value.published_version), e = await ge(r.value.id, a, O.value || {});
+          E.value = e, i.value.mode === "dispatch" ? p.value = "dispatched" : (y.value = null, p.value = "running", ae(r.value.id), await q());
         } catch (a) {
           _.value = T(a, "Could not start the run.");
         } finally {
-          L.value = !1;
+          N.value = !1;
         }
       }
     }
@@ -176,7 +178,7 @@ const xe = { class: "wf-embed" }, Fe = {
         I.value = !1;
       }
     }
-    function q() {
+    function J() {
       P(), p.value = "ready", E.value = "", y.value = null, _.value = "", D.value += 1;
     }
     function ne() {
@@ -185,12 +187,12 @@ const xe = { class: "wf-embed" }, Fe = {
     function re(a) {
       O.value = a || {};
     }
-    function ue(a) {
+    function oe(a) {
       V.value = a;
     }
     try {
       const a = G("@visibility", (e) => {
-        e === !0 && J();
+        e === !0 && q();
       });
       M = typeof a == "function" ? a : null;
     } catch {
@@ -203,14 +205,14 @@ const xe = { class: "wf-embed" }, Fe = {
         P(), a ? le(a) : (r.value = null, R.value = "");
       },
       { immediate: !0 }
-    ), (a, e) => (n(), m("div", xe, [
-      I.value ? (n(), m("div", Fe, [
+    ), (a, e) => (n(), m("div", Fe, [
+      I.value ? (n(), m("div", xe, [
         d(s(z), {
           class: "wf-status-spinner",
           "stroke-width": "4",
           "aria-label": "Loading Workflow"
         }),
-        e[0] || (e[0] = o("span", null, "Loading Workflow…", -1))
+        e[0] || (e[0] = u("span", null, "Loading Workflow…", -1))
       ])) : R.value ? (n(), v(s(k), {
         key: 1,
         class: "wf-embed-directed",
@@ -222,15 +224,15 @@ const xe = { class: "wf-embed" }, Fe = {
         ]),
         _: 1
       })) : r.value ? (n(), m("div", Be, [
-        o("header", Te, [
-          o("span", Je, [
+        u("header", Te, [
+          u("span", qe, [
             d(s(j), {
               icon: "tabler:route",
               "aria-hidden": "true"
             })
           ]),
-          o("span", qe, [
-            o("span", {
+          u("span", Je, [
+            u("span", {
               class: "wf-embed-hd-title",
               title: r.value.title
             }, w(r.value.title), 9, De),
@@ -243,18 +245,18 @@ const xe = { class: "wf-embed" }, Fe = {
           d(s(A), {
             as: "a",
             class: "wf-embed-open",
-            href: Y.value,
+            href: Q.value,
             severity: "secondary",
             text: "",
             title: "Open this Workflow in the editor",
-            onClick: fe(Q, ["prevent"])
+            onClick: fe(X, ["prevent"])
           }, {
             default: c(() => [
               d(s(j), {
                 icon: "tabler:external-link",
                 "aria-hidden": "true"
               }),
-              e[1] || (e[1] = o("span", null, "Open in editor", -1))
+              e[1] || (e[1] = u("span", null, "Open in editor", -1))
             ]),
             _: 1
           }, 8, ["href"]),
@@ -273,7 +275,7 @@ const xe = { class: "wf-embed" }, Fe = {
           })) : W("", !0)
         ]),
         p.value === "ready" ? (n(), m(ve, { key: 0 }, [
-          o("div", Me, [
+          u("div", Me, [
             i.value.inputError ? (n(), v(s(k), {
               key: 0,
               class: "wf-field-err",
@@ -290,17 +292,17 @@ const xe = { class: "wf-embed" }, Fe = {
               label: "Input",
               icon: "tabler:arrow-right-circle",
               open: !0
-            }, null, 8, ["value"])) : Z.value ? (n(), v(s(u), {
+            }, null, 8, ["value"])) : Z.value ? (n(), v(s(o), {
               key: 2,
               mode: "value",
-              schema: F.value,
+              schema: x.value,
               "model-value": O.value,
               "reset-key": D.value,
               rows: 6,
               label: "Input",
               placeholder: '{ "key": "value" }',
               "onUpdate:modelValue": re,
-              onValid: ue
+              onValid: oe
             }, null, 8, ["schema", "model-value", "reset-key"])) : (n(), m("p", Ue, "This Workflow needs no input.")),
             !i.value.inputError && !B.value.ok ? (n(), v(s(k), {
               key: 4,
@@ -314,21 +316,21 @@ const xe = { class: "wf-embed" }, Fe = {
               _: 1
             })) : W("", !0)
           ]),
-          o("div", He, [
+          u("div", He, [
             d(s(A), {
               type: "button",
               class: "wf-embed-action",
               disabled: !U.value,
-              loading: L.value,
+              loading: N.value,
               onClick: se
             }, {
               default: c(() => [
-                L.value ? W("", !0) : (n(), v(s(j), {
+                N.value ? W("", !0) : (n(), v(s(j), {
                   key: 0,
                   icon: i.value.mode === "dispatch" ? "tabler:send" : "tabler:player-play",
                   "aria-hidden": "true"
                 }, null, 8, ["icon"])),
-                o("span", null, w(i.value.label), 1)
+                u("span", null, w(i.value.label), 1)
               ]),
               _: 1
             }, 8, ["disabled", "loading"])
@@ -350,9 +352,9 @@ const xe = { class: "wf-embed" }, Fe = {
             "stroke-width": "4",
             "aria-label": "Workflow running"
           }),
-          o("span", null, [
+          u("span", null, [
             e[3] || (e[3] = b("Running…", -1)),
-            N.value ? (n(), m("span", Ge, " · " + w(N.value), 1)) : W("", !0)
+            L.value ? (n(), m("span", Ge, " · " + w(L.value), 1)) : W("", !0)
           ])
         ])) : p.value === "dispatched" ? (n(), m("div", Ke, [
           d(s(k), {
@@ -361,30 +363,30 @@ const xe = { class: "wf-embed" }, Fe = {
             closable: !1
           }, {
             default: c(() => [
-              o("span", null, [
+              u("span", null, [
                 e[4] || (e[4] = b("Dispatched", -1)),
-                N.value ? (n(), m("span", Xe, " · run " + w(N.value), 1)) : W("", !0)
+                L.value ? (n(), m("span", Ye, " · run " + w(L.value), 1)) : W("", !0)
               ])
             ]),
             _: 1
           }),
-          o("div", Ye, [
+          u("div", Qe, [
             d(s(A), {
               type: "button",
               class: "wf-embed-action",
-              onClick: q
+              onClick: J
             }, {
               default: c(() => [
                 d(s(j), {
                   icon: "tabler:refresh",
                   "aria-hidden": "true"
                 }),
-                e[5] || (e[5] = o("span", null, "Dispatch again", -1))
+                e[5] || (e[5] = u("span", null, "Dispatch again", -1))
               ]),
               _: 1
             })
           ])
-        ])) : p.value === "completed" ? (n(), m("div", Qe, [
+        ])) : p.value === "completed" ? (n(), m("div", Xe, [
           d(s(k), {
             class: "wf-embed-status is-ok",
             severity: "success",
@@ -402,18 +404,18 @@ const xe = { class: "wf-embed" }, Fe = {
             icon: "tabler:file-check",
             open: !0
           }, null, 8, ["value"])) : (n(), m("p", Ze, "Completed — no result was returned.")),
-          o("div", et, [
+          u("div", et, [
             d(s(A), {
               type: "button",
               class: "wf-embed-action",
-              onClick: q
+              onClick: J
             }, {
               default: c(() => [
                 d(s(j), {
                   icon: "tabler:refresh",
                   "aria-hidden": "true"
                 }),
-                e[7] || (e[7] = o("span", null, "Run again", -1))
+                e[7] || (e[7] = u("span", null, "Run again", -1))
               ]),
               _: 1
             })
@@ -460,24 +462,24 @@ const xe = { class: "wf-embed" }, Fe = {
             ])]),
             _: 1
           })),
-          o("div", at, [
+          u("div", at, [
             d(s(A), {
               type: "button",
               class: "wf-embed-action",
-              onClick: q
+              onClick: J
             }, {
               default: c(() => [
                 d(s(j), {
                   icon: "tabler:refresh",
                   "aria-hidden": "true"
                 }),
-                e[10] || (e[10] = o("span", null, "Run again", -1))
+                e[10] || (e[10] = u("span", null, "Run again", -1))
               ]),
               _: 1
             })
           ])
         ])) : W("", !0)
-      ])) : (n(), v(Oe, {
+      ])) : (n(), v(Re, {
         key: 2,
         onSelect: H
       }))
@@ -485,5 +487,5 @@ const xe = { class: "wf-embed" }, Fe = {
   }
 });
 export {
-  pt as default
+  bt as default
 };

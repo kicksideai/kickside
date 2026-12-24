@@ -46,7 +46,7 @@
     "vue": "^3.5.0"
   },
   "wippy": {
-    "description": "Builds Workflow-owned web components served from /kickside-workflows: kickside-workflow-builder lists and edits Workflows from its route prop; kickside-workflow-setup creates a Workflow in a host-owned popup; kickside-workflow-embed runs a published Workflow in place; and kickside-component-workflows composes component defaults and event Automations. Block providers own their configuration components. Trigger bindings are created by the generic Automation component.",
+    "description": "Builds Workflow-owned web components served from /kickside-workflows: kickside-workflow-builder lists and edits Workflows from its route prop; kickside-workflow-setup creates a Workflow in a host-owned popup; kickside-workflow-embed runs a published Workflow in place; kickside-run-state shows a run in the chat it started from; and kickside-component-workflows composes component defaults and event Automations. Block providers own their configuration components. Trigger bindings are created by the generic Automation component.",
     "tagName": "kickside-workflow-builder",
     "type": "component",
     "props": {

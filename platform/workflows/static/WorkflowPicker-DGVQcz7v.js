@@ -4,13 +4,14 @@ import V from "primevue/dialog";
 import T from "primevue/message";
 import { on as A } from "@wippy-fe/proxy";
 import { u as D, a as I } from "./wc-runtime-BGqR6wyP.js";
-import { L as N, h as J } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-CTGfhjRn.js";
-import { _ as P } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
-import { g as z, b as F } from "./versions-BO-HdIwQ.js";
-import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-vxsOOKJj.js";
-const re = /* @__PURE__ */ O({
+import { r as N } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
+import { _ as J } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
+import { h as P } from "./node-policy-DPNYAcJ6.js";
+import { g as z, b as F } from "./versions-CVLFf3ig.js";
+import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-T5TwY71E.js";
+const se = /* @__PURE__ */ O({
   __name: "WorkflowPicker",
-  setup(L) {
+  setup(M) {
     const n = D(), m = I(), s = v(!1), y = v(0), l = v("");
     let a = () => {
     };
@@ -34,7 +35,7 @@ const re = /* @__PURE__ */ O({
         }
         m("change", { [b.value]: t });
       } catch (e) {
-        l.value = J(e, "Could not select the published Workflow.");
+        l.value = P(e, "Could not select the published Workflow.");
       }
     }
     function E(t) {
@@ -101,7 +102,7 @@ const re = /* @__PURE__ */ O({
           })
         ]),
         default: i(() => [
-          s.value ? (c(), p(P, {
+          s.value ? (c(), p(J, {
             key: 0,
             tag: "kickside-workflow-setup",
             attrs: { "source-context": r(n).sourceContext, "submit-nonce": y.value || void 0 },
@@ -114,5 +115,5 @@ const re = /* @__PURE__ */ O({
   }
 });
 export {
-  re as default
+  se as default
 };

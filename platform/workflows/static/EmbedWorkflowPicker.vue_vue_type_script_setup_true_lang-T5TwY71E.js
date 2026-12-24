@@ -1,11 +1,11 @@
 import { defineComponent as g, ref as c, computed as y, onMounted as C, watch as N, openBlock as f, createElementBlock as w, Fragment as W, toDisplayString as l, createCommentVNode as x, createVNode as d, withCtx as E, createElementVNode as o, unref as p, createTextVNode as S } from "vue";
 import { Icon as b } from "@iconify/vue";
 import "@wippy-fe/proxy";
-import { _ as V, l as B, J as F } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-CTGfhjRn.js";
+import { _ as V, l as B, q as F } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
 const I = {
   key: 0,
   class: "wf-embed-note"
-}, L = { class: "wf-embed-ico" }, P = { class: "wf-embed-main" }, T = { class: "wf-embed-title" }, z = { class: "wf-embed-meta" }, D = { class: "wf-embed-io" }, q = /* @__PURE__ */ g({
+}, L = { class: "wf-embed-ico" }, P = { class: "wf-embed-main" }, T = { class: "wf-embed-title" }, q = { class: "wf-embed-meta" }, z = { class: "wf-embed-io" }, A = /* @__PURE__ */ g({
   __name: "EmbedWorkflowPicker",
   props: {
     selected: {}
@@ -58,9 +58,9 @@ const I = {
           ]),
           o("span", P, [
             o("span", T, l(t.title), 1),
-            o("span", z, [
+            o("span", q, [
               o("span", null, "v" + l(t.published_version), 1),
-              o("span", D, [
+              o("span", z, [
                 s[1] || (s[1] = o("strong", null, "In", -1)),
                 S(l(t.input_summary), 1)
               ])
@@ -78,5 +78,5 @@ const I = {
   }
 });
 export {
-  q as _
+  A as _
 };

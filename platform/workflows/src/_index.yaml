@@ -89,6 +89,13 @@ entries:
     kind: ns.dependency
     component: wippy/migration
 
+  - name: dep.wippy.session
+    version: '*'
+    kind: ns.dependency
+    meta:
+      comment: A run started from chat is shown there as a session artifact (runs run_state_artifact).
+    component: wippy/session
+
   - name: dep.wippy.security
     version: '*'
     kind: ns.dependency
@@ -192,6 +199,10 @@ entries:
       - entry: kickside.workflows.api:run_events.endpoint
         path: .meta.router
       - entry: kickside.workflows.api:run_export.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:run_state.endpoint
+        path: .meta.router
+      - entry: kickside.workflows.api:run_state_step.endpoint
         path: .meta.router
       - entry: kickside.workflows.api:diff_versions.endpoint
         path: .meta.router
@@ -385,6 +396,45 @@ entries:
         component-instance-id:
           type: string
           description: Component whose Automations and target Workflows are managed.
+
+  # A run in the chat it started from. Runs started from chat (launch.lua) and
+  # delegated agent runs carry this tag as a
+  # component tag artifact; the component reads the run's state and follows its events.
+
+  - name: run_state_view
+    kind: registry.entry
+    meta:
+      type: view.component
+      name: run_state_view
+      title: Run State
+      description: >-
+        Shows one run in the chat: a one-line header with the run's status, progress and
+        time that opens in place to the run's steps with their status, time, failure
+        reason and output, the run's result, and Open run for a workflow run. It reads
+        GET /api/v1/workflow-runs/{dataflow-id}/state and follows the run's dataflow
+        events. Agents never write this tag: runs started from chat create it.
+      tag_name: kickside-run-state
+      base_path: kickside-workflows
+      entry_point: run_state.js
+      announced: true
+      auto_register: true
+      icon: tabler:list-check
+    props:
+      type: object
+      required: [dataflow-id]
+      properties:
+        dataflow-id:
+          type: string
+          description: The run's dataflow id.
+        run-id:
+          type: string
+          description: The workflow run id, for Open run. Absent for a delegated agent run.
+        workflow-id:
+          type: string
+          description: The workflow of the run, for Open run. Absent for a delegated agent run.
+        title:
+          type: string
+          description: The title shown until the run's state is read.
 
   - name: nav_item
     kind: registry.entry
