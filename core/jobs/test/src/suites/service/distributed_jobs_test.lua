@@ -639,11 +639,11 @@ local function define_tests()
 
     test.describe("coordinator wake & busy-to-idle timer refresh", function()
         test.it("edge-nudges coordinator when a pool transitions from busy to idle with no due work", function()
-            local events_ch = fake_ch()
-            local registry_ch = fake_ch()
-            local idle_ch = fake_ch()
-            local wake_ch = fake_ch()
-            local gate = ready_schema()
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local idle_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local gate = job_fixture.schema_gate()
             local coord_nudges = 0
             local claim_calls = 0
             local selections = 0
@@ -651,20 +651,19 @@ local function define_tests()
             local pool = worker_pool.new({
                 sql_get = function()
                     return {
-                        type = function() return sql.type.POSTGRES, nil end,
+                        type = function() return sql.type.POSTGRES end,
                         release = function() end,
                     }, nil
                 end,
                 policy = function()
-                    return {
+                    return job_fixture.pool_policy({
                         worker_count_postgres = 1, worker_count_sqlite = 1,
                         worker_awaited_slots = 0, worker_claim_batch = 1,
-                        slot_retry_after_ms = 500, slot_retry_max_delay_ms = 5000,
-                        dedicated_job_types = {},
-                    }, nil
+                    }), nil
                 end,
-                migrations_ready = gate.wait,
-                schema_channel = gate.channel,
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
+                manage_coordinator = false,
                 registry = {
                     current_version = function() return { id = function() return "v1" end }, nil end,
                 },
@@ -698,14 +697,11 @@ local function define_tests()
                     events = function() return events_ch end,
                     set_options = function() return true, nil end,
                     listen = function(topic: string)
-                        if topic == cfg.IDLE_TOPIC then return idle_ch end
+                        if topic == config.IDLE_TOPIC then return idle_ch end
                         return wake_ch
                     end,
                     unlisten = function() end,
-                    spawn_linked_monitored = function(target: string)
-                        if target == cfg.COORDINATOR_PROCESS_ID then return "coord-child", nil end
-                        return "slot-1", nil
-                    end,
+                    spawn_linked_monitored = function() return "slot-1", nil end,
                     send = function() return true, nil end,
                     cancel = function() return true, nil end,
                     registry = {
@@ -745,10 +741,10 @@ local function define_tests()
         end)
 
         test.it("wakes idle pools when coordinator wake arrives for an already-due retry", function()
-            local events_ch = fake_ch()
-            local registry_ch = fake_ch()
-            local wake_ch = fake_ch()
-            local gate = ready_schema()
+            local events_ch = { case_receive = function(self) return self end }
+            local registry_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local gate = job_fixture.schema_gate()
             local woken_counts: { integer } = {}
             local backlog_calls = 0
             local selections = 0
@@ -756,16 +752,16 @@ local function define_tests()
             local c = coordinator.new({
                 sql_get = function()
                     return {
-                        type = function() return sql.type.POSTGRES, nil end,
+                        type = function() return sql.type.POSTGRES end,
                         query = function() return {}, nil end,
                         release = function() end,
                     }, nil
                 end,
                 policy = function()
-                    return { worker_claim_batch = 8, slot_retry_after_ms = 500, slot_retry_max_delay_ms = 5000 }, nil
+                    return job_fixture.pool_policy({ worker_claim_batch = 8 }), nil
                 end,
-                migrations_ready = gate.wait,
-                schema_channel = gate.channel,
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
                 events = {
                     subscribe = function() return { channel = function() return registry_ch end, close = function() end }, nil end,
                 },
