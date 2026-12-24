@@ -16,6 +16,38 @@ local function handler(args)
     if type(args) == "table" and args.reject == true then
         return { success = false, error = "fixture access denied", code = "fixture_denied" }
     end
+    if type(args) == "table" and type(args.own_text) == "string" then
+        -- Results that carry their own MCP text (`_mcp_content`, `_mcp_is_error`).
+        local mode = args.own_text
+        if mode == "refusal" then
+            return { success = false, code = "fixture_refused", error = "fixture refused", limit = 3,
+                _mcp_content = { { type = "text",
+                    text = '{"code":"fixture_refused","error":"fixture refused","limit":3,"success":false}' } },
+                _mcp_is_error = true }
+        elseif mode == "two" then
+            return { success = false, error = "fixture refused", _mcp_is_error = true,
+                _mcp_content = { { type = "text", text = "first" }, { type = "text", text = "second" } } }
+        elseif mode == "ok" then
+            return { ok = true, _mcp_content = { { type = "text", text = "first" }, { type = "text", text = "second" } } }
+        elseif mode == "flag" then
+            return { ok = true, _mcp_content = { { type = "text", text = "not done" } }, _mcp_is_error = true }
+        end
+        -- Failed results whose own text is not a plain list of one to ten text blocks.
+        local own: any = nil
+        if mode == "image" then
+            own = { { type = "text", text = "first" }, { type = "image", mimeType = "image/png", data = "AAAA" } }
+        elseif mode == "bare" then
+            own = { type = "text", text = "not a list" }
+        elseif mode == "eleven" then
+            own = {}
+            for index = 1, 11 do own[index] = { type = "text", text = "block " .. index } end
+        elseif mode == "keyed" then
+            own = { { type = "text", text = "first" }, note = "not a plain list" }
+        end
+        if own ~= nil then
+            return { success = false, error = "fixture refused", _mcp_content = own, _mcp_is_error = true }
+        end
+    end
     if type(args) == "table" and args.unserializable == true then
         local result = { ok = true }
         result.loop = result
