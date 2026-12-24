@@ -35,6 +35,7 @@ local completion_opts = worker_completion.completion_opts
 local failure_class_for = worker_completion.failure_class_for
 local complete_job = worker_completion.complete_job
 local fail_job = worker_completion.fail_job
+local nudge_future = worker_completion.nudge_future
 local function retry_floor_for(err: error?): table?
     if not err then return nil end
     local details = err:details()
@@ -94,8 +95,8 @@ local function settle_child_exit(db: sql.DB, dbtype: string, job: table, run_ctx
                     retry_floor = retry_floor_for(child_err)} or nil,
             })
             if settle_err then return settle_err end
-            if settled and type(worker_completion.nudge_future) == "function" then
-                return worker_completion.nudge_future(db, dbtype)
+            if settled then
+                return nudge_future(db, dbtype)
             end
             return nil
         end
@@ -105,8 +106,8 @@ local function settle_child_exit(db: sql.DB, dbtype: string, job: table, run_ctx
             id = job.id, token = job.lease_token, execution_seq = job.execution_seq,
         })
         if settle_err then return settle_err end
-        if settled and type(worker_completion.nudge_future) == "function" then
-            return worker_completion.nudge_future(db, dbtype)
+        if settled then
+            return nudge_future(db, dbtype)
         end
         return nil
     elseif child_err then
@@ -233,9 +234,9 @@ local function process_job(db: sql.DB, dbtype: string, pid: string, job: table, 
         if not history_settled then
             final_err = finalize(job_types.RUN_STATE.SUCCESS, output, nil, nil)
         end
-        if self_scheduled and type(worker_completion.nudge_future) == "function" then
+        if self_scheduled then
             final_err = error_envelope.cleanup(function(): (any, error?)
-                return nil, worker_completion.nudge_future(db, dbtype)
+                return nil, nudge_future(db, dbtype)
             end, final_err, "self-completed rearm notification failed")
         end
         return finish(control, final_err)
