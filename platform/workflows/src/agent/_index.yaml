@@ -99,10 +99,10 @@ entries:
           "properties": {
             "action": {
               "type": "string",
-              "description": "catalog lists the authoring vocabulary; catalog_id selects one full record. list shows workflow summaries; read returns one folded definition state; versions lists published versions; export returns the published Flow artifact; runs lists run summaries; run_detail reads one run and its output; node_data reads one selected node payload; events lists journal event summaries; event_detail reads one event payload; export_run returns its redacted record; run_state says in plain text where one run is, how long each step took, why it failed and what it returned",
-              "enum": ["catalog", "list", "read", "versions", "export", "runs", "run_detail", "node_data", "events", "event_detail", "export_run", "run_state"]
+              "description": "catalog lists the authoring vocabulary (optional section and query filter rows); catalog_id selects one full record. list shows workflow summaries; read returns one folded definition state; validate dry-run compiles the current draft without publishing; versions lists published versions; export returns the published Flow artifact; runs lists run summaries; run_detail reads one run and its output; node_data reads one selected node payload; events lists journal event summaries; event_detail reads one event payload; export_run returns its redacted record; run_state says in plain text where one run is, how long each step took, why it failed and what it returned",
+              "enum": ["catalog", "list", "read", "validate", "versions", "export", "runs", "run_detail", "node_data", "events", "event_detail", "export_run", "run_state"]
             },
-            "id": { "type": "string", "description": "Workflow id. Required for read, versions, and export." },
+            "id": { "type": "string", "description": "Workflow id. Required for read, validate, versions, and export." },
             "run_id": { "type": "string", "description": "Run id from runs or from run_flow, required for run_detail, run_state, node_data, events and export_run." },
             "node_id": { "type": "string", "description": "Definition node id from run_detail.nodes, required for node_data." },
             "event_seq": { "type": "integer", "minimum": 1, "description": "Sequence from events, required for event_detail." },
@@ -110,6 +110,15 @@ entries:
             "limit": { "type": "integer", "minimum": 1, "description": "Page size: default 25 and at most 100 for catalog/list/versions; at most 200 for runs/events and 500 for node_data." },
             "offset": { "type": "integer", "minimum": 0 },
             "catalog_id": { "type": "string", "description": "catalog: exact `<section>:<id>` of one catalog record; returns that record as item." },
+            "section": {
+              "type": "string",
+              "enum": ["blocks", "commands", "examples", "flows", "node_kinds"],
+              "description": "catalog: restrict rows to one section."
+            },
+            "query": {
+              "type": "string",
+              "description": "catalog: case-insensitive whitespace-tokenized AND substring search across id, label, summary, category, and ref."
+            },
             "published": { "type": "boolean", "description": "list: keep only workflows with a published version." }
           },
           "required": ["action"],
@@ -146,6 +155,17 @@ entries:
             "state": {
               "type": "object",
               "description": "read: folded definition snapshot (params, nodes, edges, notes, layout, head_seq)."
+            },
+            "valid": {
+              "type": "boolean",
+              "description": "validate: true when the draft compiles cleanly for publication."
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "validate: structured compiler diagnostics when valid is false; empty array when valid is true."
             },
             "run": {"type": "object"}, "input": {}, "output": {}, "execution": {"type": "object"},
             "nodes": {"type": "array", "items": {"type": "object"}}, "error_routed": {"type": "boolean"},
@@ -213,7 +233,7 @@ entries:
           ]
         }
       llm_alias: WorkflowsRead
-      llm_description: "Read workflows and their authoring vocabulary. catalog returns compact rows; call catalog_id=<section>:<id> for the selected full record before building or editing. Follow next_offset for more rows. list and runs return compact pages; read returns state; run_detail returns a run; events returns journal summaries and event_detail returns one event payload; export returns the portable Flow; export_run returns its redacted record; run_state(run_id) answers where a run is and why it failed. An AI step is kind block with an exact Block ref. Every action is read-only. Failures return no result and a typed error."
+      llm_description: "Read workflows and their authoring vocabulary. catalog returns compact rows (filter with optional section and query); call catalog_id=<section>:<id> for the selected full record before building or editing. Follow next_offset for more rows. list and runs return compact pages; read returns state; validate dry-run compiles the current draft without publishing and returns valid plus compiler errors; run_detail returns a run; events returns journal summaries and event_detail returns one event payload; export returns the portable Flow; export_run returns its redacted record; run_state(run_id) answers where a run is and why it failed. An AI step is kind block with an exact Block ref. Every action is read-only. Failures return no result and a typed error."
       mcp:
         required_scopes: [state.read]
     source: file://flows_read.lua
@@ -224,6 +244,7 @@ entries:
       flows_support: kickside.workflows.agent:flows_support
       workflow_repo: kickside.workflows.repo:repo
       workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
       version_read: kickside.workflows.repo:version_read
       definitions_api: kickside.workflows.api:definitions_api
       types: kickside.workflows:types
