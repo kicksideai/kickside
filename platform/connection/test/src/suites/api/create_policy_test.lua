@@ -66,6 +66,42 @@ local function define_tests()
             test.eq(create_policy.validate_private_context(entry, { api_key = "k", region = "ap" }), "region must be one of the declared options")
         end)
 
+        test.it("accepts finite numbers and numeric strings for number fields while rejecting invalid values", function()
+            local entry = {
+                meta = {
+                    credential_schema = {
+                        fields = {
+                            { key = "timeout_seconds", type = "number", required = true },
+                            { key = "max_hourly_usd", type = "number", required = false },
+                            { key = "insecure_skip_verify", type = "checkbox", required = false },
+                        },
+                    },
+                },
+            }
+            test.is_nil(create_policy.validate_private_context(entry, {
+                timeout_seconds = 30,
+                max_hourly_usd = 0.65,
+                insecure_skip_verify = false,
+            }))
+            test.is_nil(create_policy.validate_private_context(entry, {
+                timeout_seconds = "30",
+                max_hourly_usd = "1.25",
+                insecure_skip_verify = true,
+            }))
+            test.is_nil(create_policy.validate_private_context(entry, {
+                timeout_seconds = 0,
+                max_hourly_usd = "",
+            }))
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = "" }), "timeout_seconds is required")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = "not-a-number" }), "timeout_seconds must be a finite number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = "inf" }), "timeout_seconds must be a finite number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = "nan" }), "timeout_seconds must be a finite number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = math.huge }), "timeout_seconds must be a finite number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = 0 / 0 }), "timeout_seconds must be a finite number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = true }), "timeout_seconds must be a number")
+            test.eq(create_policy.validate_private_context(entry, { timeout_seconds = 30, insecure_skip_verify = "false" }), "insecure_skip_verify must be a boolean")
+        end)
+
         test.it("collects schema passwords and declared secrets without guessing names", function()
             local context = {api_key = "public", pin = "secret-pin", proof = "secret-proof"}
             local values, err = create_policy.credential_values({meta = {
