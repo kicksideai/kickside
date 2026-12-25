@@ -7,6 +7,9 @@ entries:
       comment: The drive slot worker (A21) — one round per attempt through the round runner.
       private: true
       job_class: awaited
+      # High-frequency drive loop: retain runs 24h and jobs 48h by default.
+      job_retention_jobs: 48h
+      job_retention_runs: 24h
     source: file://../round/worker.lua
     method: run
     security:

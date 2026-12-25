@@ -44,6 +44,8 @@ entries:
         batch_deleted_read_model: 500
         orphan_blob: "30d"
         batch_orphan_blob: 100
+        incomplete_upload: "24h"
+        batch_incomplete_upload: 100
       comment: Upload storage and read-model retention policy.
 
   - name: definition

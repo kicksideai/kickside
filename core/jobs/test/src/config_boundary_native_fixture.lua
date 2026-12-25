@@ -18,4 +18,8 @@ function M.get(id)
     if stage == "host" then return {meta = {host_id = "fixture-host"}}, nil end
     return {meta = M.meta}, nil
 end
+function M.find()
+    if M.stage == "declared_retention" then return nil, M.source end
+    return {}, nil
+end
 return M

@@ -1,6 +1,8 @@
 local json = require("json")
 local undo = require("undo")
 
+local MAX_HISTORY_BYTES = 262144
+
 return function(M: any, I: any)
 local T = I.T
 
@@ -30,6 +32,21 @@ function M.write_history(h: any, workflow_id: string, tracker: any): error?
     if err then return errors.wrap(err, "encode workflow undo history") end
     if type(encoded) ~= "string" then return errors.new({message = "workflow undo history encoder returned no string",
         kind = errors.INTERNAL, retryable = false}) end
+    local undo_stack = type(tracker) == "table" and type(tracker.undo) == "table" and tracker.undo or {}
+    local redo_stack = type(tracker) == "table" and type(tracker.redo) == "table" and tracker.redo or {}
+    while #encoded > MAX_HISTORY_BYTES and (#undo_stack + #redo_stack) > 1 do
+        if #undo_stack > 1 or (#undo_stack > 0 and #redo_stack > 0) then
+            table.remove(undo_stack, 1)
+        elseif #redo_stack > 1 then
+            table.remove(redo_stack, 1)
+        else
+            break
+        end
+        encoded, err = json.encode(tracker)
+        if err then return errors.wrap(err, "encode workflow undo history") end
+        if type(encoded) ~= "string" then return errors.new({message = "workflow undo history encoder returned no string",
+            kind = errors.INTERNAL, retryable = false}) end
+    end
     return I.exec(h, "UPDATE " .. T.HISTORY .. " SET tracker=$1 WHERE workflow_id=$2", { encoded, workflow_id })
 end
 end

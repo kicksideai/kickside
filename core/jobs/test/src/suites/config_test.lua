@@ -201,6 +201,36 @@ local function define_tests()
             test.eq(window.job_runs_ms, 7200000)
             local defaults = required_resolve(policy())
             test.is_nil(next(defaults.retention_by_type))
+
+            -- .wippy.yaml overrides split dotted job-type IDs into nested maps.
+            local nested, nested_err = config.resolve(policy({ retention = { by_type = {
+                kickside = {
+                    ["automation:round"] = { jobs = "48h", job_runs = "24h" },
+                    core = {
+                        ["projections:advance"] = { jobs = "48h", job_runs = "24h" },
+                    },
+                },
+            } } }))
+            test.is_nil(nested_err)
+            local round_win = (nested :: any).retention_by_type["kickside.automation:round"]
+            test.not_nil(round_win)
+            test.eq(round_win.jobs_ms, 48 * 3600000)
+            test.eq(round_win.job_runs_ms, 24 * 3600000)
+            local proj_win = (nested :: any).retention_by_type["kickside.core.projections:advance"]
+            test.not_nil(proj_win)
+            test.eq(proj_win.jobs_ms, 48 * 3600000)
+            test.eq(proj_win.job_runs_ms, 24 * 3600000)
+
+            -- Reject empty branches and duplicate flat+nested definitions.
+            local _, empty_branch_err = config.resolve(policy({ retention = { by_type = { kickside = {} } } }))
+            test.not_nil(empty_branch_err)
+            test.eq((empty_branch_err :: error):kind(), errors.INVALID)
+            local _, dup_err = config.resolve(policy({ retention = { by_type = {
+                ["kickside.automation:round"] = { jobs = "48h", job_runs = "24h" },
+                kickside = { ["automation:round"] = { jobs = "24h", job_runs = "12h" } },
+            } } }))
+            test.not_nil(dup_err)
+            test.eq((dup_err :: error):kind(), errors.INVALID)
         end)
 
         test.it("loads the registered policy", function()
@@ -211,7 +241,10 @@ local function define_tests()
             local expected = config.resolve(policy({worker={count_sqlite=2}}))
             for key, value in pairs(expected :: table) do
                 if key == "retention_by_type" then
-                    test.is_nil(next((loaded :: any).retention_by_type), "retention_by_type")
+                    local proj = (loaded :: any).retention_by_type["kickside.core.projections:advance"]
+                    test.not_nil(proj, "worker-declared retention_by_type for projections:advance")
+                    test.eq(proj.jobs_ms, 48 * 3600000)
+                    test.eq(proj.job_runs_ms, 24 * 3600000)
                 elseif key == "fairness_shares" then
                     local actual_shares = (loaded :: any).fairness_shares
                     test.eq(actual_shares.live, (value :: any).live, "fairness_shares.live")
@@ -221,6 +254,30 @@ local function define_tests()
                     test.eq((loaded :: any)[key], value, key)
                 end
             end
+
+            -- Explicit policy retention.by_type overrides worker-declared defaults.
+            local version, version_err = registry.current_version()
+            test.is_nil(version_err)
+            local entry, entry_err = registry.get(config.POLICY)
+            test.is_nil(entry_err)
+            local snap, snap_err = registry.snapshot()
+            test.is_nil(snap_err)
+            local override_meta = config.copy(entry.meta)
+            override_meta.retention.by_type = {
+                ["kickside.core.projections:advance"] = { jobs = "7d", job_runs = "3d" },
+            }
+            local changes = snap:changes()
+            changes:update({ id = entry.id, kind = entry.kind, meta = override_meta, data = entry.data })
+            local _, apply_err = changes:apply()
+            local overridden, overridden_err = config.policy()
+            local _, restore_err = registry.apply_version(version)
+            test.is_nil(apply_err)
+            test.is_nil(restore_err)
+            test.is_nil(overridden_err)
+            local custom = (overridden :: any).retention_by_type["kickside.core.projections:advance"]
+            test.not_nil(custom)
+            test.eq(custom.jobs_ms, 7 * 86400000)
+            test.eq(custom.job_runs_ms, 3 * 86400000)
         end)
 
         test.it("distributes tier shares through one policy-derived weighted cycle", function()

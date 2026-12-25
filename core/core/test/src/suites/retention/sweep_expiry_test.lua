@@ -73,6 +73,23 @@ local function define_tests()
             test.is_nil(read_err)
             test.eq(tonumber(rows[1].event_count), FORMER_EVENT_ROWS + 1)
         end)
+
+        test.it("runs bounded incremental_vacuum on SQLite and skips gracefully on PostgreSQL", function()
+            local handle = db()
+            local dbtype = tostring(handle:type())
+            local ran, err = sweeper.reclaim_sqlite_pages(handle, 64)
+            local _, invalid_err = sweeper.reclaim_sqlite_pages(handle, 0)
+            handle:release()
+            test.is_nil(err, tostring(err))
+            if dbtype == sql.type.SQLITE then
+                test.is_true(ran)
+                test.not_nil(invalid_err)
+                test.eq((invalid_err :: error):kind(), errors.INVALID)
+            else
+                test.is_false(ran)
+                test.is_nil(invalid_err)
+            end
+        end)
     end)
 end
 

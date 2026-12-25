@@ -78,6 +78,9 @@ entries:
       comment: Jobs slot worker for one projection cursor batch.
       # Projection waiters share Jobs' capacity for awaited work.
       job_class: awaited
+      # High-frequency internal loop: retain runs 24h and jobs 48h by default.
+      job_retention_jobs: 48h
+      job_retention_runs: 24h
     security:
       policies:
         - kickside.core.threads:cursor_commit_access

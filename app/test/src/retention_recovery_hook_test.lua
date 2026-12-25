@@ -3,6 +3,7 @@ local test = require("test")
 local registry = require("registry")
 local sql = require("sql")
 local runner = require("runner")
+local jobs_config = require("jobs_config")
 local process = require("process")
 local time = require("time")
 
@@ -56,6 +57,20 @@ local function define_tests()
             end)
             db:release()
             if not ok then error(body_err) end
+        end)
+
+        test.it("resolves short per-type retention declared by core loop workers", function()
+            local resolved, policy_err = jobs_config.policy()
+            test.is_nil(policy_err, tostring(policy_err))
+            test.not_nil(resolved)
+            test.eq(resolved.retention_jobs_ms, 30 * 86400000)
+            test.eq(resolved.retention_job_runs_ms, 30 * 86400000)
+            local by_type = resolved.retention_by_type
+            test.eq(type(by_type), "table")
+            local window = by_type["kickside.core.projections:advance"]
+            test.eq(type(window), "table", "missing retention_by_type for kickside.core.projections:advance")
+            test.eq(window.jobs_ms, 48 * 3600000, "projections:advance.jobs_ms")
+            test.eq(window.job_runs_ms, 24 * 3600000, "projections:advance.job_runs_ms")
         end)
     end)
 end

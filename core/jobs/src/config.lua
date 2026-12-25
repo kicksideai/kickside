@@ -74,8 +74,9 @@ local function duration_ms(value: any, path: string): (integer?, error?)
     return ms :: integer, nil
 end
 
--- Bound the size of the declared override map.
+-- Bound the size and nesting depth of the declared override map.
 M.MAX_RETENTION_TYPES = 64
+local MAX_RETENTION_KEY_DEPTH = 8
 
 type RetentionWindow = {
     jobs_ms: integer,
@@ -83,30 +84,59 @@ type RetentionWindow = {
 }
 
 -- retention.by_type maps a job type to both of its windows, so an overridden
--- type never falls back to a global cutoff.
+-- type never falls back to a global cutoff. Hosts configure this via
+-- .wippy.yaml overrides, which split dotted job-type IDs (e.g.
+-- "kickside.automation:round") into nested maps; accept both flat keys and
+-- dot-split namespace maps while rejecting any malformed leaf or branch.
 local function retention_windows(value: any): ({ [string]: RetentionWindow }?, error?)
     if type(value) ~= "table" then return nil, invalid("retention.by_type must be an object") end
     local windows: { [string]: RetentionWindow } = {}
     local total = 0
-    for job_type, window in pairs(value) do
-        if type(job_type) ~= "string" or job_type == "" then
-            return nil, invalid("retention.by_type keys must be job types")
+
+    local function collect(node: table, prefix: string?, depth: integer): error?
+        for segment, child in pairs(node) do
+            if type(segment) ~= "string" or segment == "" then
+                return invalid("retention.by_type keys must be job types")
+            end
+            local job_type = prefix and (prefix .. "." .. segment) or segment
+            local path = "retention.by_type." .. job_type
+            if type(child) ~= "table" then
+                return invalid(path .. " must be an object")
+            end
+            if child.jobs ~= nil or child.job_runs ~= nil then
+                total = total + 1
+                if total > M.MAX_RETENTION_TYPES then
+                    return invalid("retention.by_type allows at most " .. tostring(M.MAX_RETENTION_TYPES) .. " job types")
+                end
+                for key in pairs(child) do
+                    if key ~= "jobs" and key ~= "job_runs" then
+                        return invalid(path .. " contains an unknown key")
+                    end
+                end
+                if windows[job_type] ~= nil then
+                    return invalid(path .. " is defined more than once")
+                end
+                local jobs_ms, jobs_err = duration_ms(child.jobs, path .. ".jobs")
+                if jobs_err then return jobs_err end
+                local job_runs_ms, runs_err = duration_ms(child.job_runs, path .. ".job_runs")
+                if runs_err then return runs_err end
+                windows[job_type] = { jobs_ms = jobs_ms :: integer, job_runs_ms = job_runs_ms :: integer }
+            else
+                if next(child) == nil then
+                    return invalid(path .. ".jobs must be a duration")
+                end
+                if depth >= MAX_RETENTION_KEY_DEPTH then
+                    return invalid(path .. " exceeds maximum key depth")
+                end
+                local child_err = collect(child, job_type, depth + 1)
+                if child_err then return child_err end
+            end
         end
-        total = total + 1
-        if total > M.MAX_RETENTION_TYPES then
-            return nil, invalid("retention.by_type allows at most " .. tostring(M.MAX_RETENTION_TYPES) .. " job types")
-        end
-        local path = "retention.by_type." .. job_type
-        if type(window) ~= "table" then return nil, invalid(path .. " must be an object") end
-        for key in pairs(window) do
-            if key ~= "jobs" and key ~= "job_runs" then return nil, invalid(path .. " contains an unknown key") end
-        end
-        local jobs_ms, jobs_err = duration_ms(window.jobs, path .. ".jobs")
-        if jobs_err then return nil, jobs_err end
-        local job_runs_ms, runs_err = duration_ms(window.job_runs, path .. ".job_runs")
-        if runs_err then return nil, runs_err end
-        windows[job_type] = { jobs_ms = jobs_ms :: integer, job_runs_ms = job_runs_ms :: integer }
+        return nil
     end
+
+    local err = collect(value, nil, 1)
+    if err then return nil, err end
     return windows, nil
 end
 
@@ -302,6 +332,51 @@ function M.distribute_shares(count_slots: integer, shares: table, step: integer?
 end
 
 M.POLICY = "kickside.core.jobs:policy"
+M.JOB_RETENTION_JOBS_META = "meta.job_retention_jobs"
+M.JOB_RETENTION_RUNS_META = "meta.job_retention_runs"
+
+-- Discover per-type retention defaults declared on worker entries
+-- (meta.job_retention_jobs + meta.job_retention_runs). Both fields must be
+-- declared together and parse as positive durations. Explicit host overrides
+-- in kickside.core.jobs:policy retention.by_type always take precedence.
+local function merge_declared_retention(resolved: Resolved): error?
+    local by_id: { [string]: any } = {}
+    for _, field in ipairs({ M.JOB_RETENTION_JOBS_META, M.JOB_RETENTION_RUNS_META }) do
+        local entries, find_err = registry.find({ ["~" .. field] = ".+" })
+        if find_err then
+            return errors.wrap(find_err, "Declared job retention lookup failed")
+        end
+        for _, entry in ipairs((entries or {}) :: { any }) do
+            local id = tostring(entry.id or "")
+            if id ~= "" then by_id[id] = entry end
+        end
+    end
+    local total = 0
+    for _ in pairs(resolved.retention_by_type) do total = total + 1 end
+    local ids: { string } = {}
+    for id in pairs(by_id) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local entry = by_id[id]
+        local meta = type(entry.meta) == "table" and entry.meta or {}
+        local path = "worker " .. id .. " meta.job_retention"
+        local jobs_ms, jobs_err = duration_ms(meta.job_retention_jobs, path .. "_jobs")
+        if jobs_err then return jobs_err end
+        local job_runs_ms, runs_err = duration_ms(meta.job_retention_runs, path .. "_runs")
+        if runs_err then return runs_err end
+        if resolved.retention_by_type[id] == nil then
+            total = total + 1
+            if total > M.MAX_RETENTION_TYPES then
+                return invalid("retention.by_type allows at most " .. tostring(M.MAX_RETENTION_TYPES) .. " job types")
+            end
+            resolved.retention_by_type[id] = {
+                jobs_ms = jobs_ms :: integer,
+                job_runs_ms = job_runs_ms :: integer,
+            }
+        end
+    end
+    return nil
+end
 
 -- Copies isolate both callers and the registry's declaration tables.
 function M.copy(value: any): any
@@ -336,7 +411,12 @@ function M.runtime(overrides: table): (Resolved?, error?)
         if type(meta[group]) ~= "table" then return nil, invalid(group .. " is required") end
         meta[group][field] = M.copy(value)
     end
-    return M.resolve(meta)
+    local resolved, resolve_err = M.resolve(meta)
+    if resolve_err or not resolved then return nil, resolve_err end
+    local resolved_policy = resolved :: Resolved
+    local declared_err = merge_declared_retention(resolved_policy)
+    if declared_err then return nil, declared_err end
+    return resolved_policy, nil
 end
 
 -- An execution carries the editable values it consumes and its declared progress deadline.

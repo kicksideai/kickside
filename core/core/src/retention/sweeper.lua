@@ -519,4 +519,30 @@ function sweeper.run_for_thread(db: DB, thread_id: string): (table?, error?)
     return { events = deleted }, nil
 end
 
+local SQLITE_VACUUM_PAGES = 256
+
+-- Reclaim a bounded slice of SQLite freelist pages after a deletion pass.
+-- Safe no-op on PostgreSQL and on SQLite databases with auto_vacuum = NONE.
+function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, error?)
+    if (type(db) ~= "table" and type(db) ~= "userdata")
+        or type((db :: any).type) ~= "function"
+        or type((db :: any).execute) ~= "function" then
+        return false, nil
+    end
+    local dbtype, dbtype_err = database_type(db)
+    if dbtype_err then return false, dbtype_err end
+    if dbtype ~= sql.type.SQLITE then return false, nil end
+    local pages = SQLITE_VACUUM_PAGES
+    if max_pages ~= nil then
+        if type(max_pages) ~= "number" or max_pages < 1 or max_pages ~= math.floor(max_pages) or max_pages > 4096 then
+            return false, (errors.new({ message = "max_pages must be an integer in [1,4096]",
+                kind = errors.INVALID, retryable = false }) :: error)
+        end
+        pages = max_pages :: integer
+    end
+    local _, err = db:execute("PRAGMA incremental_vacuum(" .. tostring(pages) .. ")")
+    if err then return false, errors.wrap(err, "SQLite incremental_vacuum failed") end
+    return true, nil
+end
+
 return sweeper
