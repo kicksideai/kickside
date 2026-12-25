@@ -25,7 +25,8 @@ const {
   hubConnected, hubError, hubTokenExpired, hubTokenActionLabel, showTokenPanel,
   selected, openDetail,
   installed, installedFilter, installedKindFilter, installedTotal,
-  updateScanLoading, updateAllRunning, updateAllError, availableUpdates,
+  updateScanLoading, scanProgress, updateStage, updateElapsedSec, updateProgressLabel,
+  updateAllRunning, updateAllError, availableUpdates,
   installedLoading, installedError, installedOpen, catalog, catalogLoading, catalogError,
   browseFilter, sortBy, availableItems, featured, sortedItems, visibleInstalled,
   catalogItemFor, installedAccent, installedIcon, installedIsRoot, installedIsPrivate, installedRole,
@@ -117,7 +118,7 @@ function openTokenPanel() {
                 <Icon :icon="updateAllRunning ? 'tabler:loader-2' : 'tabler:download'" :class="['km-i', updateAllRunning && 'spin']" aria-hidden="true" /> Update all
               </Button>
               <Button v-else size="small" :disabled="updateScanLoading || installedLoading || installedTotal === 0" @click="scanInstalledUpdates">
-                <Icon :icon="updateScanLoading ? 'tabler:loader-2' : 'tabler:refresh-dot'" :class="['km-i', updateScanLoading && 'spin']" aria-hidden="true" /> Scan updates
+                <Icon :icon="updateScanLoading ? 'tabler:loader-2' : 'tabler:refresh-dot'" :class="['km-i', updateScanLoading && 'spin']" aria-hidden="true" /> {{ updateScanLoading && scanProgress ? `Scanning ${scanProgress.done} / ${scanProgress.total}…` : 'Scan updates' }}
               </Button>
               <span ref="moreEl" class="km-more">
                 <Button size="small" severity="secondary" outlined aria-label="More module actions" title="More module actions" aria-haspopup="menu" :aria-expanded="Boolean(menuAt)" @click="openMenu">
@@ -127,8 +128,9 @@ function openTokenPanel() {
             </div>
           </div>
 
-          <div v-if="updateAllError" class="km-msg km-msg-err" role="alert">
-            {{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code>
+          <div v-if="updateAllError" :class="['km-msg', updateAllError.kind === 'warn' ? 'km-msg-warn' : 'km-msg-err']" role="alert">
+            <Icon :icon="updateAllError.kind === 'warn' ? 'tabler:alert-triangle' : 'tabler:alert-circle'" class="km-i" aria-hidden="true" />
+            <span>{{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code></span>
           </div>
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
@@ -199,6 +201,11 @@ function openTokenPanel() {
           </button>
 
           <template v-if="installedOpen">
+            <div v-if="(updateScanLoading || updateAllRunning) && updateProgressLabel" class="km-msg km-msg-info inst-progress" role="status" aria-live="polite">
+              <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" />
+              <span>{{ updateProgressLabel }}</span>
+              <span v-if="updateElapsedSec > 0" class="km-elapsed">{{ updateElapsedSec }}s</span>
+            </div>
             <div v-if="installedError" class="km-msg km-msg-err km-mb">{{ installedError }}</div>
 
             <div v-if="installed.length > 0" class="inst-toolbar">

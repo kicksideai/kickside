@@ -101,7 +101,8 @@ export function useModulesPage() {
     refreshAll, refreshSelectedDetail,
   })
   const {
-    updateScan, updateScanLoading, updateAllRunning, updateAllError, availableUpdates, updateInfoForDep,
+    updateScan, updateScanLoading, scanProgress, updateStage, updateElapsedSec, updateProgressLabel,
+    updateAllRunning, updateAllError, availableUpdates, updateInfoForDep,
     updateStatusLabel, updateStatusIcon, updateStatusBusy, scanInstalledUpdates,
     updateInstalledDependency, updateAllAvailable,
   } = updateState
@@ -394,6 +395,10 @@ export function useModulesPage() {
     installedKindFilter,
     installedTotal,
     updateScanLoading,
+    scanProgress,
+    updateStage,
+    updateElapsedSec,
+    updateProgressLabel,
     updateAllRunning,
     updateAllError,
     availableUpdates,
