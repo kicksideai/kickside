@@ -90,6 +90,10 @@ local function conditional_required(field: any, private_context: any): boolean
     return private_context[key] == rule.equals
 end
 
+local function is_finite_number(value: number): boolean
+    return value == value and value ~= math.huge and value ~= -math.huge
+end
+
 local function validate_field_value(field: any, value: any, private_context: any): string?
     local key = field_key(field) or "field"
     local kind = type(field.type) == "string" and field.type or "text"
@@ -103,6 +107,27 @@ local function validate_field_value(field: any, value: any, private_context: any
     if kind == "checkbox" then
         if type(value) ~= "boolean" then return key .. " must be a boolean" end
         return nil
+    end
+
+    if kind == "number" then
+        if type(value) == "number" then
+            if not is_finite_number(value) then
+                return key .. " must be a finite number"
+            end
+            return nil
+        end
+        if type(value) == "string" then
+            if value == "" then
+                if required then return key .. " is required" end
+                return nil
+            end
+            local parsed = tonumber(value)
+            if not parsed or not is_finite_number(parsed) then
+                return key .. " must be a finite number"
+            end
+            return nil
+        end
+        return key .. " must be a number"
     end
 
     if type(value) ~= "string" then
