@@ -236,7 +236,7 @@ describe('first message delivery', () => {
     expect(mocks.sendWithResponse).toHaveBeenCalledExactlyOnceWith({
       type: 'session_message',
       session_id: 'new',
-      data: { text: 'Hello', runtime_context: { tool_approval_ui: 1 } },
+      data: { text: 'Hello' },
     })
   })
 
