@@ -499,6 +499,177 @@ local function define_tests()
             local gone = call_error(owner, READ_TOOL, { action = "read", id = id })
             test.not_nil(gone)
         end)
+
+        test.it("validates drafts read-only without publishing or mutating state", function()
+            local owner = "tool-validate-" .. uuid_v4() .. "@local.test"
+            local stranger = "tool-validate-str-" .. uuid_v4() .. "@local.test"
+
+            local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Validate draft" })
+            test.is_true(created.success, tostring(created.error))
+            local id = tostring((created.workflow :: Map).id)
+
+            local declared = registry.get(READ_TOOL)
+            local req_ok, req_err = json.validate(declared.meta.input_schema, { action = "validate", id = id })
+            test.is_true(req_ok, "advertised input_schema refused validate: " .. tostring(req_err))
+
+            -- Freshly created empty draft is invalid; validate reports structured compiler diagnostics without mutating state.
+            local invalid = read_object(owner, { action = "validate", id = id })
+            test.eq(invalid.id, id)
+            test.is_false(invalid.valid, "expected invalid draft: " .. tostring(json.encode(invalid)))
+            test.is_true(type(invalid.errors) == "table" and #(invalid.errors :: { any }) > 0, "expected compiler errors: " .. tostring(json.encode(invalid)))
+            local first_diag = (invalid.errors :: { Map })[1]
+            test.is_true(type(first_diag.code) == "string" and first_diag.code ~= "", "missing diag.code: " .. tostring(json.encode(first_diag)))
+            test.is_true(type(first_diag.message) == "string" and first_diag.message ~= "", "missing diag.message: " .. tostring(json.encode(first_diag)))
+            local out_invalid_ok, out_invalid_err = json.validate_string(declared.meta.output_schema, assert(json.encode(invalid)))
+            test.is_true(out_invalid_ok, "advertised output_schema refused invalid validate result: " .. tostring(out_invalid_err))
+
+            local before_versions = read_object(owner, { action = "versions", id = id })
+            test.eq(#(before_versions.versions :: { any }), 0)
+            local before_state = read_object(owner, { action = "read", id = id }).state :: Map
+            test.eq(before_state.head_seq, 0)
+
+            -- Apply a valid graph; validate returns valid=true, errors=[], and publishes zero versions / zero events.
+            local applied = call_tool(owner, MANAGE_TOOL, { action = "apply", id = id, commands = seed_commands() })
+            test.is_true(applied.success, tostring(applied.error))
+            local applied_head = tonumber(applied.head_seq) or 0
+            test.is_true(applied_head > 0, "expected positive head_seq")
+
+            local valid = read_object(owner, { action = "validate", id = id })
+            test.eq(valid.id, id)
+            test.is_true(valid.valid, "expected valid draft: " .. tostring(json.encode(valid)))
+            test.eq(#(valid.errors :: { any }), 0)
+            test.eq(json.encode(valid.errors), "[]")
+            local out_valid_ok, out_valid_err = json.validate_string(declared.meta.output_schema, assert(json.encode(valid)))
+            test.is_true(out_valid_ok, "advertised output_schema refused valid validate result: " .. tostring(out_valid_err))
+
+            local after_versions = read_object(owner, { action = "versions", id = id })
+            test.eq(#(after_versions.versions :: { any }), 0)
+            local after_state = read_object(owner, { action = "read", id = id }).state :: Map
+            test.eq(after_state.head_seq, applied_head)
+
+            -- Access control & missing/deleted workflows match action=read.
+            local missing_id_err = call_error(owner, READ_TOOL, { action = "validate" })
+            test.is_true(errors.is(missing_id_err, errors.INVALID), tostring(missing_id_err))
+
+            local denied_err = call_error(stranger, READ_TOOL, { action = "validate", id = id })
+            test.is_true(errors.is(denied_err, errors.PERMISSION_DENIED), tostring(denied_err))
+
+            local missing_wf_err = call_error(owner, READ_TOOL, { action = "validate", id = "nonexistent-" .. uuid_v4() })
+            test.is_true(errors.is(missing_wf_err, errors.PERMISSION_DENIED), tostring(missing_wf_err))
+
+            call_tool(owner, MANAGE_TOOL, { action = "delete", id = id })
+            local finished, finish_err = deletion_worker.run(id)
+            test.is_nil(finish_err, tostring(finish_err))
+            test.is_true(finished.deleted)
+            local deleted_err = call_error(owner, READ_TOOL, { action = "validate", id = id })
+            test.not_nil(deleted_err)
+        end)
+
+        test.it("filters catalog rows by section and query while preserving default output", function()
+            local owner = "catalog-filter-" .. uuid_v4() .. "@local.test"
+            local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Invoice Triage Pipeline" })
+            local flow_id = tostring((created.workflow :: Map).id)
+            call_tool(owner, MANAGE_TOOL, { action = "apply", id = flow_id, commands = seed_commands() })
+            call_tool(owner, MANAGE_TOOL, { action = "publish", id = flow_id })
+
+            local declared = registry.get(READ_TOOL)
+            local req_ok, req_err = json.validate(declared.meta.input_schema, {
+                action = "catalog", section = "blocks", query = "engine",
+            })
+            test.is_true(req_ok, "advertised input_schema refused catalog filter: " .. tostring(req_err))
+
+            -- Default output (no section, no query) still includes all sections.
+            local default_all = read_object(owner, { action = "catalog", limit = 100 })
+            local seen_sections: { [string]: boolean } = {}
+            for _, row in ipairs(default_all.catalog :: { Map }) do
+                seen_sections[tostring(row.section)] = true
+            end
+            for _, sec in ipairs({ "blocks", "commands", "examples", "node_kinds", "flows" }) do
+                test.is_true(seen_sections[sec] == true, "default catalog missing section: " .. sec)
+            end
+
+            -- Section-only filtering isolates each section cleanly without leaking flows onto static sections.
+            for _, sec in ipairs({ "node_kinds", "commands", "blocks", "examples", "flows" }) do
+                local filtered = read_object(owner, { action = "catalog", section = sec, limit = 100 })
+                test.is_true(#(filtered.catalog :: { any }) > 0, "empty section: " .. sec)
+                test.eq(filtered.count, #(filtered.catalog :: { any }))
+                for _, row in ipairs(filtered.catalog :: { Map }) do
+                    test.eq(row.section, sec)
+                end
+                if sec == "examples" or sec == "node_kinds" or sec == "commands" then
+                    test.is_nil(filtered.next_offset)
+                end
+            end
+
+            local flows_only = read_object(owner, { action = "catalog", section = "flows", limit = 100 })
+            local found_flow = false
+            for _, row in ipairs(flows_only.catalog :: { Map }) do
+                if row.id == flow_id then found_flow = true end
+            end
+            test.is_true(found_flow, "published workflow missing from section=flows")
+
+            -- Single-token case-insensitive query with punctuation characters (. and -) matched literally.
+            local cmd_match = read_object(owner, { action = "catalog", query = "LAYOUT.SET-POSITION", limit = 100 })
+            test.eq(cmd_match.count, 1)
+            test.eq((cmd_match.catalog :: { Map })[1].section, "commands")
+            test.eq((cmd_match.catalog :: { Map })[1].id, "layout.set-position")
+
+            -- Multi-token whitespace AND search across id + summary (node_kinds:start).
+            local multi_match = read_object(owner, { action = "catalog", query = "START input", limit = 100 })
+            local found_start = false
+            for _, row in ipairs(multi_match.catalog :: { Map }) do
+                if row.section == "node_kinds" and row.id == "start" then found_start = true end
+                test.is_false(row.section == "node_kinds" and row.id == "finish")
+            end
+            test.is_true(found_start, "multi-token query missed node_kinds:start")
+
+            -- Multi-token query matching a published flow by title tokens.
+            local flow_query = read_object(owner, { action = "catalog", query = "INVOICE pipeline", limit = 100 })
+            test.eq(flow_query.count, 1)
+            test.eq((flow_query.catalog :: { Map })[1].section, "flows")
+            test.eq((flow_query.catalog :: { Map })[1].id, flow_id)
+
+            -- Unmatched query returns an empty JSON array.
+            local no_match = read_object(owner, { action = "catalog", query = "start zzz_no_such_token", limit = 100 })
+            test.eq(no_match.count, 0)
+            test.eq(json.encode(no_match.catalog), "[]")
+            test.is_nil(no_match.next_offset)
+
+            -- Combined section + query + pagination.
+            local cmd_nodes = read_object(owner, { action = "catalog", section = "commands", query = "node", limit = 100 })
+            test.is_true((cmd_nodes.count :: number) >= 3)
+            for _, row in ipairs(cmd_nodes.catalog :: { Map }) do
+                test.eq(row.section, "commands")
+                test.contains(tostring(row.id), "node")
+            end
+            local page1 = read_object(owner, { action = "catalog", section = "commands", query = "node", limit = 1, offset = 0 })
+            test.eq(page1.count, 1)
+            test.eq(page1.next_offset, 1)
+            local page2 = read_object(owner, { action = "catalog", section = "commands", query = "node", limit = 1, offset = 1 })
+            test.eq(page2.count, 1)
+            test.is_true((page1.catalog :: { Map })[1].id ~= (page2.catalog :: { Map })[1].id)
+
+            -- Combined section=flows + query.
+            local flow_sec_query = read_object(owner, { action = "catalog", section = "flows", query = "triage", limit = 100 })
+            test.eq(flow_sec_query.count, 1)
+            test.eq((flow_sec_query.catalog :: { Map })[1].id, flow_id)
+
+            -- Targeted catalog_id lookups work across all 5 section prefixes.
+            test.eq(catalog_item(owner, "node_kinds:start").kind, "start")
+            test.eq(catalog_item(owner, "commands:node.add").type, "node.add")
+            test.eq(catalog_item(owner, "examples:publishable").id, "publishable")
+            test.eq(catalog_item(owner, "flows:" .. flow_id).flow_ref.id, flow_id)
+
+            -- Reject invalid section, invalid query, and mismatched section + catalog_id.
+            local bad_sec = call_error(owner, READ_TOOL, { action = "catalog", section = "bogus" })
+            test.is_true(errors.is(bad_sec, errors.INVALID), tostring(bad_sec))
+            local bad_query = call_error(owner, READ_TOOL, { action = "catalog", query = 123 })
+            test.is_true(errors.is(bad_query, errors.INVALID), tostring(bad_query))
+            local mismatch = call_error(owner, READ_TOOL, { action = "catalog", section = "commands", catalog_id = "node_kinds:start" })
+            test.is_true(errors.is(mismatch, errors.NOT_FOUND), tostring(mismatch))
+
+            call_tool(owner, MANAGE_TOOL, { action = "delete", id = flow_id })
+        end)
     end)
 end
 

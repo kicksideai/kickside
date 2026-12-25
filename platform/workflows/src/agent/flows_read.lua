@@ -1,13 +1,14 @@
 -- Read-only Workflow-management tool for agents: the authoring vocabulary, the
--- actor's workflow list, one workflow's folded definition state, its published
--- versions, and the portable published-Flow artifact. Per-row authorization
--- comes from the repo's access-masked component queries and require_access,
--- never from this layer.
+-- actor's workflow list, one workflow's folded definition state, read-only draft
+-- validation, published versions, and the portable published-Flow artifact.
+-- Per-row authorization comes from the repo's access-masked component queries
+-- and require_access, never from this layer.
 
 local security = require("security")
 local flows_support = require("flows_support")
 local repo = require("workflow_repo")
 local workflow = require("workflow")
+local version_publish = require("version_publish")
 local version_read = require("version_read")
 local definitions_api = require("definitions_api")
 local types = require("types")
@@ -78,40 +79,94 @@ local function catalog_summary(record: Map): Map
     return row
 end
 
-local function flow_row(descriptor: Map): Map
-    local ref = descriptor.flow_ref :: Map
-    local row = catalog_row("flows", tostring(ref.id), descriptor)
-    row.label = descriptor.title
-    return row
+local CATALOG_SECTIONS: { [string]: boolean } = {
+    blocks = true,
+    commands = true,
+    examples = true,
+    flows = true,
+    node_kinds = true,
+}
+
+local CATALOG_SEARCH_FIELDS = { "id", "label", "summary", "category", "ref" }
+
+local function array_field(value: any): { any }
+    if type(value) == "table" and next(value :: Map) ~= nil then return value :: { any } end
+    return table.create(1, 0)
 end
 
-local function do_catalog(args: Map): (any, error?)
-    local rows: { Map } = {}
-    for kind, spec in pairs(types.NODE_KIND_SPEC) do
-        local item = spec :: Map
-        rows[#rows + 1] = catalog_row("node_kinds", tostring(kind), { kind = kind, label = item.summary, role = item.role,
-            summary = item.summary, ports = item.ports, requires_ref = item.requires_ref == true and true or nil, config = item.config, fields = item.fields })
+local function query_tokens(raw: any): ({ string }?, error?)
+    if raw == nil then return nil, nil end
+    if type(raw) ~= "string" then
+        return nil, errors.new({ message = "query must be a string", kind = errors.INVALID })
     end
-    for _, name in pairs(types.COMMAND) do
-        rows[#rows + 1] = catalog_row("commands", tostring(name), { label = name, type = name })
+    local tokens: { string } = {}
+    for token in raw:lower():gmatch("%S+") do
+        tokens[#tokens + 1] = token
     end
-    local catalog, catalog_err = block_catalog.catalog()
-    if catalog_err then return nil, catalog_err end
-    local example_ref = ""
-    for _, block in pairs(catalog :: Map) do
-        local item = block :: Map
-        if item.public == true then
-            local record: Map = {}
-            for key, value in pairs(item) do
-                if key ~= "declaration" then record[key] = value end
-            end
-            record.ref = item.id
-            rows[#rows + 1] = catalog_row("blocks", tostring(item.id), record)
-            if example_ref == "" or tostring(item.id) < example_ref then example_ref = tostring(item.id) end
+    if #tokens == 0 then return nil, nil end
+    return tokens, nil
+end
+
+local function matches_query(record: Map, tokens: { string }?): boolean
+    if not tokens or #tokens == 0 then return true end
+    local parts: { string } = {}
+    for _, key in ipairs(CATALOG_SEARCH_FIELDS) do
+        local value = record[key]
+        if type(value) == "string" and value ~= "" then
+            parts[#parts + 1] = value:lower()
         end
     end
-    local example: Map = { label = "Complete publishable workflow", commands = {},
-        then_publish = "flows_manage { action = \"publish\", id = <the id from create> }" }
+    local haystack = table.concat(parts, " ")
+    for _, token in ipairs(tokens) do
+        if haystack:find(token, 1, true) == nil then return false end
+    end
+    return true
+end
+
+local function node_kind_row(kind: string, spec: Map): Map
+    return catalog_row("node_kinds", kind, {
+        kind = kind,
+        label = spec.summary,
+        role = spec.role,
+        summary = spec.summary,
+        ports = spec.ports,
+        requires_ref = spec.requires_ref == true and true or nil,
+        config = spec.config,
+        fields = spec.fields,
+    })
+end
+
+local function command_row(name: string): Map
+    return catalog_row("commands", name, { label = name, type = name })
+end
+
+local function block_row(item: Map): Map
+    local record: Map = {}
+    for key, value in pairs(item) do
+        if key ~= "declaration" then record[key] = value end
+    end
+    record.ref = item.id
+    return catalog_row("blocks", tostring(item.id), record)
+end
+
+local function first_public_block_ref(catalog: Map): string
+    local example_ref = ""
+    for _, block in pairs(catalog) do
+        local item = block :: Map
+        if item.public == true then
+            local bid = tostring(item.id)
+            if example_ref == "" or bid < example_ref then example_ref = bid end
+        end
+    end
+    return example_ref
+end
+
+local function example_row(example_ref: string): Map
+    local example: Map = {
+        label = "Complete publishable workflow",
+        commands = {},
+        then_publish = "flows_manage { action = \"publish\", id = <the id from create> }",
+    }
     if example_ref ~= "" then
         local shape: Map = { type = "object", properties = { note = { type = "string" } } }
         example.commands = {
@@ -122,43 +177,156 @@ local function do_catalog(args: Map): (any, error?)
             { type = types.COMMAND.EDGE_ADD, body = { id = "e2", source_id = "step", target_id = "finish" } },
         }
     end
-    rows[#rows + 1] = catalog_row("examples", "publishable", example)
-    table.sort(rows, function(a, b) return tostring(a.section) .. ":" .. tostring(a.id) < tostring(b.section) .. ":" .. tostring(b.id) end)
+    return catalog_row("examples", "publishable", example)
+end
+
+local function flow_row(descriptor: Map): Map
+    local ref = descriptor.flow_ref :: Map
+    local row = catalog_row("flows", tostring(ref.id), descriptor)
+    row.label = descriptor.title
+    return row
+end
+
+local function lookup_catalog_item(selector: string, section: string?): (Map?, error?)
+    local prefix, item_id = selector:match("^([^:]+):(.+)$")
+    if not prefix or not item_id or (section ~= nil and prefix ~= section) then
+        return nil, nil
+    end
+    if prefix == "node_kinds" then
+        local spec = (types.NODE_KIND_SPEC :: Map)[item_id]
+        if type(spec) == "table" then return node_kind_row(item_id, spec :: Map), nil end
+        return nil, nil
+    end
+    if prefix == "commands" then
+        for _, name in pairs(types.COMMAND) do
+            if tostring(name) == item_id then return command_row(tostring(name)), nil end
+        end
+        return nil, nil
+    end
+    if prefix == "blocks" then
+        local catalog, catalog_err = block_catalog.catalog()
+        if catalog_err then return nil, catalog_err end
+        local block = (catalog :: Map)[item_id]
+        if type(block) == "table" and (block :: Map).public == true then
+            return block_row(block :: Map), nil
+        end
+        return nil, nil
+    end
+    if prefix == "examples" then
+        if item_id ~= "publishable" then return nil, nil end
+        local catalog, catalog_err = block_catalog.catalog()
+        if catalog_err then return nil, catalog_err end
+        return example_row(first_public_block_ref(catalog :: Map)), nil
+    end
+    if prefix == "flows" then
+        local descriptors, err = published_catalog.catalog({ id = item_id, limit = 1 })
+        if err then return nil, err end
+        if descriptors and descriptors[1] then return flow_row(descriptors[1] :: Map), nil end
+        return nil, nil
+    end
+    return nil, nil
+end
+
+local function do_catalog(args: Map): (any, error?)
+    local section: string? = nil
+    if args.section ~= nil then
+        if type(args.section) ~= "string" or not CATALOG_SECTIONS[args.section] then
+            return tool_result.fail(errors.INVALID, "unknown catalog section: " .. tostring(args.section))
+        end
+        section = args.section :: string
+    end
+    local tokens, query_err = query_tokens(args.query)
+    if query_err then return nil, query_err end
+
     local selector = type(args.catalog_id) == "string" and args.catalog_id or ""
     if selector ~= "" then
-        local item: Map? = nil
-        local workflow_id = selector:match("^flows:(.+)$")
-        if workflow_id then
-            local descriptors, err = published_catalog.catalog({id = workflow_id, limit = 1})
-            if err then return nil, err end
-            if descriptors and descriptors[1] then item = flow_row(descriptors[1] :: Map) end
-        else
-            for _, row in ipairs(rows) do
-                if tostring(row.section) .. ":" .. tostring(row.id) == selector then item = row end
-            end
-        end
+        local item, lookup_err = lookup_catalog_item(selector, section)
+        if lookup_err then return nil, lookup_err end
         if not item then return tool_result.fail(errors.NOT_FOUND, "catalog item not found: " .. selector) end
         return { success = true, id = selector, item = item }
     end
-    local selected, next_offset, page_err = page(rows, args)
-    if page_err then return nil, page_err end
-    local limit = args.limit == nil and 25 or args.limit
-    local offset = args.offset == nil and 0 or args.offset
-    if not next_offset then
-        local flow_offset = math.max(0, offset - #rows)
-        local remaining = limit - #selected
-        if remaining > 0 then
-            local descriptors, err, flow_next = published_catalog.catalog({limit = remaining, offset = flow_offset})
+
+    local _, _, control_err = page({}, args)
+    if control_err then return nil, control_err end
+    local limit = args.limit == nil and 25 or (args.limit :: integer)
+    local offset = args.offset == nil and 0 or (args.offset :: integer)
+
+    if section == "flows" and not tokens then
+        local descriptors, err, flow_next = published_catalog.catalog({ limit = limit, offset = offset })
+        if err then return nil, err end
+        local summaries: { Map } = table.create(1, 0)
+        for _, item in ipairs(descriptors or {}) do
+            summaries[#summaries + 1] = catalog_summary(flow_row(item :: Map))
+        end
+        return { success = true, catalog = summaries, count = #summaries, next_offset = flow_next }
+    end
+
+    local rows: { Map } = {}
+    if section == nil or section == "node_kinds" then
+        for kind, spec in pairs(types.NODE_KIND_SPEC) do
+            local row = node_kind_row(tostring(kind), spec :: Map)
+            if matches_query(row, tokens) then rows[#rows + 1] = row end
+        end
+    end
+    if section == nil or section == "commands" then
+        for _, name in pairs(types.COMMAND) do
+            local row = command_row(tostring(name))
+            if matches_query(row, tokens) then rows[#rows + 1] = row end
+        end
+    end
+    if section == nil or section == "blocks" or section == "examples" then
+        local catalog, catalog_err = block_catalog.catalog()
+        if catalog_err then return nil, catalog_err end
+        local example_ref = ""
+        for _, block in pairs(catalog :: Map) do
+            local item = block :: Map
+            if item.public == true then
+                local bid = tostring(item.id)
+                if example_ref == "" or bid < example_ref then example_ref = bid end
+                if section == nil or section == "blocks" then
+                    local row = block_row(item)
+                    if matches_query(row, tokens) then rows[#rows + 1] = row end
+                end
+            end
+        end
+        if section == nil or section == "examples" then
+            local row = example_row(example_ref)
+            if matches_query(row, tokens) then rows[#rows + 1] = row end
+        end
+    end
+    table.sort(rows, function(a, b) return tostring(a.section) .. ":" .. tostring(a.id) < tostring(b.section) .. ":" .. tostring(b.id) end)
+
+    if tokens and (section == nil or section == "flows") then
+        local flow_off = 0
+        while true do
+            local descriptors, err, flow_next = published_catalog.catalog({ limit = 100, offset = flow_off })
             if err then return nil, err end
             for _, item in ipairs(descriptors or {}) do
-                selected[#selected + 1] = flow_row(item :: Map)
+                local row = flow_row(item :: Map)
+                if matches_query(row, tokens) then rows[#rows + 1] = row end
+            end
+            if not flow_next or flow_next <= flow_off then break end
+            flow_off = flow_next
+        end
+    end
+
+    local selected, next_offset, page_err = page(rows, args)
+    if page_err then return nil, page_err end
+    if section == nil and not tokens and not next_offset then
+        local flow_offset = math.max(0, offset - #rows)
+        local remaining = limit - #(selected :: { any })
+        if remaining > 0 then
+            local descriptors, err, flow_next = published_catalog.catalog({ limit = remaining, offset = flow_offset })
+            if err then return nil, err end
+            for _, item in ipairs(descriptors or {}) do
+                (selected :: { any })[#(selected :: { any }) + 1] = flow_row(item :: Map)
             end
             next_offset = flow_next and (#rows + flow_next) :: integer or nil
         else
-            next_offset = (offset + #selected) :: integer
+            next_offset = (offset + #(selected :: { any })) :: integer
         end
     end
-    local summaries: { Map } = {}
+    local summaries: { Map } = table.create(1, 0)
     for _, record in ipairs(selected or {}) do summaries[#summaries + 1] = catalog_summary(record :: Map) end
     return { success = true, catalog = summaries, count = #summaries, next_offset = next_offset }
 end
@@ -205,6 +373,23 @@ local function do_read(args: Map): (Map?, error?)
     local state, err = workflow.state(id :: string)
     if err then return nil, err end
     return { success = true, id = id, state = state }
+end
+
+local function do_validate(args: Map): (Map?, error?)
+    local id, id_err = require_id(args)
+    if not id then return nil, id_err end
+    local access_err = repo.require_access(id :: string, repo.ACCESS.READ :: number)
+    if access_err then return tool_result.fail(errors.PERMISSION_DENIED, "access denied") end
+    local draft, err = version_publish.compile_working(id :: string)
+    if err then return nil, err end
+    local compiled = type(draft) == "table" and (draft :: Map).compiled or nil
+    local c = type(compiled) == "table" and (compiled :: Map) or {}
+    return {
+        success = true,
+        id = id,
+        valid = c.ok == true,
+        errors = array_field(c.errors),
+    }
 end
 
 local function do_versions(args: Map): (Map?, error?)
@@ -313,6 +498,7 @@ local function handler(args: any): (any, error?)
     if action == "catalog" then return do_catalog(a) end
     if action == "list" then return do_list(a) end
     if action == "read" then return do_read(a) end
+    if action == "validate" then return do_validate(a) end
     if action == "versions" then return do_versions(a) end
     if action == "export" then return do_export(a) end
     if action == "run_state" then return do_run_state(a) end
