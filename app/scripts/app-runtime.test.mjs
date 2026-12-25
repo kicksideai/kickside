@@ -281,3 +281,104 @@ test('wippy pack produces identical digests when packing the same module tree tw
   const modified = pack('modified.wapp')
   assert.notEqual(modified, first, 'changing an embedded file must change the packed digest')
 })
+
+test('meta.depends_on on app:db, app:processes, and app:gateway fails closed before starting them when instance_check fails', async (t) => {
+  const root = makeScratch('instance-gate-meta-')
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const source = join(root, 'src')
+  const tempDir = join(root, 'tmp')
+  const dbPath = join(root, 'gated.db')
+  mkdirSync(source, { recursive: true })
+  mkdirSync(tempDir, { recursive: true })
+  writeFileSync(join(root, 'wippy.lock'), 'directories:\n  src: ./src\n  modules: .wippy\n')
+  writeFileSync(join(root, 'wippy.yaml'), 'version: "1.0"\nshutdown:\n  timeout: 5s\n')
+  const port = await reservePort()
+  const address = `127.0.0.1:${port}`
+
+  writeFileSync(join(source, '_index.yaml'), [
+    'version: "1.0"',
+    'namespace: app',
+    'entries:',
+    '  - name: db',
+    '    kind: db.sql.sqlite',
+    `    file: ${JSON.stringify(dbPath)}`,
+    '    meta:',
+    '      depends_on:',
+    '        - kickside.users:instance_check.service',
+    '    lifecycle:',
+    '      auto_start: true',
+    '  - name: processes',
+    '    kind: process.host',
+    '    meta:',
+    '      depends_on:',
+    '        - kickside.users:instance_check.service',
+    '    host:',
+    '      workers: 2',
+    '    lifecycle:',
+    '      auto_start: true',
+    '  - name: gateway',
+    '    kind: http.service',
+    `    addr: ${address}`,
+    '    meta:',
+    '      depends_on:',
+    '        - kickside.users:instance_check.service',
+    '    lifecycle:',
+    '      auto_start: true',
+    '',
+  ].join('\n'))
+
+  writeFileSync(join(source, 'gate.yaml'), [
+    'version: "1.0"',
+    'namespace: kickside.users',
+    'entries:',
+    '  - name: instance_host',
+    '    kind: process.host',
+    '    lifecycle:',
+    '      auto_start: true',
+    '  - name: instance_check_process',
+    '    kind: process.lua',
+    '    method: main',
+    '    source: |',
+    '      return { main = function()',
+    '        return nil, errors.new({ kind = errors.ALREADY_EXISTS, message = "already running on data folder" })',
+    '      end }',
+    '  - name: instance_check.service',
+    '    kind: process.service',
+    '    process: kickside.users:instance_check_process',
+    '    host: kickside.users:instance_host',
+    '    lifecycle:',
+    '      auto_start: true',
+    '      startup: complete',
+    '',
+  ].join('\n'))
+
+  const child = spawn(WIPPY, ['run', '-c'], {
+    cwd: root,
+    env: { ...process.env, TMPDIR: tempDir },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let output = ''
+  child.stdout.on('data', chunk => { output += chunk.toString('utf8') })
+  child.stderr.on('data', chunk => { output += chunk.toString('utf8') })
+  t.after(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
+  })
+
+  const code = await waitForExit(child, 15000)
+  assert.equal(code, 1, `expected fail-closed exit 1, got ${code}:\n${output}`)
+  assert.ok(
+    output.includes('boot gate "kickside.users:instance_check.service" failed'),
+    `expected instance_check boot gate failure:\n${output}`,
+  )
+  const startLines = output.split('\n').filter(line => line.includes('starting service'))
+  for (const serviceId of ['app:db', 'app:processes', 'app:gateway']) {
+    assert.ok(
+      !startLines.some(line => line.includes(`"${serviceId}"`)),
+      `${serviceId} must not start when instance_check fails:\n${output}`,
+    )
+    assert.ok(
+      !output.includes(`service ${serviceId} is running`),
+      `${serviceId} must not run when instance_check fails:\n${output}`,
+    )
+  }
+})

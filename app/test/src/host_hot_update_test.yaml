@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+
+entries:
+  - name: hot_update_host
+    kind: process.host
+    host:
+      workers: 2
+    lifecycle:
+      auto_start: true
+
+  - name: hot_update_gateway
+    kind: http.service
+    addr: 127.0.0.1:0
+    lifecycle:
+      auto_start: true
+
+  - name: hot_update_probe
+    kind: process.lua
+    meta: { comment: Minimal worker proving hot-updated process.host stays operational }
+    source: |
+      local process = require("process")
+      return {
+          main = function(reply_pid: string, topic: string)
+              process.send(reply_pid, topic, "ok")
+              return 0
+          end,
+      }
+    method: main
+    modules: [process]
+
+  - name: host_hot_update_test
+    kind: function.lua
+    meta: { type: test, suite: host_hot_update }
+    source: file://host_hot_update_test.lua
+    method: run
+    modules: [channel, process, registry, sql, time]
+    imports:
+      test: wippy.test:test
