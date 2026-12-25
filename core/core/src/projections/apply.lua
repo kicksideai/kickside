@@ -539,7 +539,7 @@ local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_la
         if access_err then return abort(access_err) end
     end
     local _, commit_err = tx:commit()
-    if commit_err then return nil, M.retryable_storage_error(errors.wrap(commit_err, "projection apply commit failed")) end
+    if commit_err then return nil, errors.wrap(commit_err, "projection apply commit failed") end
     local result = { self_completed = not effect, completion = done, last_seq = last,
         pending_transition = not checkpoint and cursor.pending_transition_seq ~= nil
             and last >= (tonumber(cursor.pending_transition_seq) or math.huge) or nil,
@@ -694,6 +694,7 @@ local function advance(db_id: string, job: table, snapshot: table, prefetched_la
     if db_err then return nil, errors.wrap(db_err, "projection apply DB unavailable") end
     if type(db) ~= "table" and type(db) ~= "userdata" then return nil, response_error("database") end
     local result, apply_err = advance_tx(db, job, snapshot, prefetched_last, output, writes, checkpoint, empty_scan, owned)
+    if apply_err then apply_err = M.retryable_storage_error(apply_err) end
     local finish_err = release(db, apply_err)
     if checkpoint and result then
         -- apply.checkpoint runs inside the member-scoped worker process, whose
