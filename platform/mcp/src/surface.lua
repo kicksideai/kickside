@@ -49,12 +49,17 @@ local function declared_schema(schema: any, id: any, field: string): (any?, any?
     return canonical_json.normalize_schema(schema), nil
 end
 
-local function tool_descriptor(entry: any, name: string): (any?, any?)
-    local meta: any = entry.meta or {}
+local function tool_description(meta: any): string
     local desc = meta.llm_description
     if type(desc) ~= "string" or desc == "" then
         desc = type(meta.comment) == "string" and meta.comment or ""
     end
+    return desc
+end
+
+local function tool_descriptor(entry: any, name: string): (any?, any?)
+    local meta: any = entry.meta or {}
+    local desc = tool_description(meta)
     local schema, schema_err = declared_schema(meta.input_schema, entry.id, "input_schema")
     if schema_err then return nil, schema_err end
     if schema == nil then schema = { type = "object", properties = canonical_json.object({}) } end
@@ -94,11 +99,12 @@ function M.active_tool_ids(principal: any): ({ [string]: boolean }?, any?)
     return set
 end
 
--- build: REAL tool descriptors + a name->id map for the principal's current
--- surface. Skips ids that are missing or not tools.
-function M.build(principal: any): (any?, any?, any?)
+-- build: REAL tool descriptors + a name->id map + name->descriptor map for the
+-- principal's current surface. Skips ids that are missing or not tools.
+function M.build(principal: any): (any?, any?, any?, any?)
     local descriptors: { any } = {}
     local name_to_id: { [string]: string } = {}
+    local by_name: { [string]: any } = {}
     local active, active_err = M.active_tool_ids(principal)
     if active_err then return nil, nil, active_err end
     for id, ok in pairs(active) do
@@ -121,16 +127,64 @@ function M.build(principal: any): (any?, any?, any?)
                     local descriptor, descriptor_err = tool_descriptor(entry, name)
                     if descriptor_err then return nil, nil, descriptor_err end
                     name_to_id[name] = tostring(entry.id)
+                    by_name[name] = descriptor
                     descriptors[#descriptors + 1] = descriptor
                 end
             end
         end
     end
-    return descriptors, name_to_id
+    return descriptors, name_to_id, nil, by_name
+end
+
+-- summary_for: resolve one tool id into lightweight metadata ({ id, name,
+-- description }) without decoding or normalizing input/output JSON schemas.
+-- Returns nil if not a tool.
+function M.summary_for(id: string): (any?, any?)
+    local entries, err = registry.find({ [".id"] = id })
+    if err then return nil, err end
+    if not entries or #entries == 0 then return nil end
+    local entry = entries[1]
+    local meta: any = entry.meta or {}
+    if meta.type ~= consts.TOOL_META_TYPE then return nil end
+    return {
+        id = tostring(entry.id),
+        name = tool_name(entry),
+        description = tool_description(meta),
+    }, nil
+end
+
+-- build_summaries: lightweight active tool summaries ({ id, name, description })
+-- and a name->id map without decoding input/output JSON schemas. Enforces the
+-- same tool name collision checks as build().
+function M.build_summaries(principal: any): (any?, any?, any?)
+    local summaries: { any } = {}
+    local name_to_id: { [string]: string } = {}
+    local active, active_err = M.active_tool_ids(principal)
+    if active_err then return nil, nil, active_err end
+    for id, ok in pairs(active) do
+        if ok then
+            local summary, err = M.summary_for(id)
+            if err then return nil, nil, err end
+            if summary then
+                local name = (summary :: any).name
+                if name_to_id[name] or reserved_names[name] then
+                    local colliding_ids = { (summary :: any).id }
+                    if name_to_id[name] then colliding_ids[#colliding_ids + 1] = name_to_id[name] end
+                    return nil, nil, errors.new({ kind = errors.CONFLICT,
+                        message = "MCP tool name collision: " .. name, retryable = false,
+                        details = { code = "TOOL_NAME_COLLISION", name = name,
+                            tool_ids = colliding_ids } })
+                end
+                name_to_id[name] = (summary :: any).id
+                summaries[#summaries + 1] = summary
+            end
+        end
+    end
+    return summaries, name_to_id
 end
 
 -- descriptor_for: resolve one allowed/available tool id into a descriptor (for
--- find_tools over the available catalog). Returns nil if not a tool.
+-- describe_tool and fallback invocation). Returns nil if not a tool.
 function M.descriptor_for(id: string): (any?, any?)
     local entries, err = registry.find({ [".id"] = id })
     if err then return nil, err end

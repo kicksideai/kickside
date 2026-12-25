@@ -598,7 +598,7 @@ local function define_tests()
             test.is_true((decoded :: any).ok == true)
             test.eq((decoded :: any).echoed.payload.x, 1)
 
-            -- describe_trait reports the concrete tools the trait contributes.
+            -- describe_trait reports the concrete tools and sorted public tool names.
             local described = meta_result("describe_trait", { id = WILD_TRAIT })
             local ids: { [string]: boolean } = {}
             for _, id in ipairs(((described :: any).tool_ids or {}) :: { string }) do ids[id] = true end
@@ -606,6 +606,109 @@ local function define_tests()
             test.is_true(ids["app.wildcard:count"] == true)
             test.is_false(ids["app.wildcard:helper"] == true)
             test.is_false(ids["app.wildcard:*"] == true)
+            test.eq(table.concat(((described :: any).tool_names or {}) :: { string }, ","), "wild_count,wild_echo")
+        end)
+
+        test.it("hints allowed inactive traits on denial without leaking disallowed or unknown tools", function()
+            seed(consts.STATUS.ACTIVE, nil, { allowed_trait_ids = { WILD_TRAIT } })
+
+            -- Allowed but inactive: direct tools/call and call_tool include actionable use_trait hint.
+            local direct_inactive = rpc("tools/call", { name = "wild_echo", arguments = table.create(0, 1) }, raw_token)
+            test.eq(direct_inactive.result.isError, true)
+            test.contains(direct_inactive.result.content[1].text, "tool not available to this credential: wild_echo")
+            test.contains(direct_inactive.result.content[1].text, "find_traits")
+            test.contains(direct_inactive.result.content[1].text, ". Activate an allowed trait via use_trait: " .. WILD_TRAIT)
+
+            local proxied_inactive = rpc("tools/call", { name = "call_tool", arguments = { id = "wild_echo", arguments = table.create(0, 1) } }, raw_token)
+            test.eq(proxied_inactive.result.isError, true)
+            test.eq(proxied_inactive.result.structuredContent.error.kind, errors.PERMISSION_DENIED)
+            test.eq(proxied_inactive.result.structuredContent.error.message,
+                "tool not active: wild_echo. Activate an allowed trait via use_trait: " .. WILD_TRAIT)
+
+            -- Disallowed vs non-existent: byte-for-byte identical error format, zero existence oracle.
+            seed(consts.STATUS.ACTIVE, nil, { allowed_trait_ids = { TRAIT } })
+            local direct_disallowed = rpc("tools/call", { name = "wild_echo", arguments = table.create(0, 1) }, raw_token)
+            local direct_unknown = rpc("tools/call", { name = "no_such_tool", arguments = table.create(0, 1) }, raw_token)
+            test.eq(direct_disallowed.result.isError, true)
+            test.eq(direct_unknown.result.isError, true)
+            test.eq(
+                direct_disallowed.result.content[1].text:gsub("wild_echo", "<NAME>"),
+                direct_unknown.result.content[1].text:gsub("no_such_tool", "<NAME>")
+            )
+            test.is_false(direct_disallowed.result.content[1].text:find("use_trait", 1, true) ~= nil)
+
+            local proxied_disallowed = rpc("tools/call", { name = "call_tool", arguments = { id = "wild_echo", arguments = table.create(0, 1) } }, raw_token)
+            local proxied_unknown = rpc("tools/call", { name = "call_tool", arguments = { id = "no_such_tool", arguments = table.create(0, 1) } }, raw_token)
+            test.eq(proxied_disallowed.result.structuredContent.error.kind, errors.PERMISSION_DENIED)
+            test.eq(proxied_unknown.result.structuredContent.error.kind, errors.PERMISSION_DENIED)
+            test.eq(proxied_disallowed.result.structuredContent.error.message, "tool not active: wild_echo")
+            test.eq(proxied_unknown.result.structuredContent.error.message, "tool not active: no_such_tool")
+        end)
+
+        test.it("delivers active trait prompts on use_trait, set_traits, reset_traits, and use_profile", function()
+            seed(consts.STATUS.ACTIVE, nil, {
+                allowed_trait_ids = { TRAIT, WILD_TRAIT },
+                default_active_trait_ids = { TRAIT },
+                agent_profile = { preferred_trait_ids = { TRAIT } },
+            })
+
+            local used = meta_result("use_trait", { id = TRAIT })
+            test.not_nil(used.prompts)
+            test.eq(#used.prompts, 1)
+            test.eq(used.prompts[1].trait_id, TRAIT)
+            test.eq(used.prompts[1].name, "dummy_pack")
+            test.eq(used.prompts[1].prompt, "Use the declared fixture tool.")
+
+            local set_wild = meta_result("set_traits", { ids = { WILD_TRAIT } })
+            test.is_nil(set_wild.prompts)
+
+            local set_both = meta_result("set_traits", { ids = { TRAIT, WILD_TRAIT } })
+            test.not_nil(set_both.prompts)
+            test.eq(#set_both.prompts, 1)
+            test.eq(set_both.prompts[1].trait_id, TRAIT)
+
+            local cleared = meta_result("set_traits", { ids = {} })
+            test.is_nil(cleared.prompts)
+
+            local reset = meta_result("reset_traits", table.create(0, 1))
+            test.not_nil(reset.prompts)
+            test.eq(#reset.prompts, 1)
+            test.eq(reset.prompts[1].trait_id, TRAIT)
+
+            meta_result("set_traits", { ids = {} })
+            local profiled = meta_result("use_profile", table.create(0, 1))
+            test.not_nil(profiled.prompts)
+            test.eq(#profiled.prompts, 1)
+            test.eq(profiled.prompts[1].trait_id, TRAIT)
+            test.eq(profiled.prompts[1].prompt, "Use the declared fixture tool.")
+        end)
+
+        test.it("validates describe_tool batch ids and opt-in fields through JSON-RPC schemas", function()
+            seed(consts.STATUS.ACTIVE, nil, { allowed_trait_ids = { TRAIT, WILD_TRAIT } })
+            meta_result("use_trait", { id = TRAIT })
+
+            local batch = meta_result("describe_tool", { ids = { "dummy", "wild_echo", "unknown_tool" }, available = true })
+            test.eq(#batch.tools, 2)
+            test.eq(batch.tools[1].tool.name, "dummy")
+            test.is_true(batch.tools[1].active)
+            test.eq(batch.tools[2].tool.name, "wild_echo")
+            test.is_false(batch.tools[2].active)
+            test.eq(batch.tools[2].trait_ids[1], WILD_TRAIT)
+
+            local too_many: { string } = {}
+            for i = 1, 26 do too_many[i] = "tool_" .. tostring(i) end
+            local over_limit = rpc("tools/call", { name = "describe_tool", arguments = { ids = too_many } }, raw_token)
+            test.eq(over_limit.result.isError, true)
+            test.eq(over_limit.result.structuredContent.error.kind, errors.INVALID)
+
+            local bad_fields = rpc("tools/call", { name = "list_tools", arguments = { fields = { "inputSchema" } } }, raw_token)
+            test.eq(bad_fields.result.isError, true)
+            test.eq(bad_fields.result.structuredContent.error.kind, errors.INVALID)
+
+            local by_alias = meta_result("find_traits", { query = "wild_echo", fields = { "description" } })
+            test.eq(#by_alias.traits, 1)
+            test.eq(by_alias.traits[1].id, WILD_TRAIT)
+            test.contains(by_alias.traits[1].description, "app.wildcard")
         end)
 
         test.it("a wildcard trait outside the allowlist contributes nothing", function()

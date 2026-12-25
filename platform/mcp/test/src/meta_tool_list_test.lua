@@ -106,6 +106,136 @@ local function define_tests()
             test.is_nil(trait_err)
             test.not_nil(trait.description)
             test.eq(trait.tool_ids[1], "app:dummy_tool")
+            test.eq(#trait.tool_names, 1)
+            test.eq(trait.tool_names[1], "dummy")
+        end)
+
+        test.it("supports opt-in fields on list/find while preserving compact defaults", function()
+            local tools_res, tools_err = meta_tools.handle("list_tools", {
+                available = true,
+                fields = { "description", "active", "trait_ids" },
+            }, principal, nil)
+            test.is_nil(tools_err)
+            local by_name: { [string]: any } = {}
+            for _, row in ipairs(tools_res.tools) do by_name[row.name] = row end
+            test.not_nil(by_name.dummy)
+            test.is_true(by_name.dummy.active)
+            test.eq(by_name.dummy.trait_ids[1], "app:trait_dummy")
+            test.contains(by_name.dummy.description, "Echoes its arguments")
+            test.is_nil(by_name.dummy.inputSchema)
+
+            test.not_nil(by_name.schema_probe)
+            test.is_true(by_name.schema_probe.active)
+            test.eq(#by_name.schema_probe.trait_ids, 0)
+
+            test.not_nil(by_name.wild_echo)
+            test.is_false(by_name.wild_echo.active)
+            test.eq(by_name.wild_echo.trait_ids[1], "app:trait_wildcard")
+            test.contains(by_name.wild_echo.description, "wildcard")
+
+            local traits_res, traits_err = meta_tools.handle("list_traits", {
+                fields = { "description" },
+            }, principal, nil)
+            test.is_nil(traits_err)
+            test.eq(#traits_res.traits, 2)
+            for _, row in ipairs(traits_res.traits) do
+                test.is_true(type(row.description) == "string" and #row.description > 0)
+            end
+
+            local found_traits, found_traits_err = meta_tools.handle("find_traits", {
+                query = "wild_echo",
+                fields = { "description" },
+            }, principal, nil)
+            test.is_nil(found_traits_err)
+            test.eq(#found_traits.traits, 1)
+            test.eq(found_traits.traits[1].id, "app:trait_wildcard")
+            test.contains(found_traits.traits[1].description, "app.wildcard")
+
+            local restricted_principal = {
+                active_trait_ids = {},
+                allowed_tool_ids = {},
+                allowed_trait_ids = { ["app:trait_dummy"] = true },
+                restrict_traits = true,
+            }
+            local hidden_traits, hidden_err = meta_tools.handle("find_traits", { query = "wild_echo" }, restricted_principal, nil)
+            test.is_nil(hidden_err)
+            test.eq(#hidden_traits.traits, 0)
+
+            local _, bad_tool_fields_err = meta_tools.handle("list_tools", { fields = { "unknown_field" } }, principal, nil)
+            test.is_true(errors.is(bad_tool_fields_err, errors.INVALID))
+            local _, bad_trait_fields_err = meta_tools.handle("list_traits", { fields = { "prompt" } }, principal, nil)
+            test.is_true(errors.is(bad_trait_fields_err, errors.INVALID))
+        end)
+
+        test.it("matches multi-token AND queries in find_tools and resolves single/batch describe_tool", function()
+            local multi, multi_err = meta_tools.handle("find_tools", {
+                query = "wildcard echo",
+                available = true,
+                fields = { "active", "trait_ids" },
+            }, principal, nil)
+            test.is_nil(multi_err)
+            test.eq(#multi.tools, 2)
+            test.eq(multi.tools[1].name, "wild_count")
+            test.eq(multi.tools[2].name, "wild_echo")
+            test.is_false(multi.tools[2].active)
+            test.eq(multi.tools[2].trait_ids[1], "app:trait_wildcard")
+
+            local narrow, narrow_err = meta_tools.handle("find_tools", {
+                query = "reached wild_echo",
+                available = true,
+            }, principal, nil)
+            test.is_nil(narrow_err)
+            test.eq(#narrow.tools, 1)
+            test.eq(narrow.tools[1].name, "wild_echo")
+
+            local miss, miss_err = meta_tools.handle("find_tools", {
+                query = "wildcard nonexistent_token",
+                available = true,
+            }, principal, nil)
+            test.is_nil(miss_err)
+            test.eq(#miss.tools, 0)
+
+            local single, single_err = meta_tools.handle("describe_tool", { id = "wild_echo", available = true }, principal, nil)
+            test.is_nil(single_err)
+            test.eq(single.tool.name, "wild_echo")
+            test.is_false(single.active)
+            test.eq(#single.trait_ids, 1)
+            test.eq(single.trait_ids[1], "app:trait_wildcard")
+
+            local _, hidden_single_err = meta_tools.handle("describe_tool", { id = "wild_echo" }, principal, nil)
+            test.is_true(errors.is(hidden_single_err, errors.PERMISSION_DENIED))
+
+            local batch, batch_err = meta_tools.handle("describe_tool", {
+                ids = { "dummy", "wild_echo", "not_a_tool", "dummy" },
+                available = true,
+            }, principal, nil)
+            test.is_nil(batch_err)
+            test.eq(#batch.tools, 2)
+            test.eq(batch.tools[1].tool.name, "dummy")
+            test.is_true(batch.tools[1].active)
+            test.eq(batch.tools[1].trait_ids[1], "app:trait_dummy")
+            test.eq(batch.tools[2].tool.name, "wild_echo")
+            test.is_false(batch.tools[2].active)
+            test.eq(batch.tools[2].trait_ids[1], "app:trait_wildcard")
+
+            local restricted = {
+                active_trait_ids = {},
+                allowed_tool_ids = { ["app:dummy_tool"] = true },
+                allowed_trait_ids = { ["app:trait_dummy"] = true },
+                restrict_traits = true,
+            }
+            local restricted_batch, restricted_batch_err = meta_tools.handle("describe_tool", {
+                ids = { "dummy", "wild_echo", "totally_unknown" },
+                available = true,
+            }, restricted, nil)
+            test.is_nil(restricted_batch_err)
+            test.eq(#restricted_batch.tools, 1)
+            test.eq(restricted_batch.tools[1].tool.name, "dummy")
+
+            local _, both_err = meta_tools.handle("describe_tool", { id = "dummy", ids = { "dummy" } }, principal, nil)
+            test.is_true(errors.is(both_err, errors.INVALID))
+            local _, empty_err = meta_tools.handle("describe_tool", { ids = {} }, principal, nil)
+            test.is_true(errors.is(empty_err, errors.INVALID))
         end)
     end)
 end

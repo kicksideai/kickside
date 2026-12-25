@@ -203,8 +203,12 @@ local function handle_tools_call(id: any, principal: any, authorized: any, param
     ctx.mcp_whitelist_component_ids = (principal :: any).whitelist_component_ids
 
     -- The invoker the trait engine uses for call_tool; the same path real tools take.
-    local function invoke(tool_id: string, targs: any, path: { string }?): (any, any, boolean?)
-        local descriptor, descriptor_err = surface.descriptor_for(tool_id)
+    local function invoke(tool_id: string, targs: any, path: { string }?, prebuilt_descriptor: any?): (any, any, boolean?)
+        local descriptor: any = prebuilt_descriptor
+        local descriptor_err: any = nil
+        if not descriptor then
+            descriptor, descriptor_err = surface.descriptor_for(tool_id)
+        end
         if descriptor_err or not descriptor then return nil, descriptor_err or "tool descriptor unavailable" end
         local argument_err = tool_arguments.validate(tool_id, descriptor.inputSchema, targs, original,
             path or { "params", "arguments" })
@@ -213,26 +217,28 @@ local function handle_tools_call(id: any, principal: any, authorized: any, param
         for k, v in pairs(ctx) do tool_ctx[k] = v end
         local profile = type(principal.agent_profile) == "table" and principal.agent_profile or {}
         local contexts = type(profile.trait_contexts) == "table" and profile.trait_contexts or {}
-        local assigned: { [string]: any } = {}
-        for _, trait_id in ipairs(principal.active_trait_ids or {}) do
+        if next(contexts) ~= nil then
+            local assigned: { [string]: any } = {}
             local allowed = principal.allowed_trait_ids
-            if traits.is_allowed(trait_id, allowed, principal.restrict_traits) then
-                local trait, trait_err = traits.get(trait_id)
-                if trait_err then return nil, trait_err end
-                local matches = false
-                for _, id in ipairs(trait and trait.tool_ids or {}) do
-                    if id == tool_id then matches = true; break end
-                end
-                if matches and type(contexts[trait_id]) == "table" then
-                    for k, v in pairs(contexts[trait_id]) do
-                        if assigned[k] ~= nil then
-                            local prior, prior_err = canonical_json.encode(assigned[k])
-                            local current, current_err = canonical_json.encode(v)
-                            if prior_err or current_err then return nil, prior_err or current_err end
-                            if prior ~= current then return nil, "conflicting active trait context: " .. tostring(k) end
+            for _, trait_id in ipairs(principal.active_trait_ids or {}) do
+                if type(contexts[trait_id]) == "table" and traits.is_allowed(trait_id, allowed, principal.restrict_traits) then
+                    local trait, trait_err = traits.get(trait_id)
+                    if trait_err then return nil, trait_err end
+                    local matches = false
+                    for _, tid in ipairs(trait and trait.tool_ids or {}) do
+                        if tid == tool_id then matches = true; break end
+                    end
+                    if matches then
+                        for k, v in pairs(contexts[trait_id]) do
+                            if assigned[k] ~= nil then
+                                local prior, prior_err = canonical_json.encode(assigned[k])
+                                local current, current_err = canonical_json.encode(v)
+                                if prior_err or current_err then return nil, prior_err or current_err end
+                                if prior ~= current then return nil, "conflicting active trait context: " .. tostring(k) end
+                            end
+                            assigned[k] = v
+                            tool_ctx[k] = v
                         end
-                        assigned[k] = v
-                        tool_ctx[k] = v
                     end
                 end
             end
@@ -262,15 +268,21 @@ local function handle_tools_call(id: any, principal: any, authorized: any, param
     end
 
     -- Real tool: Layer 1 — must be in the current surface (active-trait/direct).
-    local _, name_to_id, surface_err = surface.build(principal)
+    local _, name_to_id, surface_err, by_name = surface.build(principal)
     if surface_err then return rpc_error(id, -32603, tostring(surface_err)) end
     local tool_id = (name_to_id :: { [string]: string })[name]
     if type(tool_id) ~= "string" or tool_id == "" then
-        return rpc_result(id, content("tool not available to this credential: " .. name
-            .. ". Call session_info to see the current tools, or find_traits to find a trait that provides it.", true))
+        local providing = meta_tools.allowed_traits_for_tool_name(principal, name)
+        local base = "tool not available to this credential: " .. name
+            .. ". Call session_info to see the current tools, or find_traits to find a trait that provides it"
+        if #providing > 0 then
+            return rpc_result(id, content(base .. ". Activate an allowed trait via use_trait: " .. table.concat(providing, ", "), true))
+        end
+        return rpc_result(id, content(base .. ".", true))
     end
     -- Layer 2 — run in the frame built by the core identity resolver.
-    local result, err, has_output_schema = invoke(tool_id, arguments)
+    local descriptor = type(by_name) == "table" and (by_name :: { [string]: any })[name] or nil
+    local result, err, has_output_schema = invoke(tool_id, arguments, nil, descriptor)
     if err then return rpc_result(id, content_error("tool error: ", err)) end
     -- A tool fails with a typed error (above) or a domain error table; both are
     -- MCP tool errors, and a domain error keeps its fields as structured content.
