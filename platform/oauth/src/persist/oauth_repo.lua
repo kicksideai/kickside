@@ -327,6 +327,32 @@ end
 -- Clamp pagination so list queries never return unbounded rows. Default page is
 -- 100; callers page through larger sets with offset.
 
+function oauth_repo.is_delete_pending(component_id: string?): (boolean, string?)
+    if not component_id or component_id == "" then
+        return false, VALIDATION_ERRORS.COMPONENT_ID_REQUIRED
+    end
+
+    local db, err = get_db()
+    if err then
+        return false, err
+    end
+
+    local rows, query_err = db:query(
+        "SELECT deleting_at, delete_intent FROM kickside_components WHERE component_id = $1",
+        { component_id }
+    )
+    db:release()
+
+    if query_err then
+        return false, "Failed to read component deletion state: " .. tostring(query_err)
+    end
+    local row = type(rows) == "table" and rows[1] or nil
+    if not row then
+        return false, nil
+    end
+    return row.deleting_at ~= nil and row.delete_intent ~= nil, nil
+end
+
 function oauth_repo.delete_connection(component_id: string?): (oauth_types.DeleteResult?, any?)
     if not component_id or component_id == "" then
         return nil, VALIDATION_ERRORS.COMPONENT_ID_REQUIRED
