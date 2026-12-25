@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.23](https://github.com/kicksideai/kickside/compare/connection-v0.5.22...connection-v0.5.23) (2026-12-25)
+
+
+### Features
+
+* **connection:** offline kubernetes icon and advanced credential form UX ([#1557](https://github.com/kicksideai/kickside/issues/1557)) ([61c1346](https://github.com/kicksideai/kickside/commit/61c1346e1cc8d58d1f30df7c437ddf3bd7f6619c))
+
 ## [0.5.22](https://github.com/kicksideai/kickside/compare/connection-v0.5.21...connection-v0.5.22) (2026-12-24)
 
 

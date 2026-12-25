@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.61](https://github.com/kicksideai/kickside/compare/uploads-v0.3.60...uploads-v0.3.61) (2026-12-25)
+
+
+### Features
+
+* **retention:** bound loop job runs, active receipts, abandoned uploads, undo history, and SQLite freelist ([#1549](https://github.com/kicksideai/kickside/issues/1549)) ([28372d2](https://github.com/kicksideai/kickside/commit/28372d260d57097df36f779fdf90fa2c003b41b2))
+
+
+### Bug Fixes
+
+* **uploads,webhooks:** standardize response headers, download bounds, and digest comparison ([#1542](https://github.com/kicksideai/kickside/issues/1542)) ([d12388b](https://github.com/kicksideai/kickside/commit/d12388b85024be93ba12fe495f83afd25166386a))
+
 ## [0.3.60](https://github.com/kicksideai/kickside/compare/uploads-v0.3.59...uploads-v0.3.60) (2026-12-24)
 
 

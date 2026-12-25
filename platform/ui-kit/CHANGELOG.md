@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.5](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.4...ui-kit-v1.8.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep the tab row of the System pages at one height ([#1563](https://github.com/kicksideai/kickside/issues/1563)) ([61c72dc](https://github.com/kicksideai/kickside/commit/61c72dcc95eccaf708093939c9b90edc80df138f))
+
 ## [1.8.4](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.3...ui-kit-v1.8.4) (2026-12-24)
 
 

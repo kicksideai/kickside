@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.56](https://github.com/kicksideai/kickside/compare/users-v0.2.55...users-v0.2.56) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep the tab row of the System pages at one height ([#1563](https://github.com/kicksideai/kickside/issues/1563)) ([61c72dc](https://github.com/kicksideai/kickside/commit/61c72dcc95eccaf708093939c9b90edc80df138f))
+* **users:** align sharing popup permissions into single-line rows ([#1547](https://github.com/kicksideai/kickside/issues/1547)) ([b917f02](https://github.com/kicksideai/kickside/commit/b917f021770d4d1eaa4aab8250b9f6409c61c0a7))
+
 ## [0.2.55](https://github.com/kicksideai/kickside/compare/users-v0.2.54...users-v0.2.55) (2026-12-24)
 
 

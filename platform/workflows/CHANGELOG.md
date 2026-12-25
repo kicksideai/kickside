@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.45](https://github.com/kicksideai/kickside/compare/workflows-v0.2.44...workflows-v0.2.45) (2026-12-25)
+
+
+### Features
+
+* **retention:** bound loop job runs, active receipts, abandoned uploads, undo history, and SQLite freelist ([#1549](https://github.com/kicksideai/kickside/issues/1549)) ([28372d2](https://github.com/kicksideai/kickside/commit/28372d260d57097df36f779fdf90fa2c003b41b2))
+
+
+### Bug Fixes
+
+* **ui:** agent editor, past runs, workflow errors and small icon buttons ([#1546](https://github.com/kicksideai/kickside/issues/1546)) ([fb72f43](https://github.com/kicksideai/kickside/commit/fb72f43d4b64b51af9fa41ba15a7b077c2306788))
+* **workflows,automation:** align header heights, raise Draft/Run contrast, fix 1024px clipping and togglebutton aria-labels ([#1540](https://github.com/kicksideai/kickside/issues/1540)) ([cd0c204](https://github.com/kicksideai/kickside/commit/cd0c2040d7ed66ab0b481f9a733d0c2869764e6c))
+* **workflows:** declutter Past runs dialog and keep normal edges on smooth curves ([#1548](https://github.com/kicksideai/kickside/issues/1548)) ([a4f2779](https://github.com/kicksideai/kickside/commit/a4f277931733e82abe2abcd24a70b5dcac149860))
+* **workflows:** name the New Workflow button on phones and fit the search box ([#1558](https://github.com/kicksideai/kickside/issues/1558)) ([26518ee](https://github.com/kicksideai/kickside/commit/26518ee673f31be8ea030be0eb153446ecb5223f))
+
 ## [0.2.44](https://github.com/kicksideai/kickside/compare/workflows-v0.2.43...workflows-v0.2.44) (2026-12-24)
 
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.113](https://github.com/kicksideai/kickside/compare/kickside-v0.2.112...kickside-v0.2.113) (2026-12-25)
+
+
+### Features
+
+* **connection:** offline kubernetes icon and advanced credential form UX ([#1557](https://github.com/kicksideai/kickside/issues/1557)) ([61c1346](https://github.com/kicksideai/kickside/commit/61c1346e1cc8d58d1f30df7c437ddf3bd7f6619c))
+* **onboarding:** tighten comprehension, move showcase above fold, add dashboards, clean tags & empty state ([e422aee](https://github.com/kicksideai/kickside/commit/e422aeecfd06c3c20ed9c1cfcc9342f31b9b8fc5))
+* **ui:** add admin-scoped Workspace Appearance agent trait, tools & MCP presets ([#1554](https://github.com/kicksideai/kickside/issues/1554)) ([e0f202a](https://github.com/kicksideai/kickside/commit/e0f202aece6e04392f804397d22de0a5d43d3456))
+
+
+### Bug Fixes
+
+* **app:** gate core host and storage boot via meta.depends_on for live updates ([#1565](https://github.com/kicksideai/kickside/issues/1565)) ([ff21108](https://github.com/kicksideai/kickside/commit/ff21108655c62b7c78b97d3d536bba32918c2c89))
+* **app:** load @wippy-fe/proxy lazily inside ChatEmptyState ([a144ded](https://github.com/kicksideai/kickside/commit/a144ded850fcd32a033ce267ce17490a23b164b8))
+* **plugin-template:** wire @kickside/ui-kit kx-tokens.css into starter UI ([#1544](https://github.com/kicksideai/kickside/issues/1544)) ([ee4274e](https://github.com/kicksideai/kickside/commit/ee4274e7d2e7bd3413b20226e3c5f788dacafea1))
+* **ui:** agent editor, past runs, workflow errors and small icon buttons ([#1546](https://github.com/kicksideai/kickside/issues/1546)) ([fb72f43](https://github.com/kicksideai/kickside/commit/fb72f43d4b64b51af9fa41ba15a7b077c2306788))
+
 ## [0.2.112](https://github.com/kicksideai/kickside/compare/kickside-v0.2.111...kickside-v0.2.112) (2026-12-24)
 
 

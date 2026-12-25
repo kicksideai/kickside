@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.56](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.55...webhooks-v0.1.56) (2026-12-25)
+
+
+### Bug Fixes
+
+* **uploads,webhooks:** standardize response headers, download bounds, and digest comparison ([#1542](https://github.com/kicksideai/kickside/issues/1542)) ([d12388b](https://github.com/kicksideai/kickside/commit/d12388b85024be93ba12fe495f83afd25166386a))
+
 ## [0.1.55](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.54...webhooks-v0.1.55) (2026-12-24)
 
 

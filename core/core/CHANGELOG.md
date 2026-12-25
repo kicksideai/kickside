@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.79](https://github.com/kicksideai/kickside/compare/core-v0.3.78...core-v0.3.79) (2026-12-25)
+
+
+### Features
+
+* **retention:** bound loop job runs, active receipts, abandoned uploads, undo history, and SQLite freelist ([#1549](https://github.com/kicksideai/kickside/issues/1549)) ([28372d2](https://github.com/kicksideai/kickside/commit/28372d260d57097df36f779fdf90fa2c003b41b2))
+
+
+### Bug Fixes
+
+* **core:** re-provision scope:system bindings on hot-install registry commit ([#1537](https://github.com/kicksideai/kickside/issues/1537)) ([03d43ab](https://github.com/kicksideai/kickside/commit/03d43ab5369414940a4c3b157f079ebab76114ee))
+
 ## [0.3.78](https://github.com/kicksideai/kickside/compare/core-v0.3.77...core-v0.3.78) (2026-12-24)
 
 

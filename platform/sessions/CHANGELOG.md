@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.57](https://github.com/kicksideai/kickside/compare/sessions-v0.1.56...sessions-v0.1.57) (2026-12-25)
+
+
+### Bug Fixes
+
+* **sessions,automation:** bundle host Tabler icons offline and fix 390px automation layout ([#1552](https://github.com/kicksideai/kickside/issues/1552)) ([4204185](https://github.com/kicksideai/kickside/commit/42041853257e91164dca516145a167d4747f9fdd))
+* **sessions:** hash long Inbox approval request_ids and declare tool_approval_ui on first chat message ([#1551](https://github.com/kicksideai/kickside/issues/1551)) ([39cd63b](https://github.com/kicksideai/kickside/commit/39cd63b87692e2144f75cef1d934c8a7de0d48a7))
+* **sessions:** send the first chat message without the host's approval declaration ([#1567](https://github.com/kicksideai/kickside/issues/1567)) ([9f09835](https://github.com/kicksideai/kickside/commit/9f09835911f7214b3597c283732584c00e7c889e))
+
 ## [0.1.56](https://github.com/kicksideai/kickside/compare/sessions-v0.1.55...sessions-v0.1.56) (2026-12-24)
 
 
