@@ -106,6 +106,27 @@ entries:
     meta: { type: agent.trait, title: Internal trait probe }
     prompt: Test-only internal trait.
 
+  - name: private_trait_probe
+    kind: registry.entry
+    meta: { type: agent.trait, title: Private trait probe, comment: Test-only private capability fixture., icon: tabler:test-pipe, public: true, private: true }
+    prompt: Test-only private trait.
+
+  - name: context_required_trait_probe
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: Context required trait probe
+      comment: Test-only public capability requiring target_id context.
+      icon: tabler:test-pipe
+      public: true
+      context_schema:
+        type: object
+        required: [target_id]
+        properties:
+          target_id: { type: string }
+        additionalProperties: false
+    prompt: Test-only context-required trait.
+
   - name: create_via_api
     kind: function.lua
     meta:
