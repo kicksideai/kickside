@@ -19,4 +19,16 @@ describe('BOT-AUTOMATION-IDENTITY-EDITOR drawer integration', () => {
       w.unmount()
     }
   })
+  it('stays on Config tab with the same identity attrs after identity save refreshes the row', async () => {
+    const w = mount(DetailDrawer, { props: { automation: { id: 'root', access_level: 15 }, initialTab: 'overview' }, global: { stubs: { WcMount: true } } })
+    await w.get('[data-testid="drawer-tab-config"]').trigger('click')
+    const beforeAttrs = w.getComponent(WcMount).props('attrs')
+    w.getComponent(WcMount).vm.$emit('change')
+    expect(w.emitted('changed')).toHaveLength(1)
+    await w.setProps({ automation: { id: 'root', access_level: 15, title: 'Refreshed' } })
+    expect(w.get('[data-testid="drawer-config"]').exists()).toBe(true)
+    expect(w.get('[data-testid="drawer-tab-config"]').attributes('aria-selected')).toBe('true')
+    expect(w.getComponent(WcMount).props('attrs')).toBe(beforeAttrs)
+    w.unmount()
+  })
 })
