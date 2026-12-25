@@ -282,7 +282,7 @@ entries:
       comment: Provisions the system lifecycle singleton and converges declared component state as system:lifecycle once the migrations owning the tables it reads are applied (it waits through the shared migration wait), then stays resident and upgradable — on the OUTDATED code-change event it process.upgrade()s in place.
     source: file://boot.lua
     method: main
-    modules: [logger, process, channel, time]
+    modules: [logger, process, channel, time, events]
     imports:
       lifecycle_consts: kickside.core.lifecycle:consts
       lifecycle_converge: kickside.core.lifecycle:converge
@@ -297,6 +297,8 @@ entries:
     modules: [security, logger, process, time]
     imports:
       provision: kickside.core.threads:provision
+      autoinit: kickside.component:autoinit
+      canonical_json: kickside.contract:canonical_json
       lifecycle_consts: kickside.core.lifecycle:consts
       error_envelope: kickside.contract:error_envelope
       proc_supervisor: kickside.core.jobs:proc_supervisor

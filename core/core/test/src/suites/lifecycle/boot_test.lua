@@ -9,6 +9,7 @@ local security = require("security")
 local uuid = require("uuid")
 local provision = require("provision")
 local consts = require("lifecycle_consts")
+local autoinit = require("autoinit")
 local logger = require("logger"):named("kickside.lifecycle")
 local funcs = require("funcs")
 local contract = require("contract")
@@ -405,6 +406,129 @@ local function define_tests()
             upgrade_boot()
             test.eq(await_boot(logs, pid, "system lifecycle resident"), false, "the upgraded boot repairs convergence")
             test.eq(retention_days(id), declared_days)
+        end)
+
+        test.it("provisions a hot-installed scope:system binding and its grants on registry commit without restarting boot", function()
+            local pid = boot_pid :: string
+            local before_version = assert(registry.current_version())
+            local suffix = uuid.v7():gsub("-", "_")
+            local binding_id = "kickside.core.lifecycle:hot_system_binding_" .. suffix
+            local unrelated_id = "kickside.core.lifecycle:hot_unrelated_entry_" .. suffix
+            local class_name = "hot_system_test_" .. suffix
+            local reader_id = "system:hot.test.reader." .. suffix
+            local sharer_id = "system:hot.test.sharer." .. suffix
+            local writer_id = "system:hot.test.writer." .. suffix
+            local component_id = autoinit.component_id(autoinit.SYSTEM_SCOPE_KEY :: string, class_name)
+
+            local function query_grants(): { [string]: number }
+                local db = assert(sql.get("app:db"))
+                local rows = assert(db:query(
+                    "SELECT subject_id, subject_type, access_mask FROM kickside_component_access WHERE component_id=$1",
+                    { component_id }
+                ))
+                assert(db:release())
+                local out: { [string]: number } = {}
+                for _, row in ipairs(rows) do
+                    out[tostring(row.subject_id)] = tonumber(row.access_mask) or 0
+                end
+                return out
+            end
+
+            local function count_components(): number
+                local db = assert(sql.get("app:db"))
+                local rows = assert(db:query(
+                    "SELECT component_id, impl_id FROM kickside_components WHERE component_id=$1",
+                    { component_id }
+                ))
+                assert(db:release())
+                return #rows
+            end
+
+            local function count_threads(): number
+                local db = assert(sql.get("app:db"))
+                local rows = assert(db:query(
+                    "SELECT id FROM kickside_thread WHERE id=$1",
+                    { component_id }
+                ))
+                assert(db:release())
+                return #rows
+            end
+
+            local installed = false
+            local ok, failure = pcall(function()
+                -- 1. Unrelated registry commit must not disturb boot or trigger spurious convergence.
+                local unrelated = assert(registry.snapshot()):changes()
+                unrelated:create({ id = unrelated_id, kind = "registry.entry", meta = { comment = "unrelated hot commit" } })
+                test.is_nil(select(2, unrelated:apply()))
+                test.eq(count_components(), 0)
+
+                -- 2. Hot-install a new scope:system binding (same shape as kickside/mail) without touching boot_process.
+                local template = assert(registry.get("kickside.core.lifecycle:system_lifecycle"))
+                local install_changes = assert(registry.snapshot()):changes()
+                install_changes:create({
+                    id = binding_id,
+                    kind = "contract.binding",
+                    data = template.data,
+                    meta = {
+                        title = "Hot Installed System Component",
+                        class = { class_name },
+                        provision = {
+                            scope = "system",
+                            grants = {
+                                { subject_id = reader_id, subject_type = "user", access_mask = 1 },
+                                { subject_id = sharer_id, subject_type = "user", access_mask = 8 },
+                            },
+                        },
+                        retention = { event_days = 14 },
+                    },
+                })
+                test.is_nil(select(2, install_changes:apply()))
+                installed = true
+
+                test.is_false(await_boot(logs, pid, "system lifecycle declarations converged"),
+                    "hot-installed scope:system binding converges cleanly")
+                test.eq(service_pid(), pid, "hot-install provisioning keeps the same boot process without restart")
+                test.eq(count_components(), 1, "system component is provisioned on hot-install")
+                test.eq(count_threads(), 1, "system thread is provisioned on hot-install")
+                test.eq(retention_days(component_id), 14, "system retention policy is provisioned on hot-install")
+                local grants = query_grants()
+                test.eq(grants[reader_id], 1, "READ grant is applied on hot-install")
+                test.eq(grants[sharer_id], 8, "ADMIN grant is applied on hot-install")
+
+                -- 3. Updating grants and retention on the installed binding re-converges idempotently without duplicating.
+                local entry = assert(registry.get(binding_id))
+                entry.meta.retention = { event_days = 30 }
+                entry.meta.provision.grants[#entry.meta.provision.grants + 1] = {
+                    subject_id = writer_id,
+                    subject_type = "user",
+                    access_mask = 2,
+                }
+                local update_changes = assert(registry.snapshot()):changes()
+                update_changes:update(entry)
+                test.is_nil(select(2, update_changes:apply()))
+
+                test.is_false(await_boot(logs, pid, "system lifecycle declarations converged"),
+                    "updated scope:system binding re-converges cleanly")
+                test.eq(service_pid(), pid, "binding update keeps the same boot process")
+                test.eq(count_components(), 1, "re-convergence does not duplicate the system component")
+                test.eq(retention_days(component_id), 30, "updated retention policy is converged")
+                local updated_grants = query_grants()
+                test.eq(updated_grants[reader_id], 1)
+                test.eq(updated_grants[sharer_id], 8)
+                test.eq(updated_grants[writer_id], 2, "new WRITE grant is applied on binding update")
+            end)
+
+            local _, restore_err = registry.apply_version(before_version)
+            test.is_nil(restore_err)
+            if installed then
+                await_boot(logs, pid, "system lifecycle declarations converged")
+            end
+            local db = assert(sql.get("app:db"))
+            pcall(function() db:execute("DELETE FROM kickside_retention_policy WHERE thread_id=$1", { component_id }) end)
+            pcall(function() db:execute("DELETE FROM kickside_thread WHERE id=$1", { component_id }) end)
+            pcall(function() db:execute("DELETE FROM kickside_components WHERE component_id=$1", { component_id }) end)
+            assert(db:release())
+            if not ok then error(failure) end
         end)
     end)
 

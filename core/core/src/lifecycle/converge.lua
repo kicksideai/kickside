@@ -8,6 +8,8 @@ local process = require("process")
 local time = require("time")
 local security = require("security")
 local provision = require("provision")
+local autoinit = require("autoinit")
+local canonical_json = require("canonical_json")
 local logger = require("logger"):named("kickside.lifecycle")
 local consts = require("lifecycle_consts")
 local error_envelope = require("error_envelope")
@@ -56,30 +58,45 @@ function M.report(err: error)
     logger:error("system lifecycle convergence failed", {reason = tostring(err), error_native = error_envelope.encode(err)})
 end
 
-local function run_state(): (integer?, error?, table?)
+local function system_context(): (any?, any?, error?)
     local actor = security.new_actor(consts.SYSTEM_ACTOR, {
         system = true,
         groups = { "system", "lifecycle" },
     })
     if not actor then
-        return nil, M.response_error("actor"), nil
+        return nil, nil, M.response_error("actor")
     end
 
     local scope, scope_err = security.named_scope(consts.SYSTEM_SCOPE)
-    if scope_err then return nil, errors.wrap(scope_err, "system lifecycle scope unavailable"), nil end
-    if not scope then return nil, M.response_error("scope"), nil end
+    if scope_err then return nil, nil, errors.wrap(scope_err, "system lifecycle scope unavailable") end
+    if not scope then return nil, nil, M.response_error("scope") end
 
+    return actor, scope, nil
+end
+
+local function run_ensure_system(actor: any, scope: any): (integer?, error?)
     local ids, err = provision.ensure_system(actor, scope)
+    if err then
+        return nil, err
+    end
+
+    if type(ids) ~= "table" then return nil, M.response_error("provision") end
+    logger:info("system lifecycle provisioned", { count = #ids })
+    return #ids, nil
+end
+
+local function run_state(): (integer?, error?, table?)
+    local actor, scope, ctx_err = system_context()
+    if ctx_err then return nil, ctx_err, nil end
+
+    local count, err = run_ensure_system(actor, scope)
     if err then
         return nil, err, nil
     end
 
-    if type(ids) ~= "table" then return nil, M.response_error("provision"), nil end
-    logger:info("system lifecycle provisioned", { count = #ids })
-
     local continuation, converge_err = run_page(actor, scope)
-    if converge_err then return #ids, converge_err, nil end
-    return #ids, nil, continuation and {actor = actor, scope = scope, continuation = continuation} or nil
+    if converge_err then return count, converge_err, nil end
+    return count, nil, continuation and {actor = actor, scope = scope, continuation = continuation} or nil
 end
 
 
@@ -105,6 +122,43 @@ local function exclusive(fn: any): (any, any, any)
     local a, b, c = fn()
     process.registry.unregister(EXCLUSION_NAME, process.registry.CONSISTENT)
     return a, b, c
+end
+
+local function sort_by_impl_id(left: { [string]: any }, right: { [string]: any }): boolean
+    return tostring(left.impl_id or "") < tostring(right.impl_id or "")
+end
+
+-- Computes a deterministic hash over every scope:system declaration. Used by
+-- the resident boot loop to detect hot-installed or updated scope:system
+-- bindings on registry.commit without scanning non-system component kinds.
+function M.system_signature(): (string?, error?)
+    local system: { { [string]: any } } = {}
+    for _, decl in ipairs(autoinit.declarations()) do
+        if decl.scope == autoinit.SCOPE.SYSTEM then
+            system[#system + 1] = {
+                impl_id = decl.impl_id,
+                class = decl.class,
+                title = decl.title,
+                icon = decl.icon,
+                retention = decl.retention,
+                grants = decl.grants,
+                projections = decl.projections,
+            }
+        end
+    end
+    table.sort(system, sort_by_impl_id)
+
+    return canonical_json.hash(system)
+end
+
+-- Provisions scope:system components under the cluster-wide exclusion lock: (count, error).
+function M.ensure_system(): (integer?, error?)
+    local count, err = exclusive(function()
+        local actor, scope, ctx_err = system_context()
+        if ctx_err then return nil, ctx_err end
+        return run_ensure_system(actor, scope)
+    end)
+    return count, err
 end
 
 -- Provisions the system components and converges the first page: (count, error, pending).
