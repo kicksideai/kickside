@@ -19,6 +19,10 @@ export interface Item {
   metadata?: Record<string, unknown>
   created_at?: number
   resolved_at?: number
+  read_at?: number
+  archived_at?: number
+  is_read?: boolean
+  is_archived?: boolean
   action?: string
   form?: Record<string, unknown>
 }
@@ -31,7 +35,8 @@ export function isItem(value: unknown): value is Item {
   if (!isRecord(value)) return false
   return ['id', 'item_type', 'title', 'priority', 'status'].every(key => typeof value[key] === 'string')
     && ['content', 'action', 'file_version'].every(key => value[key] === undefined || typeof value[key] === 'string')
-    && ['created_at', 'resolved_at'].every(key => value[key] === undefined || typeof value[key] === 'number')
+    && ['created_at', 'resolved_at', 'read_at', 'archived_at'].every(key => value[key] === undefined || typeof value[key] === 'number')
+    && ['is_read', 'is_archived'].every(key => value[key] === undefined || typeof value[key] === 'boolean')
     && (value.file_count === undefined || (Number.isInteger(value.file_count) && Number(value.file_count) >= 0))
     && (value.files === undefined || (Array.isArray(value.files) && value.files.every(file =>
       isRecord(file) && typeof file.locked === 'boolean'

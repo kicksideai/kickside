@@ -60,12 +60,14 @@ local function define_tests()
             test.not_nil(declaration)
             test.is_nil(declaration.data.policy.conditions)
             local expected = {
+                ["kickside.inbox.api:bulk_items.endpoint"] = true,
                 ["kickside.inbox.api:create_item.endpoint"] = true,
                 ["kickside.inbox.api:file_content.endpoint"] = true,
                 ["kickside.inbox.api:delete_item.endpoint"] = true,
                 ["kickside.inbox.api:list_inbox.endpoint"] = true,
                 ["kickside.inbox.api:list_item_types.endpoint"] = true,
                 ["kickside.inbox.api:resolve_item.endpoint"] = true,
+                ["kickside.inbox.api:update_state.endpoint"] = true,
             }
             local listed = {}
             for _, id in ipairs(declaration.data.policy.resources) do

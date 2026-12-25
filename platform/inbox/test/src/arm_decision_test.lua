@@ -231,6 +231,7 @@ local function define_tests()
                 },
                 tags = { "red", "at-risk" },
                 owner = { name = "Maya Chen", team = "Delivery" },
+                raw_payload = { level1 = { level2 = { level3 = { flag = true } } } },
             }
             local params, err = arm.preview_decision(reviewed)
             test.is_nil(err)
@@ -246,8 +247,10 @@ local function define_tests()
             test.eq(content:find("[{", 1, true), nil)
             -- A list of scalars renders as a list.
             test.contains(content, "**tags**\n\n- red\n- at-risk")
-            -- Any other structure is shown as formatted JSON in a code block.
-            test.contains(content, "**owner**\n\n```json\n")
+            -- A shallow plain object renders as a readable Markdown bullet list.
+            test.contains(content, "**owner**\n\n- name: Maya Chen\n- team: Delivery")
+            -- Deeper structures still fall back cleanly to formatted JSON.
+            test.contains(content, "**raw_payload**\n\n```json\n")
         end)
 
         test.it("renders context when the caller has no input", function()

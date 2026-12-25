@@ -89,6 +89,64 @@ entries:
     func: resolve_item
     path: /inbox/{id}/{action}
 
+  - name: update_state
+    kind: function.lua
+    meta: { comment: "POST /inbox/{id}/state — update read/unread and/or archived state." }
+    security:
+      policies:
+      - kickside.inbox.security:state_output_publish
+    source: file://update_state.lua
+    method: handler
+    modules: [http, json, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      http_errors: kickside.contract:http_errors
+
+  - name: update_state_lib
+    kind: library.lua
+    source: file://update_state.lua
+    modules: [http, json, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      http_errors: kickside.contract:http_errors
+
+  - name: update_state.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: update_state
+    path: /inbox/{id}/state
+
+  - name: bulk_items
+    kind: function.lua
+    meta: { comment: "POST /inbox/bulk — batch mark_read, mark_unread, archive, unarchive, dismiss, or delete." }
+    security:
+      policies:
+      - kickside.inbox.security:bulk_output_publish
+    source: file://bulk_items.lua
+    method: handler
+    modules: [http, json, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      inbox_reader: kickside.inbox.persist:inbox_reader
+      inbox_resolve: kickside.inbox:inbox_resolve
+
+  - name: bulk_items_lib
+    kind: library.lua
+    source: file://bulk_items.lua
+    modules: [http, json, security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+      inbox_reader: kickside.inbox.persist:inbox_reader
+      inbox_resolve: kickside.inbox:inbox_resolve
+
+  - name: bulk_items.endpoint
+    kind: http.endpoint
+    meta: {}
+    method: POST
+    func: bulk_items
+    path: /inbox/bulk
+
   - name: delete_item
     kind: function.lua
     meta: { comment: "DELETE /inbox/{id} — permanently remove an item." }

@@ -12,8 +12,9 @@ export function routeItemId(route: string | undefined): string {
   try { return decodeURIComponent(id) } catch { return id }
 }
 
-/** The folder that lists an item: resolved items live in Resolved, the rest in Pending. */
-export function folderOf(item: Item): 'pending' | 'resolved' {
+/** The folder that lists an item: archived items live in Archived, resolved in Resolved, the rest in Pending. */
+export function folderOf(item: Item): 'pending' | 'resolved' | 'archived' {
+  if (item.is_archived === true || item.archived_at !== undefined) return 'archived'
   return item.status === 'pending' ? 'pending' : 'resolved'
 }
 

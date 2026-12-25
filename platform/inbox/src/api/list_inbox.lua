@@ -67,22 +67,43 @@ local function handler()
     local q = reader.query()
     local id = req:query("id")
     if id and id ~= "" then q:by_id(id) end
-    -- status: omitted/"pending" -> pending; "resolved" -> any non-pending;
-    -- "all" -> no status filter; otherwise a specific status.
+    -- status: omitted/"pending" -> unarchived pending; "resolved" -> unarchived
+    -- non-pending; "archived" -> archived items; "all" -> every item regardless
+    -- of status or archive state; otherwise a specific unarchived status.
     local status = req:query("status")
     if status == "all" then
-        -- no status filter
+        -- no status or archive filter
+    elseif status == "archived" then
+        if type(q.archived) == "function" then q:archived() end
     elseif status == "resolved" then
         q:resolved()
+        if type(q.exclude_archived) == "function" then q:exclude_archived() end
     elseif status and status ~= "" then
         q:by_status(status)
+        if type(q.exclude_archived) == "function" then q:exclude_archived() end
     else
         q:by_status(inbox_types.STATUS.PENDING)
+        if type(q.exclude_archived) == "function" then q:exclude_archived() end
     end
     local itype = req:query("type")
+    if not itype or itype == "" then itype = req:query("item_type") end
     if itype and itype ~= "" then q:by_type(itype) end
     local prio = req:query("priority")
     if prio and prio ~= "" then q:by_priority(prio) end
+    local unread = req:query("unread")
+    if unread == "true" and type(q.by_read) == "function" then
+        q:by_read(false)
+    elseif unread == "false" and type(q.by_read) == "function" then
+        q:by_read(true)
+    elseif unread ~= nil and unread ~= "" then
+        res:set_status(http.STATUS.BAD_REQUEST)
+        res:write_json({ success = false, error = "unread must be true or false" })
+        return
+    end
+    local search_q = req:query("q")
+    if search_q and search_q ~= "" and type(q.search) == "function" then
+        q:search(search_q)
+    end
 
     local page, limit, page_err = parse_pagination(req)
     if page_err or not page or not limit then
@@ -142,6 +163,8 @@ local function handler()
             metadata = object_fields.object(meta), source_id = r.source_id, status = r.status,
             priority = r.priority, actor_id = r.actor_id,
             created_at = r.created_at, resolved_at = r.resolved_at,
+            read_at = r.read_at, archived_at = r.archived_at,
+            is_read = r.read_at ~= nil, is_archived = r.archived_at ~= nil,
             action = r.action, form = r.form ~= nil and object_fields.object(r.form) or nil,
         }
     end
@@ -154,6 +177,8 @@ local function handler()
         item_count = counts.item_count,
         pending_count = counts.pending_count,
         resolved_count = counts.resolved_count,
+        archived_count = counts.archived_count or 0,
+        unread_count = counts.unread_count or 0,
         urgent_count = counts.urgent_count,
         high_count = counts.high_count,
         items = items,

@@ -361,7 +361,7 @@ entries:
   - name: read_model_events_subject
     kind: library.lua
     source: file://read_model_events_subject.lua
-    modules: [uuid, security, json]
+    modules: [uuid, security, json, time]
     imports:
       contract: app:read_model_contract_context
       object_fields: kickside.inbox.persist:object_fields

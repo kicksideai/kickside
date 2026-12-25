@@ -62,6 +62,22 @@ entries:
         - required: [item_type, title]
         - required: [source_id, aggregate_key, status]
 
+  - name: item.state_updated
+    kind: registry.entry
+    meta:
+      type: kickside.core.threads.event
+    schema:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        id: { type: string }
+        read: { type: boolean }
+        read_at: { type: [number, "null"] }
+        archived: { type: boolean }
+        archived_at: { type: [number, "null"] }
+        updated_at: { type: number }
+      required: [id, updated_at]
+
   - name: item.resolved
     kind: registry.entry
     meta:

@@ -36,6 +36,7 @@ M.ORDER = {
 M.EVENT = {
     CREATED = "kickside.inbox.events:item.created",
     VERSION = "kickside.inbox.events:item.version",
+    STATE_UPDATED = "kickside.inbox.events:item.state_updated",
     RESOLVED = "kickside.inbox.events:item.resolved",
     DELETED = "kickside.inbox.events:item.deleted",
     DELIVERY_CLAIMED = "kickside.inbox.events:delivery.claimed",
@@ -84,6 +85,8 @@ type InboxItem = {
     resolved_by: string?,
     resolved_at: any?,
     resolved_event_id: string?,
+    read_at: any?,
+    archived_at: any?,
 }
 
 type InboxCreateParams = {

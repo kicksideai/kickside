@@ -16,11 +16,10 @@ import { statusLabel, humanizeItemType } from './labels'
 import { humanizeKey, formatContext, decisionFields, defaultFormValues, missingRequired } from './decision'
 
 // Full reading view for one item. The HOST owns the chrome — header (icon, title,
-// priority, time) and the action footer — so every item type looks consistent. The
-// COMPONENT (if declared) fills the body and may be rich (charts, API calls); types
-// without a component fall back to a native body (content + metadata fields). A
-// flow_decision item never declares a component, so it always renders through
-// the native body's workflow review branch below.
+// priority, time, read/archive controls) and the action footer — so every item type
+// looks consistent. The COMPONENT (if declared) fills the body and receives both
+// HTML attributes and structured JS properties kept reactively in sync; types without
+// a component (or if the WC fails to load) fall back cleanly to the native body.
 
 const props = defineProps<{
   item: Item
@@ -31,17 +30,27 @@ const props = defineProps<{
   actionOwner?: 'component'
   resolving?: boolean
   resolvingAction?: string
+  stateBusy?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'resolve', payload: { id: string; action: string; form?: Record<string, unknown> }): void
   (e: 'delete', id: string): void
+  (e: 'mark-read', payload: { id: string; read: boolean }): void
+  (e: 'archive', payload: { id: string; archived: boolean }): void
+  (e: 'refresh'): void
 }>()
 
 const host = ref<HTMLElement | null>(null)
+const wcLoading = ref(false)
 const wcFailed = ref(false)
 let mountedEl: HTMLElement | null = null
+let mountedItemId: string | null = null
+let mountSeq = 0
 
 const pending = computed(() => props.item.status === 'pending')
+const isRead = computed(() => props.item.is_read === true || props.item.read_at !== undefined)
+const isArchived = computed(() => props.item.is_archived === true || props.item.archived_at !== undefined)
+
 // Actions come from the item type declaration, preserving declaration order.
 const ACTION_LABEL: Record<string, string> = { approve: 'Approve', reject: 'Reject', dismiss: 'Dismiss' }
 const actions = computed(() => {
@@ -54,10 +63,30 @@ function actionLabel(a: string): string {
   if (a === 'reject' && typeof meta?.reject_label === 'string' && meta.reject_label) return meta.reject_label
   return ACTION_LABEL[a] || humanizeKey(a)
 }
-const metaFields = computed<Array<{ label: string; value: unknown }>>(() => {
+
+function formatFieldValue(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value) && value.every(v => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) {
+    return value.map(String).join(', ')
+  }
+  const view = formatContext(value)
+  if (view.kind === 'rows') return view.rows.map(r => `${r.label}: ${r.value}`).join('\n')
+  if (view.kind === 'text') return view.text
+  return ''
+}
+
+const metaFields = computed<Array<{ label: string; value: string; long: boolean }>>(() => {
   const f = (props.item.metadata as { fields?: unknown })?.fields
   if (!Array.isArray(f)) return []
-  return f.map((x: Record<string, unknown>) => ({ label: String(x.label ?? x.key ?? ''), value: x.value }))
+  return f.map((x: Record<string, unknown>) => {
+    const formatted = formatFieldValue(x.value)
+    return {
+      label: String(x.label ?? (typeof x.key === 'string' ? humanizeKey(x.key) : '')),
+      value: formatted,
+      long: formatted.length > 80 || formatted.includes('\n'),
+    }
+  })
 })
 
 // flow_decision: metadata.context is the upstream
@@ -116,59 +145,178 @@ function prioritySeverity(p?: string): string {
   if (p === 'low') return 'secondary'
   return 'info'
 }
-function onResolve(ev: Event) {
+
+// Standard CustomEvents from embedded item-type web components.
+function onWcResolve(ev: Event) {
   const d = (ev as CustomEvent).detail
-  if (d?.id && d?.action) emit('resolve', d)
+  if (d && typeof d === 'object' && typeof d.action === 'string' && d.action) {
+    emit('resolve', { id: typeof d.id === 'string' && d.id ? d.id : props.item.id, action: d.action, form: d.form })
+  }
+}
+function onWcMarkRead(ev: Event) {
+  const d = (ev as CustomEvent).detail
+  const read = typeof d === 'boolean' ? d : (d && typeof d === 'object' && typeof d.read === 'boolean' ? d.read : true)
+  const id = d && typeof d === 'object' && typeof d.id === 'string' && d.id ? d.id : props.item.id
+  emit('mark-read', { id, read })
+}
+function onWcArchive(ev: Event) {
+  const d = (ev as CustomEvent).detail
+  const archived = typeof d === 'boolean' ? d : (d && typeof d === 'object' && typeof d.archived === 'boolean' ? d.archived : true)
+  const id = d && typeof d === 'object' && typeof d.id === 'string' && d.id ? d.id : props.item.id
+  emit('archive', { id, archived })
+}
+function onWcDelete(ev: Event) {
+  const d = (ev as CustomEvent).detail
+  const id = d && typeof d === 'object' && typeof d.id === 'string' && d.id ? d.id : props.item.id
+  emit('delete', id)
+}
+function onWcRefresh() {
+  emit('refresh')
 }
 
-// The item as its component reads it: content, metadata and where it stands
-// (status, the action taken, when it was created and resolved). Kept current while mounted,
-// so a decision or a producer's closing note reaches the component in place.
 function setOrRemove(el: HTMLElement, name: string, value: string | undefined) {
-  if (value) el.setAttribute(name, value)
+  if (value !== undefined && value !== '') el.setAttribute(name, value)
   else el.removeAttribute(name)
 }
+
+function setProp(el: HTMLElement, key: string, value: unknown) {
+  try {
+    ;(el as unknown as Record<string, unknown>)[key] = value
+  } catch {
+    // Some custom elements expose read-only getters; attributes remain the fallback.
+  }
+}
+
+// Synchronizes both HTML attributes (for declarative/lightweight WCs like
+// kickside-inbox-notice and kickside-crm-merge-review) and structured JS
+// properties (for rich framework WCs).
 function describeItem(el: HTMLElement) {
-  el.setAttribute('content', props.item.content || '')
-  setOrRemove(el, 'data-meta', props.item.metadata ? JSON.stringify(props.item.metadata) : undefined)
-  setOrRemove(el, 'data-status', props.item.status)
-  setOrRemove(el, 'data-action', props.item.action)
-  setOrRemove(el, 'data-created-at', props.item.created_at ? String(props.item.created_at) : undefined)
-  setOrRemove(el, 'data-resolved-at', props.item.resolved_at ? String(props.item.resolved_at) : undefined)
+  const item = props.item
+  el.setAttribute('item-id', item.id)
+  el.setAttribute('item-type', item.item_type)
+  el.setAttribute('content', item.content || '')
+  setOrRemove(el, 'title', item.title)
+  setOrRemove(el, 'data-meta', item.metadata ? JSON.stringify(item.metadata) : undefined)
+  setOrRemove(el, 'status', item.status)
+  setOrRemove(el, 'data-status', item.status)
+  setOrRemove(el, 'action', item.action)
+  setOrRemove(el, 'data-action', item.action)
+  setOrRemove(el, 'priority', item.priority)
+  el.setAttribute('data-read', isRead.value ? 'true' : 'false')
+  el.setAttribute('data-archived', isArchived.value ? 'true' : 'false')
+  setOrRemove(el, 'data-created-at', item.created_at ? String(item.created_at) : undefined)
+  setOrRemove(el, 'data-resolved-at', item.resolved_at ? String(item.resolved_at) : undefined)
+  setOrRemove(el, 'data-resolving', props.resolving ? 'true' : undefined)
+
+  setProp(el, 'item', item)
+  setProp(el, 'itemId', item.id)
+  setProp(el, 'itemType', item.item_type)
+  setProp(el, 'itemTitle', item.title)
+  setProp(el, 'content', item.content || '')
+  setProp(el, 'meta', item.metadata || {})
+  setProp(el, 'status', item.status)
+  setProp(el, 'action', item.action)
+  setProp(el, 'priority', item.priority)
+  setProp(el, 'read', isRead.value)
+  setProp(el, 'archived', isArchived.value)
+  setProp(el, 'form', item.form)
+  setProp(el, 'files', item.files)
+  setProp(el, 'createdAt', item.created_at)
+  setProp(el, 'resolvedAt', item.resolved_at)
+  setProp(el, 'resolving', Boolean(props.resolving))
 }
 
 function unmountWc() {
   if (mountedEl) {
-    mountedEl.removeEventListener('inbox-resolve', onResolve)
+    mountedEl.removeEventListener('inbox-resolve', onWcResolve)
+    mountedEl.removeEventListener('inbox-mark-read', onWcMarkRead)
+    mountedEl.removeEventListener('inbox-archive', onWcArchive)
+    mountedEl.removeEventListener('inbox-delete', onWcDelete)
+    mountedEl.removeEventListener('inbox-refresh', onWcRefresh)
     mountedEl = null
   }
+  mountedItemId = null
 }
 
 async function mountWc() {
-  if (!props.tag || !host.value) return
+  const seq = ++mountSeq
   unmountWc()
+  if (!props.tag || !host.value) {
+    wcLoading.value = false
+    return
+  }
+  const tag = props.tag
+  const itemId = props.item.id
+  wcLoading.value = true
+  wcFailed.value = false
   try {
-    await loadByTagName(props.tag, { timeoutMs: 8000 })
-    const el = document.createElement(props.tag)
+    await loadByTagName(tag, { timeoutMs: 8000 })
+    if (seq !== mountSeq || !host.value || props.tag !== tag || props.item.id !== itemId) return
+    const el = document.createElement(tag)
     el.style.display = 'block'
     el.style.height = '100%'
-    el.setAttribute('item-id', props.item.id)
     describeItem(el)
-    el.addEventListener('inbox-resolve', onResolve)
+    el.addEventListener('inbox-resolve', onWcResolve)
+    el.addEventListener('inbox-mark-read', onWcMarkRead)
+    el.addEventListener('inbox-archive', onWcArchive)
+    el.addEventListener('inbox-delete', onWcDelete)
+    el.addEventListener('inbox-refresh', onWcRefresh)
     host.value.innerHTML = ''
     host.value.appendChild(el)
     mountedEl = el
-  } catch { wcFailed.value = true }
+    mountedItemId = itemId
+    wcLoading.value = false
+  } catch {
+    if (seq === mountSeq) {
+      wcLoading.value = false
+      wcFailed.value = true
+    }
+  }
 }
 
 // Ensure the shared markdown renderer element is defined before the decision
 // body references it, so agent prose renders formatted rather than as raw text.
-onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {}); void mountWc() })
-onUnmounted(unmountWc)
-watch([() => props.tag, () => props.item.id], () => { wcFailed.value = false; void mountWc() })
-watch(() => [props.item.content, props.item.metadata, props.item.status, props.item.action, props.item.resolved_at], () => {
-  if (mountedEl) describeItem(mountedEl)
-})
+onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => {}) })
+onUnmounted(() => { ++mountSeq; unmountWc() })
+
+// flush: 'post' guarantees `<div v-if="tag && !wcFailed" ref="host">` is in the
+// DOM before mountWc() runs, eliminating the race when item-types load after the
+// initial item selection (e.g. deep-linking /inbox/:id).
+watch([() => props.tag, () => props.item.id, host], () => {
+  if (!props.tag) {
+    ++mountSeq
+    unmountWc()
+    wcLoading.value = false
+    wcFailed.value = false
+    return
+  }
+  if (host.value && (!mountedEl || mountedEl.tagName.toLowerCase() !== props.tag.toLowerCase() || mountedItemId !== props.item.id)) {
+    wcFailed.value = false
+    void mountWc()
+  }
+}, { immediate: true, flush: 'post' })
+
+watch(
+  () => [
+    props.item.title,
+    props.item.content,
+    props.item.metadata,
+    props.item.status,
+    props.item.action,
+    props.item.priority,
+    props.item.read_at,
+    props.item.is_read,
+    props.item.archived_at,
+    props.item.is_archived,
+    props.item.resolved_at,
+    props.item.form,
+    props.item.files,
+    props.resolving,
+  ],
+  () => {
+    if (mountedEl && mountedItemId === props.item.id) describeItem(mountedEl)
+  },
+)
 </script>
 
 <template>
@@ -184,12 +332,53 @@ watch(() => [props.item.content, props.item.metadata, props.item.status, props.i
           <span>{{ typeText }}</span>
           <span :title="when(item.created_at)">{{ relativeWhen(item.created_at) }}</span>
           <Tag v-if="!pending" severity="secondary" :value="statusLabel(item)" class="kx-pill kx-tag-sm" />
+          <Tag v-if="isArchived" severity="secondary" value="Archived" class="kx-pill kx-tag-sm" />
         </div>
+      </div>
+      <div class="kx-detail-tools">
+        <Button
+          type="button"
+          text
+          rounded
+          size="small"
+          severity="secondary"
+          data-testid="inbox-toggle-read"
+          :disabled="stateBusy"
+          :aria-label="isRead ? 'Mark unread' : 'Mark read'"
+          :title="isRead ? 'Mark unread' : 'Mark read'"
+          @click="emit('mark-read', { id: item.id, read: !isRead })"
+        >
+          <template #icon="{ class: iconClass }">
+            <Icon :icon="isRead ? 'tabler:mail' : 'tabler:mail-opened'" :class="iconClass" aria-hidden="true" />
+          </template>
+        </Button>
+        <Button
+          type="button"
+          text
+          rounded
+          size="small"
+          severity="secondary"
+          data-testid="inbox-toggle-archive"
+          :disabled="stateBusy"
+          :aria-label="isArchived ? 'Unarchive' : 'Archive'"
+          :title="isArchived ? 'Unarchive' : 'Archive'"
+          @click="emit('archive', { id: item.id, archived: !isArchived })"
+        >
+          <template #icon="{ class: iconClass }">
+            <Icon :icon="isArchived ? 'tabler:archive-off' : 'tabler:archive'" :class="iconClass" aria-hidden="true" />
+          </template>
+        </Button>
       </div>
     </header>
 
     <div class="kx-detail-body">
-      <div v-if="tag && !wcFailed" ref="host" class="kx-wc-host" />
+      <div v-if="tag && !wcFailed" class="kx-wc-wrap">
+        <div v-if="wcLoading" class="kx-wc-loading" role="status" data-testid="inbox-wc-loading">
+          <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
+          <span>Loading view…</span>
+        </div>
+        <div ref="host" class="kx-wc-host" />
+      </div>
       <div v-else-if="isDecision" class="kx-native-body">
         <wc-render-markdown v-if="decisionPrompt" class="kx-md" :source="decisionPrompt"></wc-render-markdown>
         <wc-render-markdown v-if="decisionContextView.kind === 'text'" class="kx-md" :source="decisionContextView.text"></wc-render-markdown>
@@ -265,7 +454,7 @@ watch(() => [props.item.content, props.item.metadata, props.item.status, props.i
         <dl v-if="metaFields.length" class="kx-fields">
           <div v-for="(f, i) in metaFields" :key="i" class="kx-field-row">
             <dt>{{ f.label }}</dt>
-            <dd>{{ f.value }}</dd>
+            <dd :class="{ 'kx-field-long': f.long }">{{ f.value }}</dd>
           </div>
         </dl>
       </div>

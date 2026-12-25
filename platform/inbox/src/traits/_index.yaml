@@ -79,3 +79,254 @@ entries:
     modules: [security]
     imports:
       inbox_writer: kickside.inbox.persist:inbox_writer
+
+  - name: inbox_reader
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: Read Inbox
+      public: true
+      icon: tabler:inbox
+      comment: Lets an agent inspect and summarize the caller's review inbox items.
+      tags: [inbox, review, read]
+    prompt: |
+      You can read the user's review inbox using ListInboxItems and GetInboxItem.
+      Start with ListInboxItems to scan pending, unread, resolved, or archived
+      items (filter by status, unread, item_type, priority, or query), then call
+      GetInboxItem on specific ids when you need the full body, metadata, or
+      attachment details. Never invent items or claim actions were taken unless
+      verified through tool results.
+    tools:
+      - kickside.inbox.traits:inbox_list_tool
+      - kickside.inbox.traits:inbox_get_tool
+
+  - name: inbox_manager
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: Manage Inbox
+      public: true
+      icon: tabler:mail-check
+      comment: Lets an agent read, submit, organize (read/unread, archive), resolve, and delete items in the caller's inbox.
+      tags: [inbox, review, manage, hil]
+    prompt: |
+      You can read and manage the user's review inbox:
+      - ListInboxItems / GetInboxItem: inspect pending, unread, resolved, or archived items.
+      - SubmitToInbox: escalate a new item for human review.
+      - UpdateInboxItems: mark one or more items read/unread or archive/unarchive them.
+      - ResolveInboxItem: apply a declared resolution action (such as approve, reject, or dismiss) when explicitly requested.
+      - DeleteInboxItem: permanently delete an item when explicitly requested.
+      Inspect items before resolving or deleting them, and always confirm ambiguous destructive actions.
+    tools:
+      - kickside.inbox.traits:inbox_list_tool
+      - kickside.inbox.traits:inbox_get_tool
+      - kickside.inbox.traits:inbox_submit_tool
+      - kickside.inbox.traits:inbox_update_tool
+      - kickside.inbox.traits:inbox_resolve_tool
+      - kickside.inbox.traits:inbox_delete_tool
+
+  - name: inbox_list_tool
+    kind: function.lua
+    meta:
+      type: tool
+      title: List Inbox Items
+      mcp:
+        required_scopes:
+          - state.read
+      llm_alias: ListInboxItems
+      llm_description: "List compact summaries of items in the caller's review inbox with status, unread, type, priority, and text search filters. Failures return no result and a typed tool error with a clear message."
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "status": { "type": "string", "enum": ["pending", "resolved", "archived", "all"], "description": "Folder filter; defaults to pending." },
+            "unread": { "type": "boolean", "description": "Filter by unread (true) or read (false)." },
+            "item_type": { "type": "string", "description": "Filter by declared inbox item type (e.g. notice, flow_decision, tool_approval)." },
+            "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"], "description": "Filter by priority." },
+            "query": { "type": "string", "description": "Case-insensitive search text matched against title, body, and metadata." },
+            "page": { "type": "integer", "minimum": 1, "description": "1-based page number; defaults to 1." },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Page size (1..50); defaults to 20." }
+          },
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "items": { "type": "array", "items": { "type": "object" } },
+            "count": { "type": "integer" },
+            "total_count": { "type": "integer" },
+            "page": { "type": "integer" },
+            "limit": { "type": "integer" },
+            "has_more": { "type": "boolean" },
+            "counts": { "type": "object" }
+          },
+          "required": ["items", "count", "total_count", "has_more"]
+        }
+    source: file://inbox_list.lua
+    method: handle
+    modules: [security]
+    imports:
+      inbox_reader: kickside.inbox.persist:inbox_reader
+      inbox_types: kickside.inbox:inbox_types
+
+  - name: inbox_get_tool
+    kind: function.lua
+    meta:
+      type: tool
+      title: Get Inbox Item
+      mcp:
+        required_scopes:
+          - state.read
+      llm_alias: GetInboxItem
+      llm_description: "Read full details, body, metadata, outcome, and attachment summaries for one item in the caller's inbox. Failures return no result and a typed tool error with a clear message."
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "description": "Inbox item id." }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "item": { "type": "object" }
+          },
+          "required": ["item"]
+        }
+    source: file://inbox_get.lua
+    method: handle
+    modules: [security]
+    imports:
+      inbox_reader: kickside.inbox.persist:inbox_reader
+      inbox_files: kickside.inbox:inbox_files
+      object_fields: kickside.inbox.persist:object_fields
+      inbox_types: kickside.inbox:inbox_types
+
+  - name: inbox_update_tool
+    kind: function.lua
+    meta:
+      type: tool
+      title: Update Inbox Items
+      mcp:
+        required_scopes:
+          - state.read
+          - state.write
+      llm_alias: UpdateInboxItems
+      llm_description: "Mark one or more items in the caller's inbox as read, unread, archived, or unarchived. Failures return no result and a typed tool error with a clear message."
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "action": { "type": "string", "enum": ["mark_read", "mark_unread", "archive", "unarchive"], "description": "State transition to apply." },
+            "id": { "type": "string", "minLength": 1, "description": "Single inbox item id." },
+            "ids": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 50, "description": "Batch of inbox item ids." }
+          },
+          "required": ["action"],
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "success": { "type": "boolean" },
+            "action": { "type": "string" },
+            "succeeded": { "type": "array", "items": { "type": "string" } },
+            "failed": { "type": "array", "items": { "type": "object" } }
+          },
+          "required": ["success", "action", "succeeded", "failed"]
+        }
+    security:
+      policies:
+      - kickside.inbox.security:state_output_publish
+    source: file://inbox_update.lua
+    method: handle
+    modules: [security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
+
+  - name: inbox_resolve_tool
+    kind: function.lua
+    meta:
+      type: tool
+      title: Resolve Inbox Item
+      approval: { required: true }
+      mcp:
+        required_scopes:
+          - state.read
+          - state.write
+      llm_alias: ResolveInboxItem
+      llm_description: "Apply a declared resolution action (for example approve, reject, or dismiss) to a pending item in the caller's inbox. Failures return no result and a typed tool error with a clear message."
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "description": "Pending inbox item id." },
+            "action": { "type": "string", "minLength": 1, "description": "Action declared by the item type (e.g. approve, reject, dismiss)." },
+            "form": { "type": "object", "description": "Optional decision form values matching the item's form schema." }
+          },
+          "required": ["id", "action"],
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "success": { "type": "boolean", "const": true },
+            "id": { "type": "string" },
+            "status": { "type": "string" },
+            "action": { "type": "string" },
+            "resolved_at": { "type": "number" }
+          },
+          "required": ["success", "id", "status", "action"]
+        }
+    security:
+      policies:
+      - kickside.inbox.security:resolve_output_publish
+    source: file://inbox_resolve_tool.lua
+    method: handle
+    modules: [security]
+    imports:
+      inbox_resolve: kickside.inbox:inbox_resolve
+
+  - name: inbox_delete_tool
+    kind: function.lua
+    meta:
+      type: tool
+      title: Delete Inbox Item
+      approval: { required: true }
+      mcp:
+        required_scopes:
+          - state.read
+          - state.write
+      llm_alias: DeleteInboxItem
+      llm_description: "Permanently delete one item from the caller's inbox. Failures return no result and a typed tool error with a clear message."
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "minLength": 1, "description": "Inbox item id to delete." }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "success": { "type": "boolean", "const": true },
+            "id": { "type": "string" }
+          },
+          "required": ["success", "id"]
+        }
+    security:
+      policies:
+      - kickside.inbox.security:delete_output_publish
+    source: file://inbox_delete_tool.lua
+    method: handle
+    modules: [security]
+    imports:
+      inbox_writer: kickside.inbox.persist:inbox_writer
