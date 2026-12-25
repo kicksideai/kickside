@@ -412,9 +412,6 @@ wippy-loading, wippy-error { height: 100%; }
   --km-cols: 32px minmax(0, 1.75fr) minmax(0, 1.3fr) 76px var(--km-acts-w);
   --km-acts-w: 146px;
 }
-.km-pool.kx-system-pane:has(> .kx-system-body > .kx-empty) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
 
 .km-pool-head {
   container: km-pool-head / inline-size;
