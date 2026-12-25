@@ -242,6 +242,20 @@ entries:
       test: wippy.test:test
       principal_fixture: kickside.ui:principal_fixture
 
+  - name: appearance_trait_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_ui_appearance_trait
+      group: KickSide UI
+      comment: Admin-scoped Workspace Appearance agent trait, MCP presets, AppearanceRead/AppearanceManage tools, validation guards, and non-admin member refusal.
+    source: file://appearance_trait_test.lua
+    method: run
+    modules: [base64, fs, funcs, http_client, json, registry, security, sql]
+    imports:
+      test: wippy.test:test
+      principal_fixture: kickside.ui:principal_fixture
+
   - name: nav_realtime_broadcast
     kind: function.lua
     source: file://nav_realtime_fake.lua

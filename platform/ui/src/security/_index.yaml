@@ -26,12 +26,34 @@ entries:
       actions: access
       effect: allow
 
+  - name: appearance_admin_access
+    kind: security.policy
+    meta:
+      title: Workspace appearance tools
+      comment: Allows host administrators to discover and invoke workspace appearance agent traits, tools, and MCP presets.
+    groups: []
+    policy:
+      resources:
+        - kickside.ui.traits:appearance
+        - kickside.ui.traits:appearance_read
+        - kickside.ui.traits:appearance_manage
+        - kickside.ui.mcp:appearance_reader
+        - kickside.ui.mcp:appearance_admin
+      actions:
+        - registry.get
+        - registry.find
+        - funcs.call
+        - access
+      effect: allow
+
   - name: admin_scope
     kind: ns.requirement
     meta:
       value_kind: security.scope
-      comment: Application administrator security group allowed to resolve system onboarding.
-      description: Application administrator security group allowed to resolve system onboarding.
+      comment: Application administrator security group allowed to resolve system onboarding and use workspace appearance tools.
+      description: Application administrator security group allowed to resolve system onboarding and use workspace appearance tools.
     targets:
       - entry: kickside.ui.security:system_onboarding_access
+        path: ".groups +="
+      - entry: kickside.ui.security:appearance_admin_access
         path: ".groups +="

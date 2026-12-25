@@ -141,10 +141,9 @@ entries:
       comment: PUT /nav/config — set nav system controls.
     source: file://set_config.lua
     method: handler
-    modules: [http, json, security, contract]
+    modules: [http, json, security]
     imports:
-      ui_types: kickside.ui:types
-      chat_appearance: kickside.ui:chat_appearance
+      appearance_service: kickside.ui:appearance_service
     security:
       policies:
         - kickside.ui.api:nav_changed_broadcast
@@ -168,7 +167,7 @@ entries:
     modules: [http, security]
     imports:
       ui_types: kickside.ui:types
-      branding: kickside.ui:branding
+      appearance_service: kickside.ui:appearance_service
 
   - name: upload_logo.endpoint
     kind: http.endpoint
