@@ -68,7 +68,7 @@ export async function sendFirstMessage(sessionId: string, message: string): Prom
     const response = await ws.sendWithResponse({
       type: 'session_message',
       session_id: sessionId,
-      data: { text: message, runtime_context: { tool_approval_ui: 1 } },
+      data: { text: message },
     })
     const data = response.data
     const kind = data && 'type' in data ? data.type : undefined
