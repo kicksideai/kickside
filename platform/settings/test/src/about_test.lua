@@ -51,5 +51,18 @@ return { run = test.run_cases(function()
             test.is_nil(value)
             test.is_true(err ~= nil)
         end)
+
+        test.it("tolerates missing entries table and entries without registry metadata", function()
+            local value, err = about.describe({ resolution = { modules = {} } }, "Notices", system.version(), "app:definition")
+            test.is_nil(err)
+            test.is_nil(value.version)
+
+            local value2, err2 = about.describe({
+                entries = { { id = "app:definition" } },
+                resolution = { modules = { { name = "example/app", version = "1.0.0" } } },
+            }, "Notices", system.version(), "app:definition")
+            test.is_nil(err2)
+            test.is_nil(value2.version)
+        end)
     end)
 end) }

@@ -20,6 +20,8 @@ exclude_meta:
 exclude:
   - "test/**"
   - "test:**"
+  - "test-key-errors/**"
+  - "test-key-errors:**"
   - "app:**"
   - "tests/**"
   - "test-support/**"

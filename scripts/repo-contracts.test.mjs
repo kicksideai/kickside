@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkRepoModuleReadmes, validateModuleReadme } from './module-readmes.mjs'
@@ -1325,6 +1326,24 @@ const STANDARD_HOST_DEFAULTS = {
   'security.scope': new Set(['app.security:admin']),
   'fs.directory': new Set(['app:data_dir']),
 }
+// Frozen ratchet of existing upgrade/first-boot/transitive ns.requirement host defaults.
+// New requirements in reusable core/* and platform/* packages must not add app:* defaults.
+const LEGACY_HOST_DEFAULT_ALLOWLIST = new Set([
+  'kickside.blocks:process_host',
+  'kickside.first-run:web_router',
+  'kickside.first-run:api_router',
+  'kickside.first-run:ui_server',
+  'kickside.hub:process_host',
+  'kickside.inbox:api_router',
+  'kickside.inbox:ui_server',
+  'kickside.knowledge:api_router',
+  'kickside.knowledge:ui_server',
+  'kickside.security:process_host',
+  'kickside.self_reflection.security:admin_scope',
+  'kickside.settings:process_host',
+  'kickside.users:data_dir',
+  'kickside.users:process_host',
+])
 
 function findHostOwnedBindings(value, path = []) {
   const out = []
@@ -1341,7 +1360,7 @@ function findHostOwnedBindings(value, path = []) {
   return out
 }
 
-function checkHostOwnedResources(root) {
+function checkHostOwnedResources(root, { allowLegacyDefaults = LEGACY_HOST_DEFAULT_ALLOWLIST } = {}) {
   const errors = []
   for (const mod of listModules(root)) {
     if (mod === 'app' || !existsSync(join(root, mod, 'src'))) continue
@@ -1353,7 +1372,12 @@ function checkHostOwnedResources(root) {
         if (entry.meta?.type === 'test' || entry.meta?.type === 'test_helper') continue
         const entryId = ns ? `${ns}:${entry.name}` : String(entry.name)
         for (const [field, value] of findHostOwnedBindings(entry)) {
-          if (entry.kind === 'ns.requirement' && field === 'default' && STANDARD_HOST_DEFAULTS[entry.meta?.value_kind]?.has(value)) continue
+          if (
+            entry.kind === 'ns.requirement'
+            && field === 'default'
+            && allowLegacyDefaults.has(entryId)
+            && STANDARD_HOST_DEFAULTS[entry.meta?.value_kind]?.has(value)
+          ) continue
           errors.push(`${rel}:${entryId}:${field}: reusable package must not select host-owned resource '${value}'`)
         }
       }
@@ -1362,8 +1386,33 @@ function checkHostOwnedResources(root) {
   return errors
 }
 
-test('rule 13: reusable modules do not select host-owned resources directly', () => {
+test('rule 13: reusable modules do not select host-owned resources directly or add new app:* defaults', () => {
   assert.deepEqual(checkHostOwnedResources(ROOT), [])
+})
+
+test('rule 13: host-owned resource guard rejects new app:* defaults and direct bindings', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kickside-rule13-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'platform/demo/src'), { recursive: true })
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\n')
+  writeFileSync(join(dir, 'platform/demo/src/_index.yaml'), [
+    'version: "1.0"',
+    'namespace: kickside.demo',
+    'entries:',
+    '  - name: api_router',
+    '    kind: ns.requirement',
+    '    default: app:api',
+    '    meta:',
+    '      value_kind: http.router',
+    '  - name: status.endpoint',
+    '    kind: http.endpoint',
+    '    meta:',
+    '      router: app:api',
+  ].join('\n'))
+  const violations = checkHostOwnedResources(dir, { allowLegacyDefaults: new Set() })
+  assert.equal(violations.length, 2)
+  assert.match(violations[0], /kickside\.demo:api_router:default/)
+  assert.match(violations[1], /kickside\.demo:status\.endpoint:meta\.router/)
 })
 
 test('rule 27: module README guard rejects missing, traversing, empty, or dev-stub Hub READMEs', () => {
@@ -1400,4 +1449,219 @@ test('rule 28: view.component entries declare props, events, and css inside meta
     }
   }
   assert.deepEqual(misplaced, [])
+})
+
+// Rule 29: modules with checked-in static/*.map source maps must exclude them from published packages.
+function checkSourceMapExcludes(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    const staticDir = join(root, mod, 'static')
+    if (!existsSync(staticDir)) continue
+    const maps = walkAt(root, `${mod}/static`, p => p.endsWith('.map'))
+    if (!maps.length) continue
+    const manifest = loadYamlFile(root, `${mod}/wippy.yaml`)
+    const excludes = new Set((manifest.exclude ?? []).map(String))
+    const coversAll = excludes.has('**/*.map') || (excludes.has('static/*.map') && excludes.has('static/**/*.map'))
+    if (!coversAll) {
+      errors.push(`${mod}/wippy.yaml: static/ contains ${maps.length} .map file(s) without excluding both "static/*.map" and "static/**/*.map"`)
+    }
+  }
+  return errors
+}
+
+test('rule 29: modules with static/*.map files exclude source maps in wippy.yaml', () => {
+  assert.deepEqual(checkSourceMapExcludes(ROOT), [])
+})
+
+test('rule 29: source-map exclude guard rejects unexcluded static/*.map files', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kickside-rule29-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'platform/demo/static'), { recursive: true })
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\nexclude:\n  - "test/**"\n')
+  writeFileSync(join(dir, 'platform/demo/static/index.js.map'), '{}')
+  assert.equal(checkSourceMapExcludes(dir).length, 1)
+
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\nexclude:\n  - "static/*.map"\n  - "static/**/*.map"\n')
+  assert.deepEqual(checkSourceMapExcludes(dir), [])
+})
+
+// Rule 30: ban bare :retryable() ternary truthiness in non-test Lua.
+// Wippy's err:retryable() returns true | false | nil; treating it as a bare boolean
+// (especially `not err:retryable()`) misclassifies unset (nil) retryability as permanent.
+function maskLuaCommentsAndStrings(source) {
+  const re = /(?<comment>--\[(?<ce>=*)\[[\s\S]*?\]\k<ce>\]|--[^\n]*)|(?<long>\[(?<se>=*)\[[\s\S]*?\]\k<se>\])|(?<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g
+  return source.replace(re, (...args) => {
+    const groups = args.at(-1)
+    const raw = args[0]
+    if (groups.comment !== undefined) return raw.replace(/[^\n]/g, ' ')
+    return `"${raw.slice(1, -1).replace(/[^\n]/g, ' ')}"`
+  })
+}
+
+function findBareRetryableViolations(source) {
+  const masked = maskLuaCommentsAndStrings(source)
+  const lines = masked.split('\n')
+  const rawLines = source.split('\n')
+  const found = []
+  const negatedRe = /\bnot\s+(?:\([^)\n]+\)|[A-Za-z_][A-Za-z0-9_.]*)\s*:\s*retryable\s*\(\s*\)/
+  const bareBranchRe = /\b(?:if|elseif)\b[^\n]*?(?:\([^)\n]+\)|[A-Za-z_][A-Za-z0-9_.]*)\s*:\s*retryable\s*\(\s*\)(?!\s*(?:==|~=))/
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
+    if (!line.includes(':retryable')) continue
+    if (negatedRe.test(line)) {
+      found.push(`${i + 1}: negated ternary :retryable() (compare explicitly to == false or ~= false): ${rawLines[i].trim()}`)
+      continue
+    }
+    if (bareBranchRe.test(line)) {
+      // Allow assignment/return/table value inside a single-line `if <cond> then x = err:retryable() end`
+      const condPart = line.split(/\bthen\b/)[0]
+      if (/(?:\([^)\n]+\)|[A-Za-z_][A-Za-z0-9_.]*)\s*:\s*retryable\s*\(\s*\)(?!\s*(?:==|~=))/.test(condPart)) {
+        found.push(`${i + 1}: bare ternary :retryable() in branch condition (compare explicitly to == true or ~= false): ${rawLines[i].trim()}`)
+      }
+    }
+  }
+  return found
+}
+
+// Existing legacy sites tracked for follow-up cleanup; new code must always compare :retryable() explicitly.
+const LEGACY_BARE_RETRYABLE_FILES = new Set([
+  'core/component/src/persist/delete_custody.lua',
+  'core/core/src/lifecycle/boot.lua',
+  'core/core/src/lifecycle/reaper.lua',
+  'core/core/src/retention/service/owner_hooks.lua',
+  'core/jobs/src/persist/lifecycle_transition.lua',
+  'platform/oauth/src/refresh_worker.lua',
+  'platform/security/src/api/delegation.lua',
+  'platform/uploads/src/pipeline.lua',
+  'platform/uploads/src/retention.lua',
+  'platform/uploads/src/service/process_job.lua',
+])
+
+function checkNoBareRetryableTruthiness(root, { allowLegacyFiles = LEGACY_BARE_RETRYABLE_FILES } = {}) {
+  const errors = []
+  const roots = ['core', 'platform', 'app/src']
+  for (const base of roots) {
+    for (const rel of walkAt(root, base, p => p.endsWith('.lua') && !p.endsWith('_test.lua') && !p.split('/').some(s => CONTRACT_EXCLUDED_PARTS.has(s)))) {
+      if (allowLegacyFiles.has(rel)) continue
+      const source = readFileSync(join(root, rel), 'utf8')
+      for (const detail of findBareRetryableViolations(source)) {
+        errors.push(`${rel}:${detail}`)
+      }
+    }
+  }
+  return errors
+}
+
+test('rule 30: non-test Lua avoids bare ternary :retryable() truthiness checks', () => {
+  assert.deepEqual(checkNoBareRetryableTruthiness(ROOT), [])
+})
+
+test('rule 30: bare :retryable() guard catches ternary traps and allows explicit comparisons', () => {
+  const bad = [
+    'if not err:retryable() then return end',
+    'if err:retryable() then return err end',
+    'if committed and errors.is(err, errors.CONFLICT) and err:retryable() then retry() end',
+    'return type(err) == "userdata" and not err:retryable()',
+  ]
+  for (const snippet of bad) {
+    assert.ok(findBareRetryableViolations(snippet).length > 0, `expected violation for: ${snippet}`)
+  }
+
+  const good = [
+    'if err:retryable() == false then return end',
+    'if err:retryable() == true then return err end',
+    'if err:retryable() ~= false then retry() end',
+    'local out = { retryable = err:retryable() }',
+    'if type(err) == "userdata" then retryable = (err :: error):retryable() end',
+    'local r = typed and err:retryable() or false',
+    '-- if not err:retryable() then end',
+    'local msg = "if not err:retryable() then end"',
+  ]
+  for (const snippet of good) {
+    assert.deepEqual(findBareRetryableViolations(snippet), [], `unexpected violation for: ${snippet}`)
+  }
+})
+
+// Rule 31: contract.binding entries must not declare deprecated meta.ports
+// (automation ports belong on standalone meta.type: kickside.automation.port entries).
+function checkNoDeprecatedBindingMetaPorts(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    if (mod === 'app' || !existsSync(join(root, mod, 'src'))) continue
+    for (const rel of walkAt(root, `${mod}/src`, p => p.endsWith('.yaml'))) {
+      const doc = loadYamlFile(root, rel)
+      const ns = doc.namespace
+      for (const entry of doc.entries ?? []) {
+        if (!entry || entry.kind !== 'contract.binding') continue
+        if (entry.meta && Object.prototype.hasOwnProperty.call(entry.meta, 'ports')) {
+          const entryId = ns ? `${ns}:${entry.name}` : String(entry.name)
+          errors.push(`${rel}:${entryId}: contract.binding must not declare deprecated meta.ports`)
+        }
+      }
+    }
+  }
+  return errors
+}
+
+test('rule 31: contract.binding entries do not declare deprecated meta.ports', () => {
+  assert.deepEqual(checkNoDeprecatedBindingMetaPorts(ROOT), [])
+})
+
+test('rule 31: deprecated meta.ports guard rejects contract.binding ports and allows block descriptors', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kickside-rule31-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'platform/demo/src'), { recursive: true })
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\n')
+  writeFileSync(join(dir, 'platform/demo/src/_index.yaml'), [
+    'version: "1.0"',
+    'namespace: kickside.demo',
+    'entries:',
+    '  - name: bad_binding',
+    '    kind: contract.binding',
+    '    meta:',
+    '      ports: [out]',
+    '  - name: ok_block',
+    '    kind: registry.entry',
+    '    meta:',
+    '      ports: [out]',
+  ].join('\n'))
+  const violations = checkNoDeprecatedBindingMetaPorts(dir)
+  assert.equal(violations.length, 1)
+  assert.match(violations[0], /kickside\.demo:bad_binding/)
+})
+
+// Rule 32: sibling test/harness directories in non-app modules must be excluded from wippy.yaml.
+function isTestHarnessDirName(name) {
+  return name === 'test' || name.startsWith('test-') || name.endsWith('-test') || name === 'lint-harness' || name === 'eval'
+}
+
+function checkTestHarnessExcludes(root) {
+  const errors = []
+  for (const mod of listModules(root)) {
+    if (mod === 'app') continue
+    const manifest = loadYamlFile(root, `${mod}/wippy.yaml`)
+    const excludes = new Set((manifest.exclude ?? []).map(String))
+    for (const entry of readdirSync(join(root, mod), { withFileTypes: true })) {
+      if (!entry.isDirectory() || !isTestHarnessDirName(entry.name)) continue
+      if (!excludes.has(`${entry.name}/**`)) {
+        errors.push(`${mod}/wippy.yaml: exclude harness directory "${entry.name}/**"`)
+      }
+    }
+  }
+  return errors
+}
+
+test('rule 32: every sibling test harness directory is excluded in wippy.yaml', () => {
+  assert.deepEqual(checkTestHarnessExcludes(ROOT), [])
+})
+
+test('rule 32: test harness exclude guard rejects unexcluded sibling harness directories', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kickside-rule32-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'platform/demo/one-scope-test'), { recursive: true })
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\nexclude:\n  - "test/**"\n')
+  assert.equal(checkTestHarnessExcludes(dir).length, 1)
+
+  writeFileSync(join(dir, 'platform/demo/wippy.yaml'), 'organization: kickside\nmodule: demo\ntype: plugin\nexclude:\n  - "test/**"\n  - "one-scope-test/**"\n')
+  assert.deepEqual(checkTestHarnessExcludes(dir), [])
 })
