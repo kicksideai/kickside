@@ -223,6 +223,116 @@ local function define_tests()
                 if not ok then error(body_err) end
             end
         end)
+
+        test.it("retries a projection slot when Core output append hits a rolled-back SQL trigger error", function()
+            local output_type = "kickside.test:trigger_fault_output"
+            local db = assert(sql.get("app:db"))
+            local dbtype = tostring(db:type())
+            local postgres = dbtype == sql.type.POSTGRES
+            local thread_id = thread_with_event(db)
+            local registered, reg_err = writer.register_projection(db, thread_id, {
+                kind = "trigger-fault-retry",
+                projection_key = "trigger-fault-retry",
+                worker_ref = "func://app:test_count_worker",
+                events = { input = { { type = "test:event" } } },
+                system_identity = true,
+                worker_config = {
+                    append_test_event = {
+                        when_to_seq = 1,
+                        event_type = output_type,
+                        external_id = "trigger-fault-1",
+                    },
+                },
+            })
+            db:release()
+            test.is_nil(reg_err, tostring(reg_err))
+            test.not_nil(registered)
+            local cursor_id = tostring((registered :: table).cursor_id)
+            local job_id = tostring((registered :: table).job_id)
+            local projection_id = tostring((registered :: table).projection_id)
+
+            local function set_trigger(enabled: boolean)
+                local handle = assert(sql.get("app:db"))
+                local ok_trig, trig_err = pcall(function()
+                    local cond = "NEW.thread_id = '" .. thread_id .. "' AND NEW.type = '" .. output_type .. "'"
+                    if enabled then
+                        if postgres then
+                            assert(handle:execute([[CREATE OR REPLACE FUNCTION core_slot_test_fault() RETURNS trigger AS $$
+                                BEGIN RAISE EXCEPTION 'fixture blocks projection output'; END; $$ LANGUAGE plpgsql]]))
+                            assert(handle:execute("CREATE TRIGGER core_slot_test_fault BEFORE INSERT ON kickside_event FOR EACH ROW WHEN ("
+                                .. cond .. ") EXECUTE FUNCTION core_slot_test_fault()"))
+                        else
+                            assert(handle:execute("CREATE TRIGGER core_slot_test_fault BEFORE INSERT ON kickside_event WHEN "
+                                .. cond .. " BEGIN SELECT RAISE(ABORT, 'fixture blocks projection output'); END"))
+                        end
+                    else
+                        assert(handle:execute("DROP TRIGGER IF EXISTS core_slot_test_fault" .. (postgres and " ON kickside_event" or "")))
+                        if postgres then assert(handle:execute("DROP FUNCTION IF EXISTS core_slot_test_fault()")) end
+                    end
+                end)
+                handle:release()
+                if not ok_trig then error(trig_err) end
+            end
+
+            local open_db: sql.DB? = nil
+            local ok, body_err = pcall(function()
+                set_trigger(true)
+                local result, run_err = run_slot_attempt(job_id, cursor_id)
+                test.is_nil(result)
+                test.not_nil(run_err)
+                test.contains(tostring(run_err), "fixture blocks projection output")
+                if not postgres then
+                    test.is_true((run_err :: error):retryable())
+                end
+
+                open_db = assert(sql.get("app:db"))
+                local handle = open_db :: sql.DB
+                local cursor = read(handle,
+                    "SELECT status, last_seq, last_error FROM kickside_projection_cursor WHERE id=$1",
+                    { cursor_id })
+                local slot = read(handle,
+                    "SELECT status, scheduled_at, attempts, last_error FROM kickside_job WHERE id=$1",
+                    { job_id })
+                local outputs, out_err = handle:query(
+                    "SELECT id FROM kickside_event WHERE thread_id=$1 AND type=$2",
+                    { thread_id, output_type })
+                handle:release()
+                open_db = nil
+                test.is_nil(out_err, tostring(out_err))
+                test.eq(cursor.status, "active")
+                test.eq(tonumber(cursor.last_seq), 0)
+                test.contains(tostring(cursor.last_error), "fixture blocks projection output")
+                test.eq(slot.status, "pending")
+                test.is_true(tonumber(slot.attempts) > 0)
+                test.not_nil(slot.scheduled_at)
+                test.eq(#(outputs :: table[]), 0)
+
+                set_trigger(false)
+                local recovered, recover_err = run_slot_attempt(job_id, cursor_id)
+                test.is_nil(recover_err, tostring(recover_err))
+                test.not_nil(recovered)
+                test.is_true((recovered :: table).self_completed)
+
+                open_db = assert(sql.get("app:db"))
+                handle = open_db :: sql.DB
+                local cursor_after = read(handle,
+                    "SELECT status, last_seq FROM kickside_projection_cursor WHERE id=$1",
+                    { cursor_id })
+                local outputs_after, out_after_err = handle:query(
+                    "SELECT id FROM kickside_event WHERE thread_id=$1 AND type=$2",
+                    { thread_id, output_type })
+                handle:release()
+                open_db = nil
+                test.is_nil(out_after_err, tostring(out_after_err))
+                test.eq(cursor_after.status, "active")
+                test.eq(tonumber(cursor_after.last_seq), 1)
+                test.eq(#(outputs_after :: table[]), 1)
+            end)
+            if open_db then (open_db :: sql.DB):release() end
+            pcall(set_trigger, false)
+            cleanup(thread_id, projection_id)
+            if not ok then error(body_err) end
+        end)
     end)
 end
 

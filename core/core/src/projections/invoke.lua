@@ -693,6 +693,9 @@ function M.run(input: any): (table?, error?)
     end
     if not attempt_err or result then return result, attempt_err end
     if job_types.is_lease_lost_error(attempt_err) then return nil, attempt_err end
+    if type(apply.retryable_storage_error) == "function" then
+        attempt_err = apply.retryable_storage_error(attempt_err)
+    end
     -- Match core/jobs worker_completion.failure_class_for(..., true): any
     -- non-retryable error or deterministic kind parks the slot, so the cursor
     -- must move to invalid instead of staying active with scheduled_at = NULL.
