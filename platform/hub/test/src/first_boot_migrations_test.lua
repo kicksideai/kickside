@@ -6,6 +6,16 @@ local time = require("time")
 
 local OBSERVER = "app:first_boot_migrations_observer"
 
+-- Notices and the exit arrive on separate channels, in either order: takes the notices sent before the exit.
+local function take_remaining(notices: any, trace: { string }): ()
+    local settle = time.after("200ms")
+    while true do
+        local selected = channel.select({ notices:case_receive(), settle:case_receive() })
+        if selected.channel ~= notices then break end
+        trace[#trace + 1] = tostring(selected.value)
+    end
+end
+
 local function run_process(entry: string): ({ string }, any)
     local lifecycle = process.events()
     assert(process.registry.register(OBSERVER, nil, process.registry.CONSISTENT))
@@ -24,12 +34,7 @@ local function run_process(entry: string): ({ string }, any)
             break
         end
     end
-    local settle = time.after("200ms")
-    while true do
-        local selected = channel.select({ notices:case_receive(), settle:case_receive() })
-        if selected.channel ~= notices then break end
-        trace[#trace + 1] = tostring(selected.value)
-    end
+    take_remaining(notices, trace)
     process.unlisten(notices)
     process.registry.unregister(OBSERVER, process.registry.CONSISTENT)
     return trace, result
@@ -78,6 +83,7 @@ local function define_tests()
                 elseif selected.value.kind == process.event.EXIT and selected.value.from == pid then
                     active_pid = nil
                     result = selected.value.result
+                    take_remaining(notices, trace)
                     return trace, result
                 end
             end
@@ -94,6 +100,7 @@ local function define_tests()
                     break
                 end
             end
+            take_remaining(notices, trace)
             return trace, result
         end
 
