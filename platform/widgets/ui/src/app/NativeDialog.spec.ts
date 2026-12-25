@@ -36,4 +36,12 @@ describe('NativeDialog', () => {
     expect(close).not.toHaveBeenCalled()
     expect((w.element as HTMLDialogElement).open).toBe(true)
   })
+
+  it('draws its close button with an icon', () => {
+    const w = mount(NativeDialog, { global, props: { visible: true, label: 'Install' } })
+    const close = w.get('[aria-label="Close dialog"]')
+    expect(close.find('svg').exists()).toBe(true)
+    expect(close.text()).toBe('')
+    w.unmount()
+  })
 })
