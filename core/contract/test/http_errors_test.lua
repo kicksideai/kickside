@@ -19,26 +19,36 @@ local matrix = {
 
 local function define_tests()
     test.describe("Canonical HTTP errors", function()
-        test.it("retains published HTTP method contracts alongside typed classification", function()
+        test.it("redacts 5xx messages in status() while preserving safe 4xx messages", function()
+            local sql_leak = 'pq: relation "app_secrets" does not exist at character 15'
             for _, row in ipairs(matrix) do
-                local err = errors.new({ kind = row[1], message = "opaque" })
+                local err = errors.new({ kind = row[1], message = sql_leak })
                 local expected_status = row[1] == errors.INVALID and 400 or row[1] == errors.NOT_FOUND and 404
                     or row[1] == errors.PERMISSION_DENIED and 403
                     or (row[1] == errors.CONFLICT or row[1] == errors.ALREADY_EXISTS) and 409 or 500
                 local status, message = http_errors.status(err, "fallback")
                 test.eq(status, expected_status)
-                test.eq(message, tostring(err))
+                if expected_status < 500 then
+                    test.eq(message, tostring(err))
+                else
+                    test.eq(message, "fallback")
+                    test.is_nil((message:find("app_secrets", 1, true)))
+                end
                 local expected_for_error = row[1] == errors.ALREADY_EXISTS and 500 or expected_status
                 test.eq(http_errors.for_error(err), expected_for_error)
             end
-            for _, raw in ipairs({ "bad_request", "NOT_FOUND", "forbidden", "conflict", "not found prose" }) do
+            for _, raw in ipairs({ "bad_request", "NOT_FOUND", "forbidden", "conflict", sql_leak }) do
                 local status, message = http_errors.status(raw, "fallback")
                 test.eq(status, 500)
-                test.eq(message, raw)
+                test.eq(message, "fallback")
+                test.is_nil((message:find("app_secrets", 1, true)))
             end
             local status, message = http_errors.status(nil, "fallback")
             test.eq(status, 500)
             test.eq(message, "fallback")
+            local default_status, default_message = http_errors.status(sql_leak)
+            test.eq(default_status, 500)
+            test.eq(default_message, "Internal server error")
         end)
         for _, row in ipairs(matrix) do
             test.it("classifies " .. row[1] .. " independently of message and retryability", function()

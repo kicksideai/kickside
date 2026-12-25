@@ -46,10 +46,17 @@ local function exercise(adapter, dep_name, failure, status, db_failure)
         find_by_thread = function() return nil, failure end, list_projections = function() return nil, failure end }
     adapter.new(deps).handler()
     test.eq(captured.status, status)
-    test.eq(encode(captured.body), encode({ success = false, error = db_failure and ("db unavailable: " .. tostring(failure)) or tostring(failure),
+    local expected_error
+    if status >= 500 then
+        expected_error = status == 503 and "Service unavailable"
+            or (status == 504 and "Request timed out" or "Internal server error")
+    else
+        expected_error = db_failure and ("db unavailable: " .. tostring(failure)) or tostring(failure)
+    end
+    test.eq(encode(captured.body), encode({ success = false, error = expected_error,
         kind = type(failure) == "userdata" and failure:kind() or errors.UNKNOWN,
         retryable = type(failure) == "userdata" and failure:retryable() or nil,
-        details = type(failure) == "userdata" and failure:details() or nil }))
+        details = status < 500 and type(failure) == "userdata" and failure:details() or nil }))
     test.eq(released, db_failure and 0 or 1)
 end
 return test.run_cases(function()

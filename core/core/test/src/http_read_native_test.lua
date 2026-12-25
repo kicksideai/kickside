@@ -19,6 +19,11 @@ end
 local statuses = {[errors.NOT_FOUND] = 404, [errors.ALREADY_EXISTS] = 409, [errors.INVALID] = 400,
     [errors.PERMISSION_DENIED] = 403, [errors.UNAVAILABLE] = 503, [errors.CONFLICT] = 409,
     [errors.TIMEOUT] = 504, [errors.RATE_LIMITED] = 429}
+local function public_5xx_message(status: integer): string
+    if status == 503 then return "Service unavailable" end
+    if status == 504 then return "Request timed out" end
+    return "Internal server error"
+end
 return {run = test.run_cases(function()
     test.describe("native Core HTTP read responses", function()
         for _, route in ipairs(routes) do
@@ -29,9 +34,15 @@ return {run = test.run_cases(function()
                         local source = errors.new({kind = kind, retryable = policy.retryable, message = "not_found",
                             details = {code = "http_read_dependency", nested = {marker = "kept"}}})
                         fixture.reset("failure", source); route.adapter.handler()
-                        test.eq(fixture.status, statuses[kind] or 500); test.eq(fixture.calls, 1)
-                        test.eq(encoded(fixture.body), encoded({success = false, error = source:message(), kind = source:kind(),
-                            retryable = source:retryable(), details = source:details()}))
+                        local expected_status = statuses[kind] or 500
+                        test.eq(fixture.status, expected_status); test.eq(fixture.calls, 1)
+                        if expected_status >= 500 then
+                            test.eq(encoded(fixture.body), encoded({success = false, error = public_5xx_message(expected_status), kind = source:kind(),
+                                retryable = source:retryable(), details = {code = "http_read_dependency"}}))
+                        else
+                            test.eq(encoded(fixture.body), encoded({success = false, error = source:message(), kind = source:kind(),
+                                retryable = source:retryable(), details = source:details()}))
+                        end
                     end)
                 end
             end
@@ -40,7 +51,7 @@ return {run = test.run_cases(function()
                     fixture.reset("failure", message); route.adapter.handler()
                     local native = errors.new({kind = errors.UNKNOWN, message = message})
                     test.eq(fixture.status, 500); test.eq(fixture.calls, 1)
-                    test.eq(encoded(fixture.body), encoded({success = false, error = message, kind = native:kind(), retryable = native:retryable()}))
+                    test.eq(encoded(fixture.body), encoded({success = false, error = "Internal server error", kind = native:kind(), retryable = native:retryable()}))
                 end)
             end
             test.it(route.name .. "/missing result", function()

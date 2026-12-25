@@ -31,10 +31,16 @@ kinds return 500 with absent metadata. Identified UNKNOWN errors retain metadata
 INVALID maps to 400, PERMISSION_DENIED to 403, NOT_FOUND to 404, CONFLICT and
 ALREADY_EXISTS to 409, RATE_LIMITED to 429, UNAVAILABLE to 503, and TIMEOUT to 504.
 CANCELED, INTERNAL and UNKNOWN map to 500. Retryability is exactly the error's
-metadata, including nil; details remain intact. Endpoints own response envelopes,
-message rendering, explicit authentication/input decisions and domain result DTOs.
-Each consuming package declares a direct unpinned dependency on `kickside/contract`.
-Consumers require this export to be available before deployment.
+metadata, including nil; `classify(err)` leaves details intact for server-side
+inspection. `status(err, default_msg)` and `response(err, opts)` redact `>= 500`
+failures: full native error details are logged server-side, raw internal/SQL
+messages and nested details (`cause`, `operation_error`, etc.) are stripped from
+HTTP 5xx payloads, and only safe status prose (or explicit caller `opts.message`)
+and a string `details.code` are returned. 4xx errors retain their message and
+details. Endpoints own explicit authentication/input decisions and domain result
+DTOs. Each consuming package declares a direct unpinned dependency on
+`kickside/contract`. Consumers require this export to be available before
+deployment.
 
 ## Member HTTP endpoints
 

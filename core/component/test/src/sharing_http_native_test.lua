@@ -43,6 +43,11 @@ local function invoke(route: string, stage: string, source: error?): any
     adapter.new({http = runtime, component = dependency, security = {actor = function() return {} end}}).handler()
     return captured
 end
+local function public_5xx_message(status: integer): string
+    if status == 503 then return "Service unavailable" end
+    if status == 504 then return "Request timed out" end
+    return "Internal server error"
+end
 return {run = test.run_cases(function()
     test.describe("native component sharing and adoption HTTP operations", function()
         local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED, errors.UNAVAILABLE,
@@ -57,9 +62,16 @@ return {run = test.run_cases(function()
                             local source = errors.new({kind = kind, retryable = policy.retryable, message = "opaque sharing refusal",
                                 details = detailed and {code = "sharing_dependency", nested = {marker = "kept"}} or nil})
                             local result = invoke(case.route, case.stage, source)
-                            test.eq(result.status, (http_errors.classify(source))); test.is_false(result.body.success)
-                            test.eq(result.body.kind, source:kind()); test.eq(result.body.retryable, source:retryable()); test.eq(encoded(result.body.details), encoded(source:details()))
-                            test.eq(result.body.error, case.stage == "service" and "component service unavailable" or (case.stage == "reply" and source:message() or tostring(source)))
+                            local expected_status = (http_errors.classify(source))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success)
+                            test.eq(result.body.kind, source:kind()); test.eq(result.body.retryable, source:retryable())
+                            if expected_status >= 500 then
+                                test.eq(encoded(result.body.details), encoded(detailed and {code = "sharing_dependency"} or nil))
+                                test.eq(result.body.error, case.stage == "service" and "component service unavailable" or public_5xx_message(expected_status))
+                            else
+                                test.eq(encoded(result.body.details), encoded(source:details()))
+                                test.eq(result.body.error, case.stage == "service" and "component service unavailable" or (case.stage == "reply" and source:message() or tostring(source)))
+                            end
                             test.eq(result.effects, 0)
                         end)
                     end

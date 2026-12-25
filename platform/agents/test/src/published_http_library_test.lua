@@ -20,7 +20,7 @@ return { run = test.run_cases(function()
             for _, raw in ipairs({ "bad_request", "NOT_FOUND", "forbidden", "conflict", "server_error", "a thing is not_found" }) do
                 local status, message = published.status(raw, "fallback")
                 test.eq(status, 500)
-                test.eq(message, raw)
+                test.eq(message, "fallback")
             end
         end)
     end)

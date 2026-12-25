@@ -23,8 +23,14 @@ end
 -- signs in. Internal failures return err for the runtime log.
 local function fail(res, err: error | string): (nil, error | string | nil)
     local status = http_errors.classify(err)
-    if consts.has_error_code(err, consts.ERROR_CODE.ACCOUNT_CREATED) then status = http.STATUS.CREATED end
-    json(res, status, http_errors.response(err))
+    local body = http_errors.response(err)
+    if consts.has_error_code(err, consts.ERROR_CODE.ACCOUNT_CREATED) then
+        status = http.STATUS.CREATED
+        body.error = consts.ERROR.ACCOUNT_CREATED
+    elseif consts.has_error_code(err, consts.ERROR_CODE.SEAL_FAILED) then
+        body.error = consts.ERROR.SEAL_FAILED
+    end
+    json(res, status, body)
     if status >= 500 then return nil, err end
     return nil, nil
 end

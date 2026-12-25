@@ -39,7 +39,7 @@ local function new(dependencies: any?): any
         if adopt_err then
             local status = http_errors.classify(adopt_err)
             local payload = http_errors.response(adopt_err)
-            payload.error = tostring(adopt_err)
+            if status < 500 then payload.error = tostring(adopt_err) end
             res:set_status(status)
             res:write_json(payload)
             return

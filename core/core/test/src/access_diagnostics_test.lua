@@ -50,19 +50,32 @@ return {run = test.run_cases(function()
                         test.it(route .. "/" .. stage .. "/" .. kind .. "/" .. tostring(policy.retryable), function()
                             local source = errors.new({kind = kind, retryable = policy.retryable, message = "opaque", details = {code = "access_dependency", nested = {marker = "kept"}}})
                             fixture.reset(stage, source, nil); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(source))); test.is_false(result.body.success); test.eq(result.body.kind, source:kind())
-                            test.eq(result.body.retryable, source:retryable()); test.eq(encoded(result.body.details), encoded(source:details()))
+                            local expected_status = (http_errors.classify(source))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success); test.eq(result.body.kind, source:kind())
+                            test.eq(result.body.retryable, source:retryable())
+                            if expected_status >= 500 then
+                                test.eq(encoded(result.body.details), encoded({code = "access_dependency"}))
+                                test.is_nil((string.find(tostring(result.body.error), "opaque", 1, true)))
+                            else
+                                test.eq(encoded(result.body.details), encoded(source:details()))
+                            end
                             test.eq(fixture.releases, 1); test.eq(fixture.writes, 0)
                         end)
                         test.it(route .. "/" .. stage .. " and release/" .. kind .. "/" .. tostring(policy.retryable), function()
                             local primary = errors.new({kind = errors.PERMISSION_DENIED, retryable = false, message = "operation refuses", details = {code = "access_operation"}})
                             local source = errors.new({kind = kind, retryable = policy.retryable, message = "release refuses", details = {code = "access_release", nested = {marker = "kept"}}})
                             fixture.reset(stage, primary, source); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(source))); test.is_false(result.body.success); test.eq(result.body.kind, source:kind()); test.eq(result.body.retryable, source:retryable())
-                            test.eq(result.body.details.code, "access_release"); test.eq(result.body.details.nested.marker, "kept")
-                            test.eq(result.body.details.operation_error.kind, primary:kind()); test.eq(result.body.details.operation_error.retryable, primary:retryable())
-                            test.eq(result.body.details.operation_error.details.code, "access_operation")
-                            test.eq(result.body.details.cause.kind, source:kind()); test.eq(result.body.details.cause.retryable, source:retryable()); test.eq(encoded(result.body.details.cause.details), encoded(source:details()))
+                            local expected_status = (http_errors.classify(source))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success); test.eq(result.body.kind, source:kind()); test.eq(result.body.retryable, source:retryable())
+                            if expected_status >= 500 then
+                                test.eq(encoded(result.body.details), encoded({code = "access_release"}))
+                                test.is_nil((string.find(tostring(result.body.error), "release refuses", 1, true)))
+                            else
+                                test.eq(result.body.details.code, "access_release"); test.eq(result.body.details.nested.marker, "kept")
+                                test.eq(result.body.details.operation_error.kind, primary:kind()); test.eq(result.body.details.operation_error.retryable, primary:retryable())
+                                test.eq(result.body.details.operation_error.details.code, "access_operation")
+                                test.eq(result.body.details.cause.kind, source:kind()); test.eq(result.body.details.cause.retryable, source:retryable()); test.eq(encoded(result.body.details.cause.details), encoded(source:details()))
+                            end
                             test.eq(fixture.releases, 1); test.eq(fixture.writes, 0)
                         end)
                     end
@@ -92,7 +105,7 @@ return {run = test.run_cases(function()
                     fixture.gate = access.new({reader = {get_component_id = function() return nil, errors.new({kind = errors.PERMISSION_DENIED, retryable = false, message = "operation refuses", details = {code = "access_operation"}}) end}})
                     local result = invoke(route)
                     test.eq(result.status, 500); test.eq(result.body.kind, errors.INTERNAL); test.is_false(result.body.retryable); test.not_nil(result.body.details.code)
-                    test.eq(result.body.details.operation_error.details.code, "access_operation"); test.eq(fixture.releases, 1); test.eq(fixture.writes, 0)
+                    test.is_nil(result.body.details.operation_error); test.is_nil(result.body.details.cause); test.eq(fixture.releases, 1); test.eq(fixture.writes, 0)
                 end)
             end
         end
