@@ -58,7 +58,7 @@ entries:
     component: wippy/session
 
   - name: dep.wippy.views
-    version: '*'
+    version: '>=0.5.13'
     kind: ns.dependency
     meta:
       comment: Server-rendered view substrate.
