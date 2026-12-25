@@ -69,8 +69,9 @@ local function define_tests()
             {stage = "dispatch", kind = errors.PERMISSION_DENIED, retryable = false},
             {stage = "native", kind = errors.PERMISSION_DENIED, retryable = true},
             {stage = "envelope", kind = errors.CONFLICT, retryable = false},
+            {stage = "dispatch", kind = errors.CONFLICT},
         }) do
-            test.it("keeps a flagged hook failure as an error/" .. input.stage, function()
+            test.it("keeps a flagged hook failure as an error/" .. input.stage .. "/" .. tostring(input.retryable), function()
                 input.page = true
                 local result, err = M.probe(input)
                 test.is_nil(result)

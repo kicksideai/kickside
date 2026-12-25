@@ -33,8 +33,15 @@ function M.apply(request: Map): Map
     if not valid then return { success = true, stale = true } end
     local instance, access_err = component.open(request.component_id, component.ACCESS.WRITE, "kickside.oauth:oauth_connection_contract")
     if access_err or not instance then
-        return { success = false, error = access_err or "OAuth connection unavailable",
-            retriable = type(access_err) == "userdata" and access_err:retryable() or false }
+        local retriable = type(access_err) == "userdata" and (access_err :: error):retryable() == true
+        if not retriable and type(access_err) == "userdata"
+            and (access_err :: error):retryable() == nil
+            and not errors.is(access_err, errors.PERMISSION_DENIED)
+            and not errors.is(access_err, errors.NOT_FOUND)
+            and not errors.is(access_err, errors.INVALID) then
+            retriable = true
+        end
+        return { success = false, error = access_err or "OAuth connection unavailable", retriable = retriable }
     end
     return refresh_once.refresh({ args = { component_id = request.component_id }, refresh_generation = request.generation })
 end
@@ -63,7 +70,9 @@ function M.run(input: Map): (Map?, any)
     local answer, apply_err = execution_identity.run_as(identity, "kickside.oauth:refresh_apply",
         { component_id = id, generation = row.refresh_wake_generation, job = job }, { deferred_owner = OWNER })
     if apply_err then
-        if type(apply_err) == "userdata" and not apply_err:retryable() then return complete(job, nil, true, tostring(apply_err)) end
+        if type(apply_err) == "userdata" and (apply_err :: error):retryable() == false then
+            return complete(job, nil, true, tostring(apply_err))
+        end
         return nil, apply_err
     end
     if type(answer) ~= "table" then return nil, failure("OAuth refresh returned no outcome", true) end

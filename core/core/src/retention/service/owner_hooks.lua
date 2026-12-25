@@ -246,7 +246,7 @@ function M.run(change: table?): (Report?, error?)
         local deleted, owner_err, needs_continue, blocked, deadline = invoke(owner, definitions, ledgers, change)
         if owner_err then
             report.failures[#report.failures + 1] = { owner = owner.id, error = owner_err }
-            if owner_err:retryable() then
+            if type(owner_err) ~= "userdata" or owner_err:retryable() ~= false then
                 local retry_err
                 deadline, retry_err = retry_deadline(deadline, owner.id)
                 if retry_err then

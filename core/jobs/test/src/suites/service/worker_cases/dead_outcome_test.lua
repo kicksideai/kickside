@@ -197,6 +197,36 @@ local function define_tests()
             end)
         end)
 
+        test.it("does not drop dead outcome when enqueue_job fails with unset retryable", function()
+            with_db(function(db: sql.DB, dbtype: string)
+                local job = leased_proc(db, dbtype, DEAD_PROC, 1, {fail = true, error_kind = "INVALID"})
+                local original = enqueue.enqueue_job
+                enqueue.enqueue_job = function()
+                    return nil, errors.new({kind = errors.UNAVAILABLE, message = "transient enqueue failure"})
+                end
+                local ok, run_err = pcall(worker.process_job, db, dbtype, "test-pid-" .. uuid.v7(), job)
+                enqueue.enqueue_job = original
+                test.is_true(ok, tostring(run_err))
+                test.eq(job_row(db, job.id).status, job_types.JOB_STATE.RUNNING)
+                test.eq(#outcomes_for(db, job.id), 0)
+            end)
+        end)
+
+        test.it("does not drop dead outcome when dead_outcome.handler fails with unset retryable", function()
+            with_db(function(db: sql.DB, dbtype: string)
+                local job = leased_proc(db, dbtype, DEAD_PROC, 1, {fail = true, error_kind = "INVALID"})
+                local original = dead_outcome.handler
+                dead_outcome.handler = function()
+                    return nil, errors.new({kind = errors.UNAVAILABLE, message = "transient handler lookup failure"})
+                end
+                local ok, run_err = pcall(worker.process_job, db, dbtype, "test-pid-" .. uuid.v7(), job)
+                dead_outcome.handler = original
+                test.is_true(ok, tostring(run_err))
+                test.eq(job_row(db, job.id).status, job_types.JOB_STATE.RUNNING)
+                test.eq(#outcomes_for(db, job.id), 0)
+            end)
+        end)
+
         for _, target in ipairs({"missing", "nonfunction", "capacity"}) do
             test.it("refuses an undeliverable dead handler: " .. target, function()
                 with_db(function(db: sql.DB, dbtype: string)

@@ -30,9 +30,19 @@ local function handler(operation: (any) -> (any?, error?), writes: boolean, page
     end
     local result, err = operation(args)
     if err then
-        local status = errors.is(err, errors.PERMISSION_DENIED) and http.STATUS.FORBIDDEN or http.STATUS.BAD_REQUEST
-        if err:retryable() then status = http.STATUS.INTERNAL_ERROR end
-        return api_errors.write(res, status, err)
+        local native: error = type(err) == "userdata" and (err :: error)
+            or errors.new({ kind = errors.INTERNAL, message = tostring(err), retryable = false })
+        local status = http.STATUS.INTERNAL_ERROR
+        if errors.is(native, errors.PERMISSION_DENIED) then
+            status = http.STATUS.FORBIDDEN
+        elseif errors.is(native, errors.INVALID) then
+            status = http.STATUS.BAD_REQUEST
+        elseif errors.is(native, errors.NOT_FOUND) then
+            status = http.STATUS.NOT_FOUND
+        elseif errors.is(native, errors.CONFLICT) or errors.is(native, errors.ALREADY_EXISTS) then
+            status = http.STATUS.CONFLICT
+        end
+        return api_errors.write(res, status, native)
     end
     return api_errors.respond(res, http.STATUS.OK, result :: { [string]: any }, writes)
 end

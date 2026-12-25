@@ -94,6 +94,92 @@ local function define_startup_tests()
             test.is_nil(select(2, registry.apply_version(original_version)))
             if not ok then error(failure) end
         end)
+
+        test.it("retries converge.page when convergence returns an error with unset retryable", function()
+            local original_version = assert(registry.current_version())
+            local topic = "test.lifecycle.retry:" .. uuid.v7()
+            local name = topic .. ":owner"
+            local entry_id = "app:retry_boot_" .. uuid.v7():gsub("-", "_")
+            local replies = assert(process.listen(topic))
+            local notifications = process.events()
+            local pid, exited
+            local ok, failure = pcall(function()
+                local entry = assert(registry.get("kickside.core.lifecycle:boot_process"))
+                local source, names = entry.data.source:gsub("consts.BOOT_NAME", string.format("%q", name))
+                test.eq(names, 1)
+                local stub = [[
+    local page_attempts = 0
+    local orig_state = converge.state
+    local orig_page = converge.page
+    local orig_ensure = converge.ensure_system
+    local orig_sig = converge.system_signature
+    converge.state = function()
+        return 0, nil, { actor = true, scope = true, continuation = { cursor = 1 } }
+    end
+    converge.page = function()
+        page_attempts = page_attempts + 1
+        if page_attempts == 1 then
+            return nil, errors.new({ kind = errors.UNAVAILABLE, message = "unset retryable page failure" })
+        end
+        assert(process.send(]] .. string.format("%q", tostring(process.pid())) .. ", " .. string.format("%q", topic) .. [[, { phase = "page_retried", attempts = page_attempts }))
+        return nil, nil
+    end
+    local ensure_attempts = 0
+    converge.system_signature = function() return nil end
+    converge.ensure_system = function()
+        ensure_attempts = ensure_attempts + 1
+        if ensure_attempts == 1 then
+            return nil, errors.new({ kind = errors.UNAVAILABLE, message = "unset retryable ensure failure" })
+        end
+        assert(process.send(]] .. string.format("%q", tostring(process.pid())) .. ", " .. string.format("%q", topic) .. [[, { phase = "ensure_retried", attempts = ensure_attempts }))
+        return 1, nil
+    end
+    consts.SCHEMA_RETRY_MS = 20
+]]
+                local patched, count = source:gsub("    local last_signature = converge.system_signature%(%)", function(line)
+                    return stub .. line
+                end, 1)
+                test.eq(count, 1)
+                local data = {}
+                for key, value in pairs(entry.data) do data[key] = value end
+                data.source = patched
+                local changes = assert(registry.snapshot()):changes()
+                changes:create({id = entry_id, kind = entry.kind, data = data})
+                test.is_nil(select(2, changes:apply()))
+                pid = assert(process.spawn_monitored(entry_id, "app:processes"))
+
+                -- First: converge.page fails once with retryable=nil and must retry and succeed on attempt 2.
+                local selected = channel.select({replies:case_receive(), notifications:case_receive(), time.after("5s"):case_receive()})
+                if selected.channel == notifications and selected.value.kind == process.event.EXIT
+                    and tostring(selected.value.from) == tostring(pid) then exited = true end
+                test.eq(selected.channel, replies, "boot must retry converge.page when error retryable is nil")
+                test.eq(selected.value.phase, "page_retried")
+                test.eq(selected.value.attempts, 2)
+
+                -- Second: trigger a registry event; ensure_system fails once with retryable=nil and must retry on attempt 2.
+                local bump = assert(registry.snapshot()):changes()
+                bump:create({id = entry_id .. "_bump", kind = "registry.entry", meta = {comment = "retry ensure"}})
+                test.is_nil(select(2, bump:apply()))
+                local selected2 = channel.select({replies:case_receive(), notifications:case_receive(), time.after("5s"):case_receive()})
+                if selected2.channel == notifications and selected2.value.kind == process.event.EXIT
+                    and tostring(selected2.value.from) == tostring(pid) then exited = true end
+                test.eq(selected2.channel, replies, "boot must retry converge.ensure_system when error retryable is nil")
+                test.eq(selected2.value.phase, "ensure_retried")
+                test.eq(selected2.value.attempts, 2)
+            end)
+            if pid and not exited then
+                test.is_nil(select(2, process.cancel(pid)))
+                local deadline = time.after("5s")
+                while true do
+                    local selected = channel.select({notifications:case_receive(), deadline:case_receive()})
+                    if selected.channel ~= notifications then error("retry boot cleanup times out") end
+                    if tostring(selected.value.from) == tostring(pid) and selected.value.kind == process.event.EXIT then break end
+                end
+            end
+            process.unlisten(replies)
+            test.is_nil(select(2, registry.apply_version(original_version)))
+            if not ok then error(failure) end
+        end)
     end)
 
 end

@@ -141,6 +141,18 @@ local function define_tests()
             test.not_nil(failed, "the refusing owner is reported")
             test.contains(tostring((failed :: table).error), "probe owner first refused")
             test.is_nil(failure_of((report :: table).failures, SECOND))
+            test.not_nil((report :: table).deadline_ms, "unset-retryable owner failure schedules a retry deadline")
+        end)
+
+        test.it("does not schedule a retry deadline when an owner explicitly marks its failure non-retryable", function()
+            arm("permanent", "count")
+            local report, run_err = owner_hooks.run()
+            test.is_nil(run_err, tostring(run_err))
+            test.not_nil(report)
+            if not report then error("owner retention report is absent") end
+            local failed = failure_of((report :: table).failures, FIRST)
+            test.not_nil(failed, "the permanently refusing owner is reported")
+            test.is_nil((report :: table).deadline_ms, "explicit retryable=false clears the retry deadline")
         end)
 
         test.it("isolates an owner that raises", function()

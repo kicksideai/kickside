@@ -51,6 +51,10 @@ local function run_owner(owner: string, input: any?): any
         return { success = false, error = errors.new({ message = "probe owner " .. owner .. " refused",
             kind = errors.INTERNAL }) }
     end
+    if row.mode == "permanent" then
+        return { success = false, error = errors.new({ message = "probe owner " .. owner .. " permanently refused",
+            kind = errors.INVALID, retryable = false }) }
+    end
     if row.mode == "raise" then error("probe owner " .. owner .. " raised") end
     if row.mode == "blocked" then
         return { success = true, deleted = 0, blocked = { { component_id = "blocked-component",

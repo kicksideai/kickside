@@ -112,7 +112,8 @@ local function run_principal_cleanups(owner_id: string): (string?, error?)
             end
             if hook_err then
                 local _, committed_page = component_teardown.cleanup_pending(hook_err)
-                if committed_page and errors.is(hook_err, errors.CONFLICT) and hook_err:retryable() then
+                if committed_page and errors.is(hook_err, errors.CONFLICT)
+                    and type(hook_err) == "userdata" and hook_err:retryable() == true then
                     return "scan", nil
                 end
                 return nil, errors.wrap(hook_err, "principal cleanup failed (" .. target .. ")")
