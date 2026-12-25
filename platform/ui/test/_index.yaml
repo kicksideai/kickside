@@ -86,6 +86,22 @@ entries:
         store.get, store.key.get, store.key.set, store.key.delete]
       effect: allow
 
+  - name: nav_realtime_fake_db
+    kind: security.policy
+    policy:
+      resources: app:db
+      actions: [db.get]
+      effect: allow
+
+  # Mirrors kickside.mcp.security:session_deny_control_plane's explicit deny
+  # on realtime.broadcast for MCP session scopes.
+  - name: mcp_deny_realtime_broadcast
+    kind: security.policy
+    policy:
+      resources: '*'
+      actions: [realtime.broadcast]
+      effect: deny
+
   - name: nav_realtime_binding
     kind: contract.binding
     meta:

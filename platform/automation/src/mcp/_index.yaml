@@ -9,6 +9,8 @@ entries:
       title: Automations Reader
       comment: Read granted automations through the automation reader capability.
       icon: tabler:list-search
+      tool_ids:
+        - kickside.automation.agent:automations_read
     access_mode: traits
     scopes: [state.read]
     trait_filter:

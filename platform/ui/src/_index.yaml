@@ -382,7 +382,7 @@ entries:
     kind: library.lua
     meta: { comment: "Shared workspace appearance & navigation domain service — canonical validation, kickside/settings persistence, branding logo storage, effective nav assembly, and nav.changed broadcast shared by HTTP endpoints and admin tools." }
     source: file://appearance_service.lua
-    modules: [contract, registry, security, logger]
+    modules: [contract, funcs, registry, security, logger]
     imports:
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers

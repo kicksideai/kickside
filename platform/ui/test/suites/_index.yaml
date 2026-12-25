@@ -261,6 +261,9 @@ entries:
     source: file://nav_realtime_fake.lua
     method: broadcast
     modules: [sql, security]
+    security:
+      policies:
+        - app:nav_realtime_fake_db
 
   - name: nav_realtime_notify
     kind: function.lua
