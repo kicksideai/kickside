@@ -18,7 +18,7 @@ param(
 # Modules that import @kickside/ui-kit. Their install/build/test materializes the
 # package first: it is not in the repo and not on any npm registry, so without it
 # the build fails on ENOENT for the import. Add a module here when it adopts.
-$UiKitConsumers = @('app-main', 'agents', 'automation', 'channel', 'connection', 'hub', 'inbox', 'knowledge',
+$UiKitConsumers = @('app-main', 'plugin-template', 'agents', 'automation', 'channel', 'connection', 'hub', 'inbox', 'knowledge',
     'mcp', 'models', 'renderers', 'security', 'sessions', 'settings', 'skills', 'sync', 'transform', 'ui', 'uploads',
     'users', 'webhooks', 'widgets', 'workflows')
 
