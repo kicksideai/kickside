@@ -172,21 +172,21 @@ entries:
       tag_name: kickside-channel-responder-create
       base_path: kickside-channel
       entry_point: channel_responder_create.js
-    props:
-      type: object
-      properties:
-        type-id:
-          type: string
-          default: ""
-          description: The automation type (responder binding) id being installed; empty falls back to the canonical responder type.
-        parent-id:
-          type: string
-          default: ""
-          description: Workspace folder the "+" popup places the responder under; a non-empty value switches the form to popup layout.
-        submit-nonce:
-          type: string
-          default: ""
-          description: Monotonic host command; each new non-empty value submits the embedded form once.
+      props:
+        type: object
+        properties:
+          type-id:
+            type: string
+            default: ""
+            description: The automation type (responder binding) id being installed; empty falls back to the canonical responder type.
+          parent-id:
+            type: string
+            default: ""
+            description: Workspace folder the "+" popup places the responder under; a non-empty value switches the form to popup layout.
+          submit-nonce:
+            type: string
+            default: ""
+            description: Monotonic host command; each new non-empty value submits the embedded form once.
 
   - name: manage_view
     kind: registry.entry
@@ -204,15 +204,15 @@ entries:
       tag_name: kickside-channel-responder-manage
       base_path: kickside-channel
       entry_point: channel_responder_manage.js
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          description: "Config-host convention: { id } — the installed responder automation's id."
-        value:
-          type: object
-          description: Alias of config; the first of config/value carrying an id wins.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Config-host convention: { id } — the installed responder automation's id."
+          value:
+            type: object
+            description: Alias of config; the first of config/value carrying an id wins.
 
   - name: channel_responder_contract
     kind: contract.definition

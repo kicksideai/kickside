@@ -54,25 +54,25 @@ entries:
       tag_name: kickside-sync-create
       base_path: kickside-sync
       entry_point: sync_create.js
-    props:
-      type: object
-      properties:
-        input:
-          type: string
-          default: ""
-          description: Initial declared install inputs as a JSON object, supplied by the owning component.
-        type-id:
-          type: string
-          default: ""
-          description: The installable automation type this create wizard installs (set by the automation manager).
-        parent-id:
-          type: string
-          default: ""
-          description: The workspace folder to place the new automation under (omit for root).
-        submit-nonce:
-          type: string
-          default: ""
-          description: Monotonic host command; each new non-empty value submits the embedded form once.
+      props:
+        type: object
+        properties:
+          input:
+            type: string
+            default: ""
+            description: Initial declared install inputs as a JSON object, supplied by the owning component.
+          type-id:
+            type: string
+            default: ""
+            description: The installable automation type this create wizard installs (set by the automation manager).
+          parent-id:
+            type: string
+            default: ""
+            description: The workspace folder to place the new automation under (omit for root).
+          submit-nonce:
+            type: string
+            default: ""
+            description: Monotonic host command; each new non-empty value submits the embedded form once.
 
   # The settings view of an installed data sync, declared as the kind's manage
   # view: the automation manager mounts it with config { id } for Config and
@@ -88,15 +88,15 @@ entries:
       tag_name: kickside-sync-manage
       base_path: kickside-sync
       entry_point: sync_manage.js
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          description: "Config-host convention: { id } — the installed data sync's automation id."
-        value:
-          type: object
-          description: Alias of config; the first of config/value carrying an id wins.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Config-host convention: { id } — the installed data sync's automation id."
+          value:
+            type: object
+            description: Alias of config; the first of config/value carrying an id wins.
 
   - name: document
     kind: library.lua

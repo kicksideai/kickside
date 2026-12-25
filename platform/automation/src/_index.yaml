@@ -175,12 +175,12 @@ entries:
       tag_name: wc-manual-task-launcher
       base_path: kickside-automation-manager
       entry_point: manual_task_launcher.js
-    props:
-      type: object
-      properties:
-        target: {type: string, default: ""}
-        parent: {type: string, default: ""}
-        title: {type: string, default: "Manual task"}
+      props:
+        type: object
+        properties:
+          target: {type: string, default: ""}
+          parent: {type: string, default: ""}
+          title: {type: string, default: "Manual task"}
 
   - name: execution_identity_editor_view
     kind: registry.entry
@@ -192,10 +192,10 @@ entries:
       tag_name: wc-execution-identity-editor
       base_path: kickside-automation-manager
       entry_point: execution_identity_editor.js
-    props:
-      type: object
-      properties:
-        root: {type: string, default: ""}
+      props:
+        type: object
+        properties:
+          root: {type: string, default: ""}
 
   - name: automations_view
     kind: registry.entry
@@ -208,33 +208,33 @@ entries:
       tag_name: kickside-automation-manager
       base_path: kickside-automation-manager
       entry_point: index.js
-    props:
-      type: object
-      properties:
-        route:
-          type: string
-          default: ""
-          description: Relative Automations path with an optional create type and URL-encoded install input.
-        mode:
-          type: string
-          default: ""
-          description: Set to "create" for the workspace create surface or "component" for a component-scoped list.
-        parent-id:
-          type: string
-          default: ""
-          description: Workspace folder for newly installed Automations; empty places them at root.
-        component-id:
-          type: string
-          default: ""
-          description: Optional owning component used to scope rows and place newly created Automations.
-        input:
-          type: string
-          default: ""
-          description: Initial declared install inputs as a JSON object, supplied by the owning component.
-        type-id:
-          type: string
-          default: ""
-          description: Optional opaque registry automation type id to preselect; its declared create view is mounted without domain-specific handling.
+      props:
+        type: object
+        properties:
+          route:
+            type: string
+            default: ""
+            description: Relative Automations path with an optional create type and URL-encoded install input.
+          mode:
+            type: string
+            default: ""
+            description: Set to "create" for the workspace create surface or "component" for a component-scoped list.
+          parent-id:
+            type: string
+            default: ""
+            description: Workspace folder for newly installed Automations; empty places them at root.
+          component-id:
+            type: string
+            default: ""
+            description: Optional owning component used to scope rows and place newly created Automations.
+          input:
+            type: string
+            default: ""
+            description: Initial declared install inputs as a JSON object, supplied by the owning component.
+          type-id:
+            type: string
+            default: ""
+            description: Optional opaque registry automation type id to preselect; its declared create view is mounted without domain-specific handling.
 
   # A second registration of the manager's create mode. Wippy loads index.js
   # with this entry's declare-tag, so the same element class owns both tags.
@@ -249,21 +249,21 @@ entries:
       tag_name: kickside-automation-binding-config
       base_path: kickside-automation-manager
       entry_point: index.js
-    props:
-      type: object
-      properties:
-        mode:
-          type: string
-          default: create
-          description: Open the generic automation install flow.
-        parent-id:
-          type: string
-          default: ""
-          description: Workspace folder for the new Automation.
-        type-id:
-          type: string
-          default: ""
-          description: Optional Automation type to preselect.
+      props:
+        type: object
+        properties:
+          mode:
+            type: string
+            default: create
+            description: Open the generic automation install flow.
+          parent-id:
+            type: string
+            default: ""
+            description: Workspace folder for the new Automation.
+          type-id:
+            type: string
+            default: ""
+            description: Optional Automation type to preselect.
 
   # The flagship trigger editor: one web component for Trigger Spec v2
   # (kickside.trigger:trigger_spec_schema) every consumer embeds as
@@ -284,32 +284,32 @@ entries:
       base_path: kickside-automation-manager
       entry_point: trigger_config.js
       icon: tabler:bolt
-    props:
-      type: object
-      properties:
-        value:
-          type: string
-          default: ""
-          description: Current Trigger Spec v2 as a JSON object string. Empty starts a fresh spec; non-empty seeds every section (edit mode).
-        allowed:
-          type: string
-          default: "timer,source"
-          description: CSV of offered trigger families in consumer terms — "timer" (the "On a schedule" row) and/or "source" (the source catalog).
-        source-classes:
-          type: string
-          default: ""
-          description: Optional CSV of source classes; when set, only bindings declaring one of these classes are offered.
-        history-default:
-          type: string
-          description: Optional owner-provided initial History. Missing history is unready; the control surface must not choose a replay boundary.
-        disabled:
-          type: boolean
-          default: false
-          description: Disable all edits.
-        reconfigure:
-          type: boolean
-          default: false
-          description: "Editing an installed trigger. Source and instance selection, standard options, filter, and history are locked. Cadence and fields declaring role: editor remain editable."
+      props:
+        type: object
+        properties:
+          value:
+            type: string
+            default: ""
+            description: Current Trigger Spec v2 as a JSON object string. Empty starts a fresh spec; non-empty seeds every section (edit mode).
+          allowed:
+            type: string
+            default: "timer,source"
+            description: CSV of offered trigger families in consumer terms — "timer" (the "On a schedule" row) and/or "source" (the source catalog).
+          source-classes:
+            type: string
+            default: ""
+            description: Optional CSV of source classes; when set, only bindings declaring one of these classes are offered.
+          history-default:
+            type: string
+            description: Optional owner-provided initial History. Missing history is unready; the control surface must not choose a replay boundary.
+          disabled:
+            type: boolean
+            default: false
+            description: Disable all edits.
+          reconfigure:
+            type: boolean
+            default: false
+            description: "Editing an installed trigger. Source and instance selection, standard options, filter, and history are locked. Cadence and fields declaring role: editor remain editable."
 
   # Module-owned nav entry: installing this module adds the Automations surface
   # to the nav; uninstalling removes it. The host bundle renders route_name

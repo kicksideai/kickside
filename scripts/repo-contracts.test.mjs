@@ -1379,3 +1379,25 @@ test('rule 27: every published module declares and ships a non-empty user-facing
   const findings = checkRepoModuleReadmes(ROOT, { parseYaml, allowLegacySourceStubs: new Set(['platform/workflows']) })
   assert.deepEqual(findings, [])
 })
+
+test('rule 28: view.component entries declare props, events, and css inside meta (not top-level data)', () => {
+  const misplaced = []
+  for (const mod of listModules(ROOT)) {
+    if (!existsSync(join(ROOT, mod, 'src'))) continue
+    for (const rel of walkAt(ROOT, `${mod}/src`, p => p.endsWith('.yaml'))) {
+      const doc = loadYamlFile(ROOT, rel)
+      const ns = doc.namespace
+      for (const entry of doc.entries ?? []) {
+        if (!entry || typeof entry !== 'object') continue
+        if (entry.meta?.type !== 'view.component') continue
+        const entryId = ns ? `${ns}:${entry.name}` : String(entry.name)
+        for (const field of ['props', 'events', 'css']) {
+          if (Object.prototype.hasOwnProperty.call(entry, field)) {
+            misplaced.push(`${rel}:${entryId}: move top-level "${field}" under meta.${field}`)
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual(misplaced, [])
+})

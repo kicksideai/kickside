@@ -181,12 +181,12 @@ entries:
       tag_name: kickside-knowledge
       base_path: kickside-knowledge
       entry_point: index.js
-    props:
-      type: object
-      properties:
-        route:
-          type: string
-          description: Deep-link sub-path under /knowledge ("" = the KB list, "kbId" or "kbId/nodeId" for a KB or in-KB node).
+      props:
+        type: object
+        properties:
+          route:
+            type: string
+            description: Deep-link sub-path under /knowledge ("" = the KB list, "kbId" or "kbId/nodeId" for a KB or in-KB node).
 
   # KB config web component (wc-kb-picker), used by traits and the embed sink.
   # Traits select many kb_ids; a sink field schema declaring kb_id selects one
@@ -230,12 +230,12 @@ entries:
       base_path: kickside-knowledge
       entry_point: kb_create.js
       icon: tabler:books
-    props:
-      type: object
-      properties:
-        parent-id:
-          type: string
-          description: Workspace parent hint (not threaded — create uses the default location).
+      props:
+        type: object
+        properties:
+          parent-id:
+            type: string
+            description: Workspace parent hint (not threaded — create uses the default location).
 
   - name: onboard_view
     kind: registry.entry

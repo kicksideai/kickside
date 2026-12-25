@@ -389,13 +389,13 @@ entries:
       auto_register: false
       secure: false
       announced: true
-    props:
-      type: object
-      properties:
-        route:
-          type: string
-          default: ""
-          description: Deep-link to a settings block by key. Unset selects the first block.
+      props:
+        type: object
+        properties:
+          route:
+            type: string
+            default: ""
+            description: Deep-link to a settings block by key. Unset selects the first block.
 
   - name: provider_view
     kind: registry.entry
@@ -416,13 +416,13 @@ entries:
       auto_register: false
       secure: false
       announced: true
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          default: {}
-          description: Provider card config ({ namespace, title?, icon?, help?, steps? }) passed as a JSON attribute; renders that namespace's declared settings.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            default: {}
+            description: Provider card config ({ namespace, title?, icon?, help?, steps? }) passed as a JSON attribute; renders that namespace's declared settings.
 
   - name: about_view
     kind: registry.entry

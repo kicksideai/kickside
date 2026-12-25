@@ -91,29 +91,29 @@ entries:
       base_path: kickside-renderers
       entry_point: resource-view.js
       icon: tabler:eye
-    props:
-      type: object
-      properties:
-        content-type:
-          type: string
-          default: ""
-          description: MIME type of the resource (text/markdown, application/pdf, image/png, …).
-        source:
-          type: string
-          default: ""
-          description: Inline text source (markdown/plain) when there is no URL.
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the resource bytes/text from (auth via the host proxy).
-        alt:
-          type: string
-          default: ""
-          description: Alt text for image resources.
-        filename:
-          type: string
-          default: ""
-          description: Original filename, forwarded to viewers that infer type from the extension.
+      props:
+        type: object
+        properties:
+          content-type:
+            type: string
+            default: ""
+            description: MIME type of the resource (text/markdown, application/pdf, image/png, …).
+          source:
+            type: string
+            default: ""
+            description: Inline text source (markdown/plain) when there is no URL.
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the resource bytes/text from (auth via the host proxy).
+          alt:
+            type: string
+            default: ""
+            description: Alt text for image resources.
+          filename:
+            type: string
+            default: ""
+            description: Original filename, forwarded to viewers that infer type from the extension.
 
   # ─── Viewer: <wc-render-markdown> ────────────────────────────────────
   - name: render_markdown
@@ -128,17 +128,17 @@ entries:
       base_path: kickside-renderers
       entry_point: render-markdown.js
       icon: tabler:markdown
-    props:
-      type: object
-      properties:
-        source:
-          type: string
-          default: ""
-          description: Markdown/plain text to render inline.
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the source text from when source is empty.
+      props:
+        type: object
+        properties:
+          source:
+            type: string
+            default: ""
+            description: Markdown/plain text to render inline.
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the source text from when source is empty.
 
   - name: render_markdown_renderer
     kind: registry.entry
@@ -162,13 +162,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-pdf.js
       icon: tabler:file-type-pdf
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the PDF bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the PDF bytes from.
 
   - name: render_pdf_renderer
     kind: registry.entry
@@ -192,17 +192,17 @@ entries:
       base_path: kickside-renderers
       entry_point: render-image.js
       icon: tabler:photo
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the image bytes from.
-        alt:
-          type: string
-          default: ""
-          description: Alt text.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the image bytes from.
+          alt:
+            type: string
+            default: ""
+            description: Alt text.
 
   - name: render_image_renderer
     kind: registry.entry
@@ -226,17 +226,17 @@ entries:
       base_path: kickside-renderers
       entry_point: render-html.js
       icon: tabler:code
-    props:
-      type: object
-      properties:
-        source:
-          type: string
-          default: ""
-          description: Inline HTML document to render.
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the HTML from.
+      props:
+        type: object
+        properties:
+          source:
+            type: string
+            default: ""
+            description: Inline HTML document to render.
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the HTML from.
 
   - name: render_html_renderer
     kind: registry.entry
@@ -260,25 +260,25 @@ entries:
       base_path: kickside-renderers
       entry_point: render-code.js
       icon: tabler:source-code
-    props:
-      type: object
-      properties:
-        source:
-          type: string
-          default: ""
-          description: Inline source/data text.
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the text from.
-        content-type:
-          type: string
-          default: ""
-          description: MIME type, used to pick the highlight language / table mode.
-        filename:
-          type: string
-          default: ""
-          description: Filename, used to infer language from the extension.
+      props:
+        type: object
+        properties:
+          source:
+            type: string
+            default: ""
+            description: Inline source/data text.
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the text from.
+          content-type:
+            type: string
+            default: ""
+            description: MIME type, used to pick the highlight language / table mode.
+          filename:
+            type: string
+            default: ""
+            description: Filename, used to infer language from the extension.
 
   - name: render_code_renderer
     kind: registry.entry
@@ -302,13 +302,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-audio.js
       icon: tabler:music
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the audio bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the audio bytes from.
 
   - name: render_audio_renderer
     kind: registry.entry
@@ -332,13 +332,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-video.js
       icon: tabler:movie
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the video bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the video bytes from.
 
   - name: render_video_renderer
     kind: registry.entry
@@ -362,13 +362,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-docx.js
       icon: tabler:file-type-docx
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the .docx bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the .docx bytes from.
 
   - name: render_docx_renderer
     kind: registry.entry
@@ -392,13 +392,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-xlsx.js
       icon: tabler:file-type-xls
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the workbook bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the workbook bytes from.
 
   - name: render_xlsx_renderer
     kind: registry.entry
@@ -422,13 +422,13 @@ entries:
       base_path: kickside-renderers
       entry_point: render-pptx.js
       icon: tabler:file-type-ppt
-    props:
-      type: object
-      properties:
-        source-url:
-          type: string
-          default: ""
-          description: URL to fetch the .pptx bytes from.
+      props:
+        type: object
+        properties:
+          source-url:
+            type: string
+            default: ""
+            description: URL to fetch the .pptx bytes from.
 
   - name: render_pptx_renderer
     kind: registry.entry

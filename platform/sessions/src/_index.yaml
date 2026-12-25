@@ -70,16 +70,16 @@ entries:
       auto_register: false
       secure: false
       announced: true
-    props:
-      type: object
-      properties:
-        mode:
-          type: string
-          default: manager
-          description: Render the full manager (default) or compact chat sidebar.
-        active-session-id:
-          type: string
-          description: Session currently selected in the app-owned chat panel.
+      props:
+        type: object
+        properties:
+          mode:
+            type: string
+            default: manager
+            description: Render the full manager (default) or compact chat sidebar.
+          active-session-id:
+            type: string
+            description: Session currently selected in the app-owned chat panel.
 
   - name: artifacts_view
     kind: registry.entry
@@ -93,9 +93,9 @@ entries:
       auto_register: false
       secure: false
       announced: true
-    props:
-      type: object
-      properties: {}
+      props:
+        type: object
+        properties: {}
 
   - name: artifact_panel_view
     kind: registry.entry
@@ -109,9 +109,9 @@ entries:
       auto_register: true
       secure: false
       announced: true
-    props:
-      type: object
-      properties: {}
+      props:
+        type: object
+        properties: {}
 
   - name: artifact_coordinator_view
     kind: registry.entry
@@ -125,9 +125,9 @@ entries:
       auto_register: true
       secure: false
       announced: true
-    props:
-      type: object
-      properties: {}
+      props:
+        type: object
+        properties: {}
 
   - name: chat_coordinator_view
     kind: registry.entry
@@ -141,9 +141,9 @@ entries:
       auto_register: true
       secure: false
       announced: true
-    props:
-      type: object
-      properties: {}
+      props:
+        type: object
+        properties: {}
 
   - name: chat_empty_state_view
     kind: registry.entry
@@ -157,13 +157,13 @@ entries:
       auto_register: true
       secure: false
       announced: true
-    props:
-      type: object
-      properties:
-        surface:
-          type: string
-          enum: [sessions, sidebar]
-          default: sidebar
+      props:
+        type: object
+        properties:
+          surface:
+            type: string
+            enum: [sessions, sidebar]
+            default: sidebar
 
   # App navigation entry. Discovered by platform/ui nav aggregation; the SPA
   # mounts the kickside-sessions web component by tag. Hide/show and "set as

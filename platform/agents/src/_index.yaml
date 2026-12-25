@@ -103,30 +103,30 @@ entries:
       base_path: kickside-agents
       entry_point: agent_picker.js
       icon: tabler:robot
-    props:
-      type: object
-      properties:
-        selected:
-          type: array
-          items:
+      props:
+        type: object
+        properties:
+          selected:
+            type: array
+            items:
+              type: string
+            default: []
+            description: Selected agent refs (canonical names).
+          multi:
+            type: boolean
+            default: true
+            description: Allow selecting more than one agent.
+          placeholder:
             type: string
-          default: []
-          description: Selected agent refs (canonical names).
-        multi:
-          type: boolean
-          default: true
-          description: Allow selecting more than one agent.
-        placeholder:
-          type: string
-          description: Placeholder for the search box.
-        config:
-          type: string
-          default: ""
-          description: "Current config as JSON. A non-empty config attribute selects one agent and emits only the keyed reference."
-        schema:
-          type: string
-          default: ""
-          description: "Primary picker field schema as JSON; its property key names the stored reference (agent_id by default)."
+            description: Placeholder for the search box.
+          config:
+            type: string
+            default: ""
+            description: "Current config as JSON. A non-empty config attribute selects one agent and emits only the keyed reference."
+          schema:
+            type: string
+            default: ""
+            description: "Primary picker field schema as JSON; its property key names the stored reference (agent_id by default)."
 
   - name: agent_block_config_view
     kind: registry.entry
@@ -140,12 +140,12 @@ entries:
       base_path: kickside-agents
       entry_point: agent_block_config.js
       icon: tabler:robot
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          description: Canonical Agent Block instance configuration.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: Canonical Agent Block instance configuration.
 
   - name: block.agent
     kind: registry.entry
@@ -220,24 +220,24 @@ entries:
       base_path: kickside-agents
       entry_point: agent_edit.js
       icon: tabler:robot
-    props:
-      type: object
-      properties:
-        parent-id:
-          type: string
-          description: Workspace parent to create the new agent under (create mode).
-        component-id:
-          type: string
-          description: Agent component id to edit (edit mode).
-        entry-id:
-          type: string
-          description: Agent component id to edit (edit mode, alias of component-id).
-        route:
-          type: string
-          description: Host route channel; an agent id here selects edit mode when no component-id/entry-id is set and no parent-id is given.
-        mode:
-          type: string
-          description: Optional host hint.
+      props:
+        type: object
+        properties:
+          parent-id:
+            type: string
+            description: Workspace parent to create the new agent under (create mode).
+          component-id:
+            type: string
+            description: Agent component id to edit (edit mode).
+          entry-id:
+            type: string
+            description: Agent component id to edit (edit mode, alias of component-id).
+          route:
+            type: string
+            description: Host route channel; an agent id here selects edit mode when no component-id/entry-id is set and no parent-id is given.
+          mode:
+            type: string
+            description: Optional host hint.
 
   # Config editor for the master capabilities (Capability Manager, Agent Roster): edits their
   # namespace allow-list. The agent editor mounts it by tag when one of those traits
@@ -254,15 +254,15 @@ entries:
       base_path: kickside-agents
       entry_point: master_picker.js
       icon: tabler:hierarchy
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          description: "Capability context: { namespaces: string[], trait_ids: string[], inject_trait_catalog: boolean }."
-        schema:
-          type: object
-          description: Capability context schema; controls the available configuration fields.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Capability context: { namespaces: string[], trait_ids: string[], inject_trait_catalog: boolean }."
+          schema:
+            type: object
+            description: Capability context schema; controls the available configuration fields.
 
   # Module-owned nav entry: installing this module adds the Agents surface to the
   # nav; uninstalling removes it. The host bundle renders route_name "agents" by

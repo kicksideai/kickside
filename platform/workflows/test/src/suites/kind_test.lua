@@ -37,7 +37,19 @@ local function define_tests()
             test.not_nil(setup)
             test.eq(meta(setup).type, "view.component")
             test.eq(meta(setup).tag_name, "kickside-workflow-setup")
-            test.is_nil(((setup :: Map).data.props.properties :: Map)["type-id"])
+            local setup_props = (meta(setup).props :: Map).properties :: Map
+            test.is_nil(setup_props["type-id"])
+
+            local run_state = select(1, registry.get("kickside.workflows:run_state_view"))
+            test.not_nil(run_state)
+            test.eq(meta(run_state).type, "view.component")
+            test.eq(meta(run_state).tag_name, "kickside-run-state")
+            test.eq(meta(run_state).announced, true)
+            test.eq(meta(run_state).auto_register, true)
+            local run_state_props = (meta(run_state).props :: Map).properties :: Map
+            for _, key in ipairs({ "dataflow-id", "run-id", "workflow-id", "title" }) do
+                test.not_nil(run_state_props[key], "kickside.workflows:run_state_view meta.props.properties missing " .. key)
+            end
 
             local nav = select(1, registry.get("kickside.workflows:nav_item"))
             test.not_nil(nav)

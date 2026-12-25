@@ -91,37 +91,37 @@ entries:
       base_path: kickside-transform-assist
       entry_point: index.js
       icon: tabler:wand
-    props:
-      type: object
-      properties:
-        source-schema:
-          type: string
-          default: ""
-          description: Source item JSON schema (JSON string or object).
-        sink-schema:
-          type: string
-          default: ""
-          description: Sink/endpoint input JSON schema (JSON string or object).
-        input-shape:
-          type: string
-          default: ""
-          description: The sink's declared input shape, record or content; generation and validation shape each output into it.
-        samples:
-          type: string
-          default: ""
-          description: Optional JSON array of real source items the generated transform is validated against.
-        hint:
-          type: string
-          default: ""
-          description: Optional freeform steer for the model.
-        value:
-          type: string
-          default: ""
-          description: Optional existing transform { kind, ... } (JSON string or object) to seed the builder for edit-back.
-        disabled:
-          type: boolean
-          default: false
-          description: Disable the assist action.
+      props:
+        type: object
+        properties:
+          source-schema:
+            type: string
+            default: ""
+            description: Source item JSON schema (JSON string or object).
+          sink-schema:
+            type: string
+            default: ""
+            description: Sink/endpoint input JSON schema (JSON string or object).
+          input-shape:
+            type: string
+            default: ""
+            description: The sink's declared input shape, record or content; generation and validation shape each output into it.
+          samples:
+            type: string
+            default: ""
+            description: Optional JSON array of real source items the generated transform is validated against.
+          hint:
+            type: string
+            default: ""
+            description: Optional freeform steer for the model.
+          value:
+            type: string
+            default: ""
+            description: Optional existing transform { kind, ... } (JSON string or object) to seed the builder for edit-back.
+          disabled:
+            type: boolean
+            default: false
+            description: Disable the assist action.
 
   - name: schema_validate
     kind: library.lua
