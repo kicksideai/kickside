@@ -19,6 +19,7 @@ entries:
   - name: target_db
     kind: ns.requirement
     meta:
+      value_kind: db.sql
       description: SQL database resource backing kickside_settings.
     targets:
       - entry: kickside.settings.migrations:01_settings
