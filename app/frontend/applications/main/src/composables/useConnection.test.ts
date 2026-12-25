@@ -12,9 +12,12 @@ vi.mock('./useWippy', () => ({ useApi: () => api }))
 vi.mock('@kickside/ui-kit/componentRealtime', () => ({ subscribeComponentMeta: () => () => {} }))
 
 const { useSurfaces } = await import('./useSurfaces')
-const { connectionLost, watchConnection } = await import('./useConnection')
+const { connectionLost, gotNoAnswer, watchConnection } = await import('./useConnection')
 
 const NO_ANSWER = { code: 'ERR_NETWORK', message: 'Network Error' }
+const BAD_GATEWAY = { code: 'ERR_BAD_RESPONSE', response: { status: 502, data: '<html>502 Bad Gateway</html>' } }
+const GATEWAY_TIMEOUT = { code: 'ERR_BAD_RESPONSE', response: { status: 504, data: '<html>504 Gateway Time-out</html>' } }
+const UNAVAILABLE = { code: 'ERR_BAD_RESPONSE', response: { status: 503, data: { code: 'installing_modules' } } }
 const REFUSED = { code: 'ERR_BAD_RESPONSE', response: { status: 500, data: {} } }
 const inbox = { id: 'inbox', path: '/inbox', label: 'Inbox' }
 const answer = { data: { success: true, items: [inbox], categories: [{ id: 'main', items: [inbox] }] } }
@@ -68,5 +71,33 @@ describe('the shell when KickSide stops', () => {
     expect(check).toHaveBeenCalledTimes(1)
     stop()
     expect(eject).toHaveBeenCalledWith(7)
+  })
+
+  it('treats reverse-proxy 502 and 504 as no answer, but not app-level 503', async () => {
+    expect(gotNoAnswer(BAD_GATEWAY)).toBe(true)
+    expect(gotNoAnswer(GATEWAY_TIMEOUT)).toBe(true)
+    expect(gotNoAnswer(UNAVAILABLE)).toBe(false)
+    expect(gotNoAnswer(REFUSED)).toBe(false)
+    expect(gotNoAnswer(null)).toBe(false)
+
+    get.mockRejectedValue(BAD_GATEWAY)
+    await surfaces.reloadNav()
+    expect(connectionLost.value).toBe(true)
+    expect(surfaces.navItems.value).toEqual([inbox])
+
+    get.mockResolvedValue(answer)
+    await surfaces.reloadNav()
+    expect(connectionLost.value).toBe(false)
+
+    get.mockRejectedValue(GATEWAY_TIMEOUT)
+    await surfaces.reloadNav()
+    expect(connectionLost.value).toBe(true)
+
+    // A 503 from KickSide itself must not flip a healthy shell to disconnected.
+    get.mockResolvedValue(answer)
+    await surfaces.reloadNav()
+    get.mockRejectedValue(UNAVAILABLE)
+    await surfaces.reloadNav()
+    expect(connectionLost.value).toBe(false)
   })
 })
