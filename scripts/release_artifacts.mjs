@@ -6,6 +6,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+export const DEFAULT_HUB_REGISTRY = 'https://hub.wippy.ai'
+
+export function registryEnv(registry = DEFAULT_HUB_REGISTRY) {
+  const env = { ...process.env, WIPPY_REGISTRY: registry }
+  delete env.WIPPY_REGISTRY_URL
+  return env
+}
+
 function cmpStr(a, b) {
   return a < b ? -1 : a > b ? 1 : 0
 }
@@ -99,7 +107,7 @@ export function declaredDependencies(wippy, { source, module = null }) {
   }
 }
 
-export function withInstalledArtifacts(modules, wippy, fn) {
+export function withInstalledArtifacts(modules, wippy, fn, { registry = DEFAULT_HUB_REGISTRY } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kickside-release-artifacts-'))
   try {
     fs.mkdirSync(path.join(root, 'empty'))
@@ -115,7 +123,12 @@ export function withInstalledArtifacts(modules, wippy, fn) {
       registry: { dependency_lock_path: lock, dependency_vendor_dir: vendor },
       workspace: { include_host_dependencies: false },
     }))
-    execFileSync(wippy, ['--config', config, 'install'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    execFileSync(wippy, ['--config', config, 'install'], {
+      cwd: root,
+      env: registryEnv(registry),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     return fn(vendor)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })

@@ -50,7 +50,7 @@ if (args.includes('install')) {
     fs.mkdirSync(path.dirname(output), { recursive: true })
     fs.copyFileSync(stored, output)
   }
-  record({ step: 'install' })
+  record({ step: 'install', envRegistry: process.env.WIPPY_REGISTRY || null, envRegistryUrl: process.env.WIPPY_REGISTRY_URL || null })
   process.exit(0)
 }
 
@@ -69,6 +69,8 @@ if (args.includes('pack')) {
 }
 
 if (!args.includes('--wapp')) throw new Error('publication must use the prepared artifact')
+if (!args.includes('--registry')) throw new Error('publication must specify --registry')
+const registry = option('--registry')
 let payload = fs.readFileSync(option('--wapp'))
 const item = JSON.parse(payload.toString('utf8'))
 if (item.version !== option('--version')) throw new Error('wrong version')
@@ -80,5 +82,5 @@ const stored = path.join(state, item.name.replaceAll('/', '-') + '-' + item.vers
 if (fs.existsSync(stored)) throw new Error('immutable version already exists')
 if (process.env.RELEASE_TEST_CORRUPT_UPLOAD) payload = Buffer.concat([payload, Buffer.from('changed in transit')])
 fs.writeFileSync(stored, payload)
-record({ step: 'publish', name: item.name })
+record({ step: 'publish', name: item.name, registry, envRegistry: process.env.WIPPY_REGISTRY || null, envRegistryUrl: process.env.WIPPY_REGISTRY_URL || null })
 `

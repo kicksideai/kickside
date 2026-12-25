@@ -9,9 +9,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
+  DEFAULT_HUB_REGISTRY,
   approvedManifest,
   companionModules,
   declaredDependencies,
+  registryEnv,
   withInstalledArtifacts,
   withPreparedArtifact,
 } from './release_artifacts.mjs'
@@ -180,7 +182,7 @@ export function verifiedRelease(repository, evidence, { verifyOnly }) {
   return { modules, proofs }
 }
 
-function publishedArchiveMatches(mod, wippy, expected) {
+function publishedArchiveMatches(mod, wippy, expected, registry) {
   const filename = `${mod.module}-${mod.version}.wapp`
   try {
     return withInstalledArtifacts([mod], wippy, (vendor) => {
@@ -189,7 +191,7 @@ function publishedArchiveMatches(mod, wippy, expected) {
         throw new Error(`Published artifact differs from the verified release: ${mod.name}@${mod.version}`)
       }
       return true
-    })
+    }, { registry })
   } catch (err) {
     const missing = `failed to download module: ${mod.name}@${mod.version}: module not found`
     const combined = `${err.stdout || ''}${err.stderr || ''}`
@@ -198,25 +200,26 @@ function publishedArchiveMatches(mod, wippy, expected) {
   }
 }
 
-function publishArchive(repository, mod, wippy, artifact, expected) {
+function publishArchive(repository, mod, wippy, artifact, expected, registry) {
   const args = [
     'publish', '--config', path.join(repository, mod.path), '--version', mod.version,
+    '--registry', registry,
     '--module-type', mod.type, '--wapp', artifact,
     '--create', '--module-visibility', mod.visibility,
   ]
   try {
-    execFileSync(wippy, args, { cwd: repository, stdio: 'inherit' })
+    execFileSync(wippy, args, { cwd: repository, env: registryEnv(registry), stdio: 'inherit' })
   } catch (err) {
-    if (publishedArchiveMatches(mod, wippy, expected)) return
+    if (publishedArchiveMatches(mod, wippy, expected, registry)) return
     throw err
   }
-  if (!publishedArchiveMatches(mod, wippy, expected)) {
+  if (!publishedArchiveMatches(mod, wippy, expected, registry)) {
     throw new Error(`Published artifact is unavailable: ${mod.name}@${mod.version}`)
   }
   console.log(`Verified ${mod.name}@${mod.version}`)
 }
 
-export function publishVerified(repository, evidence, wippy, { verifyOnly = false } = {}) {
+export function publishVerified(repository, evidence, wippy, { verifyOnly = false, registry = DEFAULT_HUB_REGISTRY } = {}) {
   const { modules, proofs } = verifiedRelease(repository, evidence, { verifyOnly })
   const companion = modules.filter(m => m.path !== 'app')
   const app = modules.filter(m => m.path === 'app')
@@ -237,21 +240,21 @@ export function publishVerified(repository, evidence, wippy, { verifyOnly = fals
     if (verifyOnly) return
     const missing = []
     for (const mod of ordered) {
-      if (publishedArchiveMatches(mod, wippy, proofs[mod.name].sha256)) {
+      if (publishedArchiveMatches(mod, wippy, proofs[mod.name].sha256, registry)) {
         console.log(`Already published with matching digest: ${mod.name}@${mod.version}`)
       } else {
         missing.push(mod)
       }
     }
     for (const mod of missing) {
-      publishArchive(repository, mod, wippy, staged.get(mod.name), proofs[mod.name].sha256)
+      publishArchive(repository, mod, wippy, staged.get(mod.name), proofs[mod.name].sha256, registry)
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
   }
 }
 
-export function publish(repository, paths, wippy) {
+export function publish(repository, paths, wippy, { registry = DEFAULT_HUB_REGISTRY } = {}) {
   const modules = companionModules(repository, paths)
   const packages = JSON.parse(fs.readFileSync(path.join(repository, 'release-please-config.json'), 'utf8')).packages
   const head = git(repository, 'rev-parse', 'HEAD')
@@ -274,10 +277,10 @@ export function publish(repository, paths, wippy) {
     }
     withPreparedArtifact(repository, mod, wippy, (artifact) => {
       const expected = digest(artifact)
-      if (publishedArchiveMatches(mod, wippy, expected)) {
+      if (publishedArchiveMatches(mod, wippy, expected, registry)) {
         console.log(`Already published with matching digest: ${mod.name}@${mod.version}`)
       } else {
-        publishArchive(repository, mod, wippy, artifact, expected)
+        publishArchive(repository, mod, wippy, artifact, expected, registry)
       }
     })
   }
@@ -287,22 +290,24 @@ function main() {
   let repository = null
   let evidence = null
   let wippy = 'wippy'
+  let registry = DEFAULT_HUB_REGISTRY
   let verifyOnly = false
   const args = process.argv.slice(2)
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--repository' && args[i + 1]) repository = args[++i]
     else if (args[i] === '--evidence' && args[i + 1]) evidence = args[++i]
     else if (args[i] === '--wippy' && args[i + 1]) wippy = args[++i]
+    else if (args[i] === '--registry' && args[i + 1]) registry = args[++i]
     else if (args[i] === '--verify-only') verifyOnly = true
     else throw new Error(`Unknown argument: ${args[i]}`)
   }
-  if (!repository) throw new Error('Usage: node scripts/publish-release-modules.mjs --repository DIR [--evidence DIR] [--wippy BIN] [--verify-only]')
+  if (!repository) throw new Error('Usage: node scripts/publish-release-modules.mjs --repository DIR [--evidence DIR] [--wippy BIN] [--registry URL] [--verify-only]')
   if (evidence) {
-    publishVerified(path.resolve(repository), path.resolve(evidence), wippy, { verifyOnly })
+    publishVerified(path.resolve(repository), path.resolve(evidence), wippy, { verifyOnly, registry })
   } else if (verifyOnly) {
     throw new Error('--verify-only requires --evidence')
   } else {
-    publish(path.resolve(repository), JSON.parse(process.env.RELEASE_PATHS_JSON), wippy)
+    publish(path.resolve(repository), JSON.parse(process.env.RELEASE_PATHS_JSON), wippy, { registry })
   }
 }
 
