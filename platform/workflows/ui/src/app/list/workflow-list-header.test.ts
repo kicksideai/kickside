@@ -100,4 +100,13 @@ describe('WorkflowListHeader single-row unified toolbar', () => {
     expect(wrapper.get('.kx-search-input').attributes('placeholder')).toBe('Search…')
     wrapper.unmount()
   })
+
+  it('names every button, also when a narrow header hides its label', () => {
+    const wrapper = head()
+    const buttons = wrapper.findAll('.kx-head-actions > button')
+    expect(buttons.map((b) => b.attributes('aria-label'))).toEqual([
+      'Filter workflows', 'New folder', 'Import workflow', 'New Workflow',
+    ])
+    wrapper.unmount()
+  })
 })
