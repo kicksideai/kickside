@@ -26,3 +26,8 @@ it('secondary text and outlined buttons take the muted text colour at every them
     }
   }
 })
+
+// A small button with only an icon has a fixed width; side padding inside it would shrink the icon.
+it('small icon buttons leave their whole width to the icon', () => {
+  expect(rule('.p-button.p-component.p-button-icon-only.p-button-sm')).toContain('padding: 0;')
+})
