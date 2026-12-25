@@ -2,14 +2,13 @@
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
-import { ref, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, onBeforeUnmount, nextTick, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import { api, loadByTagName } from '@wippy-fe/proxy'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import { apiError } from '../constants'
 import ConnectionPicker from './ConnectionPicker.vue'
-import SecretsEditor from './SecretsEditor.vue'
 import { subscribeComponentMeta, type ComponentMetaEvent } from '@kickside/ui-kit/componentRealtime'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { CONNECTION_META_FIELD_TYPES } from '../status'
@@ -31,21 +30,39 @@ const loadingMore = ref(false)
 const error = ref('')
 const loadError = ref('')
 const confirmId = ref('')
-const credentialConnection = ref<Connection | null>(null)
 const search = ref('')
+const statusFilter = ref<'all' | 'attention' | 'connected'>('all')
 const presentation = useConnectionPresentation({ providers, connections, search, confirmId })
 const {
-  providerKey, providerLabel, providerIcon, connIcon, canReconnect, statusClass, statusLabel,
+  providerKey, providerLabel, providerIcon, connIcon, providerForConnection, canReconnect, statusClass, statusLabel,
   statusParts, connectionDescription, filteredProviders, filteredConnections,
 } = presentation
+
+function needsAttention(c: Connection): boolean {
+  const cls = statusClass(c)
+  return cls === 'warn' || cls === 'bad'
+}
+
+const attentionCount = computed(() => filteredConnections.value.filter(needsAttention).length)
+const connectedCount = computed(() => filteredConnections.value.filter(c => statusClass(c) === 'ok').length)
+const showStatusFilters = computed(() => filteredConnections.value.length > 1 && attentionCount.value > 0)
+const displayedConnections = computed(() => {
+  if (!showStatusFilters.value || statusFilter.value === 'all') return filteredConnections.value
+  if (statusFilter.value === 'attention') return filteredConnections.value.filter(needsAttention)
+  return filteredConnections.value.filter(c => statusClass(c) === 'ok')
+})
+watch(showStatusFilters, visible => {
+  if (!visible && statusFilter.value !== 'all') statusFilter.value = 'all'
+})
 const connectionsTotal = ref(0)
 const connectionsHasMore = ref(false)
 const PAGE_SIZE = 100
 
-// Picker dialog state.
+// Picker / unified Edit dialog state.
 const pickerOpen = ref(false)
 const pickerProvider = ref<string | undefined>(undefined)
 const pickerReauth = ref<{ componentId: string; name?: string; scopes?: string[] } | undefined>(undefined)
+const pickerEditing = ref<Connection | undefined>(undefined)
 
 // Connections are components, so sharing uses the same component access popup as
 // Skills, Knowledge, and Agents.
@@ -209,9 +226,35 @@ function syncComponentSubscriptions() {
 }
 
 function openPicker(provider?: string, reauth?: { componentId: string; name?: string; scopes?: string[] }) {
+  pickerEditing.value = undefined
   pickerProvider.value = provider
   pickerReauth.value = reauth
   pickerOpen.value = true
+}
+
+function usesReconnectAction(c: Connection): boolean {
+  if (!canReconnect(c)) return false
+  const provider = providerForConnection(c)
+  return Boolean(c.oauth || provider?.create_ui_id)
+}
+
+function canEditConnection(c: Connection): boolean {
+  return !usesReconnectAction(c) && !c.oauth && c.can_edit === true
+}
+
+function editConnection(c: Connection) {
+  if (c.deleting_at) return
+  pickerProvider.value = undefined
+  pickerReauth.value = undefined
+  pickerEditing.value = c
+  pickerOpen.value = true
+}
+
+function closePicker() {
+  pickerOpen.value = false
+  pickerProvider.value = undefined
+  pickerReauth.value = undefined
+  pickerEditing.value = undefined
 }
 
 async function openShare(c: Connection) {
@@ -245,22 +288,20 @@ async function mountShare() {
   shareHost.value.appendChild(el)
 }
 
-// Re-authorize an existing connection (e.g. to grant more scopes): reopen the
-// picker for its provider, carrying the component_id so init updates it in place.
+// Re-authorize an existing connection (e.g. to grant more scopes or open a
+// provider-supplied setup component): reopen the picker for its provider,
+// carrying the component_id so it updates in place.
 function reconnect(c: Connection) {
   if (!c.provider || !canReconnect(c) || c.deleting_at) return
-  const provider = providers.value.find(p => providerKey(p) === c.provider)
-  if (provider?.credential_schema && !c.oauth && !provider.create_ui_id) {
-    credentialConnection.value = c
+  const provider = providerForConnection(c)
+  if (!c.oauth && !provider?.create_ui_id) {
+    editConnection(c)
     return
   }
-  openPicker(c.provider, c.oauth || provider?.create_ui_id
-    ? { componentId: c.component_id, name: c.name, scopes: c.scopes_granted }
-    : undefined)
+  openPicker(c.provider, { componentId: c.component_id, name: c.name, scopes: c.scopes_granted })
 }
 function onConnected() {
-  pickerOpen.value = false
-  pickerReauth.value = undefined
+  closePicker()
   connections.value = []
   load()
 }
@@ -324,9 +365,38 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
 
         <!-- Your connections -->
         <section v-if="filteredConnections.length" class="block au d1">
-          <div class="block-head"><h2 class="lt-section-header">Your connections</h2></div>
+          <div class="block-head">
+            <div class="block-head-title">
+              <h2 class="lt-section-header">Your connections</h2>
+              <span class="conn-count-pill">{{ displayedConnections.length }}</span>
+            </div>
+            <div v-if="showStatusFilters" class="conn-filters" role="group" aria-label="Filter connections by status">
+              <button
+                type="button"
+                class="conn-filter-pill"
+                :class="{ active: statusFilter === 'all' }"
+                :aria-pressed="statusFilter === 'all'"
+                @click="statusFilter = 'all'"
+              >All <span class="conn-filter-n">{{ filteredConnections.length }}</span></button>
+              <button
+                type="button"
+                class="conn-filter-pill is-warn"
+                :class="{ active: statusFilter === 'attention' }"
+                :aria-pressed="statusFilter === 'attention'"
+                @click="statusFilter = 'attention'"
+              >Needs attention <span class="conn-filter-n">{{ attentionCount }}</span></button>
+              <button
+                v-if="connectedCount > 0"
+                type="button"
+                class="conn-filter-pill"
+                :class="{ active: statusFilter === 'connected' }"
+                :aria-pressed="statusFilter === 'connected'"
+                @click="statusFilter = 'connected'"
+              >Connected <span class="conn-filter-n">{{ connectedCount }}</span></button>
+            </div>
+          </div>
           <div class="live-grid">
-            <div v-for="c in filteredConnections" :key="c.component_id" class="live-card s-live" :class="`state-${statusClass(c)}`">
+            <div v-for="c in displayedConnections" :key="c.component_id" class="live-card s-live" :class="`state-${statusClass(c)}`">
               <ComponentDeletion :state="c" @retry="confirmId = c.component_id; remove(c)" />
               <div class="lc-top">
                 <div class="lc-ico"><Icon :icon="connIcon(c)" aria-hidden="true" /></div>
@@ -334,12 +404,11 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
                   <button class="lc-add" :title="`Share ${c.name || c.provider}`" :aria-label="`Share ${c.name || c.provider}`" @click="openShare(c)" :disabled="!!c.deleting_at">
                     <Icon icon="tabler:share" />
                   </button>
-                  <button v-if="!c.oauth" class="lc-add" :aria-label="`Credentials ${c.name || c.provider}`"
-                    :title="`Credentials ${c.name || c.provider}`" :disabled="!!c.deleting_at" @click="credentialConnection = c">
-                    <Icon icon="tabler:key" aria-hidden="true" />
-                  </button>
-                  <button v-if="canReconnect(c)" class="lc-add" :title="`Reconnect ${c.name || c.provider}`" :aria-label="`Reconnect ${c.name || c.provider}`" @click="reconnect(c)" :disabled="!!c.deleting_at">
+                  <button v-if="usesReconnectAction(c)" class="lc-add" :title="`Reconnect ${c.name || c.provider}`" :aria-label="`Reconnect ${c.name || c.provider}`" @click="reconnect(c)" :disabled="!!c.deleting_at">
                     <Icon icon="tabler:refresh" />
+                  </button>
+                  <button v-else-if="canEditConnection(c)" class="lc-add" :title="`Edit ${c.name || c.provider}`" :aria-label="`Edit ${c.name || c.provider}`" @click="editConnection(c)" :disabled="!!c.deleting_at">
+                    <Icon icon="tabler:pencil" />
                   </button>
                   <button
                     class="lc-add lc-danger"
@@ -357,7 +426,9 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
               <div class="lc-status" :class="`state-${statusClass(c)}`">
                 <span class="dot" />
                 <span class="lc-primary">{{ statusLabel(c) }}</span>
-                <span v-for="part in statusParts(c)" :key="part" v-cut-title class="lc-secondary kx-cut">· {{ part }}</span>
+                <span v-if="statusParts(c).length" v-cut-title class="lc-secondary-wrap kx-cut">
+                  <span v-for="part in statusParts(c)" :key="part" class="lc-secondary">· {{ part }}</span>
+                </span>
               </div>
             </div>
           </div>
@@ -385,7 +456,12 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
 
         <!-- Add a connection -->
         <section v-if="filteredProviders.length" class="block au d2">
-          <div class="block-head"><h2 class="lt-section-header">{{ filteredConnections.length ? 'Add another' : 'Available services' }}</h2></div>
+          <div class="block-head">
+            <div class="block-head-title">
+              <h2 class="lt-section-header">{{ filteredConnections.length ? 'Add another' : 'Available services' }}</h2>
+              <span class="conn-count-pill">{{ filteredProviders.length }}</span>
+            </div>
+          </div>
           <div class="setup-grid">
             <button v-for="p in filteredProviders" :key="providerKey(p)" :data-provider-key="providerKey(p)" class="setup-card" @click="openPicker(providerKey(p))">
               <div class="setup-ico"><Icon :icon="providerIcon(p)" aria-hidden="true" /></div>
@@ -410,15 +486,13 @@ const {acceptDeletion} = useComponentDeletion(connections, row => row.component_
       </template>
     </div>
 
-    <SecretsEditor v-if="credentialConnection" :connection="credentialConnection"
-      @close="credentialConnection = null" @saved="load" />
-
     <ConnectionPicker
       v-if="pickerOpen"
       :providers="providers"
       :provider="pickerProvider"
       :reauth="pickerReauth"
-      @close="pickerOpen = false"
+      :editing="pickerEditing"
+      @close="closePicker"
       @connected="onConnected"
     />
 

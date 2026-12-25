@@ -165,3 +165,78 @@ describe('generic credential_schema UX', () => {
     view.unmount()
   })
 })
+
+describe('unified non-OAuth Edit connection dialog', () => {
+  it('removes the redundant key button and opens the unified Edit dialog with name + credentials', async () => {
+    const putCalls: Array<{ url: string; body: unknown }> = []
+    ;(globalThis as any).__api__ = {
+      '/api/v1/connections?': {
+        success: true,
+        connections: [{
+          component_id: 'cluster-1', name: 'Shared cluster runtimes', provider: 'kubernetes_previews',
+          oauth: false, connection_state: 'connected', can_edit: true,
+        }],
+      },
+      '/api/v1/connections/cluster-1': {
+        success: true,
+        context_revision: 7,
+        secret_fields: [{ path: ['token'], type: 'string' }],
+        secrets: { token: { set: true } },
+      },
+      '/api/v1/oauth/providers/discover': { success: true, providers: [] },
+      '/api/v1/connections/providers/discover': {
+        success: true,
+        providers: [{
+          provider: 'kubernetes_previews',
+          title: 'Kubernetes cluster',
+          icon: 'tabler:brand-kubernetes',
+          credential_schema: {
+            fields: [
+              { key: 'api_url', label: 'Cluster API URL', type: 'url' },
+              { key: 'token', label: 'Service account token', type: 'password' },
+            ],
+          },
+        }],
+      },
+    }
+    const { api } = await import('@wippy-fe/proxy')
+    const putSpy = vi.spyOn(api, 'put').mockImplementation(async (url: string, body: unknown) => {
+      putCalls.push({ url, body })
+      return { data: { success: true } } as never
+    })
+
+    const view = mount(Connections)
+    await flushPromises()
+
+    // No redundant Credentials key button or Reconnect button on credential_schema connections
+    expect(view.find('button[aria-label^="Credentials "]').exists()).toBe(false)
+    expect(view.find('button[aria-label="Reconnect Shared cluster runtimes"]').exists()).toBe(false)
+    const editBtn = view.get('button[aria-label="Edit Shared cluster runtimes"]')
+    await editBtn.trigger('click')
+    await flushPromises()
+
+    // Single-pane unified dialog shows provider label, editable name, and Configured credential card (no <fieldset> radios)
+    expect(view.find('fieldset').exists()).toBe(false)
+    expect(view.find('input[type="radio"]').exists()).toBe(false)
+    expect(view.text()).toContain('Edit Shared cluster runtimes')
+    expect(view.text()).toContain('Service account token')
+    expect(view.text()).toContain('Configured')
+
+    await view.get('input[aria-label="Connection name"]').setValue('Production cluster')
+    await view.get('button[aria-label="Replace Service account token"]').trigger('click')
+    await view.get('input[aria-label="Replace token"]').setValue('new-k8s-token')
+    await view.get('button[data-action="save-connection"]').trigger('click')
+    await flushPromises()
+
+    expect(putCalls).toEqual([{
+      url: '/api/v1/connections/cluster-1',
+      body: {
+        name: 'Production cluster',
+        secrets: [{ path: ['token'], value: 'new-k8s-token' }],
+        expected_revision: 7,
+      },
+    }])
+    putSpy.mockRestore()
+    view.unmount()
+  })
+})

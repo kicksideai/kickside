@@ -113,7 +113,7 @@ export function useConnectionPresentation({ providers, connections, search, conf
     else if (connection.provider) parts.push(connection.provider)
     if (connection.oauth) {
       if (hasSignInOnlyScopes(connection)) parts.push('sign-in only')
-      const expiry = expiryText(connection)
+      const expiry = connectionState(connection) === 'expired' ? '' : expiryText(connection)
       if (expiry) parts.push(expiry)
       const count = optionalScopeCount(connection)
       if (count > 0) parts.push(`${count} permission${count === 1 ? '' : 's'}`)
@@ -166,7 +166,11 @@ export function useConnectionPresentation({ providers, connections, search, conf
   const filteredProviders = computed(() =>
     providers.value.filter(provider => matches(`${providerLabel(provider)} ${provider.description ?? ''} ${(provider.classes ?? []).join(' ')}`)))
   const filteredConnections = computed(() =>
-    connections.value.filter(connection => matches(`${connection.name ?? ''} ${connection.provider ?? ''}`)))
+    connections.value.filter(connection => {
+      const provider = providerForConnection(connection)
+      const haystack = `${connection.name ?? ''} ${connection.provider ?? ''} ${provider ? providerLabel(provider) : ''} ${statusLabel(connection)}`
+      return matches(haystack)
+    }))
 
   return {
     providerKey, providerLabel, providerIcon, connIcon, providerForConnection, canReconnect,

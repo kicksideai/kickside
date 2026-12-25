@@ -76,6 +76,28 @@ describe('connections.vue interactions', () => {
     w.unmount()
   })
 
+  it('filters by status pills when connections need attention and searches by provider title', async () => {
+    const w = mount(Connections)
+    await flushPromises()
+    expect(w.findAll('.live-card')).toHaveLength(2)
+
+    const attentionBtn = w.findAll('.conn-filter-pill').find(b => b.text().includes('Needs attention'))
+    expect(attentionBtn).toBeDefined()
+    await attentionBtn!.trigger('click')
+    expect(w.findAll('.live-card')).toHaveLength(1)
+    expect(w.find('.live-card').text()).toContain('GH')
+
+    const allBtn = w.findAll('.conn-filter-pill').find(b => b.text().startsWith('All'))
+    await allBtn!.trigger('click')
+    expect(w.findAll('.live-card')).toHaveLength(2)
+
+    await w.get('input[type=search]').setValue('Atlassian')
+    await flushPromises()
+    expect(w.findAll('.live-card')).toHaveLength(1)
+    expect(w.find('.live-card').text()).toContain('Acme Jira')
+    w.unmount()
+  })
+
   it('opens the provider picker', async () => {
     const w = mount(Connections)
     await flushPromises()
