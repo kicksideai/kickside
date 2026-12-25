@@ -45,7 +45,7 @@ entries:
         value: "1000"
 
   # app.deps:facade
-  - version: ">=0.6.57"
+  - version: ">=0.6.64"
     name: facade
     kind: ns.dependency
     meta: {}
@@ -222,6 +222,8 @@ entries:
           }
       - name: login_path
         value: /login
+      - name: login_redirect_param
+        value: next
       - name: session_type
         value: persistent
       - name: history_mode

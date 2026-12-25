@@ -55,6 +55,7 @@ describe("login route contract", () => {
 			(entry: { component?: string }) => entry.component === "wippy/facade",
 		);
 		expect(facade.parameters).toContainEqual({ name: "login_path", value: "/login" });
+		expect(facade.parameters).toContainEqual({ name: "login_redirect_param", value: "next" });
 		expect(loginPage).toContain('encodeURIComponent("/login")');
 		expect(seoHandler).toContain("[Sign in](/login)");
 
