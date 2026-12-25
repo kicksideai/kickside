@@ -88,3 +88,12 @@ export function runVersionBadge(version: number | null | undefined): RunVersionB
   if (v > 0) return { label: `v${v}`, kind: 'published', title: `Ran published version ${v}` }
   return { label: 'Draft run', kind: 'draft', title: 'Ran your current draft — not a published version' }
 }
+
+// Human-readable trigger source shown alongside the short run id in the Past runs list.
+export function runOriginLabel(run: Pick<RunRow, 'origin' | 'automation_ref'>): string {
+  const origin = (run.origin || '').toLowerCase()
+  if (origin === 'automation' || run.automation_ref) return 'Automation'
+  if (origin === 'draft') return 'Draft'
+  if (origin === 'published') return 'Manual'
+  return ''
+}

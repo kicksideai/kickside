@@ -1,9 +1,9 @@
-import { defineComponent as V, ref as x, onBeforeUnmount as be, openBlock as o, createElementBlock as a, createElementVNode as g, createTextVNode as T, toDisplayString as l, createCommentVNode as c, normalizeClass as H, computed as p, unref as k, Fragment as b, renderList as J, resolveComponent as We, createBlock as U, resolveDynamicComponent as He, withCtx as Ve, createVNode as X, withDirectives as B, reactive as ye, watch as G, onMounted as qe } from "vue";
+import { defineComponent as H, ref as x, onBeforeUnmount as be, openBlock as o, createElementBlock as a, createElementVNode as g, createTextVNode as T, toDisplayString as l, createCommentVNode as c, normalizeClass as q, computed as p, unref as k, Fragment as b, renderList as J, resolveComponent as We, createBlock as U, resolveDynamicComponent as qe, withCtx as He, createVNode as X, withDirectives as B, reactive as ye, watch as G, onMounted as Ve } from "vue";
 import { host as Te, on as ke } from "@wippy-fe/proxy";
 import { u as ze } from "./wc-runtime-BGqR6wyP.js";
 import { v as P, l as Ke } from "./cutTitle-6veEhyuz.js";
 import { g as Se, a as Y, h as we } from "./node-policy-DPNYAcJ6.js";
-import { n as xe, b as le, j as Ge, d as Xe, u as Je, t as Ye, o as Qe } from "./http-error-7zUgxzVo.js";
+import { n as xe, b as le, j as Ge, d as Xe, v as Je, u as Ye, q as Qe } from "./http-error-DZKKKgYA.js";
 import Ze from "markdown-it";
 function _(e) {
   return typeof e == "string" && e !== "" ? e : void 0;
@@ -59,7 +59,7 @@ async function nt(e, t) {
     ...r.output !== void 0 ? { output: r.output } : {}
   };
 }
-const st = { class: "rs-failure" }, ot = { class: "rs-sentence" }, rt = ["aria-expanded"], Ie = /* @__PURE__ */ V({
+const st = { class: "rs-failure" }, ot = { class: "rs-sentence" }, rt = ["aria-expanded"], Ie = /* @__PURE__ */ H({
   __name: "RunFailure",
   props: {
     sentence: {},
@@ -121,14 +121,14 @@ const st = { class: "rs-failure" }, ot = { class: "rs-sentence" }, rt = ["aria-e
 }, pt = {
   key: 3,
   d: "M5.25 8h5.5"
-}, Ae = /* @__PURE__ */ V({
+}, Ae = /* @__PURE__ */ H({
   __name: "RunGlyph",
   props: {
     tone: {}
   },
   setup(e) {
     return (t, n) => (o(), a("span", {
-      class: H(["rs-mark", `rs-mark--${e.tone}`]),
+      class: q(["rs-mark", `rs-mark--${e.tone}`]),
       "aria-hidden": "true"
     }, [
       e.tone === "running" ? (o(), a("svg", at, [...n[0] || (n[0] = [
@@ -185,7 +185,7 @@ function Ee(e) {
 function gt(e) {
   return le(Ge({ status: e.status }));
 }
-function q(e) {
+function V(e) {
   if (e.status === "waiting") return "waiting";
   if (Ee(e.status)) return "stopped";
   const t = xe(e.status);
@@ -239,7 +239,7 @@ function Me(e) {
   return Z(e) ? e.steps[0].steps : e.steps;
 }
 function ce(e) {
-  const t = q(e);
+  const t = V(e);
   if (t === "completed") return [];
   if (t === "failed") return e.steps.filter((r) => S(r) === "failed").slice(0, 1);
   if (t === "stopped")
@@ -274,7 +274,7 @@ function ue(e) {
   return e && wt[e] || "This step stopped with an error.";
 }
 function _t(e) {
-  if (q(e) !== "failed") return null;
+  if (V(e) !== "failed") return null;
   const t = ce(e)[0];
   return t ? { step: j(t), sentence: ue(t.code), detail: t.reason ?? e.reason ?? "" } : { step: "", sentence: e.code ? ue(e.code) : "The run stopped with an error.", detail: e.reason ?? "" };
 }
@@ -303,7 +303,7 @@ function Tt(e, t) {
   return de(e) && !Z(e) && ce(e).some((s) => Math.abs(Date.parse(s.started_at ?? "") - n) < 1e3) ? "" : Re(e, t);
 }
 function St(e, t) {
-  const n = Z(e), r = De(Me(e), n ? e.steps[0].kind : "", !n && q(e) === "completed"), s = Tt(e, t);
+  const n = Z(e), r = De(Me(e), n ? e.steps[0].kind : "", !n && V(e) === "completed"), s = Tt(e, t);
   return s ? `${r}, ${s}` : r;
 }
 function xt(e) {
@@ -313,7 +313,7 @@ function Ct(e) {
   return !e.workflow_id || !e.run_id ? "" : `/workflows/${encodeURIComponent(e.workflow_id)}/runs/${encodeURIComponent(e.run_id)}`;
 }
 function It(e) {
-  if (q(e) !== "waiting") return "";
+  if (V(e) !== "waiting") return "";
   const t = (n) => {
     for (const r of n) {
       const s = r.answer_route || t(r.steps);
@@ -370,7 +370,7 @@ const Mt = ["innerHTML"], Dt = {
 }, Ot = { key: 2 }, Ft = ["aria-expanded"], Ut = {
   key: 0,
   class: "rs-json"
-}, Fe = /* @__PURE__ */ V({
+}, Fe = /* @__PURE__ */ H({
   __name: "RunValue",
   props: {
     value: {}
@@ -411,13 +411,13 @@ const Mt = ["innerHTML"], Dt = {
 }), Bt = ["data-step-status", "data-step-title"], Pt = { class: "rs-name kx-cut" }, jt = {
   key: 0,
   class: "rs-sr"
-}, Wt = { class: "rs-aside" }, Ht = {
+}, Wt = { class: "rs-aside" }, qt = {
   key: 0,
   class: "rs-word"
-}, Vt = {
+}, Ht = {
   key: 1,
   class: "rs-dur"
-}, qt = {
+}, Vt = {
   key: 2,
   class: "rs-dur"
 }, zt = {
@@ -435,7 +435,7 @@ const Mt = ["innerHTML"], Dt = {
 }, Xt = {
   key: 4,
   class: "rs-quiet"
-}, Jt = /* @__PURE__ */ V({
+}, Jt = /* @__PURE__ */ H({
   name: "RunStepRow",
   __name: "RunStepRow",
   props: {
@@ -452,17 +452,17 @@ const Mt = ["innerHTML"], Dt = {
     return (z, $) => {
       const E = We("RunStepRow", !0);
       return o(), a("li", {
-        class: H(["rs-step", `rs-step--${s.value}`]),
+        class: q(["rs-step", `rs-step--${s.value}`]),
         "data-step-status": e.step.status,
         "data-step-title": m.value
       }, [
-        (o(), U(He(y.value ? "button" : "div"), {
+        (o(), U(qe(y.value ? "button" : "div"), {
           type: y.value ? "button" : void 0,
           class: "rs-row",
           "aria-expanded": y.value ? d.value : void 0,
           onClick: $[0] || ($[0] = (L) => y.value && r("toggle", e.step))
         }, {
-          default: Ve(() => [
+          default: He(() => [
             X(Ae, { tone: s.value }, null, 8, ["tone"]),
             B((o(), a("span", Pt, [
               T(l(m.value), 1)
@@ -471,9 +471,9 @@ const Mt = ["innerHTML"], Dt = {
             ]),
             f.value ? c("", !0) : (o(), a("span", jt, l(k(le)(e.step.status)), 1)),
             g("span", Wt, [
-              f.value ? (o(), a("span", Ht, l(f.value), 1)) : c("", !0),
-              e.step.steps.length ? (o(), a("span", Vt, l(k(bt)(e.step)), 1)) : c("", !0),
-              v.value ? (o(), a("span", qt, l(v.value), 1)) : c("", !0)
+              f.value ? (o(), a("span", qt, l(f.value), 1)) : c("", !0),
+              e.step.steps.length ? (o(), a("span", Ht, l(k(bt)(e.step)), 1)) : c("", !0),
+              v.value ? (o(), a("span", Vt, l(v.value), 1)) : c("", !0)
             ]),
             y.value ? (o(), a("svg", zt, [...$[2] || ($[2] = [
               g("path", { d: "M6 4l4 4-4 4" }, null, -1)
@@ -490,7 +490,7 @@ const Mt = ["innerHTML"], Dt = {
           w.value?.error ? (o(), a("p", Gt, l(w.value.error), 1)) : c("", !0),
           e.step.steps.length ? (o(), a("ol", {
             key: 2,
-            class: H(["rs-steps", { "rs-steps--apart": e.step.kind === "each" }])
+            class: q(["rs-steps", { "rs-steps--apart": e.step.kind === "each" }])
           }, [
             (o(!0), a(b, null, J(e.step.steps, (L) => (o(), U(E, {
               key: L.id,
@@ -549,7 +549,7 @@ const Mt = ["innerHTML"], Dt = {
 }, vn = ["inert"], hn = { class: "rs-fold-inner" }, gn = { class: "rs-steps" }, mn = {
   key: 2,
   class: "rs-foot"
-}, yn = ["aria-expanded"], xn = /* @__PURE__ */ V({
+}, yn = ["aria-expanded"], xn = /* @__PURE__ */ H({
   __name: "RunState",
   setup(e) {
     const t = ze(), n = p(() => t.value?.dataflowId || ""), r = p(() => t.value?.title || "Run"), s = x(null), m = x(""), f = x(Date.now()), v = `run-state-body-${Math.random().toString(36).slice(2, 10)}`;
@@ -615,7 +615,7 @@ const Mt = ["innerHTML"], Dt = {
           h && L(h);
         }
     });
-    const pe = p(() => s.value?.title || r.value), R = p(() => s.value ? q(s.value) : "running"), ne = p(() => s.value ? gt(s.value) : ""), se = p(() => s.value ? de(s.value) : !0), N = p(() => s.value ? Z(s.value) : !1), fe = p(() => s.value ? Re(s.value, f.value) : ""), Be = p(() => s.value ? St(s.value, f.value) : ""), C = p(() => s.value ? ce(s.value) : []), D = p(() => s.value ? _t(s.value) : null), oe = p(() => s.value ? Ct(s.value) : ""), re = p(() => s.value ? It(s.value) : ""), Pe = p(() => R.value === "completed" && ee(s.value?.result).kind !== "none"), ve = p(() => s.value ? Me(s.value) : []), O = p(() => ve.value.length > 0), he = x(null), ae = x(!1);
+    const pe = p(() => s.value?.title || r.value), R = p(() => s.value ? V(s.value) : "running"), ne = p(() => s.value ? gt(s.value) : ""), se = p(() => s.value ? de(s.value) : !0), N = p(() => s.value ? Z(s.value) : !1), fe = p(() => s.value ? Re(s.value, f.value) : ""), Be = p(() => s.value ? St(s.value, f.value) : ""), C = p(() => s.value ? ce(s.value) : []), D = p(() => s.value ? _t(s.value) : null), oe = p(() => s.value ? Ct(s.value) : ""), re = p(() => s.value ? It(s.value) : ""), Pe = p(() => R.value === "completed" && ee(s.value?.result).kind !== "none"), ve = p(() => s.value ? Me(s.value) : []), O = p(() => ve.value.length > 0), he = x(null), ae = x(!1);
     let F = null;
     G(he, (i) => {
       F?.disconnect(), F = null, i && (F = new ResizeObserver(() => {
@@ -635,7 +635,7 @@ const Mt = ["innerHTML"], Dt = {
       i && Te.navigate(i);
     }
     const ie = [];
-    return qe(() => {
+    return Ve(() => {
       E(), n.value && (ie.push(ke(`dataflow:${n.value}`, () => {
         E();
       })), ie.push(ke("@reconnect", () => {
@@ -645,7 +645,7 @@ const Mt = ["innerHTML"], Dt = {
       for (const i of ie) i();
       I && clearInterval(I), F?.disconnect();
     }), (i, u) => (o(), a("section", {
-      class: H(["rs", [`rs--${R.value}`, { "rs--open": O.value && d.open }]]),
+      class: q(["rs", [`rs--${R.value}`, { "rs--open": O.value && d.open }]]),
       "data-run-status": s.value?.status || "loading",
       "aria-label": `Run ${pe.value}`,
       "aria-busy": !s.value && !m.value
@@ -676,7 +676,7 @@ const Mt = ["innerHTML"], Dt = {
           g("div", {
             ref_key: "resultBox",
             ref: he,
-            class: H(["rs-result", { "rs-result--all": d.result, "rs-result--cut": ae.value && !d.result }])
+            class: q(["rs-result", { "rs-result--all": d.result, "rs-result--cut": ae.value && !d.result }])
           }, [
             X(Fe, {
               value: s.value?.result

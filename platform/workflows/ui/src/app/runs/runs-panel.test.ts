@@ -33,4 +33,34 @@ describe('RunsPanel', () => {
     expect(wrapper.find('.wf-runs-row').exists()).toBe(true)
     expect(wrapper.find('.wf-runs-cause').exists()).toBe(false)
   })
+
+  it('renders aligned run rows with summary count, origin, duration, and emits select on click', async () => {
+    const first = run({
+      run_id: '01401466-aa3a-4911-95c4-c4b8e6a9effe',
+      status: 'completed',
+      started_at: '2026-10-06T12:00:00Z',
+      finished_at: '2026-10-06T12:00:46Z',
+      origin: 'automation',
+    })
+    const second = run({
+      run_id: 'f90c21a4-7b8e-4c11-889d-11aa99bb22cc',
+      status: 'failed',
+      error: 'Upstream timeout',
+      started_at: '2026-10-06T11:55:00Z',
+      finished_at: '2026-10-06T11:55:30Z',
+      origin: 'published',
+    })
+    const wrapper = mountPanel([second, first])
+    expect(wrapper.get('.wf-runs-count').text()).toContain('2 runs')
+    expect(wrapper.get('.wf-runs-tally--error').text()).toBe('1 failed')
+
+    const rows = wrapper.findAll('button.wf-runs-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].get('.wf-runs-origin').text()).toBe('Automation')
+    expect(rows[0].get('.wf-runs-duration').text()).toBe('46.0s')
+    expect(rows[1].get('.wf-runs-origin').text()).toBe('Manual')
+
+    await rows[0].trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([first])
+  })
 })
