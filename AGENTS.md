@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Module Wikipedia, documentation & contracts
+
+* **Canonical Module Wikipedia:** Read [`kicksideai/docs/building-modules/canonical-handbook.md`](https://github.com/kicksideai/docs/blob/main/building-modules/canonical-handbook.md) and [`building-modules/index.md`](https://github.com/kicksideai/docs/blob/main/building-modules/index.md) before designing or modifying modules, components, contracts, MCP tools, or UI surfaces.
+* **In-app engineering handbook & Wiki tools:**
+  * This repository ships the embedded engineering handbook in [`app/src/app/docs/kickside-development/developer-handbook.md`](app/src/app/docs/kickside-development/developer-handbook.md) (validated by `node --test app/test/documentation-sources.test.mjs`).
+  * Inside KickSide, read docs via `ListDocs` / `ReadDoc` (`kickside/docs`) and live `kb10` Wiki knowledge bases via `ListWikiPages` / `ReadWikiPage` / `GetWikiLinks`.
+  * Keep `app/src/app/docs/` aligned with `kicksideai/docs` (use `node scripts/validate-docs.mjs --kickside-app-docs <kickside>/app/src/app/docs` in `kicksideai/docs`).
+* **Module Hub READMEs & repo contracts:** Every publishable module in `.github/modules.json` must declare `readme: file://README.md` on its `ns.definition` and ship a non-empty user-facing `src/README.md`, verified by `node --test scripts/repo-contracts.test.mjs` (`scripts/module-readmes.mjs`).
+* **Zero Python (`.py`) policy:** Author tooling, checks, fixtures, and tests in **Lua** and **Node.js 22 (`.mjs`)** only. Never add `.py` files.
+* **Core module invariants:** Declare `meta.public: true` on public traits/tools and `mcp.preset` where applicable; enumerate exact entry IDs in least-privilege `security.policy` rules (never wildcard `*`); bind SQL nulls with `sql.as.null()` and test both SQLite and PostgreSQL; handle transient Raft errors on `CONSISTENT` state calls; use `@kickside/ui-kit` tokens (`--kx-*` / `--p-*`) in UI surfaces; keep SPDX headers intact and use Release Please generic markers.
+
 ## Commits and pull requests
 
 * Write each commit message and each pull request title in the [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) format: `<type>[optional scope]: <description>`.

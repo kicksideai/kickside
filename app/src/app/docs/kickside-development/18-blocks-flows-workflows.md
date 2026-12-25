@@ -203,7 +203,7 @@ Block execution.
 caller exposes its latest completed run's Finish output as `workflow:<workflow_id>`
 and exposes each top-level structured Finish field (array or object) as
 `workflow:<workflow_id>.<field>`. Combined with an Automation schedule, this is
-the canonical declarative pipeline for powering Dashboards (`kickside/dashboards-plugin`)
+the canonical declarative pipeline for powering Dashboards (`kickside/dashboards`)
 from any module's tools without custom host code or direct SQL against foreign tables.
 
 ## Ports

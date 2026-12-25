@@ -52,8 +52,8 @@
   - **Use:** automation timer drive or exact-deadline job
   - **Avoid:** sleep loop service
 - **Build a dashboard from any module or tool**
-  - **Use:** published Workflow (`kickside.workflows.data:readable` via `kickside.data:readable`) + Automation schedule + `kickside/dashboards-plugin` (`kickside.dashboards_plugin.agent:dashboards_mcp`)
-  - **Avoid:** legacy `kickside/dashboard`, custom host Lua on disk, or raw SQL against another module's tables
+  - **Use:** published Workflow (`kickside.workflows.data:readable` via `kickside.data:readable`) + Automation schedule + `kickside/dashboards` (`kickside.dashboards.agent:dashboards_mcp`)
+  - **Avoid:** `kickside/dashboard` (workspace start page), custom host Lua on disk, or raw SQL against another module's tables
 - **Add a tool**
   - **Use:** `function.lua` with `meta.type=tool`
   - **Avoid:** untyped internal HTTP

@@ -69,7 +69,6 @@ release-publish: release-build
 .PHONY: composition-lockrefresh composition-lint
 composition-lockrefresh:
 	cd test/composition && $(WIPPY) update --src-dir . --config .wippy.yaml --lock-file wippy.lock.fresh && mv wippy.lock.fresh wippy.lock
-COMPOSITION_PYTHON ?= python3
 composition-lint:
 	cd test/composition && $(WIPPY) lint --config .wippy.yaml
 

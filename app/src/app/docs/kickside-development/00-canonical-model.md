@@ -59,7 +59,7 @@ The model is intentionally small:
   - **Canonical home:** `kickside.data:readable`
 - **Dashboard**
   - **Meaning:** Declarative multi-tile analytics view reading `kickside.data:readable` targets
-  - **Canonical home:** `kickside/dashboards-plugin` (`kickside.dashboards_plugin.agent:dashboards_mcp`; do not confuse with legacy `kickside/dashboard`)
+  - **Canonical home:** `kickside/dashboards` (`kickside.dashboards.agent:dashboards_mcp`; do not confuse with `kickside/dashboard`, which is the workspace start page)
 - **Port**
   - **Meaning:** Named connection point
   - **Canonical home:** Block `data.block.ports` or standalone `kickside.automation.port`

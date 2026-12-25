@@ -169,4 +169,9 @@ entries:
     appendFileSync(join(root, 'src/app/_index.yaml'), '- name: definition\n  kind: ns.definition\n  wiki: []\n')
     rejects('Documentation must use wippy.documentation.page registry entries')
   })
+
+  test('legacy dashboards-plugin references fail', () => {
+    write('src/app/docs/page.md', '# Page\n\nUse `kickside/dashboards-plugin`.\n')
+    rejects('Forbidden legacy reference (legacy dashboards-plugin package) in documentation page: docs/page.md')
+  })
 })
