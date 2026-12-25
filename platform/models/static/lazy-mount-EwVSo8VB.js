@@ -2588,9 +2588,9 @@ const yo = { class: "km-pool kx-system-pane" }, ko = { class: "km-pool-head kx-s
       ])) : g("", !0)
     ]));
   }
-}), ai = { class: "km" }, oi = { class: "km-subbar" }, ii = {
+}), ai = { class: "km" }, oi = { class: "kx-system-row" }, ii = {
   key: 0,
-  class: "km-subbar-meta"
+  class: "kx-system-row-end"
 }, si = { class: "km-pool-counts" }, ri = { class: "kx-rail-body" }, li = /* @__PURE__ */ E({
   __name: "models",
   setup(e) {
@@ -2941,4 +2941,4 @@ const yo = { class: "km-pool kx-system-pane" }, ko = { class: "km-pool-head kx-s
 export {
   vi as mountConfig
 };
-//# sourceMappingURL=lazy-mount-BpRZqZ7O.js.map
+//# sourceMappingURL=lazy-mount-EwVSo8VB.js.map
