@@ -311,7 +311,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-adv-badge {
   margin-left: auto; padding: 2px 8px; border-radius: 999px;
   font-size: 11px; font-weight: 600;
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
   color: var(--kx-ink-primary);
 }
 .kx-adv-body {
