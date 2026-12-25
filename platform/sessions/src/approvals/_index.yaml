@@ -41,7 +41,7 @@ entries:
       comment: on_resolve of the tool approval Inbox item - decides the request as the resolver through wippy.session.approval:decide
     source: file://approval_resolve.lua
     method: on_resolve
-    modules: [funcs]
+    modules: [funcs, crypto]
     imports:
       approval_inbox: kickside.sessions:approval_inbox_lib
 
@@ -51,7 +51,7 @@ entries:
     meta:
       comment: Maps an Inbox Approve or Reject to wippy.session.approval:decide and closes an item the session no longer waits on
     source: file://approval_resolve.lua
-    modules: [funcs]
+    modules: [funcs, crypto]
     imports:
       approval_inbox: kickside.sessions:approval_inbox_lib
 
