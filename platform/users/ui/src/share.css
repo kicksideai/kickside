@@ -196,8 +196,8 @@
   background: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-content-background));
 }
 .kxs-cap-card:not(:disabled):focus-visible {
-  outline: 2px solid var(--p-focus-ring-color);
-  outline-offset: -2px;
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: calc(-1 * var(--p-focus-ring-offset));
   box-shadow: none;
   border-color: transparent;
 }
