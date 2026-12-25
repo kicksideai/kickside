@@ -26,19 +26,17 @@ local function send(res: any, upload: any, bearer: boolean, document: boolean)
     end
 
     local content_type = upload.mime_type or "application/octet-stream"
-    if bearer then
-        local inert, inline = upload_mime.inert_type(upload.mime_type)
-        if document then content_type = inert end
-        local filename = tostring((upload.metadata or {}).filename or upload.uuid):gsub('[%c"\\]', "_")
+    local inert, inline = upload_mime.inert_type(upload.mime_type)
+    if document then content_type = inert end
+    local filename = tostring((upload.metadata or {}).filename or upload.uuid):gsub('[%c"\\]', "_")
+    local component_owned = not bearer and types.owned_component(upload.actor_id) ~= nil
+    if bearer or component_owned then
         res:set_header("Cache-Control", "private, no-store")
-        res:set_header("X-Content-Type-Options", "nosniff")
-        res:set_header("Referrer-Policy", "no-referrer")
-        res:set_header("Content-Disposition", (inline and "inline" or "attachment") .. '; filename="' .. filename .. '"')
-    elseif types.owned_component(upload.actor_id) ~= nil then
-        res:set_header("Cache-Control", "private, no-store")
-        res:set_header("X-Content-Type-Options", "nosniff")
-        res:set_header("Content-Disposition", "attachment")
     end
+    local disposition = (inline and not component_owned) and "inline" or "attachment"
+    res:set_header("X-Content-Type-Options", "nosniff")
+    res:set_header("Referrer-Policy", "no-referrer")
+    res:set_header("Content-Disposition", disposition .. '; filename="' .. filename .. '"')
     res:set_content_type(content_type)
     res:set_status(http.STATUS.OK)
     while true do
@@ -103,7 +101,7 @@ local function raw_handler()
         end
     end
 
-    return send(res, upload, false, false)
+    return send(res, upload, false, req:header("Sec-Fetch-Dest") ~= "empty")
 end
 
 -- Stream original bytes for a read token alone. This handler has no session:

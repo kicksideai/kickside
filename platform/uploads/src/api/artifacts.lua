@@ -278,14 +278,13 @@ local function send_artifact(res: any, upload: any, artifact_id: string, bearer:
     end
 
     local content_type = artifact.mime_type or (blob and blob.mime_type) or "application/octet-stream"
-    local disposition = "inline"
+    local inert, inline = upload_mime.inert_type(content_type)
+    if document then content_type = inert end
+    local disposition = inline and "inline" or "attachment"
     if bearer then
-        local inert, inline = upload_mime.inert_type(content_type)
-        if document then content_type = inert end
-        if not inline then disposition = "attachment" end
         res:set_header("Cache-Control", "private, no-store")
-        res:set_header("Referrer-Policy", "no-referrer")
     end
+    res:set_header("Referrer-Policy", "no-referrer")
     res:set_content_type(content_type)
     res:set_header("Content-Disposition", disposition .. '; filename="' .. safe_filename(artifact.label or artifact.artifact_id) .. '"')
     res:set_header("X-Content-Type-Options", "nosniff")
@@ -308,7 +307,7 @@ local function artifact_raw_handler()
 
     local upload = require_readable_upload(req, res, artifact_id)
     if not upload then return end
-    return send_artifact(res, upload, artifact_id, false, false)
+    return send_artifact(res, upload, artifact_id, false, req:header("Sec-Fetch-Dest") ~= "empty")
 end
 
 -- Serve artifact bytes for a read token alone. This handler has no session:

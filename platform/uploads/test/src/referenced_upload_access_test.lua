@@ -36,13 +36,15 @@ return {run = test.run_cases(function()
             test.is_nil(err, tostring(err))
             test.is_true(result.success, result.error)
         end
-        local function get(actor, path)
+        local function get(actor, path, extra_headers)
             local token = assert(tokens:create(security.new_actor(actor, {security_groups = {"app:uploads_test"}}),
                 security.named_scope("wippy.security:process"), {expiration = "1h"}))
             local gateway = assert(registry.get("app:gateway"))
             local port = assert(tostring(gateway.data.addr):match(":(%d+)$"))
+            local headers: { [string]: string } = {Authorization = "Bearer " .. token}
+            for k, v in pairs(extra_headers or {}) do headers[k] = v end
             local response, err = http_client.get("http://127.0.0.1:" .. port .. "/reference/uploads/" .. path,
-                {headers = {Authorization = "Bearer " .. token}})
+                {headers = headers})
             test.is_nil(err, tostring(err))
             return response
         end
@@ -402,6 +404,32 @@ return {run = test.run_cases(function()
             test.eq(part.status_code, 200, part.body); test.eq(part.body, "private bytes")
             test.eq(header(part, "Content-Type"), "text/plain")
             test.eq(header(part, "X-Content-Type-Options"), "nosniff")
+
+            local html_id = uuid.v4()
+            assert(storage:writefile(html_id, "<script>alert(1)</script>"))
+            assert(records.create(html_id, owner, 25, "text/html", "app:uploads", html_id,
+                "kickside.uploads:types.generic", {filename = "page.html"}, "completed"))
+            local session_doc = get(owner, html_id .. "/raw")
+            local session_framed = get(owner, html_id .. "/raw", {["Sec-Fetch-Dest"] = "iframe"})
+            local session_fetch = get(owner, html_id .. "/raw", {["Sec-Fetch-Dest"] = "empty"})
+            assert(storage:remove(html_id))
+            test.eq(session_doc.status_code, 200, session_doc.body)
+            test.eq(header(session_doc, "Content-Type"), "text/plain")
+            test.eq(header(session_doc, "X-Content-Type-Options"), "nosniff")
+            test.eq(header(session_doc, "Referrer-Policy"), "no-referrer")
+            test.eq(header(session_doc, "Content-Disposition"), 'inline; filename="page.html"')
+            test.eq(header(session_framed, "Content-Type"), "text/plain")
+            test.eq(header(session_fetch, "Content-Type"), "text/html")
+            test.eq(header(session_fetch, "X-Content-Type-Options"), "nosniff")
+
+            local session_art_doc = get(owner, upload_id .. suffix)
+            local session_art_fetch = get(owner, upload_id .. suffix, {["Sec-Fetch-Dest"] = "empty"})
+            test.eq(session_art_doc.status_code, 200, session_art_doc.body)
+            test.eq(header(session_art_doc, "Content-Type"), "text/plain")
+            test.eq(header(session_art_doc, "X-Content-Type-Options"), "nosniff")
+            test.eq(header(session_art_doc, "Referrer-Policy"), "no-referrer")
+            test.eq(header(session_art_fetch, "Content-Type"), "image/svg+xml")
+            test.eq(header(session_art_fetch, "X-Content-Type-Options"), "nosniff")
         end)
         test.it("denies a legacy reference whose owner metadata changes before the update", function()
             local id = legacy_reference(writer, {upload_id = upload_id})
