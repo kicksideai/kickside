@@ -268,9 +268,9 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   padding: var(--p-button-sm-padding-y) var(--p-button-sm-padding-x);
 }
 .p-button.p-component.p-button-icon-only.p-button-sm { padding: 0; }
-/* The theme scales an icon with the label size; without a label the icon keeps its own. */
+/* The theme scales an icon with the label size; an icon that stands alone has the size of the other icons. */
 .p-button.p-component.p-button-icon-only,
-.p-button.p-component.p-button-icon-only .p-button-icon { font-size: var(--p-icon-size); }
+.p-button.p-component.p-button-icon-only .p-button-icon { font-size: 16px; }
 /* Focus canon. `.p-button` draws a border - transparent on the filled variants
    - so it takes the bordered treatment: the border goes primary, the shared
    halo carries it, and there is no outline to stack with. See the focus canon

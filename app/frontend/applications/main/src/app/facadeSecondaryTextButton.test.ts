@@ -32,8 +32,8 @@ it('small icon buttons leave their whole width to the icon', () => {
   expect(rule('.p-button.p-component.p-button-icon-only.p-button-sm')).toContain('padding: 0;')
 })
 
-it('an icon without a label keeps the icon size of the theme at every button size', () => {
+it('an icon without a label is 16 px at every button size', () => {
   for (const part of ['.p-button.p-component.p-button-icon-only', '.p-button.p-component.p-button-icon-only .p-button-icon']) {
-    expect(rule(part), part).toContain('font-size: var(--p-icon-size);')
+    expect(rule(part), part).toContain('font-size: 16px;')
   }
 })

@@ -73,7 +73,7 @@ describe('workflow visual composition contract', () => {
 
   it('sets the command failure apart from its code and lets it be closed', () => {
     const controls = css('controls.css')
-    expect(controls).toMatch(/\.wf-err-content\s*\{[^}]*padding:\s*8px 16px/s)
+    expect(controls).toMatch(/\.wf-banner--error \.wf-err-content\s*\{[^}]*padding:\s*8px 16px/s)
     expect(controls).toMatch(/\.wf-err-code\s*\{[^}]*margin-left:\s*8px/s)
     expect(component('WorkflowCanvasView.vue')).toMatch(/<Message v-if="model\.error"[^>]*\bclosable\b[^>]*@close="model\.error = ''"/s)
   })
