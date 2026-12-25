@@ -4,12 +4,14 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
-import { loadByTagName } from '@wippy-fe/proxy'
+import { api, loadByTagName } from '@wippy-fe/proxy'
 import { apiError } from '../constants'
 import { registerConnectionIcons } from '../icons'
 import { useConnectionOAuth } from './useConnectionOAuth.ts'
 import CredentialFieldRow from './CredentialFieldRow.vue'
+import ConnectionCredentialsPanel from './ConnectionCredentialsPanel.vue'
 import type { Provider, CredentialField, FieldCondition } from './connection-picker.types.ts'
+import type { Connection } from './connections.types.ts'
 
 registerConnectionIcons()
 
@@ -32,6 +34,9 @@ const props = defineProps<{
   // If set, re-authorize this existing connection (grant more scopes) rather than
   // creating a new one — carries the component_id so init updates it in place.
   reauth?: { componentId: string; name?: string; scopes?: string[] }
+  // If set, edit an existing non-OAuth connection's name and encrypted credentials
+  // in place via PUT /api/v1/connections/:id inside the same modal chrome.
+  editing?: Connection
 }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'connected'): void }>()
 
@@ -54,13 +59,23 @@ const invalidFieldKeys = ref<Set<string>>(new Set())
 const searchInput = ref<HTMLInputElement | null>(null)
 const nameInput = ref<HTMLInputElement | null>(null)
 const formEl = ref<HTMLElement | null>(null)
+const credPanel = ref<InstanceType<typeof ConnectionCredentialsPanel> | null>(null)
+const credState = ref({ changed: false, loading: false, hasError: false, count: 0 })
+const savingEdit = ref(false)
 const advPanelId = `kx-adv-panel-${Math.random().toString(36).slice(2, 9)}`
 
 
+const isEditing = computed(() => !!props.editing)
 const isReauth = computed(() => !!props.reauth)
-const hasCustomUi = computed(() => !!(selected.value && selected.value.create_ui_id))
-const isCredentialProvider = computed(() => !!(selected.value?.credential_schema && !selected.value?.oauth_provider))
+const isSinglePane = computed(() => isEditing.value || isReauth.value)
+const hasCustomUi = computed(() => !isEditing.value && !!(selected.value && selected.value.create_ui_id))
+const isCredentialProvider = computed(() => !isEditing.value && !!(selected.value?.credential_schema && !selected.value?.oauth_provider))
 const credentialFields = computed(() => selected.value?.credential_schema?.fields ?? [])
+const editNameChanged = computed(() => isEditing.value && connName.value.trim() !== (props.editing?.name || '').trim())
+const canSaveEdit = computed(() => {
+  if (!isEditing.value || savingEdit.value || credState.value.loading) return false
+  return (editNameChanged.value && connName.value.trim().length > 0) || credState.value.changed
+})
 
 function fieldDefaultValue(field: CredentialField): string | boolean {
   if (field.type === 'checkbox') return typeof field.default === 'boolean' ? field.default : false
@@ -125,11 +140,20 @@ const alwaysIncluded = computed(() => {
 })
 const scopeCount = computed(() => optionalScopes.value.filter(s => selectedScopes.value.has(s.scope)).length)
 
+const headIcon = computed(() => {
+  if (props.editing) return props.editing.icon || (selected.value ? icon(selected.value) : 'tabler:plug-connected')
+  return selected.value ? icon(selected.value) : 'tabler:plug-connected'
+})
 const headTitle = computed(() => {
+  if (props.editing) return `Edit ${props.editing.name || (selected.value ? label(selected.value) : 'Connection')}`
   if (!selected.value) return 'Connect an app'
   return `${isReauth.value ? 'Reconnect' : 'Connect'} ${label(selected.value)}`
 })
 const headSub = computed(() => {
+  if (props.editing) {
+    const provTitle = selected.value ? label(selected.value) : (props.editing.provider || 'Connection')
+    return `${provTitle} · Update name or stored credentials.`
+  }
   if (!selected.value) return 'Pick a service — your agents and automations can then use it.'
   return selected.value.description || 'Configure and connect this service.'
 })
@@ -313,8 +337,45 @@ function unmountCustomUi() {
   }
 }
 
+async function saveEdit() {
+  if (!props.editing || savingEdit.value) return
+  connectError.value = ''
+  const trimmedName = connName.value.trim()
+  if (!trimmedName) {
+    connectError.value = 'Connection name is required.'
+    nameInput.value?.focus()
+    return
+  }
+  const secretErr = credPanel.value?.validate() || ''
+  if (secretErr) {
+    connectError.value = secretErr
+    return
+  }
+  const payload: Record<string, unknown> = {}
+  if (editNameChanged.value) payload.name = trimmedName
+  const secretChanges = credPanel.value?.buildChanges() ?? []
+  if (secretChanges.length > 0) {
+    payload.secrets = secretChanges
+    payload.expected_revision = credPanel.value?.revision ?? 0
+  }
+  if (!Object.keys(payload).length) return
+  savingEdit.value = true
+  try {
+    const { data } = await api.put(`/api/v1/connections/${encodeURIComponent(props.editing.component_id)}`, payload)
+    if (!data?.success) throw new Error(data?.error || 'Failed to save connection')
+    credPanel.value?.resetAfterSave()
+    emit('connected')
+    open.value = false
+  } catch (e) {
+    connectError.value = apiError(e)
+  } finally {
+    savingEdit.value = false
+  }
+}
+
 function focusStep() {
   nextTick(() => {
+    if (isEditing.value) { nameInput.value?.focus(); return }
     if (!selected.value) { searchInput.value?.focus(); return }
     if (hasCustomUi.value) { mountCustomUi(); return }
     nameInput.value?.focus()
@@ -322,6 +383,15 @@ function focusStep() {
 }
 
 onMounted(() => {
+  if (props.editing) {
+    const direct = props.editing.provider
+      ? props.providers.find(p => key(p) === props.editing!.provider)
+      : undefined
+    if (direct) selected.value = direct
+    connName.value = props.editing.name || (direct ? label(direct) : '')
+    focusStep()
+    return
+  }
   let pickedDirectly = false
   if (props.provider) {
     const direct = props.providers.find(p => key(p) === props.provider)
@@ -348,54 +418,87 @@ watch(open, v => { if (!v) emit('close') })
     v-model:visible="open"
     :modal="true"
     :dismissable-mask="true"
-    :close-on-escape="!connecting"
-    :closable="!connecting"
-    class="kx-modal kx-modal-2p"
+    :close-on-escape="!connecting && !savingEdit"
+    :closable="!connecting && !savingEdit"
+    class="kx-modal"
+    :class="isSinglePane ? 'kx-modal-single' : 'kx-modal-2p'"
     :pt="dialogPt"
     :aria-label="headTitle"
   >
     <template #header>
-      <span class="kx-modal-head-icon"><Icon :icon="selected ? icon(selected) : 'tabler:plug-connected'" aria-hidden="true" /></span>
+      <span class="kx-modal-head-icon"><Icon :icon="headIcon" aria-hidden="true" /></span>
       <span class="kx-modal-head-text">
-        <span class="kx-modal-head-title">{{ headTitle }}</span>
+        <span v-cut-title class="kx-modal-head-title kx-cut">{{ headTitle }}</span>
         <span v-cut-title class="kx-modal-head-sub">{{ headSub }}</span>
       </span>
     </template>
 
-    <div class="kx-2p" :class="selected && 'picked'">
-        <!-- Left: provider catalog -->
-        <div class="kx-2p-l">
-          <div class="kx-cat-search" role="search">
-            <Icon icon="tabler:search" aria-hidden="true" />
-            <input ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
-          </div>
+    <!-- Single-pane unified Edit mode for non-OAuth connections -->
+    <div v-if="isEditing && editing" class="kx-edit-body">
+      <div ref="formEl" class="kx-form">
+        <label class="kx-field">
+          <span class="kx-field-lbl">Connection name</span>
+          <input
+            ref="nameInput"
+            v-model="connName"
+            type="text"
+            class="kx-input"
+            aria-label="Connection name"
+            :disabled="savingEdit"
+            @keydown.enter.prevent="saveEdit"
+          />
+        </label>
 
-          <div v-if="!filtered.length" class="kx-cat-empty">
-            {{ search ? `No apps match “${search}”` : 'No providers available. Install a provider module to add one.' }}
-          </div>
+        <ConnectionCredentialsPanel
+          ref="credPanel"
+          :component-id="editing.component_id"
+          :schema-fields="credentialFields"
+          :disabled="savingEdit"
+          @change="credState = $event"
+        />
 
-          <template v-for="[cat, list] in groups" :key="cat">
-            <div class="kx-cat-grp-lbl">{{ cat }}</div>
-            <div class="kx-cat">
-              <button
-                v-for="p in list"
-                :key="key(p)"
-                type="button"
-                :data-provider-key="key(p)"
-                class="kx-cat-card"
-                :class="{ sel: selected && key(selected) === key(p) }"
-                :disabled="connecting"
-                @click="pick(p)"
-              >
-                <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
-                <span class="kx-cat-text">
-                  <span class="kx-cat-name">{{ label(p) }}</span>
-                  <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
-                </span>
-                <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
-              </button>
+        <div v-if="connectError" class="kx-err inline" role="alert">{{ connectError }}</div>
+      </div>
+    </div>
+
+    <div v-else class="kx-2p" :class="[selected && 'picked', isSinglePane && 'is-single']">
+        <!-- Left: provider catalog (only when adding a new connection) -->
+        <div v-if="!isSinglePane" class="kx-2p-l">
+          <div class="kx-2p-l-top">
+            <div class="kx-cat-search" role="search">
+              <Icon icon="tabler:search" aria-hidden="true" />
+              <input ref="searchInput" v-model="search" type="text" placeholder="Search apps…" aria-label="Search apps" />
             </div>
-          </template>
+          </div>
+
+          <div class="kx-2p-l-list">
+            <div v-if="!filtered.length" class="kx-cat-empty">
+              {{ search ? `No apps match “${search}”` : 'No providers available. Install a provider module to add one.' }}
+            </div>
+
+            <template v-for="[cat, list] in groups" :key="cat">
+              <div class="kx-cat-grp-lbl">{{ cat }}</div>
+              <div class="kx-cat">
+                <button
+                  v-for="p in list"
+                  :key="key(p)"
+                  type="button"
+                  :data-provider-key="key(p)"
+                  class="kx-cat-card"
+                  :class="{ sel: selected && key(selected) === key(p) }"
+                  :disabled="connecting"
+                  @click="pick(p)"
+                >
+                  <span class="kx-cat-ico"><Icon :icon="icon(p)" aria-hidden="true" /></span>
+                  <span class="kx-cat-text">
+                    <span class="kx-cat-name">{{ label(p) }}</span>
+                    <span v-cut-title class="kx-cat-desc">{{ p.description || `Set up ${label(p)}` }}</span>
+                  </span>
+                  <Icon v-if="selected && key(selected) === key(p)" icon="tabler:check" class="kx-cat-check" aria-hidden="true" />
+                </button>
+              </div>
+            </template>
+          </div>
         </div>
 
         <!-- Right: configuration for the selected provider -->
@@ -412,16 +515,26 @@ watch(open, v => { if (!v) emit('close') })
             </div>
 
             <!-- provider-supplied custom setup UI -->
-            <div v-else-if="hasCustomUi" class="kx-engine-wrap">
-              <div ref="customHost" class="kx-engine-host"></div>
-              <div v-if="customUiLoading" class="kx-cfg-state kx-engine-state" role="status">
-                <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
-                Loading setup…
+            <div v-else-if="hasCustomUi" class="kx-engine-stack">
+              <div class="kx-engine-wrap">
+                <div ref="customHost" class="kx-engine-host"></div>
+                <div v-if="customUiLoading" class="kx-cfg-state kx-engine-state" role="status">
+                  <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
+                  Loading setup…
+                </div>
+                <div v-else-if="customUiError" class="kx-engine-error" role="alert">
+                  <span>{{ customUiError }}</span>
+                  <button type="button" @click="mountCustomUi">Retry</button>
+                </div>
               </div>
-              <div v-else-if="customUiError" class="kx-engine-error" role="alert">
-                <span>{{ customUiError }}</span>
-                <button type="button" @click="mountCustomUi">Retry</button>
-              </div>
+              <ConnectionCredentialsPanel
+                v-if="isReauth && reauth?.componentId"
+                :component-id="reauth.componentId"
+                :schema-fields="credentialFields"
+                :standalone="true"
+                :hide-when-empty="true"
+                @saved="emit('connected')"
+              />
             </div>
 
             <!-- generic form: name + credentials / OAuth permissions -->
@@ -527,9 +640,17 @@ watch(open, v => { if (!v) emit('close') })
       </div>
 
     <template #footer>
-      <Button label="Cancel" severity="secondary" outlined :disabled="connecting" @click="open = false" />
+      <Button label="Cancel" severity="secondary" outlined :disabled="connecting || savingEdit" @click="open = false" />
       <Button
-        v-if="selected && !hasCustomUi"
+        v-if="isEditing"
+        data-action="save-connection"
+        :loading="savingEdit"
+        :disabled="!canSaveEdit"
+        :label="savingEdit ? 'Saving…' : 'Save changes'"
+        @click="saveEdit"
+      />
+      <Button
+        v-else-if="selected && !hasCustomUi"
         data-connect
         :loading="connecting"
         :disabled="connecting"

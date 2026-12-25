@@ -1,5 +1,5 @@
 import { W as o, l as n, P as s } from "./wc-runtime-P07ojyjC.js";
-import { r as i, s as r } from "./icons-C1BFPOir.js";
+import { r as i, s as r } from "./icons-CCp8L2fU.js";
 import { define as a } from "@wippy-fe/proxy";
 i();
 class e extends o {
@@ -11,7 +11,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return n(() => import("./Onboard-CFGfWWUx.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading services…", failed: "Could not load the connections step. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return n(() => import("./Onboard-BhMQfXOI.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading services…", failed: "Could not load the connections step. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {
