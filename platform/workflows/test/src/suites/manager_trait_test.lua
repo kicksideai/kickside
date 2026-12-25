@@ -1,7 +1,9 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local funcs = require("funcs")
 local registry = require("registry")
+local security = require("security")
 local test = require("test")
+local uuid = require("uuid")
 
 local READER_TRAIT = "kickside.workflows.traits:reader"
 local MANAGER_TRAIT = "kickside.workflows.traits:manager"
@@ -13,6 +15,12 @@ local function has_item(list: any, expected: string): boolean
         if item == expected then return true end
     end
     return false
+end
+
+local function stranger_exec(): any
+    local actor = assert(security.new_actor("wf-manager-stranger-" .. uuid.v7(), {}))
+    local scope = assert(security.new_scope({ assert(security.policy("app:workflows_suite_policy")) }))
+    return funcs.new():with_actor(actor):with_scope(scope)
 end
 
 local function define_tests()
@@ -43,12 +51,25 @@ local function define_tests()
             test.is_true(has_item(manage_entry.meta.mcp.required_scopes, "state.write"))
         end)
 
-        test.it("fails closed when flows_read or flows_manage is invoked without an actor", function()
-            local r_out, r_err = funcs.new():call(READ_TOOL, { action = "list" })
-            test.is_true(r_err ~= nil or (type(r_out) == "table" and r_out.success == false))
+        test.it("denies unknown workflow access and rejects invalid actions on flows_read and flows_manage", function()
+            local exec = stranger_exec()
+            local missing_id = uuid.v4()
 
-            local m_out, m_err = funcs.new():call(MANAGE_TOOL, { action = "create", title = "Denied" })
-            test.is_true(m_err ~= nil or (type(m_out) == "table" and m_out.success == false))
+            local r_out, r_err = exec:call(READ_TOOL, { action = "read", id = missing_id })
+            test.is_nil(r_out)
+            test.not_nil(r_err)
+
+            local r_bad, r_bad_err = exec:call(READ_TOOL, { action = "nope" })
+            test.is_nil(r_bad)
+            test.not_nil(r_bad_err)
+
+            local m_out, m_err = exec:call(MANAGE_TOOL, { action = "delete", id = missing_id })
+            test.is_nil(m_out)
+            test.not_nil(m_err)
+
+            local m_bad, m_bad_err = exec:call(MANAGE_TOOL, { action = "create", title = "" })
+            test.is_nil(m_bad)
+            test.not_nil(m_bad_err)
         end)
     end)
 end
