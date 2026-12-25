@@ -8,7 +8,7 @@ import { s as Ct, a as kt } from "./index-CkLygmcI.js";
 import { s as ze, a as Lt, l as zt, e as Tt, b as Ft, A as Vt } from "./hostRoute-BJSD5zt1.js";
 import { u as At } from "./useHostRoute-L_GuhQLb.js";
 import { u as xt } from "./useSessionsApi-BIuCYu5K.js";
-import { r as Mt } from "./hostIcons-BLvs-uct.js";
+import { r as Mt } from "./hostIcons-CevQQneV.js";
 import { s as Pt } from "./styles-Br3qUgMq.js";
 var Ee = {
   name: "BlankIcon",

@@ -35,6 +35,7 @@ export default defineConfig({
         resolve: {
           alias: {
             '@widgets': resolve(__dirname, '../../widgets/ui/src'),
+            '@iconify/vue': resolve(__dirname, 'node_modules/@iconify/vue'),
             '@wippy-fe/proxy': resolve(__dirname, 'node_modules/@wippy-fe/proxy'),
             '@wippy-fe/webcomponent-vue': resolve(__dirname, 'node_modules/@wippy-fe/webcomponent-vue'),
           },

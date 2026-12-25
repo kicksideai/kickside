@@ -8,7 +8,7 @@ import { d as Et, u as It } from "./useSessionsApi-BIuCYu5K.js";
 import Lt from "markdown-it";
 import { i as Ht } from "./hostRoute-BJSD5zt1.js";
 import { C as rt, d as ot, g as E, a as st, h as Vt, b as it } from "./chatStart-CUMN3V3C.js";
-import { r as Bt } from "./hostIcons-BLvs-uct.js";
+import { r as Bt } from "./hostIcons-CevQQneV.js";
 var Nt = `
     .p-textarea {
         font-family: inherit;
@@ -544,4 +544,4 @@ const Ne = {
 export {
   Ne as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-0LCI59WD.js.map
+//# sourceMappingURL=chat_empty_state-mount-DOdiXI_Z.js.map

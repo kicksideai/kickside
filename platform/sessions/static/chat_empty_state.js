@@ -1,5 +1,5 @@
 import { W as s, n as o } from "./wc-runtime-BBSBE2tV.js";
-import { r } from "./hostIcons-BLvs-uct.js";
+import { r } from "./hostIcons-CevQQneV.js";
 import { s as i } from "./styles-Br3qUgMq.js";
 import { define as n } from "@wippy-fe/proxy";
 r();
@@ -23,7 +23,7 @@ class e extends s {
   }
   static get vueConfig() {
     return o(
-      () => import("./chat_empty_state-mount-0LCI59WD.js").then((t) => t.mountConfig),
+      () => import("./chat_empty_state-mount-DOdiXI_Z.js").then((t) => t.mountConfig),
       {
         surface: "page",
         loading: "Loading…",
