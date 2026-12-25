@@ -117,7 +117,11 @@ local function construct(dependencies: any): any
     function coord.main(_handover: any?): (any?, error?)
         local pid = tostring(coord_process.pid())
         local events_ch = coord_process.events()
-        coord_process.set_options({ trap_links = true, upgradable = true })
+        -- Do NOT trap links: coordinator is spawned linked to its node's worker_pool
+        -- and has no linked children of its own. Keeping trap_links=false guarantees
+        -- coordinator exits immediately if its supervising worker_pool terminates,
+        -- rather than surviving as an orphan holding COORDINATOR_NAME.
+        coord_process.set_options({ upgradable = true })
 
         local wake_ch = coord_process.listen(cfg.COORDINATOR_WAKE_TOPIC)
         local subscription, subscription_err = coord_events.subscribe("registry", "registry.commit")
@@ -414,8 +418,8 @@ local function construct(dependencies: any): any
                     return nil, unavailable("job coordinator lifecycle channel closed", nil)
                 end
                 if type(event) == "table" then
-                    if event.kind == coord_process.event.CANCEL then
-                        coord_logger:info("job_coordinator cancelled, stopping")
+                    if event.kind == coord_process.event.CANCEL or event.kind == coord_process.event.LINK_DOWN then
+                        coord_logger:info("job_coordinator stopping on lifecycle event: " .. tostring(event.kind))
                         cleanup(false)
                         return nil, nil
                     elseif event.kind == coord_process.event.OUTDATED then
