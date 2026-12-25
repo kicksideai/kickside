@@ -5,6 +5,7 @@ local sql = require("sql")
 local uuid = require("uuid")
 local errors = require("errors")
 local json = require("json")
+local logger = require("logger")
 local store = require("store")
 local store_state = require("store_state")
 local row_limit = require("row_limit")
@@ -15,12 +16,14 @@ local maintenance_wake = require("maintenance_wake")
 local wait_answers = require("wait_answers")
 
 local M = {}
+local log = logger:named("workflows.runs.admission")
 local RUNS = "workflow_runs"
 local GATE = "workflow_admission_gate"
 
 M.RETENTION_TIMESTAMP = "COALESCE(finished_at,started_at)"
 M.RETENTION_FILTER = [[status IN ('completed','failed','cancelled','terminated')
     AND ((NOT terminal_event_pending AND finished_at IS NOT NULL) OR dataflow_id IS NULL)]]
+M._notify_wake = maintenance_wake.notify
 
 local function validate_creation_payload(args: any): (any?, any?)
     local runtime_policy, policy_err = policy.policy()
@@ -190,10 +193,28 @@ local function lock_gate(tx: any, dbtype: string, trigger_id: string): any?
     return lock_err
 end
 
-local function wake_if_pending(row: any): (boolean?, error?)
+local function notify_maintenance(operation: string, row: any): (boolean?, error?)
+    local woken, wake_err = M._notify_wake()
+    if not wake_err then return woken, nil end
+    -- The write is already durably committed. When the singleton maintenance
+    -- owner is temporarily unreachable (e.g. during owner failover), recovery
+    -- scans committed rows on boot. Still propagate non-UNAVAILABLE errors so
+    -- authorization or wiring defects fail loudly.
+    if errors.is(wake_err, errors.UNAVAILABLE) then
+        log:warn("workflow maintenance wake deferred after commit", {
+            operation = operation,
+            run_id = type(row) == "table" and row.run_id or nil,
+            error = tostring(wake_err),
+        })
+        return false, nil
+    end
+    return nil, wake_err
+end
+
+local function wake_if_pending(row: any, operation: string): (boolean?, error?)
     if type(row) ~= "table" then return true, nil end
     if row.status == "pending" or row.status == "running" or row.terminal_event_pending == true then
-        return maintenance_wake.notify()
+        return notify_maintenance(operation, row)
     end
     return true, nil
 end
@@ -211,7 +232,7 @@ function M.find(workflow_id: string, trigger_id: string, dedup_key: string,
     end
     local mismatch = admission_hash and check_admission_hash(row, admission_hash) or nil
     if mismatch then return nil, mismatch end
-    local _, wake_err = wake_if_pending(row)
+    local _, wake_err = wake_if_pending(row, "find")
     if wake_err then return nil, wake_err end
     return { row = row, existing = true }, nil
 end
@@ -266,7 +287,7 @@ function M.reserve(args: any): (any?, any?)
         return insert_run(tx, args, id, dataflow_id, "run_admission", check_at)
     end)
     if transaction_err or not result then return nil, transaction_err end
-    local _, wake_err = wake_if_pending((result :: any).row)
+    local _, wake_err = wake_if_pending((result :: any).row, "reserve")
     if wake_err then return nil, wake_err end
     return result, nil
 end
@@ -360,7 +381,7 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
             changed = (tonumber(result and result.rows_affected) or 0) > 0 }, nil
     end)
     if merge_err or not merged then return nil, merge_err end
-    local _, wake_err = maintenance_wake.notify()
+    local _, wake_err = notify_maintenance("merge", row)
     if wake_err then return nil, wake_err end
     return merged, nil
 end

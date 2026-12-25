@@ -32,11 +32,13 @@ local function define_tests()
         local old_writer_client, old_checker_client = writable._client_new, maintenance._client_new
         local old_identity_loader = writable._load_identity
         local old_append = maintenance._append_event
+        local old_notify = admission._notify_wake
         test.after_all(function()
             writable._repo, writable._version_read, writable._compiler = old_repo, old_version_read, old_compiler
             writable._client_new, maintenance._client_new = old_writer_client, old_checker_client
             writable._load_identity = old_identity_loader
             maintenance._append_event = old_append
+            admission._notify_wake = old_notify
         end)
 
         for _, observed in ipairs({"completed", "failed", "cancelled", "terminated", "running"}) do
@@ -320,6 +322,75 @@ local function define_tests()
             test.eq(appender.physical[run_id], 1)
             test.eq(pending_count(trigger), 0)
             test.eq(query_row("SELECT finished_at FROM workflow_runs WHERE run_id=$1", { run_id }).finished_at, row.finished_at)
+        end)
+
+        test.it("post-commit wake tolerates unavailable owner during failover but propagates auth errors", function()
+            local calls = 0
+            local workflow_id = uuid.v4()
+            local trigger_id = "automation-" .. uuid.v4()
+            local dedup_key = uuid.v4()
+            local saved_notify = admission._notify_wake
+            local ok, test_err = pcall(function()
+                admission._notify_wake = function(): (boolean?, error?)
+                    calls = calls + 1
+                    return nil, (errors.new({
+                        kind = errors.UNAVAILABLE,
+                        retryable = true,
+                        message = "workflow maintenance wake failed: process not found",
+                    }) :: error)
+                end
+
+                local reserved, reserve_err = sc.reserve_fixture({
+                    workflow_id = workflow_id,
+                    trigger_id = trigger_id,
+                    dedup_key = dedup_key,
+                    version = 1,
+                    trigger_kind = "binding",
+                    automation_revision = 1,
+                    execution_identity_json = sc.TEST_IDENTITY_JSON,
+                })
+                test.is_nil(reserve_err, tostring(reserve_err))
+                local row = reserved.row or reserved
+                test.eq(calls, 1)
+
+                local found, find_err = admission.find(workflow_id, trigger_id, dedup_key)
+                test.is_nil(find_err, tostring(find_err))
+                test.eq(found.row.run_id, row.run_id)
+                test.eq(calls, 2)
+
+                local merged, merge_err = admission.merge(row, { status = "running" })
+                test.is_nil(merge_err, tostring(merge_err))
+                test.eq(merged.admitted, true)
+                test.eq(calls, 3)
+
+                local stored = query_row("SELECT status,admission_state FROM workflow_runs WHERE run_id=$1", { row.run_id })
+                test.eq(stored.status, "running")
+                test.eq(stored.admission_state, "admitted")
+
+                -- Non-UNAVAILABLE wake errors (e.g. authorization/wiring defects) must still propagate.
+                admission._notify_wake = function(): (boolean?, error?)
+                    return nil, (errors.new({
+                        kind = errors.PERMISSION_DENIED,
+                        message = "wake denied",
+                    }) :: error)
+                end
+                local _, denied_find = admission.find(workflow_id, trigger_id, dedup_key)
+                test.is_true(errors.is(denied_find, errors.PERMISSION_DENIED), tostring(denied_find))
+                local _, denied_reserve = sc.reserve_fixture({
+                    workflow_id = workflow_id,
+                    trigger_id = trigger_id,
+                    dedup_key = uuid.v4(),
+                    version = 1,
+                    trigger_kind = "binding",
+                    automation_revision = 1,
+                    execution_identity_json = sc.TEST_IDENTITY_JSON,
+                })
+                test.is_true(errors.is(denied_reserve, errors.PERMISSION_DENIED), tostring(denied_reserve))
+                local _, denied_merge = admission.merge(row, { status = "completed", error = "done" })
+                test.is_true(errors.is(denied_merge, errors.PERMISSION_DENIED), tostring(denied_merge))
+            end)
+            admission._notify_wake = saved_notify
+            if not ok then error(test_err, 0) end
         end)
     end)
 end

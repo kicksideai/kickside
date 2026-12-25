@@ -22,7 +22,7 @@ entries:
   - name: admission
     kind: library.lua
     source: file://admission.lua
-    modules: [sql, uuid, json]
+    modules: [sql, uuid, json, logger]
     imports:
       wait_answers: kickside.workflows.runs:wait_answers
       store: kickside.workflows.store:store
