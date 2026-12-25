@@ -23,7 +23,7 @@ function M.get_provider_config(component_id: string): (oauth_types.ProviderConfi
     if #rows == 0 then return nil, errors.new({kind=errors.NOT_FOUND, message="OAuth connection not found"}) end
     local key, key_err = get_encryption_key()
     if key_err or not key then return nil, errors.new({kind=errors.INTERNAL, message="OAuth encryption key unavailable"}) end
-    local data, decrypt_err = decrypt_oauth_data(rows[1].oauth_data_encrypted, key)
+    local data, decrypt_err = decrypt_oauth_data(rows[1].oauth_data_encrypted, key, component_id)
     if decrypt_err or type(data) ~= "table" then
         return nil, errors.new({kind=errors.INTERNAL, message="OAuth provider configuration could not be decrypted"})
     end
@@ -71,7 +71,7 @@ function M.get_connection(component_id: string?): (oauth_types.Connection?, stri
     end
 
     -- Decrypt sensitive data
-    local oauth_data, err = decrypt_oauth_data(connection.oauth_data_encrypted :: string, encryption_key :: string)
+    local oauth_data, err = decrypt_oauth_data(connection.oauth_data_encrypted :: string, encryption_key :: string, component_id)
     if err then
         return nil, "Failed to decrypt OAuth data: " .. err
     end

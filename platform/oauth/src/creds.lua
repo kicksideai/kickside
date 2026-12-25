@@ -10,6 +10,7 @@
 
 local ctx = require("ctx")
 local env = require("env")
+local funcs = require("funcs")
 local contract = require("contract")
 local security = require("security")
 local oauth_types = require("oauth_types")
@@ -17,6 +18,7 @@ local oauth_types = require("oauth_types")
 local M = {}
 
 local DEFAULT_SETTINGS_CONTRACT = oauth_types.CONTRACT.SETTINGS
+local CLIENT_SETTING_FUNC = "kickside.oauth:resolve_client_setting"
 
 -- ctx_str reads a context value, returning "" when absent.
 local function ctx_str(key: string): string
@@ -25,13 +27,19 @@ local function ctx_str(key: string): string
 end
 
 -- from_settings resolves "namespace:key" through the settings contract; nil when
--- unset, empty, malformed, or the service is unavailable.
-local function from_settings(ref: string): string?
+-- unset, empty, malformed, or the service is unavailable. Default settings reads
+-- delegate to the OAuth-owned resolver so admin-gated provider client settings
+-- remain usable during end-user OAuth flows.
+local function from_settings(ref: string, slot: string): string?
     if ref == "" then return nil end
     local ns, key = ref:match("^(.+):([^:]+)$")
     if not ns or not key then return nil end
     local contract_id = ctx_str("settings_contract")
-    if contract_id == "" then contract_id = DEFAULT_SETTINGS_CONTRACT end
+    if contract_id == "" or contract_id == DEFAULT_SETTINGS_CONTRACT then
+        local value, call_err = funcs.call(CLIENT_SETTING_FUNC, { ref = ref, slot = slot })
+        if call_err or type(value) ~= "string" or value == "" then return nil end
+        return value :: string
+    end
     local actor = security.actor()
     local scope = security.scope()
     if not actor or not scope then return nil end
@@ -56,7 +64,7 @@ end
 
 -- configured reads "<name>_setting", then "<name>_env", from the connector context.
 local function configured(name: string): (string?, string?)
-    local from_set = from_settings(ctx_str(name .. "_setting"))
+    local from_set = from_settings(ctx_str(name .. "_setting"), name)
     if from_set then return from_set, "settings" end
     local from_e = from_env(ctx_str(name .. "_env"))
     if from_e then return from_e, "env" end

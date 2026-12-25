@@ -1,4 +1,5 @@
 local ctx = require("ctx")
+local component = require("component")
 local oauth_repo = require("oauth_repo")
 local refresh_schedule = require("refresh_schedule")
 
@@ -15,6 +16,14 @@ local function handle(request_dto)
         return {
             success = false,
             error = "No component context: component_id is required"
+        }
+    end
+
+    local _, access_err = component.validate_access(component_id :: string, component.ACCESS.DELETE)
+    if access_err then
+        return {
+            success = false,
+            error = tostring(access_err)
         }
     end
 

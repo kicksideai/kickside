@@ -135,7 +135,7 @@ local function load_overrides(): (settings_types.OverrideMap?, number?, error?)
         local load_err: any = nil
         -- Secrets are encrypted at rest: decrypt to plaintext JSON before decode.
         if is_secret(r.value_type) then
-            local plain, derr = secrets.decrypt(stored)
+            local plain, derr = secrets.decrypt(stored, r.namespace, r.key)
             load_err = derr
             if not derr then stored = plain :: string end
         end
@@ -319,7 +319,7 @@ function M.set(ns: any, key: any, value: any, actor_id: any, expected_revision: 
     -- Serialize for storage; secrets are encrypted at rest.
     local stored = json.encode(typed)
     if is_secret(def.value_type) then
-        local enc, eerr = secrets.encrypt(stored)
+        local enc, eerr = secrets.encrypt(stored, ns, key)
         if not enc then return false, eerr end
         stored = enc :: string
     end

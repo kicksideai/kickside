@@ -40,7 +40,31 @@ local function get_encryption_key(): (string?, string?)
     return key
 end
 
-local function encrypt_oauth_data(oauth_data: oauth_types.SecretPayload, key: string): (string?, string?)
+local AAD_PREFIX = "v2:"
+
+local function row_aad(kind: string, component_id: string?): string?
+    if type(component_id) ~= "string" or component_id == "" then return nil end
+    return "kickside.oauth:" .. kind .. ":" .. string.lower(component_id)
+end
+
+local function seal_with_aad(plaintext: string, key: string, aad: string?): (string?, error?)
+    local encrypted, err = secret_cipher.seal(plaintext, key, aad)
+    if err then return nil, err end
+    if aad then return AAD_PREFIX .. (encrypted :: string), nil end
+    return encrypted, nil
+end
+
+local function open_with_aad(raw: string, key: string, aad: string?): (string?, error?)
+    if raw:sub(1, #AAD_PREFIX) == AAD_PREFIX then
+        if not aad then
+            return nil, (errors.new({ kind = errors.INTERNAL, message = "OAuth record context is required to decrypt" }) :: error)
+        end
+        return secret_cipher.open(raw:sub(#AAD_PREFIX + 1), key, aad)
+    end
+    return secret_cipher.open(raw, key)
+end
+
+local function encrypt_oauth_data(oauth_data: oauth_types.SecretPayload, key: string, component_id: string?): (string?, string?)
     if not oauth_data or type(oauth_data) ~= "table" then
         return nil, "OAuth data must be a table"
     end
@@ -51,8 +75,8 @@ local function encrypt_oauth_data(oauth_data: oauth_types.SecretPayload, key: st
         return nil, "Failed to encode OAuth data to JSON: " .. tostring(err)
     end
 
-    -- Then encrypt
-    local encrypted, err = secret_cipher.seal(json_data, key)
+    -- Then encrypt with component_id AAD binding when provided
+    local encrypted, err = seal_with_aad(json_data, key, row_aad("oauth_data", component_id))
     if err then
         return nil, "Failed to encrypt OAuth data: " .. tostring(err)
     end
@@ -60,7 +84,7 @@ local function encrypt_oauth_data(oauth_data: oauth_types.SecretPayload, key: st
     return encrypted
 end
 
-local function decrypt_oauth_data(encrypted_data: string?, key: string): (oauth_types.SecretPayload?, string?)
+local function decrypt_oauth_data(encrypted_data: string?, key: string, component_id: string?): (oauth_types.SecretPayload?, string?)
     if not encrypted_data or encrypted_data == "" then
         return ({
             tokens = {},
@@ -71,7 +95,7 @@ local function decrypt_oauth_data(encrypted_data: string?, key: string): (oauth_
         }) :: oauth_types.SecretPayload, nil
     end
 
-    local decrypted, err = secret_cipher.open(encrypted_data, key)
+    local decrypted, err = open_with_aad(encrypted_data, key, row_aad("oauth_data", component_id))
     if err then
         return nil, "Failed to decrypt OAuth data: " .. tostring(err)
     end
@@ -90,12 +114,12 @@ local function decrypt_oauth_data(encrypted_data: string?, key: string): (oauth_
 end
 
 -- Encrypt just the access token for optimized storage
-local function encrypt_access_token(access_token: string?, key: string): (string?, string?)
+local function encrypt_access_token(access_token: string?, key: string, component_id: string?): (string?, string?)
     if not access_token or access_token == "" then
         return nil, nil -- No token to encrypt
     end
 
-    local encrypted, err = secret_cipher.seal(access_token, key)
+    local encrypted, err = seal_with_aad(access_token, key, row_aad("access_token", component_id))
     if err then
         return nil, "Failed to encrypt access token: " .. tostring(err)
     end
@@ -104,12 +128,12 @@ local function encrypt_access_token(access_token: string?, key: string): (string
 end
 
 -- Decrypt just the access token
-local function decrypt_access_token(encrypted_token: string?, key: string): (string?, string?)
+local function decrypt_access_token(encrypted_token: string?, key: string, component_id: string?): (string?, string?)
     if not encrypted_token or encrypted_token == "" then
         return nil, nil -- No token to decrypt
     end
 
-    local decrypted, err = secret_cipher.open(encrypted_token, key)
+    local decrypted, err = open_with_aad(encrypted_token, key, row_aad("access_token", component_id))
     if err then
         return nil, "Failed to decrypt access token: " .. tostring(err)
     end

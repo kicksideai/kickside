@@ -17,6 +17,7 @@ entries:
       - ctx
       - security
     imports:
+      component: kickside.component:component
       oauth_repo: kickside.oauth.persist:oauth_repo
       refresh_schedule: kickside.oauth:refresh_schedule
     method: handle
@@ -34,6 +35,7 @@ entries:
       - ctx
       - time
     imports:
+      component: kickside.component:component
       oauth_token_repo: kickside.oauth.persist:oauth_token_repo
       refresh_once: kickside.oauth:refresh_once
     method: handle
@@ -90,7 +92,7 @@ entries:
   - name: handle_callback_func
     kind: function.lua
     security:
-      policies: [kickside.oauth.security:deny_private_provider, kickside.oauth.security:deny_plaintext_provider]
+      policies: [kickside.oauth.security:deny_private_provider, kickside.oauth.security:deny_plaintext_provider, kickside.oauth:client_setting_call]
     meta:
       comment: Handle OAuth callback for any provider using context
       tags:
@@ -104,6 +106,7 @@ entries:
       - time
       - ctx
       - logger
+      - funcs
     imports:
       credential_redaction: kickside.contract:credential_redaction
       token_answer: kickside.oauth:token_answer
@@ -118,6 +121,8 @@ entries:
 
   - name: init_oauth_func
     kind: function.lua
+    security:
+      policies: [kickside.oauth:client_setting_call]
     meta:
       comment: Initialize OAuth flow for any provider using context
       tags:
@@ -132,6 +137,7 @@ entries:
       - crypto
       - logger
       - base64
+      - funcs
     imports:
       creds: kickside.oauth:creds
       endpoint: kickside.oauth:endpoint
@@ -142,7 +148,7 @@ entries:
   - name: refresh_token_func
     kind: function.lua
     security:
-      policies: [kickside.oauth.security:deny_private_provider, kickside.oauth.security:deny_plaintext_provider]
+      policies: [kickside.oauth.security:deny_private_provider, kickside.oauth.security:deny_plaintext_provider, kickside.oauth:client_setting_call]
     meta:
       comment: Refresh OAuth access token using refresh token for any provider using context
       tags:
@@ -155,6 +161,7 @@ entries:
       - json
       - ctx
       - logger
+      - funcs
     imports:
       credential_redaction: kickside.contract:credential_redaction
       token_answer: kickside.oauth:token_answer
