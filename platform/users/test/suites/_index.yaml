@@ -974,3 +974,16 @@ entries:
       session: kickside.users:session
       session_index: kickside.users.persist:session_index
       trigger_reconcile: kickside.security:trigger_reconcile
+
+  - name: user_aware_trait_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_users}
+    source: file://user_aware_trait_test.lua
+    method: run
+    security:
+      actor: {id: app:test_runner}
+      policies: [app:test_runtime]
+    modules: [funcs, registry, security]
+    imports:
+      test: wippy.test:test
+      consts: kickside.users:consts

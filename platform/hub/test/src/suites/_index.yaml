@@ -46,3 +46,16 @@ entries:
       test: wippy.test:test
       evidence: kickside.hub.instruments:requirement_evidence_runtime
     method: run
+
+  - name: mcp_tools_and_auth_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_hub
+      comment: Exercises Hub MCP tool entries and HTTP 401/403 enforcement on Hub endpoints.
+    source: file://mcp_tools_and_auth_test.lua
+    method: run
+    modules: [funcs, http_client, json, registry, security]
+    imports:
+      test: wippy.test:test
+      http_address: wippy.test:http_address

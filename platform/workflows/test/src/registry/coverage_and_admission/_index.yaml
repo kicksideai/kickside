@@ -148,6 +148,19 @@ entries:
       deletion_worker: app:deletion_test_worker
       test: wippy.test:test
 
+  - name: manager_trait_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: workflows
+      group: KickSide Workflows
+      comment: Workflows manager/reader trait contracts, MCP scopes, and stranger/invalid-action denial.
+    source: file://../../suites/manager_trait_test.lua
+    method: run
+    modules: [funcs, registry, security, uuid]
+    imports:
+      test: wippy.test:test
+
   - name: typed_errors_test
     kind: function.lua
     meta:

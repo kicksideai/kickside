@@ -39,6 +39,32 @@ local function define_tests()
             test.contains(reader.meta.comment, explorer.meta.title)
             test.contains(reader.data.prompt, "fields: [content, meta]")
         end)
+
+        test.it("registers kb_writer trait with closed kb_ids schema, write scope, and publish policy", function()
+            local writer, writer_err = registry.get("kickside.knowledge.traits:kb_writer")
+            test.is_nil(writer_err)
+            test.not_nil(writer)
+            test.eq(writer.meta.type, "agent.trait")
+            test.is_true(writer.meta.public)
+            test.eq(writer.meta.web_component, "wc-kb-picker")
+            test.is_false(writer.meta.context_schema.additionalProperties)
+            test.not_nil(writer.meta.context_schema.properties.kb_ids)
+            test.eq(#writer.data.tools, 1)
+            test.eq(writer.data.tools[1], EMBED_TOOL)
+
+            local embed = assert(registry.get(EMBED_TOOL))
+            local has_read, has_write, has_publish = false, false, false
+            for _, scope in ipairs(embed.meta.mcp.required_scopes or {}) do
+                if scope == "state.read" then has_read = true end
+                if scope == "state.write" then has_write = true end
+            end
+            for _, pol in ipairs(embed.data.security.policies or {}) do
+                if pol == "kickside.knowledge.security:content_upserted_publish" then has_publish = true end
+            end
+            test.is_true(has_read, "EmbedToKB must require state.read")
+            test.is_true(has_write, "EmbedToKB must require state.write")
+            test.is_true(has_publish, "EmbedToKB must carry content_upserted_publish")
+        end)
     end)
 
     -- QueryKB returns token-lean markdown (a string) so the agent runtime passes it

@@ -7,17 +7,26 @@
 local http = require("http")
 local json = require("json")
 local hub = require("hub")
+local security = require("security")
 local logger = require("logger"):named("kickside.hub.auth")
 
 -- The token seam (status/authenticate/logout) is a native runtime API on the hub
 -- module that the typed surface does not yet declare; alias it once.
 local hub_auth = (hub :: any).auth
 
+local function require_actor(res: any): boolean
+    if security.actor() then return true end
+    res:set_status(http.STATUS.UNAUTHORIZED)
+    res:write_json({ success = false, code = "UNAUTHORIZED", error = "authentication required" })
+    return false
+end
+
 -- GET /hub/auth — current token status. Never returns the token value.
 local function status()
     local res = http.response()
     if not res then return nil, "no http context" end
     res:set_content_type(http.CONTENT.JSON)
+    if not require_actor(res) then return end
 
     local st, err = hub_auth.status()
     if err then
@@ -44,6 +53,7 @@ local function authenticate()
     local req = http.request()
     if not res or not req then return nil, "no http context" end
     res:set_content_type(http.CONTENT.JSON)
+    if not require_actor(res) then return end
 
     local raw, raw_err = req:body()
     if raw_err or type(raw) ~= "string" then
@@ -85,6 +95,7 @@ local function logout()
     local res = http.response()
     if not res then return nil, "no http context" end
     res:set_content_type(http.CONTENT.JSON)
+    if not require_actor(res) then return end
 
     local _, err = hub_auth.logout()
     if err then

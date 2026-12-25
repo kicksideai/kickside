@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.renderers.test.api_auth
+entries:
+- name: api_auth_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: renderers_auth
+    comment: Verifies renderers endpoint surface is read-only, stateless, and strictly policy-gated.
+  source: file://api_auth_test.lua
+  method: run
+  modules:
+  - registry
+  - security
+  imports:
+    test: wippy.test:test
