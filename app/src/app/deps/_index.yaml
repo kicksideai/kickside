@@ -249,6 +249,8 @@ entries:
         value: "fs://children-custom-css.facade.generated.css"
       - name: css_variables
         value: "fs://css-variables.facade.json"
+      - name: extra_scripts
+        value: '[{"src":"/app/host-chrome-icons.js","type":"module"}]'
 
   # app.deps:keeper
   - version: ">=0.5.116"

@@ -179,4 +179,15 @@ describe('facade parameters around the layout', () => {
     expect(parameter('content_fs')).toBe('app:app_fs')
     expect(readFileSync(join(appRoot, 'static/host-custom-css.facade.generated.css'), 'utf8').length).toBeGreaterThan(0)
   })
+
+  it('preloads host chrome Tabler icons via extra_scripts before the Web Host mounts builtin panels', () => {
+    const scripts = JSON.parse(parameter('extra_scripts')) as Array<{ src: string, type?: string }>
+    expect(scripts).toContainEqual({ src: '/app/host-chrome-icons.js', type: 'module' })
+    const iconModule = readFileSync(join(appRoot, 'static/host-chrome-icons.js'), 'utf8')
+    expect(iconModule).toContain("from '@iconify/vue'")
+    expect(iconModule).toContain('registerHostChromeIcons()')
+    for (const glyph of ['x:', "'chevron-down':", "'chevron-left':", "'chevron-right':", "'chevron-up':"]) {
+      expect(iconModule).toContain(glyph)
+    }
+  })
 })
