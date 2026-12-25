@@ -2,7 +2,7 @@ import { a as Ue, b as We, W as ze } from "./wc-runtime-BBSBE2tV.js";
 import { defineComponent as Je, onMounted as Qe, onBeforeUnmount as Ve, openBlock as Xe, createElementBlock as Ge, nextTick as Ye } from "vue";
 import { getLayoutManager as Ze, on as ae, config as et, define as tt } from "@wippy-fe/proxy";
 import { f as R, p as ve, g as Ce, A as ie, C as i, l as nt, d as st, h as N, j as Se, k as ke, n as Ae, o as ce, M as q, i as M, m as ue, q as F, r as Ie, c as le, s as Te } from "./hostRoute-BJSD5zt1.js";
-import { C as rt, a as ot, b as at, d as it, e as ct, f as ut, c as lt, s as ft } from "./chatStart-qYeO1u9M.js";
+import { C as rt, a as ot, b as at, d as it, e as ct, f as ut, c as lt, s as ft } from "./chatStart-CUMN3V3C.js";
 import { u as dt } from "./useSessionsApi-BIuCYu5K.js";
 import { r as pt } from "./hostIcons-BLvs-uct.js";
 function ht(p, g, r) {
