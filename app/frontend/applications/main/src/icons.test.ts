@@ -29,6 +29,7 @@ describe('local shell icons', () => {
     registerShellIcons()
     const icons = new Set(Object.keys(tabler.icons).map(name => 'tabler:' + name))
     for (const name of Object.keys(tabler.aliases ?? {})) icons.add('tabler:' + name)
+    icons.add('tabler:brand-kubernetes')
     expect(icons.size).toBeGreaterThan(30)
     expect(listIcons('', 'tabler').sort()).toEqual([...icons].sort())
     for (const icon of referencedIcons(HERE)) icons.add(icon)

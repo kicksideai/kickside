@@ -1,28 +1,29 @@
 import { W as o, l as n } from "./wc-runtime-P07ojyjC.js";
-import { s as i } from "./styles-BdN0QDrT.js";
-import { define as s } from "@wippy-fe/proxy";
-const p = { props: { type: "object", properties: {} } }, r = {
-  wippy: p
+import { r as i, s } from "./icons-MWmOqNVK.js";
+import { define as p } from "@wippy-fe/proxy";
+const r = { props: { type: "object", properties: {} } }, a = {
+  wippy: r
 };
+i();
 class e extends o {
   static get wippyConfig() {
     return {
-      propsSchema: r.wippy.props,
+      propsSchema: a.wippy.props,
       hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"],
-      inlineCss: i
+      inlineCss: s
     };
   }
   static get vueConfig() {
     return {
-      ...n(() => import("./lazy-mount-CT2ppKIl.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the connections page. Reload the page to try again.", timeout: 3e4 })
+      ...n(() => import("./lazy-mount-Bv8sNOjR.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the connections page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
-async function g() {
+async function u() {
   return e;
 }
-s(import.meta.url, e);
+p(import.meta.url, e);
 export {
-  g as webComponent
+  u as webComponent
 };
 //# sourceMappingURL=index.js.map

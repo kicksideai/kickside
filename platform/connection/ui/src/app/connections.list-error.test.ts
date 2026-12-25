@@ -17,7 +17,7 @@ vi.mock('@wippy-fe/webcomponent-vue', () => ({
   useEvents: () => vi.fn(),
   useHostVisibilityRefresh: (callback: () => Promise<void>) => { refresh = callback; void callback() },
 }))
-vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
+vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' }, getIcon: () => undefined, addIcon: () => {} }))
 
 let wrapper: VueWrapper | undefined
 afterEach(() => {

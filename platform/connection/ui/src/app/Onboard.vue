@@ -5,6 +5,7 @@ import { api } from '@wippy-fe/proxy'
 import { apiError, useComponentEvents } from '../constants'
 import ConnectionPicker from './ConnectionPicker.vue'
 import { resolveConnectionState } from '../status'
+import type { Provider } from './connection-picker.types.ts'
 
 // kickside-onboard-connections — the onboarding "connect your tools" step. A clean
 // catalog of the providers the registry exposes (OAuth + API-key), each opening the
@@ -13,29 +14,6 @@ import { resolveConnectionState } from '../status'
 // here is provider-specific: the catalog is whatever the discover endpoints return.
 const emit = useComponentEvents()
 
-interface Scope { scope: string; name?: string; description?: string }
-interface CredentialField {
-  key: string
-  label?: string
-  type?: 'text' | 'password' | 'url' | 'email' | 'select' | 'checkbox'
-  required?: boolean
-}
-interface CredentialSchema { fields?: CredentialField[]; submit_label?: string }
-interface Provider {
-  id?: string
-  impl_id?: string
-  provider?: string
-  name?: string
-  title?: string
-  description?: string
-  icon?: string
-  oauth_provider?: string
-  group?: string
-  available_scopes?: Scope[]
-  default_scopes?: string[]
-  credential_schema?: CredentialSchema
-  create_ui_id?: string
-}
 interface Connection {
   component_id: string
   name?: string

@@ -12,7 +12,7 @@ vi.hoisted(() => {
     value: { api: { get: vi.fn(), post: vi.fn() }, on: vi.fn(), host: { handleError: vi.fn() }, loadByTagName: vi.fn() },
   })
 })
-vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
+vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' }, getIcon: () => undefined, addIcon: () => {} }))
 
 const service: Provider = {
   provider: 'fixture', title: 'Fixture service', oauth_provider: 'fixture',
