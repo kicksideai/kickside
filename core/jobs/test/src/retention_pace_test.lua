@@ -492,6 +492,7 @@ local function define_tests()
         end)
 
         test.it("bounds each expiration page when 10000 dead parents have pending outcomes", function()
+            with_policy({ retention_by_type = {} }, function()
             local db = open_queue()
             local dbtype = tostring(db:type())
             local postgres = dbtype == sql.type.POSTGRES
@@ -595,9 +596,11 @@ local function define_tests()
             rows = required(db:query("SELECT id FROM kickside_job WHERE id=$1", {first}))
             test.eq(#rows, 0, "the next interval revisits parents whose outcomes settled")
             db:release()
+            end)
         end)
 
         test.it("drains finished deletion and other jobs with their runs in bounded pages", function()
+            with_policy({ retention_by_type = {} }, function()
             local db = open_queue()
             local policy = required(config.policy())
             local total = policy.retention_batch * 3 + 1
@@ -691,9 +694,11 @@ local function define_tests()
                 test.eq(rows[3].owner_id, "running")
             end
             db:release()
+            end)
         end)
 
         test.it("pages past blocked jobs with bounded selection at small and large backlogs", function()
+            with_policy({ retention_by_type = {} }, function()
             for _, total in ipairs({1000, 100000}) do
                 local db = open_queue()
                 local dbtype = tostring(db:type())
@@ -805,6 +810,7 @@ local function define_tests()
                 test.eq(totals.job_runs, total)
                 db:release()
             end
+            end)
         end)
 
         test.it("bounds job selection when runs have a longer retention window", function()
@@ -814,6 +820,7 @@ local function define_tests()
             local original = config.policy
             policy.retention_jobs_ms = 86400000
             policy.retention_job_runs_ms = 30 * 86400000
+            policy.retention_by_type = {}
             config.policy = function() return policy, nil end
             local ok, err = pcall(function()
                 local total = 100000

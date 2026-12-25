@@ -64,6 +64,36 @@ local function prune_orphan_gates(tx: any, dbtype: string, cap: number): (intege
     return removed_total, nil
 end
 
+-- Remove orphan undo history rows whose workflow definition no longer exists.
+local function prune_orphan_undo_history(tx: any, dbtype: string, cap: number): (integer?, error?)
+    local lock = dbtype == sql.type.POSTGRES and " FOR UPDATE OF h SKIP LOCKED" or ""
+    local rows, query_err = tx:query([[SELECT h.workflow_id FROM workflow_undo_history h
+        WHERE NOT EXISTS (SELECT 1 FROM workflow_def_state s WHERE s.workflow_id=h.workflow_id)
+          AND NOT EXISTS (SELECT 1 FROM workflow_def_events e WHERE e.workflow_id=h.workflow_id)
+        ORDER BY h.workflow_id LIMIT $1]] .. lock, { cap })
+    if query_err then return nil, query_err end
+    if type(rows) ~= "table" then
+        return nil, errors.new({ message = "workflow undo history query returned no rows result", kind = errors.INTERNAL })
+    end
+    local removed_total: integer = 0
+    for _, row in ipairs(rows) do
+        local deleted, delete_err = tx:execute([[DELETE FROM workflow_undo_history
+            WHERE workflow_id=$1
+              AND NOT EXISTS (SELECT 1 FROM workflow_def_state s WHERE s.workflow_id=$1)
+              AND NOT EXISTS (SELECT 1 FROM workflow_def_events e WHERE e.workflow_id=$1)]],
+            { row.workflow_id })
+        if delete_err then return nil, delete_err end
+        local affected_number = deleted and tonumber(deleted.rows_affected)
+        local affected = affected_number and math.tointeger(affected_number)
+        if affected == nil then
+            return nil, errors.new({ message = "workflow undo history delete returned no affected-row result",
+                kind = errors.INTERNAL, retryable = true })
+        end
+        removed_total = removed_total + affected
+    end
+    return removed_total, nil
+end
+
 -- Retain unpublished engine references so owner cleanup can resolve them.
 local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
     local days = (runtime_policy :: any).retention_runs_days :: integer
@@ -86,6 +116,8 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         -- Gate cleanup runs before run locks to preserve the admission lock order.
         local gates_pruned, gate_err = prune_orphan_gates(tx, dbtype, cap)
         if gate_err then return nil, gate_err end
+        local _, history_err = prune_orphan_undo_history(tx, dbtype, cap)
+        if history_err then return nil, history_err end
         local removed_by_owner: { [string]: integer } = {}
         local owners: { string } = {}
         for _, row in ipairs(rows) do

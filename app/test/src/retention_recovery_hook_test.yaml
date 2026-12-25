@@ -12,3 +12,4 @@ entries:
     imports:
       test: wippy.test:test
       runner: kickside.core.retention.service:runner
+      jobs_config: kickside.core.jobs:config

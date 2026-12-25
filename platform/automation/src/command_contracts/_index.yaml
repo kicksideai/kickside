@@ -6,6 +6,9 @@ entries:
     meta:
       comment: The command dispatcher's maintenance slot worker — one dispatch pass, then rearm to the exact next deadline or not at all (design v5 §4.7; A52 no polling).
       private: true
+      # High-frequency maintenance loop: retain runs 24h and jobs 48h by default.
+      job_retention_jobs: 48h
+      job_retention_runs: 24h
     source: file://../dispatcher.lua
     method: run
     security:

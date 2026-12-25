@@ -327,6 +327,32 @@ local function define_tests()
             test.eq(#gates, 0, "superseded history cannot retain its admission lock")
             test.eq(#runs, 1, "history itself remains until its retention window")
         end)
+
+        test.it("prunes orphan workflow_undo_history rows while preserving active workflows", function()
+            local orphan_wf, live_wf = uuid.v4(), uuid.v4()
+            local db = assert(store.open_db())
+            local _, live_state_err = db:execute([[INSERT INTO workflow_def_state
+                (workflow_id,head_seq) VALUES ($1,1)]], { live_wf })
+            test.is_nil(live_state_err, tostring(live_state_err))
+            for _, wf in ipairs({ orphan_wf, live_wf }) do
+                local _, hist_err = db:execute([[INSERT INTO workflow_undo_history (workflow_id,tracker)
+                    VALUES ($1,'{"undo":[],"redo":[]}')]], { wf })
+                test.is_nil(hist_err, tostring(hist_err))
+            end
+            db:release()
+
+            local _, prune_err = maintenance.prune_terminal(10)
+            test.is_nil(prune_err, tostring(prune_err))
+
+            db = assert(store.open_db())
+            local orphan_rows = assert(db:query("SELECT workflow_id FROM workflow_undo_history WHERE workflow_id=$1", { orphan_wf }))
+            local live_rows = assert(db:query("SELECT workflow_id FROM workflow_undo_history WHERE workflow_id=$1", { live_wf }))
+            db:execute("DELETE FROM workflow_undo_history WHERE workflow_id=$1", { live_wf })
+            db:execute("DELETE FROM workflow_def_state WHERE workflow_id=$1", { live_wf })
+            db:release()
+            test.eq(#orphan_rows, 0, "orphan undo history is pruned")
+            test.eq(#live_rows, 1, "live workflow undo history is preserved")
+        end)
     end)
 end
 

@@ -80,6 +80,10 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
                 write_receipts_deleted = s.write_receipts,
                 owner_rows_deleted = owner_rows,
             })
+            local _, vac_err = sweeper.reclaim_sqlite_pages(db)
+            if vac_err then
+                logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
+            end
         end
         s.needs_continue = s.needs_continue or (owners :: table).needs_continue == true
     elseif s.events > 0 or s.write_receipts > 0 then
@@ -88,6 +92,10 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
             write_receipts_deleted = s.write_receipts,
             owner_rows_deleted = 0,
         })
+        local _, vac_err = sweeper.reclaim_sqlite_pages(db)
+        if vac_err then
+            logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
+        end
     end
     if traversal then
         owner_deadline = earliest(traversal.owner_deadline_ms, owner_deadline)

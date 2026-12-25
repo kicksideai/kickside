@@ -44,7 +44,7 @@ local ELIGIBILITY = [[NOT EXISTS (SELECT 1 FROM kickside_automation_command c
         AND NOT EXISTS (SELECT 1 FROM kickside_automation_prepared p WHERE p.automation_id=r.owner_id)
         AND (((r.dest_ref_json IS NULL OR r.source_kind IN ('event','collection','timer','manual'))
                 AND NOT EXISTS (SELECT 1 FROM drive_rows d WHERE d.automation_id=r.owner_id))
-            OR (r.dest_ref_json IS NOT NULL AND r.pass_id IS NULL
+            OR (r.pass_id IS NULL
                 AND NOT EXISTS (SELECT 1 FROM drive_rows d WHERE d.automation_id=r.owner_id AND d.busy=1)
                 AND (r.source_kind='event'
                     OR (r.source_kind IS NULL AND EXISTS (SELECT 1 FROM drive_rows d

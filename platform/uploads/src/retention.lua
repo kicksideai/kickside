@@ -103,6 +103,10 @@ function M.run(input: table?): any
     if blob_err or blobs == nil then return { success = false, error = blob_err or missing("blob prune") } end
     local placements, placement_err = processing_hooks.prune(blob_cutoff, settings.batch_orphan_blob)
     if placement_err or placements == nil then return { success = false, error = placement_err or missing("extension prune") } end
+    local incomplete_cutoff = time.now():add((999 - settings.incomplete_upload_ms) * time.MILLISECOND):utc():format(time.RFC3339)
+    local incomplete, incomplete_err, incomplete_progress =
+        read_model.prune_incomplete(incomplete_cutoff, settings.batch_incomplete_upload)
+    if incomplete_err or incomplete == nil then return { success = false, error = incomplete_err or missing("incomplete prune") } end
     if recovery_err then return { success = false, error = recovery_err } end
     local next_at, next_err = read_model.next_deleted_at(cutoff)
     if next_err then return { success = false, error = next_err } end
@@ -112,9 +116,18 @@ function M.run(input: table?): any
         if parse_err then return { success = false, error = parse_err } end
         deadline = math.floor(deleted_at:unix_nano() / 1000000) + settings.deleted_read_model_ms
     end
-    return { success = true, deleted = count, blobs_deleted = blobs, placements_deleted = placements, blocked = blocked,
+    local next_incomplete_at, next_inc_err = read_model.next_incomplete_at(incomplete_cutoff)
+    if next_inc_err then return { success = false, error = next_inc_err } end
+    if next_incomplete_at then
+        local created_at, parse_err = clock.parse(next_incomplete_at)
+        if parse_err then return { success = false, error = parse_err } end
+        local inc_deadline = math.floor(created_at:unix_nano() / 1000000) + settings.incomplete_upload_ms
+        deadline = deadline == nil and inc_deadline or math.min(deadline, inc_deadline)
+    end
+    return { success = true, deleted = (count :: integer) + (incomplete :: integer),
+        blobs_deleted = blobs, placements_deleted = placements, incomplete_deleted = incomplete, blocked = blocked,
         deadline_ms = deadline, cursor = next_cursor, needs_continue = next_cursor ~= nil or model_progress.needs_continue
-            or blob_progress.needs_continue }
+            or blob_progress.needs_continue or incomplete_progress.needs_continue }
 end
 
 return M

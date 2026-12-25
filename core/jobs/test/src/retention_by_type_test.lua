@@ -204,6 +204,53 @@ local function define_tests()
             end)
         end)
 
+        test.it("purges high-frequency internal loop job types at 24h/48h while ordinary jobs stay for 30d", function()
+            local loop_types = {
+                "kickside.automation:round",
+                "kickside.automation:command_dispatcher",
+                "kickside.core.projections:advance",
+            }
+            with_policy(function(policy)
+                policy.retention_jobs_ms, policy.retention_job_runs_ms = 30 * DAY_MS, 30 * DAY_MS
+                policy.retention_by_type = {}
+                for _, job_type in ipairs(loop_types) do
+                    policy.retention_by_type[job_type] = { jobs_ms = 2 * DAY_MS, job_runs_ms = DAY_MS }
+                end
+            end, function(db, policy)
+                local expired_runs = {}
+                local expired_both = {}
+                local fresh_loop = {}
+                local thirty_six_hours_ago = time.now():add(-36 * 3600 * 1000 * time.MILLISECOND):utc():format(
+                    tostring(db:type()) == sql.type.SQLITE and "2006-01-02 15:04:05.000000" or time.RFC3339)
+                for _, job_type in ipairs(loop_types) do
+                    expired_runs[#expired_runs + 1] = seed(db, job_type, 2, thirty_six_hours_ago, true)
+                    expired_both[#expired_both + 1] = seed(db, job_type, 2, days_ago(3), true)
+                    fresh_loop[#fresh_loop + 1] = seed(db, job_type, 2, days_ago(0), true)
+                end
+                local ordinary_mid = seed(db, "kickside.ordinary:task", 3, days_ago(10), true)
+                local ordinary_old = seed(db, "kickside.ordinary:task", 2, days_ago(35), true)
+                local totals = drain(db, policy)
+                test.eq(totals.job_runs, 14)
+                test.eq(totals.jobs, 8)
+                for _, owner in ipairs(expired_runs) do
+                    test.eq(remaining(db, "kickside_job_run", owner), 0, "loop runs past 24h are purged")
+                    test.eq(remaining(db, "kickside_job", owner), 2, "loop jobs under 48h are retained")
+                end
+                for _, owner in ipairs(expired_both) do
+                    test.eq(remaining(db, "kickside_job_run", owner), 0, "loop runs past 48h are purged")
+                    test.eq(remaining(db, "kickside_job", owner), 0, "loop jobs past 48h are purged")
+                end
+                for _, owner in ipairs(fresh_loop) do
+                    test.eq(remaining(db, "kickside_job_run", owner), 2, "fresh loop runs stay")
+                    test.eq(remaining(db, "kickside_job", owner), 2, "fresh loop jobs stay")
+                end
+                test.eq(remaining(db, "kickside_job", ordinary_mid), 3, "ordinary jobs stay within 30d")
+                test.eq(remaining(db, "kickside_job_run", ordinary_mid), 3)
+                test.eq(remaining(db, "kickside_job", ordinary_old), 0, "ordinary jobs past 30d are purged")
+                test.eq(remaining(db, "kickside_job_run", ordinary_old), 0)
+            end)
+        end)
+
         test.it("keeps an overridden type with a longer window past the global cutoff", function()
             with_policy(function(policy)
                 policy.retention_jobs_ms, policy.retention_job_runs_ms = DAY_MS, DAY_MS

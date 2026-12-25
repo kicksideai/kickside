@@ -192,6 +192,7 @@ entries:
   imports:
     test: wippy.test:test
     receipt_retention: kickside.automation:receipt_retention
+    jobs_config: kickside.core.jobs:config
 - name: ledger_orphan_retention_test
   kind: function.lua
   meta:

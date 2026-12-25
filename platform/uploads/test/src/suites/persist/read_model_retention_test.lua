@@ -327,6 +327,61 @@ local run_cases = test.run_cases(function()
             test.eq(count(old), 0)
             test.eq(count(unproved), 1)
         end)
+
+        test.it("prunes abandoned pending uploads past TTL while preserving fresh, uploaded, and completed rows", function()
+            local custom, custom_err = policy.resolve({ retention = {
+                deleted_read_model = "30d", batch_deleted_read_model = 500,
+                orphan_blob = "30d", batch_orphan_blob = 100,
+                incomplete_upload = "24h", batch_incomplete_upload = 50 } })
+            test.is_nil(custom_err)
+            test.eq(custom.incomplete_upload_ms, 24 * 60 * 60 * 1000)
+            test.eq(custom.batch_incomplete_upload, 50)
+            local bad_inc, bad_inc_err = policy.resolve({ retention = {
+                deleted_read_model = "30d", batch_deleted_read_model = 500,
+                orphan_blob = "30d", batch_orphan_blob = 100,
+                incomplete_upload = "0h", batch_incomplete_upload = 50 } })
+            test.is_nil(bad_inc)
+            test.not_nil(bad_inc_err)
+
+            local old_a, old_b = uuid.v4(), uuid.v4()
+            local fresh_pending, uploaded, completed = uuid.v4(), uuid.v4(), uuid.v4()
+            local function seed_upload(id: string, state: string, created: string)
+                write([[INSERT INTO kickside_uploads
+                    (uuid,actor_id,size,mime_type,storage_state,storage_id,storage_path,type_id,created_at,updated_at)
+                    VALUES ($1,'incomplete-retention-test',1,'text/plain',$2,'app:uploads',$1,'text',$3,$3)]],
+                    { id, state, created })
+            end
+            seed_upload(old_a, "pending", stamp(-48))
+            seed_upload(old_b, "pending", stamp(-36))
+            seed_upload(fresh_pending, "pending", stamp(0))
+            seed_upload(uploaded, "uploaded", stamp(-72))
+            seed_upload(completed, "completed", stamp(-72))
+
+            local function upload_exists(id: string): integer
+                local db = assert(sql.get(DB))
+                local rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_uploads WHERE uuid=$1", { id }))
+                db:release()
+                return tonumber(rows[1].n) :: integer
+            end
+
+            local first, first_err, progress = retention.prune_incomplete(stamp(-24), 1)
+            test.is_nil(first_err, tostring(first_err))
+            test.eq(first, 1)
+            test.is_true(progress.needs_continue)
+            local second, second_err = retention.prune_incomplete(stamp(-24), 10)
+            test.is_nil(second_err, tostring(second_err))
+            test.eq(second, 1)
+
+            test.eq(upload_exists(old_a), 0, "abandoned pending upload a is purged")
+            test.eq(upload_exists(old_b), 0, "abandoned pending upload b is purged")
+            test.eq(upload_exists(fresh_pending), 1, "fresh pending upload stays")
+            test.eq(upload_exists(uploaded), 1, "uploaded row is never purged as incomplete")
+            test.eq(upload_exists(completed), 1, "completed row is never purged as incomplete")
+
+            for _, id in ipairs({ old_a, old_b, fresh_pending, uploaded, completed }) do
+                write("DELETE FROM kickside_uploads WHERE uuid=$1", { id })
+            end
+        end)
     end)
 end)
 

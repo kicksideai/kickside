@@ -2,6 +2,7 @@ local sql = require("sql")
 local uuid = require("uuid")
 local test = require("test")
 local retention = require("receipt_retention")
+local jobs_config = require("jobs_config")
 
 local function db(): any
     local opened, err = sql.get("app:db")
@@ -217,6 +218,46 @@ return test.run_cases(function()
             exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
         end)
 
+        test.it("retires aged active event, timer, and manual receipts without dest_ref_json while protecting live occurrences and collections", function()
+            local event_owner, timer_owner, manual_owner, collection_owner = uuid.v7(), uuid.v7(), uuid.v7(), uuid.v7()
+            exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
+                VALUES ($1,'main','event','{"source_ref":"events"}')]], { event_owner })
+            exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,occurrence_key)
+                VALUES ($1,'main','timer','main:2')]], { timer_owner })
+            exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,occurrence_key)
+                VALUES ($1,'main','manual','main:2')]], { manual_owner })
+            exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
+                VALUES ($1,'main','collection','{"source_ref":"records"}')]], { collection_owner })
+            for _, row in ipairs({
+                { event_owner, "events", "old-evt", "event", "2000-01-01T00:00:00Z" },
+                { event_owner, "events", "fresh-evt", "event", "2999-01-01T00:00:00Z" },
+                { timer_owner, "timer:main", "main:1", "timer", "2000-01-01T00:00:00Z" },
+                { timer_owner, "timer:main", "main:2", "timer", "2000-01-01T00:00:00Z" },
+                { manual_owner, "timer:main", "main:1", "manual", "2000-01-01T00:00:00Z" },
+                { manual_owner, "timer:main", "main:2", "manual", "2000-01-01T00:00:00Z" },
+                { collection_owner, "records", "live-rec", "collection", "2000-01-01T00:00:00Z" },
+            }) do
+                exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,source_kind,dest_ref_json,updated_at)
+                    VALUES ($1,$2,$3,'slot',$3,$4,NULL,$5)]], row)
+            end
+            local opened = db()
+            local tx = assert(opened:begin())
+            local removed, err = retention.prune_orphans_tx(tx, "2020-01-01T00:00:00Z", 10)
+            test.is_nil(err, tostring(err))
+            test.eq(removed, 3, "old unmapped event, timer, and manual receipts retire by age")
+            test.is_nil(select(2, tx:commit()))
+            opened:release()
+            test.eq(count(event_owner), 1)
+            test.eq(count(timer_owner), 1)
+            test.eq(count(manual_owner), 1)
+            test.eq(count(collection_owner), 1)
+            for _, owner in ipairs({ event_owner, timer_owner, manual_owner, collection_owner }) do
+                exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+                exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { owner })
+            end
+        end)
+
         test.it("ignores unrelated drives with non-JSON action_json", function()
             local bad_drive, orphan = uuid.v7(), uuid.v7()
             exec([[INSERT INTO kickside_automation_drive (automation_id,drive_key,source_kind,action_json)
@@ -235,6 +276,21 @@ return test.run_cases(function()
             opened:release()
             exec("DELETE FROM kickside_automation_drive WHERE automation_id=$1", { bad_drive })
             exec("DELETE FROM kickside_automation_receipt WHERE owner_id=$1", { orphan })
+        end)
+
+        test.it("declares short default job retention for high-frequency automation loop workers", function()
+            local resolved, err = jobs_config.policy()
+            test.is_nil(err, tostring(err))
+            test.not_nil(resolved)
+            for _, job_type in ipairs({
+                "kickside.automation:round",
+                "kickside.automation:command_dispatcher",
+            }) do
+                local window = resolved.retention_by_type[job_type]
+                test.eq(type(window), "table", "missing retention_by_type for " .. job_type)
+                test.eq(window.jobs_ms, 48 * 3600000, job_type .. ".jobs_ms")
+                test.eq(window.job_runs_ms, 24 * 3600000, job_type .. ".job_runs_ms")
+            end
         end)
     end)
 end)

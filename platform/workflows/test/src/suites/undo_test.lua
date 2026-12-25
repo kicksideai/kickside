@@ -246,6 +246,30 @@ local function define_tests()
             test.is_nil(res)
             test.contains(err:message(), "nothing to undo")
         end)
+
+        test.it("bounds persisted undo history by byte budget while keeping the newest edits", function()
+            local id = wid()
+            local big_body = string.rep("x", 24000)
+            local _, add_err = workflow.apply(id, { cmd(C.NOTE_ADD, { id = "n1", body = "init" }) }, "t")
+            test.is_nil(add_err, tostring(add_err))
+            for i = 1, 10 do
+                local _, upd_err = workflow.apply(id, {
+                    cmd(C.NOTE_UPDATE, { id = "n1", body = tostring(i) .. ":" .. big_body }),
+                }, "t")
+                test.is_nil(upd_err, tostring(upd_err))
+            end
+            local undone, undo_err = workflow.undo(id, "t")
+            test.is_nil(undo_err, tostring(undo_err))
+            test.eq(undone.state.notes[1].body, "9:" .. big_body)
+            local undos = 1
+            while true do
+                local next_res, next_err = workflow.undo(id, "t")
+                if next_err or not next_res then break end
+                undos = undos + 1
+            end
+            test.is_true(undos < 11, "oldest large undo snapshots are trimmed to stay within byte budget (undos=" .. tostring(undos) .. ")")
+            test.is_true(undos >= 2, "newest undo snapshots remain available")
+        end)
     end)
 end
 
