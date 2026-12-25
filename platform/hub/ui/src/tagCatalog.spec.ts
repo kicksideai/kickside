@@ -11,10 +11,12 @@ describe('tagCatalog', () => {
     { full_name: 'kickside/custom-new', keywords: ['kickside', 'newly-published-tag', 'documents'] },
   ]
 
-  it('derives sorted capability tags from live keywords and strips noise prefixes', () => {
+  it('derives sorted capability tags from live keywords and strips noise prefixes and jargon', () => {
     const tags = extractCatalogTags(modules)
     expect(tags.map(t => t.tag)).not.toContain('kickside')
     expect(tags.map(t => t.tag)).not.toContain('kickside-plugin')
+    expect(tags.map(t => t.tag)).not.toContain('gtm')
+    expect(tags.map(t => t.tag)).not.toContain('event-sourced')
     expect(tags.slice(0, 2)).toEqual([
       { tag: 'documents', label: 'Documents', count: 2 },
       { tag: 'workflows', label: 'Workflows', count: 2 },
@@ -27,6 +29,13 @@ describe('tagCatalog', () => {
       label: 'Newly Published Tag',
       count: 1,
     })
+  })
+
+  it('filters out internal module slugs and implementation jargon tags', () => {
+    const noisy = [
+      { full_name: 'kickside/kb10', keywords: ['kickside', 'kb10', 'knowledge', 'rag', 'pkce', 'dataflow', 'wasm', 'litehtml', 'reply-provider', 'dm', 'lifecycle', 'components', 'web-component'] },
+    ]
+    expect(extractCatalogTags(noisy)).toEqual([{ tag: 'knowledge', label: 'Knowledge', count: 1 }])
   })
 
   it('respects optional limit when extracting tags', () => {

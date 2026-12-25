@@ -74,6 +74,7 @@ local function define_tests()
                     choose_one = "delivery_service=kickside/mail-mailgun kickside/mail-ses kickside/mail-sendgrid kickside/mail-resend" },
                 { id = "workspace", packages = "chestor/workspace",
                     addons = "chestor/graph chestor/roadmap chestor/db-schema chestor/journal" },
+                { id = "dashboards", packages = "kickside/dashboards" },
             }
             for index, row in ipairs(expected) do
                 local entry = profile(row.id)

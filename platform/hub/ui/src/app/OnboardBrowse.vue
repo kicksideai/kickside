@@ -38,10 +38,12 @@ const showAllTags = ref(false)
 const activeTagSet = computed(() => new Set(props.selectedTags.map(normalizeTag).filter(Boolean)))
 const visibleTags = computed(() => {
   if (showAllTags.value || props.tags.length <= INITIAL_TAG_LIMIT) return props.tags
-  const top = props.tags.slice(0, INITIAL_TAG_LIMIT)
-  const shown = new Set(top.map(item => item.tag))
+  // Show calm, high-signal category tags (count >= 2) first, falling back to top tags.
+  const shared = props.tags.filter(item => item.count >= 2)
+  const base = shared.length >= 2 ? shared.slice(0, INITIAL_TAG_LIMIT) : props.tags.slice(0, INITIAL_TAG_LIMIT)
+  const shown = new Set(base.map(item => item.tag))
   const pinned = props.tags.filter(item => activeTagSet.value.has(item.tag) && !shown.has(item.tag))
-  return [...top, ...pinned]
+  return [...base, ...pinned]
 })
 const hiddenTagCount = computed(() => Math.max(0, props.tags.length - visibleTags.value.length))
 
@@ -58,16 +60,16 @@ function clearFilters() {
 <template>
   <div class="obm-browse">
     <div class="obm-prompt" :aria-busy="searching">
-      <label for="obm-need">Recommend packages</label>
+      <label for="obm-need">Recommend modules</label>
       <div class="obm-search">
         <Icon icon="tabler:sparkles" aria-hidden="true" />
         <input id="obm-need" v-model="prompt" placeholder="Describe what this workspace should do" @keydown.enter.prevent="emit('recommend')">
         <button type="button" class="kx-btn kx-btn-primary sm" :disabled="searching || !canRecommend || disabled" @click="emit('recommend')">
           <Icon :icon="searching ? 'tabler:loader-2' : 'tabler:sparkles'" :class="{ spin: searching }" aria-hidden="true" />
-          {{ searching ? 'Finding packages…' : 'Recommend' }}
+          {{ searching ? 'Finding modules…' : 'Recommend' }}
         </button>
       </div>
-      <span>AI picks only from installable packages and adds them to your setup.</span>
+      <span>AI picks from available modules and adds them to your setup.</span>
       <div v-if="notice" class="obm-recommendation-result" :class="`is-${notice.tone}`" role="status">
         <span>{{ notice.message }}</span>
         <button v-if="notice.tone === 'warning'" type="button" :disabled="disabled" @click="emit('matchCatalog')">Match catalog instead</button>
@@ -76,14 +78,14 @@ function clearFilters() {
 
     <div class="obm-browse-search">
       <Icon icon="tabler:search" aria-hidden="true" />
-      <input v-model="query" type="search" placeholder="Search packages" aria-label="Search available packages">
+      <input v-model="query" type="search" placeholder="Search modules" aria-label="Search available modules">
       <span class="obm-browse-count">{{ ready ? `${resultCount} available` : 'Loading' }}</span>
       <button v-if="query" type="button" aria-label="Clear package search" @click="query = ''">
         <Icon icon="tabler:x" aria-hidden="true" />
       </button>
     </div>
 
-    <div v-if="ready && tags.length" class="obm-tag-bar" role="group" aria-label="Filter packages by tag">
+    <div v-if="ready && tags.length" class="obm-tag-bar" role="group" aria-label="Filter modules by tag">
       <button
         type="button"
         class="obm-tag-pill"
@@ -192,7 +194,7 @@ function clearFilters() {
 
     <div v-else class="obm-empty">
       <Icon icon="tabler:package-off" aria-hidden="true" />
-      <strong>{{ query || selectedTags.length ? 'No packages match these filters' : 'Everything available is already installed' }}</strong>
+      <strong>{{ query || selectedTags.length ? 'No modules match these filters' : 'Everything available is already installed' }}</strong>
       <span v-if="query || selectedTags.length">Try another keyword, remove a tag filter, or clear all filters.</span>
       <button v-if="query || selectedTags.length" type="button" class="kx-btn kx-btn-ghost sm" @click="clearFilters">
         Clear filters
