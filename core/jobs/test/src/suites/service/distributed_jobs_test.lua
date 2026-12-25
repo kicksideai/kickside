@@ -1109,6 +1109,78 @@ local function define_tests()
             test.is_nil(err)
             test.eq(#timer_durations, 2)
         end)
+
+        test.it("does not trap parent links and stops cleanly on LINK_DOWN", function()
+            local events_ch = { case_receive = function(self) return self end }
+            local wake_ch = { case_receive = function(self) return self end }
+            local reg_ch = { case_receive = function(self) return self end }
+            local gate = job_fixture.schema_gate()
+            local seen_options: any = nil
+            local unregistered = 0
+            local c = coordinator.new({
+                sql_get = function()
+                    return {
+                        type = function() return sql.type.POSTGRES end,
+                        query = function() return {}, nil end,
+                        release = function() end,
+                    }, nil
+                end,
+                policy = function() return job_fixture.pool_policy({ slot_retry_after_ms = 10000 }), nil end,
+                migrations_ready = function() return true, nil end,
+                schema_channel = gate,
+                events = {
+                    subscribe = function() return { channel = function() return reg_ch end, close = function() end }, nil end,
+                },
+                reclaim = {
+                    reclaim_expired = function() return 0, nil end,
+                    reclaim_terminated = function() return 0, nil, 0 end,
+                    close_lost_runs = function() return 0, nil end,
+                },
+                claim = {
+                    due_backlog = function() return { count = 0, oldest_age_ms = 0, overdue = 0 }, nil end,
+                },
+                retention_schedule = {
+                    new = function() return { deadline = function() return nil end, run = function() end } end,
+                },
+                pool_nudge = { run = function() return 0, nil end },
+                process = {
+                    pid = function() return "coord-link-down" end,
+                    events = function() return events_ch end,
+                    set_options = function(opts: any)
+                        seen_options = opts
+                        return true, nil
+                    end,
+                    listen = function() return wake_ch end,
+                    unlisten = function() end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT, LOCAL = process.registry.LOCAL,
+                        register = function() return true, nil end,
+                        unregister = function()
+                            unregistered = unregistered + 1
+                            return true, nil
+                        end,
+                        lookup = function() return nil, nil end,
+                    },
+                    event = process.event,
+                },
+                time = { now = function() return time.now() end, after = function() return { case_receive = function(self) return self end } end },
+                channel = {
+                    select = function(cases: any)
+                        local gated = gate.deliver(cases); if gated then return gated end
+                        if cases.default == true then return { default = true } end
+                        return { channel = events_ch, value = { kind = process.event.LINK_DOWN, from = "parent-pool" } }
+                    end,
+                },
+            })
+
+            local res, err = c.main()
+            test.is_nil(res)
+            test.is_nil(err)
+            test.not_nil(seen_options)
+            test.is_true(seen_options.upgradable == true)
+            test.is_true(seen_options.trap_links ~= true, "coordinator must not trap parent worker_pool links")
+            test.eq(unregistered, 1, "coordinator must release COORDINATOR_NAME on LINK_DOWN")
+        end)
     end)
 end
 
