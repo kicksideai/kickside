@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.sessions.test.api_auth
+entries:
+- name: api_auth_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: sessions_auth
+    comment: Negative-auth and multi-user isolation tests for sessions API endpoints and policies.
+  source: file://api_auth_test.lua
+  method: run
+  modules:
+  - registry
+  - security
+  - http
+  imports:
+    test: wippy.test:test
+    favorite: kickside.sessions.api:favorite

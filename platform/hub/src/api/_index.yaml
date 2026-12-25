@@ -13,7 +13,7 @@ entries:
       comment: GET /hub/auth — current Hub token status.
     source: file://auth.lua
     method: status
-    modules: [http, json, hub, logger]
+    modules: [http, json, hub, logger, security]
 
   - name: hub_auth_status.endpoint
     kind: http.endpoint
@@ -28,7 +28,7 @@ entries:
       comment: POST /hub/auth — validate and store a Hub token at runtime.
     source: file://auth.lua
     method: authenticate
-    modules: [http, json, hub, logger]
+    modules: [http, json, hub, logger, security]
 
   - name: hub_auth_set.endpoint
     kind: http.endpoint
@@ -43,7 +43,7 @@ entries:
       comment: DELETE /hub/auth — clear the stored Hub token.
     source: file://auth.lua
     method: logout
-    modules: [http, json, hub, logger]
+    modules: [http, json, hub, logger, security]
 
   - name: hub_auth_clear.endpoint
     kind: http.endpoint

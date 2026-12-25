@@ -40,7 +40,7 @@ local function define_tests()
                 STATUS = { BAD_REQUEST = 400, UNAUTHORIZED = 401 },
             }
             setup._json = { decode = function() decoded = true; return {} end }
-            setup._security = { actor = function() return {} end }
+            setup._security = { actor = function() return {} end, can = function() return true end }
             setup.apply()
             setup._http = nil
             setup._json = nil
@@ -290,7 +290,7 @@ local function define_tests()
                 STATUS = { OK = 200, BAD_REQUEST = 400, UNAUTHORIZED = 401, NOT_FOUND = 404, INTERNAL_ERROR = 500 },
             }
             setup._json = { decode = function() return { descriptor = descriptor_id }, nil end }
-            setup._security = { actor = function() return {} end }
+            setup._security = { actor = function() return {} end, can = function() return true end }
             setup._registry = { get = function(id: string) return entries[id], entries[id] == nil and "not found" or nil end }
             setup._funcs = { call = function(target: string)
                 if target:match("required_setup_apply$") then state.ready = true end
