@@ -4,8 +4,11 @@ entries:
   - name: gateway
     kind: http.service
     addr: :8085
+    meta:
+      depends_on:
+        - kickside.users:instance_check.service
     lifecycle:
-      depends_on: [wippy.bootloader:bootloader.service, kickside.users:instance_check.service]
+      depends_on: [wippy.bootloader:bootloader.service]
       auto_start: true
 
   - name: api.public
@@ -74,9 +77,11 @@ entries:
   # (e.g. `wippy run kickside/kickside` in an empty folder) has no ./.wippy yet.
   - name: processes
     kind: process.host
+    meta:
+      depends_on:
+        - kickside.users:instance_check.service
     host:
       max_processes: 1000
       workers: 8
     lifecycle:
-      depends_on: [kickside.users:instance_check.service]
       auto_start: true
