@@ -89,10 +89,10 @@ jobs:
         sources: |
           :(glob)platform/*/ui/src/**
           platform/ui-kit/package
+          app/templates/plugin/ui/src
         page-sources: |
           app/frontend/applications/main/src
           app/facade-src
-          app/templates/plugin/ui/src
           app/src/app/login
         aliases: '@widgets/=platform/widgets/ui/src/'
     - name: Select module gates
