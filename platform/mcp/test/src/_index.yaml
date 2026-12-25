@@ -536,6 +536,21 @@ entries:
       mcp_surface: app:surface_error_fixture
       mcp_repo: kickside.mcp.persist:repo
 
+  - name: dispatcher_error_fixture
+    kind: library.lua
+    source: file://dispatcher_fixture.lua
+    modules: [json, registry, security, base64]
+    imports:
+      text_trim: kickside.contract:text_trim
+      mcp_traits: app:traits_error_fixture
+      canonical_json: kickside.contract:canonical_json
+      mcp_consts: kickside.mcp:consts
+      mcp_core_security: kickside.mcp:mcp_core_security
+      mcp_surface: app:surface_error_fixture
+      mcp_meta_tools: app:meta_error_fixture
+      mcp_repo: kickside.mcp.persist:repo
+      tool_arguments: kickside.mcp:tool_arguments
+
   - name: catalog_errors_test
     kind: function.lua
     meta: { type: test, suite: mcp }
@@ -553,6 +568,7 @@ entries:
       traits_fixture: app:traits_error_fixture
       surface_fixture: app:surface_error_fixture
       meta_fixture: app:meta_error_fixture
+      dispatcher_fixture: app:dispatcher_error_fixture
       repo: kickside.mcp.persist:repo
 
   - name: meta_tool_list_test

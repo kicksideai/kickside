@@ -82,6 +82,22 @@ function M.list_all(): ({ any }?, any?)
     return out
 end
 
+-- list_allowed: public traits permitted by the credential's ceiling. Filters
+-- before entry_to_trait so disallowed traits never pay <ns>:* wildcard expansion.
+function M.list_allowed(allowed_set: any, restrict_traits: boolean?): ({ any }?, any?)
+    local entries, err = registry.find({ ["meta.type"] = consts.TRAIT_META_TYPE })
+    if err then return nil, err end
+    local out: { any } = {}
+    for _, e in ipairs(entries or {}) do
+        if is_public((e :: any).meta) and M.is_allowed(tostring((e :: any).id), allowed_set, restrict_traits) then
+            local trait, trait_err = entry_to_trait(e)
+            if trait_err then return nil, trait_err end
+            out[#out + 1] = trait
+        end
+    end
+    return out
+end
+
 -- get: one public trait by registry id, or nil.
 function M.get(id: any): (any?, any?)
     if type(id) ~= "string" or id == "" then return nil end
@@ -122,9 +138,16 @@ function M.resolve_tool_ids(trait_ids: { string }): ({ [string]: boolean }?, any
 end
 
 -- find: rank traits against a free-text query + optional tag hints. Cheap text
--- scoring over name/description/tags/tool ids -- no model call -- returning one
--- relevance-ordered page. This is the token-saving discovery path before list_traits.
-function M.find(traits: { any }, query: any, tags: any, limit: integer, cursor: string?): ({ any }, string?)
+-- scoring over name/description/tags/tool ids (and optional public tool names)
+-- -- no model call -- returning one relevance-ordered page.
+function M.find(
+    traits: { any },
+    query: any,
+    tags: any,
+    limit: integer,
+    cursor: string?,
+    tool_names_by_trait: { [string]: { string } }?
+): ({ any }, string?)
     local q = type(query) == "string" and (query :: string):lower() or ""
     local terms: { string } = {}
     for term in q:gmatch("[%w_]+") do terms[#terms + 1] = term end
@@ -132,7 +155,10 @@ function M.find(traits: { any }, query: any, tags: any, limit: integer, cursor: 
 
     local scored: { any } = {}
     for _, t in ipairs(traits) do
-        local hay = ((t :: any).name .. " " .. (t :: any).description .. " " .. table.concat((t :: any).tags, " ") .. " " .. table.concat((t :: any).tool_ids, " ")):lower()
+        local extra_names = tool_names_by_trait and tool_names_by_trait[(t :: any).id] or (t :: any).tool_names
+        local hay = ((t :: any).name .. " " .. (t :: any).description .. " " .. table.concat((t :: any).tags, " ")
+            .. " " .. table.concat((t :: any).tool_ids, " ")
+            .. (extra_names and (" " .. table.concat(extra_names, " ")) or "")):lower()
         local score = 0
         for _, term in ipairs(terms) do
             if hay:find(term, 1, true) then score = score + 1 end
