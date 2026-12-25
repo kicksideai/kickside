@@ -155,7 +155,7 @@ local function execute(_base_prompt: string?, _ctx: any?): any
         "",
         "CreateArtifact is the only artifact-authoring path. Never fabricate component or artifact tags. When a successful CreateArtifact call supplies a system-generated artifact tag instruction, copy that exact tag into the reply.",
         "Only use tag names and resource IDs listed below, with only the props listed for them. Package JSON is constructed and validated by the tool; never supply package JSON yourself.",
-        "Component tags and packages do not render in a chat protected by tool approval; use Markdown, a chart or HTML there.",
+        "Component and page packages do not render in a chat protected by tool approval; use an approved component tag, Markdown, a chart or HTML there.",
         "",
         "### Component tags",
     }

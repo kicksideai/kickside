@@ -2,12 +2,11 @@
 -- The chat artifact of a run: a component tag artifact for <kickside-run-state>. Dataflow
 -- links this library as its session_artifact and stores and announces what it builds, for
 -- workflow runs, delegated agent runs and flow builder runs started from a chat.
--- A chat that requires tool approval shows agent content isolated, and the Host mounts
--- no component there; such a chat gets no run card and the call answers why.
+-- <kickside-run-state> is an announced, auto-registered component tag with declared props
+-- only, which wippy/session >=0.9.16 and Web Host >=1.0.78 mount in tool-approval chats.
 
 local json = require("json")
 local workflow_repo = require("workflow_repo")
-local approval_projection = require("approval_projection")
 
 type Map = { [string]: any }
 
@@ -49,11 +48,6 @@ end
 -- The artifact that shows a run in its chat, { kind, title, content, meta }, or nil and
 -- the reason the chat gets none.
 function M.build(run: any): (Map?, string?)
-    local protection, protection_err = approval_projection.artifact_field(run.session_id)
-    if not protection then return nil, "Failed to read the chat's tool approval: " .. tostring(protection_err) end
-    if protection.active then
-        return nil, "This chat requires tool approval, and runs are not shown inline in such chats"
-    end
     local metadata = type(run.metadata) == "table" and (run.metadata :: Map) or {}
     local ref = type(metadata.flow_ref) == "table" and metadata.flow_ref or metadata.draft_ref
     local title = str(metadata.title)

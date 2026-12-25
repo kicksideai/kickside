@@ -51,5 +51,4 @@ run's dataflow announces a change; a step's output is read when the step is open
 (`GET /api/v1/workflow-runs/{dataflow_id}/steps/{node_id}`). Access: READ on the workflow of a workflow run, otherwise
 the caller's own run. The agent reads the same state as text with WorkflowsRead `action=run_state`. A failure
 carries its `code` (the cause's own code where the engine kept one); the card picks its sentence by that code and shows
-the server's text behind Error details. A chat that
-requires tool approval gets no card: the Host mounts no component in such chats.
+the server's text behind Error details. The card renders in chats with tool approval on `wippy/session >=0.9.16` and Web Host `>=1.0.78`.

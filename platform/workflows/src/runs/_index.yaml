@@ -57,7 +57,6 @@ entries:
     source: file://run_state_artifact.lua
     modules: [json]
     imports:
-      approval_projection: wippy.session.approval:projection
       workflow_repo: kickside.workflows.repo:repo
 
   - name: run_time
