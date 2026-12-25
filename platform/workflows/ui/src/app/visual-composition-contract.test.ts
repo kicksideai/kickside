@@ -67,6 +67,10 @@ describe('workflow visual composition contract', () => {
     expect(runs).toMatch(/@media \(max-width: 600px\) \{\s*\.wf-runs-row\.p-button\s*\{[^}]*grid-template-columns:/s)
   })
 
+  it('shows the run summary on a neutral ground, so that only its status carries a colour', () => {
+    expect(css('runs.css')).toMatch(/\.wf-panel--run \.wf-panel-how\s*\{[^}]*background:\s*var\(--wf-surface\)/s)
+  })
+
   it('sets the command failure apart from its code and lets it be closed', () => {
     const controls = css('controls.css')
     expect(controls).toMatch(/\.wf-err-content\s*\{[^}]*padding:\s*8px 16px/s)

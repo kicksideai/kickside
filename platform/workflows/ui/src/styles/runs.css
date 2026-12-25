@@ -43,6 +43,7 @@
 .wf-panel-hdr--run { color: var(--wf-accent-fg); }
 .wf-panel-hdr--run svg { width: 15px; height: 15px; }
 .wf-panel-hdr--run .wf-panel-hdr-kind { color: var(--wf-accent-fg); }
+.wf-panel--run .wf-panel-how { background: var(--wf-surface); }
 .wf-panel-how .wf-runs-badge { margin-right: 6px; vertical-align: middle; }
 .wf-run-output {
   margin: 6px 2px 0; padding: 10px; border-radius: var(--wf-radius);
