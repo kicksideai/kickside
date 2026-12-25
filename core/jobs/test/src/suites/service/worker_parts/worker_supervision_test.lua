@@ -276,6 +276,87 @@ local function define_tests()
             test.is_nil(err)
             test.eq(stop_kind, process.event.CANCEL)
         end)
+        test.it("retries transient raft leadership errors with exponential backoff until claim succeeds", function()
+            local register_calls = 0
+            local backoff_delays = {}
+            local pending_timer = nil
+            local source = { case_receive = function(self) return self end }
+            local deps = {
+                process = {
+                    pid = function() return "self" end,
+                    event = process.event,
+                    monitor = function() return true, nil end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT,
+                        register = function()
+                            register_calls = register_calls + 1
+                            if register_calls == 1 then
+                                return false, errors.new({ kind = errors.UNAVAILABLE, message = "no raft leader", retryable = true })
+                            elseif register_calls == 2 then
+                                return false, errors.new({ kind = errors.TIMEOUT, message = "raft commit timed out" })
+                            end
+                            return true, nil
+                        end,
+                        lookup = function() return nil, errors.new({ kind = errors.NOT_FOUND, message = "not found" }) end,
+                    },
+                },
+                time = {
+                    after = function(delay)
+                        backoff_delays[#backoff_delays + 1] = delay
+                        pending_timer = { case_receive = function(self) return self end }
+                        return pending_timer
+                    end,
+                },
+                channel = {
+                    select = function(cases)
+                        if #cases == 2 and pending_timer then
+                            local t = pending_timer
+                            pending_timer = nil
+                            return { ok = true, channel = t, value = true }
+                        end
+                        error("unexpected select call")
+                    end,
+                },
+            }
+            local claimed, cancelled, err = proc_supervisor.claim_singleton("test:singleton", source, deps)
+            test.is_true(claimed)
+            test.is_false(cancelled)
+            test.is_nil(err)
+            test.eq(register_calls, 3)
+            test.eq(#backoff_delays, 2)
+            test.eq(backoff_delays[1], "250ms")
+            test.eq(backoff_delays[2], "500ms")
+        end)
+        test.it("honors CANCEL during transient claim backoff", function()
+            local source = { case_receive = function(self) return self end }
+            local deps = {
+                process = {
+                    pid = function() return "self" end,
+                    event = process.event,
+                    monitor = function() return true, nil end,
+                    registry = {
+                        CONSISTENT = process.registry.CONSISTENT,
+                        register = function()
+                            return false, errors.new({ kind = errors.UNAVAILABLE, message = "no raft leader", retryable = true })
+                        end,
+                        lookup = function() return nil, errors.new({ kind = errors.NOT_FOUND, message = "not found" }) end,
+                    },
+                },
+                time = {
+                    after = function() return { case_receive = function(self) return self end } end,
+                },
+                channel = {
+                    select = function()
+                        return { ok = true, channel = source, value = { kind = process.event.CANCEL } }
+                    end,
+                },
+            }
+            local claimed, cancelled, err, stop_kind = proc_supervisor.claim_singleton("test:singleton", source, deps)
+            test.is_false(claimed)
+            test.is_true(cancelled)
+            test.is_nil(err)
+            test.eq(stop_kind, process.event.CANCEL)
+        end)
     end)
     test.describe("jobs.worker child outcome", function()
         test.it("returns the native error kind and message when a child cannot start", function()

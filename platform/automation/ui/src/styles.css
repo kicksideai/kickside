@@ -501,6 +501,10 @@ wippy-loading, wippy-error { height: 100%; }
   border-color: color-mix(in srgb, var(--p-primary-color) 38%, var(--p-content-border-color));
   background: var(--kx-wash-primary);
 }
+.kx-actions .kx-run-btn.p-button-outlined.p-button-secondary:not(:disabled) {
+  color: var(--p-text-color);
+  border-color: var(--kx-border-strong);
+}
 
 /* Row footer: deletion progress, inline error strip + Recover, and declarative metrics */
 .kx-rowfoot {

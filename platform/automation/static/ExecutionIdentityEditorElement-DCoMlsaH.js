@@ -96,8 +96,8 @@ const Y = {
         t === a && (i.value = !1);
       }
     }
-    return T(() => d.root, () => {
-      B();
+    return T(() => d.root, (t, e) => {
+      t !== e && B();
     }, { immediate: !0 }), j(() => {
       a += 1;
     }), (t, e) => (c(), v("section", Y, [
@@ -150,4 +150,4 @@ const Y = {
 export {
   pe as default
 };
-//# sourceMappingURL=ExecutionIdentityEditorElement-Ez-rJ7cT.js.map
+//# sourceMappingURL=ExecutionIdentityEditorElement-DCoMlsaH.js.map
