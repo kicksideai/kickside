@@ -141,37 +141,52 @@ for (const width of [390, 1440]) {
       assert(metrics.rows.every(row => row.chipsBelowName === (width === 390)))
 
       const permissions = dialog.getByRole('group', { name: 'Permissions' })
-      const buttonBoxes = []
+      const rowMetrics = []
       for (const { label, description } of capabilities) {
         const button = permissions.getByRole('button', { name: label, exact: true })
+        const checkEl = button.locator('.kxs-cap-check')
         const labelEl = button.locator('.kxs-cap-label')
         const effect = permissions.getByText(description, { exact: true })
         const buttonBox = await button.boundingBox()
+        const checkBox = await checkEl.boundingBox()
         const labelBox = await labelEl.boundingBox()
         const effectBox = await effect.boundingBox()
-        assert(buttonBox && labelBox && effectBox, `${label} and its description are visible`)
+        assert(buttonBox && checkBox && labelBox && effectBox, `${label} and its description are visible`)
         assert.equal(await button.getAttribute('aria-describedby'), await effect.getAttribute('id'))
-        assert(effectBox.y >= labelBox.y + labelBox.height - 1, `${label} has its description below the label`)
+        assert(effectBox.x >= labelBox.x + labelBox.width - 1, `${label} places its description beside the label`)
+        const labelMid = labelBox.y + labelBox.height / 2
+        const effectMid = effectBox.y + effectBox.height / 2
+        assert(Math.abs(effectMid - labelMid) <= 3, `${label} and its description share one horizontal row`)
         assert(
           effectBox.x >= buttonBox.x - 1
           && effectBox.x + effectBox.width <= buttonBox.x + buttonBox.width + 1
           && effectBox.y >= buttonBox.y - 1
           && effectBox.y + effectBox.height <= buttonBox.y + buttonBox.height + 1,
-          `${label} description sits inside the clickable permission card`,
+          `${label} description sits inside the clickable permission row`,
         )
-        const labelLines = await labelEl.evaluate(element => {
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          return range.getClientRects().length
-        })
+        const [labelLines, effectLines] = await Promise.all([
+          labelEl.evaluate(element => {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            return range.getClientRects().length
+          }),
+          effect.evaluate(element => {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            return range.getClientRects().length
+          }),
+        ])
         assert.equal(labelLines, 1, `${label} fits on one line`)
-        buttonBoxes.push(buttonBox)
+        assert.equal(effectLines, 1, `${label} description fits on one line at ${width} px`)
+        rowMetrics.push({ buttonBox, checkBox, labelBox, effectBox })
       }
-      assert(Math.abs(buttonBoxes[0].y - buttonBoxes[1].y) < 1, 'First row permission cards share top edge')
-      assert(Math.abs(buttonBoxes[2].y - buttonBoxes[3].y) < 1, 'Second row permission cards share top edge')
-      assert(buttonBoxes[1].x >= buttonBoxes[0].x + buttonBoxes[0].width, 'Row 1 cards do not overlap')
-      assert(buttonBoxes[3].x >= buttonBoxes[2].x + buttonBoxes[2].width, 'Row 2 cards do not overlap')
-      assert(buttonBoxes[2].y >= buttonBoxes[0].y + buttonBoxes[0].height, 'Row 2 sits cleanly below Row 1')
+      for (let i = 1; i < rowMetrics.length; i++) {
+        assert(Math.abs(rowMetrics[i].checkBox.x - rowMetrics[0].checkBox.x) <= 1, 'Checkboxes align vertically')
+        assert(Math.abs(rowMetrics[i].labelBox.x - rowMetrics[0].labelBox.x) <= 1, 'Labels align vertically')
+        assert(Math.abs(rowMetrics[i].effectBox.x - rowMetrics[0].effectBox.x) <= 1, 'Descriptions align vertically')
+        assert(rowMetrics[i].buttonBox.y >= rowMetrics[i - 1].buttonBox.y + rowMetrics[i - 1].buttonBox.height - 1, 'Permission rows stack without overlap')
+        assert(Math.abs(rowMetrics[i].buttonBox.height - rowMetrics[0].buttonBox.height) <= 1, 'Permission rows share uniform height')
+      }
 
       await dialog.getByRole('button', { name: 'Select a person or group…' }).click()
       await dialog.getByRole('combobox', { name: 'Search people or groups' }).fill('Margareta')
