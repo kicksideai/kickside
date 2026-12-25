@@ -190,6 +190,28 @@ local function define_tests()
             test.is_nil(delegated.props["run-id"])
         end)
 
+        test.it("builds the run state component tag artifact for chat runs without event-handler props", function()
+            local built, err = run_state_card.build({
+                dataflow_id = "df-5",
+                session_id = "session-with-approval",
+                metadata = { title = "Helper" },
+            })
+            test.is_nil(err)
+            test.not_nil(built)
+            local artifact = built :: Map
+            test.eq(artifact.kind, "inline")
+            test.eq(artifact.title, "Helper")
+            local decoded = json.decode(tostring(artifact.content)) :: Map
+            test.eq(decoded.specification, "wippy-component-tag-1.0")
+            test.eq((decoded.wippy :: Map).tagName, "kickside-run-state")
+            local props = decoded.props :: Map
+            test.eq(props["dataflow-id"], "df-5")
+            test.eq(props.title, "Helper")
+            for key, _ in pairs(props) do
+                test.is_nil(tostring(key):lower():match("^on"))
+            end
+        end)
+
         test.it("reads a finished workflow run with its steps, timing and result", function()
             local owner = "run-state-owner-" .. uuid_v4()
             local id = component_workflow(owner, "Double it")
