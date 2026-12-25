@@ -61,6 +61,19 @@ describe('workflow visual composition contract', () => {
     expect(runs).toMatch(/\.wf-runs-row(?:\.p-button)?\s*\{[^}]*flex:\s*none/s)
   })
 
+  it('lines past runs up in columns above the standard button layout', () => {
+    const runs = css('runs.css')
+    expect(runs).toMatch(/\.wf-runs-row\.p-button\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:/s)
+    expect(runs).toMatch(/@media \(max-width: 600px\) \{\s*\.wf-runs-row\.p-button\s*\{[^}]*grid-template-columns:/s)
+  })
+
+  it('sets the command failure apart from its code and lets it be closed', () => {
+    const controls = css('controls.css')
+    expect(controls).toMatch(/\.wf-err-content\s*\{[^}]*padding:\s*8px 16px/s)
+    expect(controls).toMatch(/\.wf-err-code\s*\{[^}]*margin-left:\s*8px/s)
+    expect(component('WorkflowCanvasView.vue')).toMatch(/<Message v-if="model\.error"[^>]*\bclosable\b[^>]*@close="model\.error = ''"/s)
+  })
+
   it('contains the step search within the palette rail', () => {
     const list = css('list.css')
     const palette = css('palette.css')

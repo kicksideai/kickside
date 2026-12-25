@@ -207,7 +207,7 @@ select.kx-input { appearance: none; padding-right: 28px; cursor: pointer; }
   min-width: 0; padding: 18px; overflow-y: auto; border-right: 1px solid var(--p-content-border-color);
   display: flex; flex-direction: column; gap: 18px;
 }
-.kx-2p-l > .kx-form { gap: 12px; height: auto; }
+.kx-2p-l > .kx-form { gap: 12px; flex: none; min-height: auto; }
 .kx-2p-r { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--p-text-color) 2.5%, var(--p-content-background)); }
 .kx-2p-r-head { padding: 16px 22px 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p-text-muted-color); }
 .kx-2p-r-body { padding: 14px 22px 22px; overflow-y: auto; flex: 1; min-height: 0; }

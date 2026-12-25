@@ -63,15 +63,15 @@
   box-shadow: none;
 }
 
-/* Secondary text buttons: the quiet ink is the muted text token. The theme sheet
-   paints them `surface-500` at rest, hovered and pressed (4.4:1 on a hovered
-   row in light) instead of reading a token. Mirroring its scoping with one more
+/* Secondary text and outlined buttons: the quiet ink is the muted text token. The
+   theme sheet paints them `surface-500` at rest, hovered and pressed (4.4:1 on a
+   hovered row or a card in light) instead of reading a token. Mirroring its scoping with one more
    `.p-button` keeps each selector above its counterpart, as the focus rules do. */
-.p-button.p-button.p-button-text.p-button-secondary,
-.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active),
-.p-button.p-button.p-button-text.p-button-secondary:not(.w-theme-light *):not(.w-theme-light),
-.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active):not(.w-theme-light *):not(.w-theme-light),
-.p-button.p-button.p-button-text.p-button-secondary:is(.w-theme-dark, .w-theme-dark *),
-.p-button.p-button.p-button-text.p-button-secondary:enabled:is(:hover, :active):is(.w-theme-dark, .w-theme-dark *) {
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary,
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary:enabled:is(:hover, :active),
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary:not(.w-theme-light *):not(.w-theme-light),
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary:enabled:is(:hover, :active):not(.w-theme-light *):not(.w-theme-light),
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary:is(.w-theme-dark, .w-theme-dark *),
+.p-button.p-button:is(.p-button-text, .p-button-outlined).p-button-secondary:enabled:is(:hover, :active):is(.w-theme-dark, .w-theme-dark *) {
   color: var(--p-text-muted-color);
 }
