@@ -3,6 +3,9 @@ import { WippyVueElement, define } from '@wippy-fe/webcomponent-vue'
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-vue'
 import type { Events } from './constants.ts'
 import ChatCoordinator from './app/ChatCoordinator.vue'
+import { registerHostIcons } from './hostIcons.ts'
+
+registerHostIcons()
 
 // Eager on purpose: a headless coordinator has no UI to defer and must hear the
 // first chat intent.

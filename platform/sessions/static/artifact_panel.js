@@ -8,29 +8,30 @@ import { s as Ct, a as kt } from "./index-CkLygmcI.js";
 import { s as ze, a as Lt, l as zt, e as Tt, b as Ft, A as Vt } from "./hostRoute-BJSD5zt1.js";
 import { u as At } from "./useHostRoute-L_GuhQLb.js";
 import { u as xt } from "./useSessionsApi-BIuCYu5K.js";
-import { s as Mt } from "./styles-Br3qUgMq.js";
+import { r as Mt } from "./hostIcons-BLvs-uct.js";
+import { s as Pt } from "./styles-Br3qUgMq.js";
 var Ee = {
   name: "BlankIcon",
   extends: fe
 };
-function Pt(t) {
-  return Dt(t) || Kt(t) || Bt(t) || Et();
+function Et(t) {
+  return Ht(t) || Dt(t) || Kt(t) || Bt();
 }
-function Et() {
+function Bt() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function Bt(t, e) {
+function Kt(t, e) {
   if (t) {
     if (typeof t == "string") return ge(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? ge(t, e) : void 0;
   }
 }
-function Kt(t) {
+function Dt(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Dt(t) {
+function Ht(t) {
   if (Array.isArray(t)) return ge(t);
 }
 function ge(t, e) {
@@ -38,43 +39,43 @@ function ge(t, e) {
   for (var n = 0, s = Array(e); n < e; n++) s[n] = t[n];
   return s;
 }
-function Ht(t, e, n, s, o, i) {
+function $t(t, e, n, s, o, i) {
   return m(), y("svg", h({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), Pt(e[0] || (e[0] = [b("rect", {
+  }, t.pti()), Et(e[0] || (e[0] = [b("rect", {
     width: "1",
     height: "1",
     fill: "currentColor",
     "fill-opacity": "0"
   }, null, -1)])), 16);
 }
-Ee.render = Ht;
+Ee.render = $t;
 var Be = {
   name: "CheckIcon",
   extends: fe
 };
-function $t(t) {
-  return Ut(t) || Gt(t) || jt(t) || Rt();
+function Rt(t) {
+  return Nt(t) || Ut(t) || Gt(t) || jt();
 }
-function Rt() {
+function jt() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function jt(t, e) {
+function Gt(t, e) {
   if (t) {
     if (typeof t == "string") return be(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? be(t, e) : void 0;
   }
 }
-function Gt(t) {
+function Ut(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Ut(t) {
+function Nt(t) {
   if (Array.isArray(t)) return be(t);
 }
 function be(t, e) {
@@ -82,41 +83,41 @@ function be(t, e) {
   for (var n = 0, s = Array(e); n < e; n++) s[n] = t[n];
   return s;
 }
-function Nt(t, e, n, s, o, i) {
+function Wt(t, e, n, s, o, i) {
   return m(), y("svg", h({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), $t(e[0] || (e[0] = [b("path", {
+  }, t.pti()), Rt(e[0] || (e[0] = [b("path", {
     d: "M4.86199 11.5948C4.78717 11.5923 4.71366 11.5745 4.64596 11.5426C4.57826 11.5107 4.51779 11.4652 4.46827 11.4091L0.753985 7.69483C0.683167 7.64891 0.623706 7.58751 0.580092 7.51525C0.536478 7.44299 0.509851 7.36177 0.502221 7.27771C0.49459 7.19366 0.506156 7.10897 0.536046 7.03004C0.565935 6.95111 0.613367 6.88 0.674759 6.82208C0.736151 6.76416 0.8099 6.72095 0.890436 6.69571C0.970973 6.67046 1.05619 6.66385 1.13966 6.67635C1.22313 6.68886 1.30266 6.72017 1.37226 6.76792C1.44186 6.81567 1.4997 6.8786 1.54141 6.95197L4.86199 10.2503L12.6397 2.49483C12.7444 2.42694 12.8689 2.39617 12.9932 2.40745C13.1174 2.41873 13.2343 2.47141 13.3251 2.55705C13.4159 2.64268 13.4753 2.75632 13.4938 2.87973C13.5123 3.00315 13.4888 3.1292 13.4271 3.23768L5.2557 11.4091C5.20618 11.4652 5.14571 11.5107 5.07801 11.5426C5.01031 11.5745 4.9368 11.5923 4.86199 11.5948Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Be.render = Nt;
+Be.render = Wt;
 var Ke = {
   name: "ChevronDownIcon",
   extends: fe
 };
-function Wt(t) {
-  return Jt(t) || Yt(t) || Zt(t) || qt();
+function qt(t) {
+  return Qt(t) || Jt(t) || Yt(t) || Zt();
 }
-function qt() {
+function Zt() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function Zt(t, e) {
+function Yt(t, e) {
   if (t) {
     if (typeof t == "string") return Ie(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Ie(t, e) : void 0;
   }
 }
-function Yt(t) {
+function Jt(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Jt(t) {
+function Qt(t) {
   if (Array.isArray(t)) return Ie(t);
 }
 function Ie(t, e) {
@@ -124,41 +125,41 @@ function Ie(t, e) {
   for (var n = 0, s = Array(e); n < e; n++) s[n] = t[n];
   return s;
 }
-function Qt(t, e, n, s, o, i) {
+function Xt(t, e, n, s, o, i) {
   return m(), y("svg", h({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), Wt(e[0] || (e[0] = [b("path", {
+  }, t.pti()), qt(e[0] || (e[0] = [b("path", {
     d: "M7.01744 10.398C6.91269 10.3985 6.8089 10.378 6.71215 10.3379C6.61541 10.2977 6.52766 10.2386 6.45405 10.1641L1.13907 4.84913C1.03306 4.69404 0.985221 4.5065 1.00399 4.31958C1.02276 4.13266 1.10693 3.95838 1.24166 3.82747C1.37639 3.69655 1.55301 3.61742 1.74039 3.60402C1.92777 3.59062 2.11386 3.64382 2.26584 3.75424L7.01744 8.47394L11.769 3.75424C11.9189 3.65709 12.097 3.61306 12.2748 3.62921C12.4527 3.64535 12.6199 3.72073 12.7498 3.84328C12.8797 3.96582 12.9647 4.12842 12.9912 4.30502C13.0177 4.48162 12.9841 4.662 12.8958 4.81724L7.58083 10.1322C7.50996 10.2125 7.42344 10.2775 7.32656 10.3232C7.22968 10.3689 7.12449 10.3944 7.01744 10.398Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Ke.render = Qt;
+Ke.render = Xt;
 var De = {
   name: "SearchIcon",
   extends: fe
 };
-function Xt(t) {
-  return nn(t) || tn(t) || en(t) || _t();
+function _t(t) {
+  return sn(t) || nn(t) || tn(t) || en();
 }
-function _t() {
+function en() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function en(t, e) {
+function tn(t, e) {
   if (t) {
     if (typeof t == "string") return Oe(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? Oe(t, e) : void 0;
   }
 }
-function tn(t) {
+function nn(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function nn(t) {
+function sn(t) {
   if (Array.isArray(t)) return Oe(t);
 }
 function Oe(t, e) {
@@ -166,22 +167,22 @@ function Oe(t, e) {
   for (var n = 0, s = Array(e); n < e; n++) s[n] = t[n];
   return s;
 }
-function sn(t, e, n, s, o, i) {
+function on(t, e, n, s, o, i) {
   return m(), y("svg", h({
     width: "14",
     height: "14",
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, t.pti()), Xt(e[0] || (e[0] = [b("path", {
+  }, t.pti()), _t(e[0] || (e[0] = [b("path", {
     "fill-rule": "evenodd",
     "clip-rule": "evenodd",
     d: "M2.67602 11.0265C3.6661 11.688 4.83011 12.0411 6.02086 12.0411C6.81149 12.0411 7.59438 11.8854 8.32483 11.5828C8.87005 11.357 9.37808 11.0526 9.83317 10.6803L12.9769 13.8241C13.0323 13.8801 13.0983 13.9245 13.171 13.9548C13.2438 13.985 13.3219 14.0003 13.4007 14C13.4795 14.0003 13.5575 13.985 13.6303 13.9548C13.7031 13.9245 13.7691 13.8801 13.8244 13.8241C13.9367 13.7116 13.9998 13.5592 13.9998 13.4003C13.9998 13.2414 13.9367 13.089 13.8244 12.9765L10.6807 9.8328C11.053 9.37773 11.3573 8.86972 11.5831 8.32452C11.8857 7.59408 12.0414 6.81119 12.0414 6.02056C12.0414 4.8298 11.6883 3.66579 11.0268 2.67572C10.3652 1.68564 9.42494 0.913972 8.32483 0.45829C7.22472 0.00260857 6.01418 -0.116618 4.84631 0.115686C3.67844 0.34799 2.60568 0.921393 1.76369 1.76338C0.921698 2.60537 0.348296 3.67813 0.115991 4.84601C-0.116313 6.01388 0.00291375 7.22441 0.458595 8.32452C0.914277 9.42464 1.68595 10.3649 2.67602 11.0265ZM3.35565 2.0158C4.14456 1.48867 5.07206 1.20731 6.02086 1.20731C7.29317 1.20731 8.51338 1.71274 9.41304 2.6124C10.3127 3.51206 10.8181 4.73226 10.8181 6.00457C10.8181 6.95337 10.5368 7.88088 10.0096 8.66978C9.48251 9.45868 8.73328 10.0736 7.85669 10.4367C6.98011 10.7997 6.01554 10.8947 5.08496 10.7096C4.15439 10.5245 3.2996 10.0676 2.62869 9.39674C1.95778 8.72583 1.50089 7.87104 1.31579 6.94046C1.13068 6.00989 1.22568 5.04532 1.58878 4.16874C1.95187 3.29215 2.56675 2.54292 3.35565 2.0158Z",
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-De.render = sn;
-var on = `
+De.render = on;
+var ln = `
     .p-iconfield {
         position: relative;
         display: block;
@@ -226,16 +227,16 @@ var on = `
         height: dt('form.field.lg.font.size');
         margin-top: calc(-1 * (dt('form.field.lg.font.size') / 2));
     }
-`, ln = {
+`, rn = {
   root: "p-iconfield"
-}, rn = me.extend({
+}, an = me.extend({
   name: "iconfield",
-  style: on,
-  classes: ln
-}), an = {
+  style: ln,
+  classes: rn
+}), un = {
   name: "BaseIconField",
   extends: Se,
-  style: rn,
+  style: an,
   provide: function() {
     return {
       $pcIconField: this,
@@ -244,24 +245,24 @@ var on = `
   }
 }, He = {
   name: "IconField",
-  extends: an,
+  extends: un,
   inheritAttrs: !1
 };
-function un(t, e, n, s, o, i) {
+function cn(t, e, n, s, o, i) {
   return m(), y("div", h({
     class: t.cx("root")
   }, t.ptmi("root")), [z(t.$slots, "default")], 16);
 }
-He.render = un;
-var cn = {
+He.render = cn;
+var dn = {
   root: "p-inputicon"
-}, dn = me.extend({
+}, pn = me.extend({
   name: "inputicon",
-  classes: cn
-}), pn = {
+  classes: dn
+}), hn = {
   name: "BaseInputIcon",
   extends: Se,
-  style: dn,
+  style: pn,
   props: {
     class: null
   },
@@ -273,7 +274,7 @@ var cn = {
   }
 }, $e = {
   name: "InputIcon",
-  extends: pn,
+  extends: hn,
   inheritAttrs: !1,
   computed: {
     containerClass: function() {
@@ -281,15 +282,15 @@ var cn = {
     }
   }
 };
-function hn(t, e, n, s, o, i) {
+function fn(t, e, n, s, o, i) {
   return m(), y("span", h({
     class: i.containerClass
   }, t.ptmi("root"), {
     "aria-hidden": "true"
   }), [z(t.$slots, "default")], 16);
 }
-$e.render = hn;
-var fn = `
+$e.render = fn;
+var mn = `
     .p-virtualscroller-loader {
         background: dt('virtualscroller.loader.mask.background');
         color: dt('virtualscroller.loader.mask.color');
@@ -300,7 +301,7 @@ var fn = `
         width: dt('virtualscroller.loader.icon.size');
         height: dt('virtualscroller.loader.icon.size');
     }
-`, mn = `
+`, vn = `
 .p-virtualscroller {
     position: relative;
     overflow: auto;
@@ -360,9 +361,9 @@ var fn = `
 }
 `, Te = me.extend({
   name: "virtualscroller",
-  css: mn,
-  style: fn
-}), vn = {
+  css: vn,
+  style: mn
+}), yn = {
   name: "BaseVirtualScroller",
   extends: Se,
   props: {
@@ -491,13 +492,13 @@ function le(t) {
   return t;
 }
 function Re(t, e, n) {
-  return (e = yn(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = gn(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function yn(t) {
-  var e = gn(t, "string");
+function gn(t) {
+  var e = bn(t, "string");
   return ae(e) == "symbol" ? e : e + "";
 }
-function gn(t, e) {
+function bn(t, e) {
   if (ae(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -509,7 +510,7 @@ function gn(t, e) {
 }
 var je = {
   name: "VirtualScroller",
-  extends: vn,
+  extends: yn,
   inheritAttrs: !1,
   emits: ["update:numToleratedItems", "scroll", "scroll-index-change", "lazy-load"],
   data: function() {
@@ -999,8 +1000,8 @@ var je = {
   components: {
     SpinnerIcon: Pe
   }
-}, bn = ["tabindex"];
-function In(t, e, n, s, o, i) {
+}, In = ["tabindex"];
+function On(t, e, n, s, o, i) {
   var a = G("SpinnerIcon");
   return t.disabled ? (m(), y(ie, {
     key: 1
@@ -1065,10 +1066,10 @@ function In(t, e, n, s, o, i) {
       spin: "",
       class: "p-virtualscroller-loading-icon"
     }, t.ptm("loadingIcon")), null, 16)];
-  })], 16)) : j("", !0)], 16, bn));
+  })], 16)) : j("", !0)], 16, In));
 }
-je.render = In;
-var On = `
+je.render = On;
+var wn = `
     .p-select {
         display: inline-flex;
         cursor: pointer;
@@ -1309,7 +1310,7 @@ var On = `
         padding-block-start: dt('select.padding.y');
         padding-block-end: dt('select.padding.y');
     }
-`, wn = {
+`, Sn = {
   root: function(e) {
     var n = e.instance, s = e.props, o = e.state;
     return ["p-select p-component p-inputwrapper", {
@@ -1355,11 +1356,11 @@ var On = `
   optionCheckIcon: "p-select-option-check-icon",
   optionBlankIcon: "p-select-option-blank-icon",
   emptyMessage: "p-select-empty-message"
-}, Sn = me.extend({
+}, Cn = me.extend({
   name: "select",
-  style: On,
-  classes: wn
-}), Cn = {
+  style: wn,
+  classes: Sn
+}), kn = {
   name: "BaseSelect",
   extends: kt,
   props: {
@@ -1527,7 +1528,7 @@ var On = `
       default: null
     }
   },
-  style: Sn,
+  style: Cn,
   provide: function() {
     return {
       $pcSelect: this,
@@ -1543,24 +1544,24 @@ function ue(t) {
     return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
   }, ue(t);
 }
-function kn(t) {
-  return Fn(t) || Tn(t) || zn(t) || Ln();
+function Ln(t) {
+  return Vn(t) || Fn(t) || Tn(t) || zn();
 }
-function Ln() {
+function zn() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function zn(t, e) {
+function Tn(t, e) {
   if (t) {
     if (typeof t == "string") return we(t, e);
     var n = {}.toString.call(t).slice(8, -1);
     return n === "Object" && t.constructor && (n = t.constructor.name), n === "Map" || n === "Set" ? Array.from(t) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? we(t, e) : void 0;
   }
 }
-function Tn(t) {
+function Fn(t) {
   if (typeof Symbol < "u" && t[Symbol.iterator] != null || t["@@iterator"] != null) return Array.from(t);
 }
-function Fn(t) {
+function Vn(t) {
   if (Array.isArray(t)) return we(t);
 }
 function we(t, e) {
@@ -1590,13 +1591,13 @@ function Ae(t) {
   return t;
 }
 function J(t, e, n) {
-  return (e = Vn(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
+  return (e = An(e)) in t ? Object.defineProperty(t, e, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : t[e] = n, t;
 }
-function Vn(t) {
-  var e = An(t, "string");
+function An(t) {
+  var e = xn(t, "string");
   return ue(e) == "symbol" ? e : e + "";
 }
-function An(t, e) {
+function xn(t, e) {
   if (ue(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -1608,7 +1609,7 @@ function An(t, e) {
 }
 var Ge = {
   name: "Select",
-  extends: Cn,
+  extends: kn,
   inheritAttrs: !1,
   emits: ["change", "focus", "blur", "before-show", "before-hide", "show", "hide", "filter"],
   outsideClickListener: null,
@@ -2144,7 +2145,7 @@ var Ge = {
             var u = e.getOptionGroupChildren(a), d = u.filter(function(c) {
               return s.includes(c);
             });
-            d.length > 0 && i.push(Ae(Ae({}, a), {}, J({}, typeof e.optionGroupChildren == "string" ? e.optionGroupChildren : "items", kn(d))));
+            d.length > 0 && i.push(Ae(Ae({}, a), {}, J({}, typeof e.optionGroupChildren == "string" ? e.optionGroupChildren : "items", Ln(d))));
           }), this.flatOptions(i);
         }
         return s;
@@ -2245,8 +2246,8 @@ var Ge = {
     CheckIcon: Be,
     BlankIcon: Ee
   }
-}, xn = ["id", "data-p"], Mn = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], Pn = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], En = ["data-p"], Bn = ["id"], Kn = ["id"], Dn = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
-function Hn(t, e, n, s, o, i) {
+}, Mn = ["id", "data-p"], Pn = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], En = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], Bn = ["data-p"], Kn = ["id"], Dn = ["id"], Hn = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
+function $n(t, e, n, s, o, i) {
   var a = G("SpinnerIcon"), u = G("InputText"), d = G("SearchIcon"), c = G("InputIcon"), l = G("IconField"), p = G("CheckIcon"), O = G("BlankIcon"), F = G("VirtualScroller"), w = G("Portal"), C = pt("ripple");
   return m(), y("div", h({
     ref: "container",
@@ -2290,7 +2291,7 @@ function Hn(t, e, n, s, o, i) {
       return i.onEditableInput && i.onEditableInput.apply(i, arguments);
     }),
     "data-p": i.labelDataP
-  }, t.ptm("label")), null, 16, Mn)) : (m(), y("span", h({
+  }, t.ptm("label")), null, 16, Pn)) : (m(), y("span", h({
     key: 1,
     ref: "focusInput",
     name: t.name,
@@ -2323,7 +2324,7 @@ function Hn(t, e, n, s, o, i) {
   }, function() {
     var g;
     return [re(E(i.label === "p-emptylabel" ? " " : (g = i.label) !== null && g !== void 0 ? g : "empty"), 1)];
-  })], 16, Pn)), i.isClearIconVisible ? z(t.$slots, "clearicon", {
+  })], 16, En)), i.isClearIconVisible ? z(t.$slots, "clearicon", {
     key: 2,
     class: Q(t.cx("clearIcon")),
     clearCallback: i.onClearClick
@@ -2500,7 +2501,7 @@ function Hn(t, e, n, s, o, i) {
                   }, {
                     ref_for: !0
                   }, t.ptm("optionGroupLabel")), E(i.getOptionGroupLabel(I.optionGroup)), 17)];
-                })], 16, Kn)) : Me((m(), y("li", h({
+                })], 16, Dn)) : Me((m(), y("li", h({
                   key: 1,
                   id: t.$id + "_" + i.getOptionIndex(S, v),
                   class: t.cx("option", {
@@ -2551,7 +2552,7 @@ function Hn(t, e, n, s, o, i) {
                   }, {
                     ref_for: !0
                   }, t.ptm("optionLabel")), E(i.getOptionLabel(I)), 17)];
-                })], 16, Dn)), [[C]])], 64);
+                })], 16, Hn)), [[C]])], 64);
               }), 128)), o.filterValue && (!A || A && A.length === 0) ? (m(), y("li", h({
                 key: 0,
                 class: t.cx("emptyMessage"),
@@ -2568,7 +2569,7 @@ function Hn(t, e, n, s, o, i) {
                 "data-p-hidden-accessible": !0
               }), [z(t.$slots, "empty", {}, function() {
                 return [re(E(i.emptyMessageText), 1)];
-              })], 16)) : j("", !0)], 16, Bn)];
+              })], 16)) : j("", !0)], 16, Kn)];
             }),
             _: 2
           }, [t.$slots.loader ? {
@@ -2608,32 +2609,32 @@ function Hn(t, e, n, s, o, i) {
           }, t.ptm("hiddenLastFocusableEl"), {
             "data-p-hidden-accessible": !0,
             "data-p-hidden-focusable": !0
-          }), null, 16)], 16, En)) : j("", !0)];
+          }), null, 16)], 16, Bn)) : j("", !0)];
         }),
         _: 3
       }, 16, ["onEnter", "onAfterEnter", "onLeave", "onAfterLeave"])];
     }),
     _: 3
-  }, 8, ["appendTo"])], 16, xn);
+  }, 8, ["appendTo"])], 16, Mn);
 }
-Ge.render = Hn;
-const $n = {
+Ge.render = $n;
+const Rn = {
   class: "kx-artifact-panel",
   "aria-label": "Artifact preview"
-}, Rn = { class: "kx-artifact-panel-head" }, jn = { class: "kx-artifact-panel-title" }, Gn = { class: "kx-artifact-select-option" }, Un = { class: "kx-artifact-select-option-title" }, Nn = { class: "kx-artifact-select-option-sub" }, Wn = { class: "kx-artifact-panel-actions" }, qn = ["disabled"], Zn = ["disabled"], Yn = {
+}, jn = { class: "kx-artifact-panel-head" }, Gn = { class: "kx-artifact-panel-title" }, Un = { class: "kx-artifact-select-option" }, Nn = { class: "kx-artifact-select-option-title" }, Wn = { class: "kx-artifact-select-option-sub" }, qn = { class: "kx-artifact-panel-actions" }, Zn = ["disabled"], Yn = ["disabled"], Jn = {
   key: 0,
   class: "kx-artifact-panel-error",
   role: "alert"
-}, Jn = ["disabled"], Qn = {
+}, Qn = ["disabled"], Xn = {
   class: "sr-only",
   "aria-live": "polite"
-}, Xn = {
+}, _n = {
   key: 1,
   class: "kx-artifact-panel-body"
-}, _n = ["id"], ei = {
+}, ei = ["id"], ti = {
   key: 2,
   class: "kx-artifact-panel-empty"
-}, ti = /* @__PURE__ */ yt({
+}, ni = /* @__PURE__ */ yt({
   __name: "ArtifactPanel",
   setup(t) {
     const e = xt(), n = rt(), s = at(), o = q([]), i = q(""), a = At(s, ({ path: r }) => x(ze(r))), u = q(ze(a.initialPath)), d = q(!!u.value), c = q(""), l = q(""), p = q(!1), O = [], F = /* @__PURE__ */ new Set();
@@ -2754,9 +2755,9 @@ const $n = {
       r && O.push(r), O.push(Le("artifact:*", v)), O.push(Le("session:*", v));
     }), It(() => {
       O.forEach((r) => r()), C++, g++, w && clearTimeout(w);
-    }), (r, f) => Me((m(), y("section", $n, [
-      b("header", Rn, [
-        b("div", jn, [
+    }), (r, f) => Me((m(), y("section", Rn, [
+      b("header", jn, [
+        b("div", Gn, [
           f[2] || (f[2] = b("label", {
             class: "sr-only",
             for: "artifact-panel-selector"
@@ -2782,15 +2783,15 @@ const $n = {
               }, E(T.value?.title || (d.value ? "Loading artifacts…" : "Select an artifact")), 3)
             ]),
             option: N(({ option: V }) => [
-              b("span", Gn, [
-                b("span", Un, E(V.title || "Untitled artifact"), 1),
-                b("span", Nn, E(S(V.created_at)), 1)
+              b("span", Un, [
+                b("span", Nn, E(V.title || "Untitled artifact"), 1),
+                b("span", Wn, E(S(V.created_at)), 1)
               ])
             ]),
             _: 1
           }, 8, ["modelValue", "options", "option-value", "placeholder", "disabled"])
         ]),
-        b("div", Wn, [
+        b("div", qn, [
           b("button", {
             type: "button",
             class: "kx-panel-action",
@@ -2803,7 +2804,7 @@ const $n = {
               "aria-hidden": "true"
             }, null, 8, ["icon", "class"]),
             re(" " + E(p.value ? "Copied" : "Copy"), 1)
-          ], 8, qn),
+          ], 8, Zn),
           b("button", {
             type: "button",
             class: "kx-panel-action",
@@ -2816,7 +2817,7 @@ const $n = {
               "aria-hidden": "true"
             }, null, 8, ["icon", "class"]),
             f[3] || (f[3] = re(" Save ", -1))
-          ], 8, Zn),
+          ], 8, Yn),
           b("button", {
             type: "button",
             class: "kx-panel-close",
@@ -2830,7 +2831,7 @@ const $n = {
           ])
         ])
       ]),
-      l.value ? (m(), y("div", Yn, [
+      l.value ? (m(), y("div", Jn, [
         b("span", null, E(l.value), 1),
         i.value ? j("", !0) : (m(), y("button", {
           key: 0,
@@ -2838,12 +2839,12 @@ const $n = {
           class: "kx-artifact-panel-retry",
           disabled: d.value,
           onClick: A
-        }, "Retry", 8, Jn))
+        }, "Retry", 8, Qn))
       ])) : j("", !0),
-      b("span", Qn, E(p.value ? "Artifact copied to clipboard" : ""), 1),
-      i.value ? (m(), y("div", Xn, [
-        b("w-artifact", { id: i.value }, null, 8, _n)
-      ])) : (m(), y("div", ei, [
+      b("span", Xn, E(p.value ? "Artifact copied to clipboard" : ""), 1),
+      i.value ? (m(), y("div", _n, [
+        b("w-artifact", { id: i.value }, null, 8, ei)
+      ])) : (m(), y("div", ti, [
         H(Z(pe), {
           icon: "tabler:file-description",
           "aria-hidden": "true"
@@ -2855,23 +2856,24 @@ const $n = {
     ]);
   }
 });
+Mt();
 class Ue extends ct {
   static get wippyConfig() {
     return {
       propsSchema: { type: "object", properties: {} },
       hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"],
-      inlineCss: Mt
+      inlineCss: Pt
     };
   }
   static get vueConfig() {
-    return { rootComponent: ti, plugins: [dt] };
+    return { rootComponent: ni, plugins: [dt] };
   }
 }
-async function fi() {
+async function vi() {
   return Ue;
 }
 wt(import.meta.url, Ue);
 export {
-  fi as webComponent
+  vi as webComponent
 };
 //# sourceMappingURL=artifact_panel.js.map

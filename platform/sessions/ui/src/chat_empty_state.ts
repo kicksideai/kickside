@@ -2,8 +2,11 @@
 import { WippyVueElement, define, lazyVueConfig } from '@wippy-fe/webcomponent-vue'
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-vue'
 import type { Events } from './constants.ts'
+import { registerHostIcons } from './hostIcons.ts'
 import stylesText from './styles.css?inline'
 import type { ChatSurface } from '@widgets/chatAppearance'
+
+registerHostIcons()
 
 interface ChatEmptyStateProps { surface?: ChatSurface }
 
