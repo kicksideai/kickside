@@ -1379,3 +1379,13 @@ test('rule 27: every published module declares and ships a non-empty user-facing
   const findings = checkRepoModuleReadmes(ROOT, { parseYaml, allowLegacySourceStubs: new Set(['platform/workflows']) })
   assert.deepEqual(findings, [])
 })
+
+// The runtime resizes the workers of a running process host and refuses every other change to it, so an update
+// that carries one cannot be applied. Services that have to wait declare the wait themselves.
+test('rule 28: the application process host keeps the lifecycle that installed applications run with', () => {
+  const { entries } = loadYamlFile(ROOT, 'app/src/app/registry/host/_index.yaml')
+  const host = entries.find(entry => entry.name === 'processes')
+  assert.equal(host.kind, 'process.host')
+  assert.deepEqual(host.lifecycle, { auto_start: true })
+  assert.deepEqual(Object.keys(host.host).sort(), ['max_processes', 'workers'])
+})

@@ -78,5 +78,4 @@ entries:
       max_processes: 1000
       workers: 8
     lifecycle:
-      depends_on: [kickside.users:instance_check.service]
       auto_start: true
