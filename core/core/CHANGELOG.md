@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.80](https://github.com/kicksideai/kickside/compare/core-v0.3.79...core-v0.3.80) (2026-12-25)
+
+
+### Bug Fixes
+
+* **core:** invalidate projection cursor on non-retryable worker error ([#1575](https://github.com/kicksideai/kickside/issues/1575)) ([19eb181](https://github.com/kicksideai/kickside/commit/19eb181713b73c759bd117f76f638d7b0454e99c))
+
 ## [0.3.79](https://github.com/kicksideai/kickside/compare/core-v0.3.78...core-v0.3.79) (2026-12-25)
 
 

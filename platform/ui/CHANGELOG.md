@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.33](https://github.com/kicksideai/kickside/compare/ui-v0.2.32...ui-v0.2.33) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui,automation:** fix MCP nav.changed broadcast isolation and declare preset meta.tool_ids ([#1576](https://github.com/kicksideai/kickside/issues/1576)) ([c168e08](https://github.com/kicksideai/kickside/commit/c168e0882b10530ae5cfd6c37ca8a09ceeb903f4))
+
 ## [0.2.32](https://github.com/kicksideai/kickside/compare/ui-v0.2.31...ui-v0.2.32) (2026-12-25)
 
 

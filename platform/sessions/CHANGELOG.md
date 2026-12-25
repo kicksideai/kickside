@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.58](https://github.com/kicksideai/kickside/compare/sessions-v0.1.57...sessions-v0.1.58) (2026-12-25)
+
+
+### Bug Fixes
+
+* **app,sessions:** register host Tabler icons synchronously on boot for @iconify/vue and iconify-icon ([#1580](https://github.com/kicksideai/kickside/issues/1580)) ([ec37673](https://github.com/kicksideai/kickside/commit/ec37673f34143cffc2d37c5b2a99b9f700696166))
+
 ## [0.1.57](https://github.com/kicksideai/kickside/compare/sessions-v0.1.56...sessions-v0.1.57) (2026-12-25)
 
 

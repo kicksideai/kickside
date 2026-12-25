@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.41](https://github.com/kicksideai/kickside/compare/agents-v0.2.40...agents-v0.2.41) (2026-12-25)
+
+
+### Bug Fixes
+
+* **workflows,agents:** render kickside-run-state in tool-approval chats ([#1568](https://github.com/kicksideai/kickside/issues/1568)) ([e9ba33b](https://github.com/kicksideai/kickside/commit/e9ba33b30cb9b21e48a746351154e8196a248e89))
+
 ## [0.2.40](https://github.com/kicksideai/kickside/compare/agents-v0.2.39...agents-v0.2.40) (2026-12-25)
 
 

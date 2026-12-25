@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.24](https://github.com/kicksideai/kickside/compare/connection-v0.5.23...connection-v0.5.24) (2026-12-25)
+
+
+### Bug Fixes
+
+* **connection:** accept finite numbers and numeric strings for credential_schema number fields ([#1578](https://github.com/kicksideai/kickside/issues/1578)) ([c72d168](https://github.com/kicksideai/kickside/commit/c72d16834791da76d8bbd367b6616a3e9130b1ba))
+* **connection:** unify connection edit dialog and polish scale UX ([#1573](https://github.com/kicksideai/kickside/issues/1573)) ([ed5f0aa](https://github.com/kicksideai/kickside/commit/ed5f0aac8c1012b5a55960946e5cc4218cf91f35))
+
 ## [0.5.23](https://github.com/kicksideai/kickside/compare/connection-v0.5.22...connection-v0.5.23) (2026-12-25)
 
 

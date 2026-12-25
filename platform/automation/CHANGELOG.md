@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.66](https://github.com/kicksideai/kickside/compare/automation-v0.2.65...automation-v0.2.66) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui,automation:** fix MCP nav.changed broadcast isolation and declare preset meta.tool_ids ([#1576](https://github.com/kicksideai/kickside/issues/1576)) ([c168e08](https://github.com/kicksideai/kickside/commit/c168e0882b10530ae5cfd6c37ca8a09ceeb903f4))
+
 ## [0.2.65](https://github.com/kicksideai/kickside/compare/automation-v0.2.64...automation-v0.2.65) (2026-12-25)
 
 

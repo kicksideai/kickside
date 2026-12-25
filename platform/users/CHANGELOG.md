@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.57](https://github.com/kicksideai/kickside/compare/users-v0.2.56...users-v0.2.57) (2026-12-25)
+
+
+### Bug Fixes
+
+* **security,users:** default Security process_host to app:processes and mark internal Users boot hosts private ([#1577](https://github.com/kicksideai/kickside/issues/1577)) ([f2432d2](https://github.com/kicksideai/kickside/commit/f2432d20a24e1e9e1f79d7d22f9b5b18ef83ab10))
+
 ## [0.2.56](https://github.com/kicksideai/kickside/compare/users-v0.2.55...users-v0.2.56) (2026-12-25)
 
 
