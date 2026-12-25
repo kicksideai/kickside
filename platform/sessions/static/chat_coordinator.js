@@ -1,10 +1,11 @@
 import { a as Ue, b as We, W as ze } from "./wc-runtime-BBSBE2tV.js";
 import { defineComponent as Je, onMounted as Qe, onBeforeUnmount as Ve, openBlock as Xe, createElementBlock as Ge, nextTick as Ye } from "vue";
 import { getLayoutManager as Ze, on as ae, config as et, define as tt } from "@wippy-fe/proxy";
-import { f as R, p as ve, g as Ce, A as ie, C as i, l as nt, d as st, h as N, j as Se, k as ke, n as Ae, o as ce, M as q, i as M, m as ue, q as F, r as Te, c as le, s as Ie } from "./hostRoute-BJSD5zt1.js";
+import { f as R, p as ve, g as Ce, A as ie, C as i, l as nt, d as st, h as N, j as Se, k as ke, n as Ae, o as ce, M as q, i as M, m as ue, q as F, r as Ie, c as le, s as Te } from "./hostRoute-BJSD5zt1.js";
 import { C as rt, a as ot, b as at, d as it, e as ct, f as ut, c as lt, s as ft } from "./chatStart-qYeO1u9M.js";
 import { u as dt } from "./useSessionsApi-BIuCYu5K.js";
-function pt(p, g, r) {
+import { r as pt } from "./hostIcons-BLvs-uct.js";
+function ht(p, g, r) {
   let c = null, u = "", l = "", w = 0;
   function y() {
     !c || !u || u !== g() || l === c.value || (l = c.value, w++, r.write(u, l));
@@ -38,8 +39,8 @@ function pt(p, g, r) {
     }
   };
 }
-const ht = 100;
-function gt(p) {
+const gt = 100;
+function yt(p) {
   const g = p();
   let r = !!g;
   const c = /* @__PURE__ */ new Map();
@@ -51,21 +52,21 @@ function gt(p) {
       return u() ? c.get(l) ?? "" : void 0;
     },
     write(l, w) {
-      if (u() && (c.delete(l), w && c.set(l, w), c.size > ht)) {
+      if (u() && (c.delete(l), w && c.set(l, w), c.size > gt)) {
         const y = c.keys().next().value;
         y && c.delete(y);
       }
     }
   };
 }
-function yt(p, g) {
+function mt(p, g) {
   return g && !R(p);
 }
-async function mt(p) {
+async function wt(p) {
   const { groups: g } = await p();
   return g.some((r) => r.agents.length > 0);
 }
-const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft", bt = '[data-wippy-panel-mount="chat"] .layout-chat-wrapper', vt = /* @__PURE__ */ Je({
+const bt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft", vt = '[data-wippy-panel-mount="chat"] .layout-chat-wrapper', Ct = /* @__PURE__ */ Je({
   __name: "ChatCoordinator",
   setup(p) {
     const g = {
@@ -76,7 +77,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       position: { x: 0, y: 0 },
       size: { width: 48, height: 80 },
       props: { target: i, mode: "auto", label: "Open chat" }
-    }, r = Ue(), c = We(), u = r ? Ze(r) : null, l = gt(() => et.auth?.token);
+    }, r = Ue(), c = We(), u = r ? Ze(r) : null, l = yt(() => et.auth?.token);
     let w = null, y, C;
     const b = [], D = () => window.location.pathname + window.location.search + window.location.hash;
     let d = D(), f = ve(d), B = "", v = null, E = "default", S = "|", De = 0, V = !1, X = !1, G = "", o = null, L = null;
@@ -88,11 +89,11 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
     function m() {
       return nt(r);
     }
-    function T() {
+    function I() {
       if (!u) throw new Error("[kickside-chat-coordinator] used before it started");
       return u;
     }
-    function I(e) {
+    function T(e) {
       const t = st(e);
       return ve(t ?? d);
     }
@@ -112,16 +113,16 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
     }
     function ee(e) {
       if (!e) return;
-      const t = T();
+      const t = I();
       Se(ke(e, t.activeBreakpoint, i)) ? t.openDrawer(i) : t.expandPanel(i);
     }
     function H(e) {
       if (!e) return;
-      const t = T();
+      const t = I();
       Se(ke(e, t.activeBreakpoint, i)) ? t.closeDrawer(i) : t.collapsePanel(i);
     }
     function te(e) {
-      const t = T().activeBreakpoint;
+      const t = I().activeBreakpoint;
       return {
         chat: Ae(e, t, i),
         artifact: Ae(e, t, ie)
@@ -131,7 +132,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       const { chat: t, artifact: n } = te(e);
       if (t && n) {
         const s = !V;
-        !X && !s ? T().closeDrawer(i) : s && T().closeDrawer(ie);
+        !X && !s ? I().closeDrawer(i) : s && I().closeDrawer(ie);
       }
       V = t, X = n;
     }
@@ -144,10 +145,10 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       x.clear();
     }
     function ne(e) {
-      yt(f.path, K) ? fe() : Me(e);
+      mt(f.path, K) ? fe() : Me(e);
     }
     function W() {
-      K || Y || (Y = mt(() => Ee.chatAgents("sidebar")).then((e) => {
+      K || Y || (Y = wt(() => Ee.chatAgents("sidebar")).then((e) => {
         K = e, e && ne(m());
       }).catch((e) => {
         console.error("[kickside-chat-coordinator] the chat agent list could not be read; the chat tab stays hidden", e);
@@ -184,7 +185,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       t && (P(null, "failed", e), _({ startRequest: null, sessionId: t.previousSessionId || null }));
     }
     function Be(e, t) {
-      const n = m(), s = I(n);
+      const n = m(), s = T(n);
       if (pe(e.context, t), he(e, s)) {
         $(), r?.navigate(le(t));
         return;
@@ -218,12 +219,12 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
         return;
       }
       _({ sessionId: t, startRequest: null });
-      const n = I(m());
+      const n = T(m());
       F(n) && de(t, n);
     }
     function ge(e, t, n) {
-      const s = m(), a = I(s), h = he(e, a), A = Te(a.path);
-      if (h && s && ce(s, T().activeBreakpoint, i) && H(s), !n && !o?.screen && o?.token === t && o)
+      const s = m(), a = T(s), h = he(e, a), A = Ie(a.path);
+      if (h && s && ce(s, I().activeBreakpoint, i) && H(s), !n && !o?.screen && o?.token === t && o)
         Object.assign(o, { fullPage: h, context: e.context, section: A });
       else {
         const Q = o?.previousSessionId ?? L ?? k(N(s, i).sessionId), O = {
@@ -245,15 +246,15 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       return k(N(m(), i).sessionId);
     }
     function re(e) {
-      const t = ce(e, T().activeBreakpoint, i), n = t ? document.querySelector(bt) : null;
-      n !== w && (C?.dispose(), w = n, C = n ? pt(n, xe, l) : void 0), !t || n ? (y?.disconnect(), y = void 0) : y || (y = new MutationObserver(() => {
+      const t = ce(e, I().activeBreakpoint, i), n = t ? document.querySelector(vt) : null;
+      n !== w && (C?.dispose(), w = n, C = n ? ht(n, xe, l) : void 0), !t || n ? (y?.disconnect(), y = void 0) : y || (y = new MutationObserver(() => {
         const s = m();
         s && re(s);
       }), y.observe(document.body, { childList: !0, subtree: !0 })), C?.sync();
     }
     function ye(e) {
       const t = m();
-      return ue(t) && Ie(I(t).path) === e;
+      return ue(t) && Te(T(t).path) === e;
     }
     async function He(e) {
       if (e.sourcePanelId !== q || !M(e.payload)) return;
@@ -273,7 +274,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
         if (a !== q && a !== i || !M(e.payload)) return;
         const { id: h, token: A, message: oe } = e.payload;
         if (typeof h != "string" || !h || typeof A != "string" || !A || typeof oe != "string") return;
-        const Q = { id: h, target: a, firstMessage: oe.trim() }, O = m(), be = I(O), je = a === q ? ue(O) && F(be) : !R(be.path);
+        const Q = { id: h, target: a, firstMessage: oe.trim() }, O = m(), be = T(O), je = a === q ? ue(O) && F(be) : !R(be.path);
         if (o || !je) {
           se(Q, "failed", o ? "Another chat is starting." : "This chat screen is no longer active.");
           return;
@@ -300,12 +301,12 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
     function Ne(e, t, n) {
       v && (F(t) ? v.from = t : v = null);
       let s = k(N(n, i).sessionId);
-      o?.fullPage && (Te(t.path) !== o.section || o.screen?.target === q && !F(t)) && (s = o.previousSessionId, $());
+      o?.fullPage && (Ie(t.path) !== o.section || o.screen?.target === q && !F(t)) && (s = o.previousSessionId, $());
       const a = R(e.path), h = R(t.path);
       if (h && !a)
         H(n), s && F(t) && de(s, t);
       else if (!h && a) {
-        const A = Ie(e.path);
+        const A = Te(e.path);
         A && (P(null), _({ sessionId: A, startRequest: null })), H(n);
       }
       ne(n), W();
@@ -316,7 +317,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
     }
     function me(e) {
       const { chat: t, artifact: n } = te(e);
-      return `${U(I(e))}#${Z(e)}#${t}#${n}`;
+      return `${U(T(e))}#${Z(e)}#${t}#${n}`;
     }
     function we() {
       const e = m();
@@ -329,12 +330,12 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       }
       G = t;
       const n = f;
-      f = I(e), U(n) !== U(f) && Ne(n, f, e), Fe(e), z();
+      f = T(e), U(n) !== U(f) && Ne(n, f, e), Fe(e), z();
     }
     function Ke() {
       const e = m();
       if (!e) return;
-      const t = Ce(e, T().activeBreakpoint), n = E;
+      const t = Ce(e, I().activeBreakpoint), n = E;
       t !== n && (E = t, ce(e, n, i) && !R(f.path) ? ee(e) : H(e));
     }
     return Qe(() => {
@@ -348,7 +349,7 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
         });
         return;
       }
-      f = I(e), E = Ce(e, u.activeBreakpoint), S = Z(e);
+      f = T(e), E = Ce(e, u.activeBreakpoint), S = Z(e);
       const { chat: t, artifact: n } = te(e);
       t && n && u.closeDrawer(ie), V = t, X = n && !t, G = me(e), e.floating?.[_e] || x.set(_e, g), R(f.path) && H(e), ne(e), W(), re(e), b.push(c.subscribe($e)), j = !0, J(), b.push(u.on("change", we)), b.push(u.on("breakpoint", Ke)), b.push(ae("@history", ({ path: s }) => {
         d = s === window.location.pathname ? D() : s, we();
@@ -357,22 +358,23 @@ const wt = { "aria-hidden": "true" }, _e = "chat-tab", Pe = "kickside:chat-draft
       b.forEach((t) => t()), b.length = 0, j = !1, y?.disconnect(), C?.dispose();
       const e = o !== null;
       $(), e || J(), K && fe();
-    }), (e, t) => (Xe(), Ge("span", wt));
+    }), (e, t) => (Xe(), Ge("span", bt));
   }
 });
+pt();
 class Re extends ze {
   static get wippyConfig() {
     return { propsSchema: { type: "object", properties: {} } };
   }
   static get vueConfig() {
-    return { rootComponent: vt };
+    return { rootComponent: Ct };
   }
 }
-async function _t() {
+async function Rt() {
   return Re;
 }
 tt(import.meta.url, Re);
 export {
-  _t as webComponent
+  Rt as webComponent
 };
 //# sourceMappingURL=chat_coordinator.js.map

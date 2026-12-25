@@ -34,7 +34,7 @@ vi.mock('@wippy-fe/proxy', () => ({
   on: vi.fn(() => vi.fn()),
   getLayoutManager: vi.fn(() => null),
 }))
-vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' } }))
+vi.mock('@iconify/vue', () => ({ Icon: { template: '<span aria-hidden="true" />' }, addCollection: vi.fn() }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({
   useProps: () => ({ value: (globalThis as any).__props__ }),
   useEvents: () => vi.fn((name, detail) => (globalThis as any).__events__.push({ name, detail })),
