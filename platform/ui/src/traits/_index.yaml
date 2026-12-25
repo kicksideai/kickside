@@ -161,4 +161,81 @@ entries:
       tool_result: kickside.contract:tool_result
     security:
       policies:
+        - kickside.ui.traits:broadcast_nav_changed_call
+
+  - name: broadcast_nav_changed_call
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows only authorized appearance writers (set_config and appearance_manage) to invoke the private nav.changed broadcaster.
+    policy:
+      resources:
+        - kickside.ui.traits:broadcast_nav_changed
+      actions:
+        - funcs.call
+      effect: allow
+
+  - name: broadcast_nav_changed_contract
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows the private nav.changed broadcaster to resolve the realtime contract and call its broadcast method.
+    policy:
+      resources:
+        - kickside.contract:realtime
+        - broadcast
+      actions:
+        - contract.get
+        - contract.call
+      effect: allow
+
+  - name: broadcast_nav_changed_open
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows the private nav.changed broadcaster to open the host-bound realtime contract implementation.
+    policy:
+      resources: '*'
+      actions:
+        - contract.open
+      effect: allow
+
+  - name: broadcast_nav_changed_scope
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows the private nav.changed broadcaster to build its own minimal broadcast scope without inheriting caller deny policies.
+    policy:
+      resources:
+        - kickside.ui.api:nav_changed_broadcast
+        - kickside.ui.traits:broadcast_nav_changed_contract
+        - kickside.ui.traits:broadcast_nav_changed_open
+        - custom
+        - security
+        - kickside.contract:realtime
+      actions:
+        - security.policy.get
+        - security.scope.create
+        - contract.security
+      effect: allow
+
+  - name: broadcast_nav_changed
+    kind: function.lua
+    meta:
+      private: true
+      comment: Emits the empty nav.changed UI invalidation broadcast under a minimal service scope so MCP-originated admin updates notify browsers without granting MCP sessions realtime.broadcast.
+    source: file://broadcast_nav_changed.lua
+    method: handler
+    modules: [contract, security]
+    imports:
+      ui_types: kickside.ui:types
+    security:
+      policies:
+        - kickside.ui.traits:broadcast_nav_changed_contract
+        - kickside.ui.traits:broadcast_nav_changed_open
+        - kickside.ui.traits:broadcast_nav_changed_scope
         - kickside.ui.api:nav_changed_broadcast

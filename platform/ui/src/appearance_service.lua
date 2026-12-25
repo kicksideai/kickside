@@ -6,6 +6,7 @@
 -- (AppearanceRead, AppearanceManage) never diverge.
 
 local contract = require("contract")
+local funcs = require("funcs")
 local registry = require("registry")
 local security = require("security")
 local logger = require("logger"):named("kickside.ui.appearance")
@@ -18,7 +19,7 @@ local chat_appearance = require("chat_appearance")
 type Map = { [string]: any }
 
 local SETTINGS_CONTRACT = ui_types.CONTRACT.SETTINGS
-local REALTIME_CONTRACT = ui_types.CONTRACT.REALTIME
+local BROADCAST_FUNC = "kickside.ui.traits:broadcast_nav_changed"
 local NAV_PROVIDER_CONTRACT = ui_types.CONTRACT.NAV_PROVIDER
 
 local MAX_BYTES: number = ui_types.BRANDING_UPLOAD.max_bytes
@@ -121,16 +122,13 @@ local function open_settings(actor: any, scope: any): (any?, string?)
     return inst, nil
 end
 
--- Broadcasts nav.changed to all connected clients via the realtime contract.
--- A missing realtime binding leaves nothing to notify; a refused broadcast is
--- returned as an error string.
-function M.broadcast_changed(actor: any, scope: any): string?
-    local def = contract.get(REALTIME_CONTRACT)
-    if not def then return nil end
-    local inst, open_err = (def :: any):with_actor(actor):with_scope(scope):open()
-    if open_err or not inst then return "realtime open: " .. tostring(open_err) end
-    local result, broadcast_err = inst:broadcast({ topic = "nav.changed", data = {} })
-    if broadcast_err then return tostring(broadcast_err) end
+-- Broadcasts nav.changed to all connected clients via the private
+-- nav.changed broadcaster. Runs under the broadcaster's own minimal actor
+-- and scope so authorized MCP calls (whose session scope denies
+-- realtime.broadcast) still notify browsers without weakening MCP isolation.
+function M.broadcast_changed(_actor: any, _scope: any): string?
+    local result, call_err = funcs.call(BROADCAST_FUNC)
+    if call_err then return tostring(call_err) end
     if type(result) ~= "table" or result.success ~= true then
         return tostring(type(result) == "table" and result.error or "no broadcast result")
     end

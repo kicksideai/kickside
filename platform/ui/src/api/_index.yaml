@@ -146,7 +146,7 @@ entries:
       appearance_service: kickside.ui:appearance_service
     security:
       policies:
-        - kickside.ui.api:nav_changed_broadcast
+        - kickside.ui.traits:broadcast_nav_changed_call
 
   - name: set_config.endpoint
     kind: http.endpoint

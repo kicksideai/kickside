@@ -17,6 +17,7 @@ local principal_fixture = require("principal_fixture")
 local TRAIT_ID = "kickside.ui.traits:appearance"
 local READ_TOOL = "kickside.ui.traits:appearance_read"
 local MANAGE_TOOL = "kickside.ui.traits:appearance_manage"
+local BROADCAST_FUNC = "kickside.ui.traits:broadcast_nav_changed"
 local PRESET_READER = "kickside.ui.mcp:appearance_reader"
 local PRESET_ADMIN = "kickside.ui.mcp:appearance_admin"
 local ADMIN_POLICY = "kickside.ui.security:appearance_admin_access"
@@ -91,12 +92,17 @@ local function define_tests()
 
             local reader_preset = assert(registry.get(PRESET_READER))
             test.eq(reader_preset.meta.type, "mcp.preset")
+            test.eq(#reader_preset.meta.tool_ids, 1)
+            test.eq(reader_preset.meta.tool_ids[1], READ_TOOL)
             test.eq(reader_preset.data.scopes[1], "state.read")
             test.eq(#reader_preset.data.scopes, 1)
             test.eq(reader_preset.data.default_active[1], TRAIT_ID)
 
             local admin_preset = assert(registry.get(PRESET_ADMIN))
             test.eq(admin_preset.meta.type, "mcp.preset")
+            test.eq(#admin_preset.meta.tool_ids, 2)
+            test.eq(admin_preset.meta.tool_ids[1], READ_TOOL)
+            test.eq(admin_preset.meta.tool_ids[2], MANAGE_TOOL)
             test.eq(admin_preset.data.scopes[1], "state.read")
             test.eq(admin_preset.data.scopes[2], "state.write")
             test.eq(admin_preset.data.default_active[1], TRAIT_ID)
@@ -404,6 +410,61 @@ local function define_tests()
             local ev, eerr = admin:call(MANAGE_TOOL, { action = "update_config" })
             test.is_nil(ev)
             test.is_true(errors.is(eerr, errors.INVALID))
+        end)
+
+        test.it("broadcasts nav.changed under an MCP session scope that denies realtime.broadcast and refuses direct broadcaster calls", function()
+            local _, actor = admin_caller()
+            local mcp_denied_scope = assert(security.new_scope({
+                assert(security.policy("app:admin_without_broadcast")),
+                assert(security.policy("app:mcp_deny_realtime_broadcast")),
+            }))
+            test.eq(mcp_denied_scope:evaluate(actor, "realtime.broadcast", "kickside.realtime:nav.changed"), "deny")
+
+            local mcp_admin = funcs.new():with_actor(actor):with_scope(mcp_denied_scope)
+            local initial, init_err = mcp_admin:call(READ_TOOL, {})
+            test.is_nil(init_err, tostring(init_err))
+
+            local ok, test_err = pcall(function()
+                clear_broadcasts()
+                local upd, uerr = mcp_admin:call(MANAGE_TOOL, {
+                    action = "update_config",
+                    title = "MCP Broadcast Test",
+                    primary_color = "#1D4ED8",
+                })
+                test.is_nil(uerr, tostring(uerr))
+                test.eq(upd.success, true)
+                test.eq(upd.title, "MCP Broadcast Test")
+                test.eq(upd.primary_color, "#1d4ed8")
+
+                local n_broadcasts, b_rows = count_broadcasts()
+                test.eq(n_broadcasts, 1)
+                test.eq(b_rows[1].topic, "nav.changed")
+                test.eq(b_rows[1].authorized, "yes")
+            end)
+
+            mcp_admin:call(MANAGE_TOOL, {
+                action = "update_config",
+                title = initial.title,
+                primary_color = initial.primary_color,
+            })
+            if not ok then error(test_err) end
+
+            -- Ordinary member cannot invoke the private broadcaster directly.
+            local member = member_caller()
+            local bv, berr = member:call(BROADCAST_FUNC, {})
+            test.is_nil(bv)
+            test.not_nil(berr)
+            test.is_true(errors.is(berr, errors.PERMISSION_DENIED), tostring(berr))
+
+            -- Even a caller holding ADMIN_POLICY alone cannot invoke the private broadcaster directly.
+            local admin_only_scope = assert(security.new_scope({
+                assert(security.policy(ADMIN_POLICY)),
+            }))
+            local admin_only = funcs.new():with_actor(actor):with_scope(admin_only_scope)
+            local av, aerr = admin_only:call(BROADCAST_FUNC, {})
+            test.is_nil(av)
+            test.not_nil(aerr)
+            test.is_true(errors.is(aerr, errors.PERMISSION_DENIED), tostring(aerr))
         end)
     end)
 end
