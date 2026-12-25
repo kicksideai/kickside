@@ -15076,7 +15076,7 @@ function Wc(t) {
 function Zc(t) {
   return t.map((e) => e.title || e.id).join(", ");
 }
-const qc = { class: "ku" }, _c = { class: "ku-subbar" }, Jc = { class: "ku-subbar-actions" }, Xc = { class: "ku-count" }, Yc = { class: "kx-system-pane" }, Qc = {
+const qc = { class: "ku" }, _c = { class: "kx-system-row" }, Jc = { class: "kx-system-row-end" }, Xc = { class: "ku-count" }, Yc = { class: "kx-system-pane" }, Qc = {
   key: 0,
   class: "kx-system-tools ku-alerts"
 }, ep = {
@@ -15734,4 +15734,4 @@ const qc = { class: "ku" }, _c = { class: "ku-subbar" }, Jc = { class: "ku-subba
 export {
   Wp as mountConfig
 };
-//# sourceMappingURL=index-mount-DeavTUIr.js.map
+//# sourceMappingURL=index-mount-BfzRCppE.js.map

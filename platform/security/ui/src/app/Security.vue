@@ -290,10 +290,12 @@ function shortId(id: string): string {
 
 <template>
   <div class="ks">
-    <SystemTabs :value="activeTab" label="Security administration" :items="[
-      { value: 'scopes', label: 'Roles' },
-      { value: 'delegations', label: 'Run as' },
-    ]" @update:value="selectTab" />
+    <div class="kx-system-row">
+      <SystemTabs :value="activeTab" label="Security administration" :items="[
+        { value: 'scopes', label: 'Roles' },
+        { value: 'delegations', label: 'Run as' },
+      ]" @update:value="selectTab" />
+    </div>
     <Delegations v-if="delegationsOpened" v-show="activeTab === 'delegations'" ref="delegationPanel" :scopes="scopes" />
     <Notice v-if="error" severity="danger" class="ks-top-notice" @dismiss="error = ''">{{ error }}</Notice>
     <Notice v-else-if="savedMsg" severity="success" class="ks-top-notice" @dismiss="savedMsg = ''">{{ savedMsg }}</Notice>

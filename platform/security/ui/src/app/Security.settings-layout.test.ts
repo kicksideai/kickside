@@ -12,6 +12,7 @@ describe('Security settings surfaces', () => {
   it('uses the shared rail, state and form controls while retaining a role draft across tabs', async () => {
     const view = mount(Security)
     await flushPromises()
+    expect(view.find('.kx-system-row .kx-system-tabs').exists()).toBe(true)
     expect(view.find('.kx-shell .kx-rail').exists()).toBe(true)
     expect(view.get('.kx-empty-title').text()).toBe('Roles')
     await view.get('.kx-empty button').trigger('click')

@@ -4535,56 +4535,56 @@ const xr = { class: "ks-grants" }, Cr = {
       }, 8, ["disabled"])) : h("", !0)
     ], 8, ui));
   }
-}), hi = { class: "ks" }, gi = { class: "ks-rail-search" }, mi = { class: "ks-rail-list" }, yi = {
+}), hi = { class: "ks" }, gi = { class: "kx-system-row" }, mi = { class: "ks-rail-search" }, yi = { class: "ks-rail-list" }, ki = {
   key: 0,
   class: "ks-rail-group"
-}, ki = ["onClick"], $i = { class: "ks-scope-name" }, wi = ["onClick"], xi = { class: "ks-scope-name" }, Ci = {
+}, $i = ["onClick"], wi = { class: "ks-scope-name" }, xi = ["onClick"], Ci = { class: "ks-scope-name" }, Si = {
   key: 0,
   class: "ks-builder"
-}, Si = { class: "ks-builder-head" }, _i = { class: "ks-builder-title" }, Bi = { class: "ks-builder-acts" }, Pi = {
+}, _i = { class: "ks-builder-head" }, Bi = { class: "ks-builder-title" }, Pi = { class: "ks-builder-acts" }, Ti = {
   key: 0,
   class: "ks-overlay-warn"
-}, Ti = {
+}, Ii = {
   key: 1,
   class: "ks-view-note"
-}, Ii = { class: "ks-fields" }, Ai = {
+}, Ai = { class: "ks-fields" }, zi = {
   key: 0,
   class: "ks-pane locked-pane"
-}, zi = { class: "ks-pane-head" }, Li = { class: "ks-pane-sub" }, Ni = { class: "ks-pane-body" }, Fi = {
+}, Li = { class: "ks-pane-head" }, Ni = { class: "ks-pane-sub" }, Fi = { class: "ks-pane-body" }, Oi = {
   key: 0,
   class: "ks-pane-empty"
-}, Oi = { class: "ks-pane" }, Ri = { class: "ks-pane-search" }, Vi = { class: "ks-pane-body" }, Ei = {
+}, Ri = { class: "ks-pane" }, Vi = { class: "ks-pane-search" }, Ei = { class: "ks-pane-body" }, ji = {
   key: 0,
   class: "ks-pane-empty"
-}, ji = { class: "ks-pane-head" }, Di = { class: "ks-pane-sub" }, Ki = { class: "ks-pane-body" }, Ui = ["onDrop"], Mi = {
+}, Di = { class: "ks-pane-head" }, Ki = { class: "ks-pane-sub" }, Ui = { class: "ks-pane-body" }, Mi = ["onDrop"], Wi = {
   key: 0,
   class: "ks-drop-hint"
-}, Wi = {
+}, Hi = {
   key: 1,
   class: "ks-view"
-}, Hi = { class: "ks-builder-head" }, Gi = { class: "ks-builder-title" }, qi = { class: "ks-builder-acts" }, Zi = {
+}, Gi = { class: "ks-builder-head" }, qi = { class: "ks-builder-title" }, Zi = { class: "ks-builder-acts" }, Ji = {
   key: 0,
   class: "ks-view-note"
-}, Ji = { class: "ks-view-list" }, Qi = { class: "ks-pane-body" }, Yi = {
+}, Qi = { class: "ks-view-list" }, Yi = { class: "ks-pane-body" }, Xi = {
   key: 0,
   class: "ks-pane-empty"
-}, Xi = {
+}, ts = {
   key: 1,
   class: "ks-view-note",
   role: "alert"
-}, ts = {
+}, es = {
   key: 2,
   class: "ks-technical-list"
-}, es = { key: 0 }, ns = {
+}, ns = { key: 0 }, os = {
   key: 3,
   class: "ks-view-note"
-}, os = {
+}, as = {
   key: 2,
   class: "ks-ext-block"
-}, as = { class: "ks-ext-head" }, rs = { class: "ks-pane-body ks-view-list" }, is = {
+}, rs = { class: "ks-ext-head" }, is = { class: "ks-pane-body ks-view-list" }, ss = {
   key: 2,
   class: "kx-system-body"
-}, ss = /* @__PURE__ */ M({
+}, ls = /* @__PURE__ */ M({
   __name: "Security",
   setup(t) {
     const e = ja(), { scopes: n, assignablePolicies: o, loading: u, saving: r, error: v } = e, y = T(0), C = T(""), _ = T(""), b = T(null), l = T(null), I = T(null), z = be(null), F = T(!1), R = be(/* @__PURE__ */ new Set());
@@ -4746,15 +4746,17 @@ const xr = { class: "ks-grants" }, Cr = {
       return p.includes(":") ? p.split(":").slice(-1)[0] : p;
     }
     return (p, c) => (a(), i("div", hi, [
-      $(jn, {
-        value: V.value,
-        label: "Security administration",
-        items: [
-          { value: "scopes", label: "Roles" },
-          { value: "delegations", label: "Run as" }
-        ],
-        "onUpdate:value": et
-      }, null, 8, ["value"]),
+      s("div", gi, [
+        $(jn, {
+          value: V.value,
+          label: "Security administration",
+          items: [
+            { value: "scopes", label: "Roles" },
+            { value: "delegations", label: "Run as" }
+          ],
+          "onUpdate:value": et
+        }, null, 8, ["value"])
+      ]),
       rt.value ? dt((a(), x(vr, {
         key: 0,
         ref_key: "delegationPanel",
@@ -4810,44 +4812,44 @@ const xr = { class: "ks-grants" }, Cr = {
             ]),
             _: 1
           }, 8, ["count"]),
-          s("div", gi, [
+          s("div", mi, [
             $(d(ge), {
               modelValue: C.value,
               "onUpdate:modelValue": c[2] || (c[2] = (f) => C.value = f),
               placeholder: "Find a role…"
             }, null, 8, ["modelValue"])
           ]),
-          s("div", mi, [
-            H.value.custom.length ? (a(), i("div", yi, "Custom")) : h("", !0),
+          s("div", yi, [
+            H.value.custom.length ? (a(), i("div", ki, "Custom")) : h("", !0),
             (a(!0), i(D, null, G(H.value.custom, (f) => (a(), i("button", {
               key: f.id,
               class: q(["ks-scope-row", { active: f.id === b.value }]),
               onClick: (U) => se(f)
             }, [
-              dt((a(), i("span", $i, [
+              dt((a(), i("span", wi, [
                 B(g(f.label || ft(f.id)), 1)
               ])), [
                 [d(fe)]
               ])
-            ], 10, ki))), 128)),
+            ], 10, $i))), 128)),
             c[11] || (c[11] = s("div", { class: "ks-rail-group" }, "Default", -1)),
             (a(!0), i(D, null, G(H.value.builtin, (f) => (a(), i("button", {
               key: f.id,
               class: q(["ks-scope-row", { active: f.id === b.value }]),
               onClick: (U) => se(f)
             }, [
-              dt((a(), i("span", xi, [
+              dt((a(), i("span", Ci, [
                 B(g(f.label || ft(f.id)), 1)
               ])), [
                 [d(fe)]
               ])
-            ], 10, wi))), 128))
+            ], 10, xi))), 128))
           ])
         ]),
         default: P(() => [
-          l.value ? (a(), i("div", Ci, [
-            s("div", Si, [
-              s("div", _i, [
+          l.value ? (a(), i("div", Si, [
+            s("div", _i, [
+              s("div", Bi, [
                 $(d(E), {
                   icon: K.value ? "tabler:stack-2" : "tabler:shield-lock",
                   "aria-hidden": "true"
@@ -4863,7 +4865,7 @@ const xr = { class: "ks-grants" }, Cr = {
                   _: 1
                 })) : h("", !0)
               ]),
-              s("div", Bi, [
+              s("div", Pi, [
                 !l.value.isNew && !K.value && N.value ? (a(), x(d(Y), {
                   key: 0,
                   variant: "soft",
@@ -4905,7 +4907,7 @@ const xr = { class: "ks-grants" }, Cr = {
                 }, 8, ["loading", "disabled"])
               ])
             ]),
-            K.value ? (a(), i("div", Pi, [
+            K.value ? (a(), i("div", Ti, [
               $(d(E), {
                 icon: "tabler:alert-triangle",
                 "aria-hidden": "true"
@@ -4915,8 +4917,8 @@ const xr = { class: "ks-grants" }, Cr = {
                 s("b", null, "everyone assigned " + g(N.value?.label || ft(l.value.target)), 1),
                 c[15] || (c[15] = B(". You can remove permissions added by this extension. To restrict access, create a new role with only the permissions needed.", -1))
               ])
-            ])) : (a(), i("p", Ti, "Choose the permissions this role grants, then assign it in System → Users. To restrict a Member, assign this role instead of Member; other assigned roles may still grant access.")),
-            s("div", Ii, [
+            ])) : (a(), i("p", Ii, "Choose the permissions this role grants, then assign it in System → Users. To restrict a Member, assign this role instead of Member; other assigned roles may still grant access.")),
+            s("div", Ai, [
               $(d(Ft), { label: "Name" }, {
                 default: P(() => [
                   $(d(me), {
@@ -4946,40 +4948,40 @@ const xr = { class: "ks-grants" }, Cr = {
             s("div", {
               class: q(["ks-panes", { three: K.value }])
             }, [
-              K.value ? (a(), i("section", Ai, [
-                s("header", zi, [
+              K.value ? (a(), i("section", zi, [
+                s("header", Li, [
                   c[16] || (c[16] = s("span", null, "Original permissions", -1)),
-                  s("span", Li, g(ht.value.length) + " · locked", 1)
+                  s("span", Ni, g(ht.value.length) + " · locked", 1)
                 ]),
-                s("div", Ni, [
+                s("div", Fi, [
                   $(At, {
                     policies: ht.value,
                     titles: vt.value,
                     mode: "locked"
                   }, null, 8, ["policies", "titles"]),
-                  ht.value.length ? h("", !0) : (a(), i("div", Fi, "No original permissions available to assign."))
+                  ht.value.length ? h("", !0) : (a(), i("div", Oi, "No original permissions available to assign."))
                 ])
               ])) : h("", !0),
-              s("section", Oi, [
+              s("section", Ri, [
                 c[17] || (c[17] = s("header", { class: "ks-pane-head" }, [
                   s("span", null, "Available permissions"),
                   s("span", { class: "ks-pane-sub" }, "Click + to add")
                 ], -1)),
-                s("div", Ri, [
+                s("div", Vi, [
                   $(d(ge), {
                     modelValue: _.value,
                     "onUpdate:modelValue": c[6] || (c[6] = (f) => _.value = f),
                     placeholder: "Search permissions…"
                   }, null, 8, ["modelValue"])
                 ]),
-                s("div", Vi, [
+                s("div", Ei, [
                   $(At, {
                     policies: ie.value,
                     titles: vt.value,
                     mode: "palette",
                     onAdd: jt
                   }, null, 8, ["policies", "titles"]),
-                  ie.value.length ? h("", !0) : (a(), i("div", Ei, "No matching permissions."))
+                  ie.value.length ? h("", !0) : (a(), i("div", ji, "No matching permissions."))
                 ])
               ]),
               s("section", {
@@ -4988,11 +4990,11 @@ const xr = { class: "ks-grants" }, Cr = {
                 }, ["prevent"])),
                 onDrop: Me
               }, [
-                s("header", ji, [
+                s("header", Di, [
                   s("span", null, g(K.value ? "Added by you" : "In this role"), 1),
-                  s("span", Di, g(Q.value.length) + " " + g(Q.value.length === 1 ? "permission" : "permissions"), 1)
+                  s("span", Ki, g(Q.value.length) + " " + g(Q.value.length === 1 ? "permission" : "permissions"), 1)
                 ]),
-                s("div", Ki, [
+                s("div", Ui, [
                   (a(!0), i(D, null, G(Q.value, (f) => (a(), i("div", {
                     key: f.id,
                     onDragover: c[7] || (c[7] = lt(() => {
@@ -5004,8 +5006,8 @@ const xr = { class: "ks-grants" }, Cr = {
                       mode: "selected",
                       onRemove: (U) => Ue(f.id)
                     }, null, 8, ["policy", "onRemove"])
-                  ], 40, Ui))), 128)),
-                  Q.value.length ? h("", !0) : (a(), i("div", Mi, [
+                  ], 40, Mi))), 128)),
+                  Q.value.length ? h("", !0) : (a(), i("div", Wi, [
                     $(d(E), {
                       icon: "tabler:drag-drop",
                       "aria-hidden": "true"
@@ -5015,16 +5017,16 @@ const xr = { class: "ks-grants" }, Cr = {
                 ])
               ], 32)
             ], 2)
-          ])) : L.value ? (a(), i("div", Wi, [
-            s("div", Hi, [
-              s("div", Gi, [
+          ])) : L.value ? (a(), i("div", Hi, [
+            s("div", Gi, [
+              s("div", qi, [
                 $(d(E), {
                   icon: "tabler:shield",
                   "aria-hidden": "true"
                 }),
                 s("span", null, g(L.value.label || ft(L.value.id)), 1)
               ]),
-              s("div", qi, [
+              s("div", Zi, [
                 $(d(Y), {
                   variant: "primary",
                   small: "",
@@ -5052,22 +5054,22 @@ const xr = { class: "ks-grants" }, Cr = {
                 }, 8, ["disabled"])
               ])
             ]),
-            L.value.description ? (a(), i("p", Zi, g(L.value.description), 1)) : h("", !0),
+            L.value.description ? (a(), i("p", Ji, g(L.value.description), 1)) : h("", !0),
             c[23] || (c[23] = s("p", { class: "ks-view-note" }, " Adding permissions affects everyone with this role. Copy permissions starts a custom role with the permissions available to assign. ", -1)),
             V.value === "scopes" ? (a(), x(ke, {
               key: 1,
               "role-id": L.value.id,
               revision: y.value
             }, null, 8, ["role-id", "revision"])) : h("", !0),
-            s("section", Ji, [
+            s("section", Qi, [
               c[20] || (c[20] = s("header", { class: "ks-pane-head" }, "Permissions", -1)),
-              s("div", Qi, [
+              s("div", Yi, [
                 $(At, {
                   policies: st.value,
                   titles: vt.value,
                   mode: "locked"
                 }, null, 8, ["policies", "titles"]),
-                st.value.length ? h("", !0) : (a(), i("div", Yi, "No permissions in the original role."))
+                st.value.length ? h("", !0) : (a(), i("div", Xi, "No permissions in the original role."))
               ])
             ]),
             (a(), i("details", {
@@ -5081,20 +5083,20 @@ const xr = { class: "ks-grants" }, Cr = {
               z.value?.loading ? (a(), x(d(Jt), {
                 key: 0,
                 label: "Loading technical policies…"
-              })) : z.value?.error ? (a(), i("p", Xi, g(z.value.error) + ". Reopen to try again.", 1)) : oe.value.length ? (a(), i("ul", ts, [
+              })) : z.value?.error ? (a(), i("p", ts, g(z.value.error) + ". Reopen to try again.", 1)) : oe.value.length ? (a(), i("ul", es, [
                 (a(!0), i(D, null, G(oe.value, (f) => (a(), i("li", {
                   key: f.id
                 }, [
                   s("strong", null, g(f.title && f.title !== f.id ? f.title : f.effect === "deny" ? "Access restriction" : "Supporting policy"), 1),
-                  f.comment ? (a(), i("span", es, " · " + g(f.comment), 1)) : h("", !0),
+                  f.comment ? (a(), i("span", ns, " · " + g(f.comment), 1)) : h("", !0),
                   s("small", null, [
                     s("code", null, g(f.id), 1)
                   ])
                 ]))), 128))
-              ])) : z.value ? (a(), i("p", ns, "No additional technical policies.")) : h("", !0)
+              ])) : z.value ? (a(), i("p", os, "No additional technical policies.")) : h("", !0)
             ], 32)),
-            L.value.overlay_policies && L.value.overlay_policies.length ? (a(), i("div", os, [
-              s("div", as, [
+            L.value.overlay_policies && L.value.overlay_policies.length ? (a(), i("div", as, [
+              s("div", rs, [
                 $(d(E), {
                   icon: "tabler:stack-2",
                   "aria-hidden": "true"
@@ -5107,7 +5109,7 @@ const xr = { class: "ks-grants" }, Cr = {
                   _: 1
                 })
               ]),
-              s("div", rs, [
+              s("div", is, [
                 $(At, {
                   policies: O.value,
                   titles: vt.value,
@@ -5115,7 +5117,7 @@ const xr = { class: "ks-grants" }, Cr = {
                 }, null, 8, ["policies", "titles"])
               ])
             ])) : h("", !0)
-          ])) : (a(), i("div", is, [
+          ])) : (a(), i("div", ss, [
             $(d(Re), {
               icon: "tabler:shield-lock",
               title: "Roles",
@@ -5132,11 +5134,11 @@ const xr = { class: "ks-grants" }, Cr = {
       ])
     ]));
   }
-}), ps = {
-  rootComponent: ss,
+}), bs = {
+  rootComponent: ls,
   plugins: [en]
 };
 export {
-  ps as mountConfig
+  bs as mountConfig
 };
-//# sourceMappingURL=lazy-mount-C0kfKX7Y.js.map
+//# sourceMappingURL=lazy-mount-CwHnUh2f.js.map

@@ -296,12 +296,12 @@ useHostVisibilityRefresh(async () => {
 
 <template>
   <div class="ku">
-    <div class="ku-subbar">
+    <div class="kx-system-row">
       <SystemTabs :value="accountTab" label="Account type" :items="[
         { value: 'users', label: 'All users', controls: 'users-accounts' },
         { value: 'bots', label: 'Bots', controls: 'users-bots' },
       ]" @update:value="selectTab($event as 'users' | 'bots')" />
-      <div class="ku-subbar-actions">
+      <div class="kx-system-row-end">
         <span class="ku-count">{{ users.length }} {{ accountTab === 'bots' ? 'bot' : 'user' }}{{ users.length !== 1 ? 's' : '' }}</span>
         <Button type="button" :aria-label="accountTab === 'bots' ? 'Create bot' : 'Create user'" class="ku-btn-primary" :label="accountTab === 'bots' ? 'Create bot' : 'Create user'" @click="openCreate">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:user-plus" :class="iconClass" aria-hidden="true" /></template>

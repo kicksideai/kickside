@@ -62,6 +62,15 @@
 /* System child navigation spans the surface; the themed tabs keep their own sizing. */
 .kx-system-tabs.p-tabs { margin-bottom: 0; flex: none; min-width: 0; border-bottom: 1px solid var(--p-content-border-color); }
 .kx-system-tabs .p-tablist-tab-list { padding-inline: var(--kickside-system-surface-gutter, 24px); }
+/* One row holds the tabs and the actions of a System page; its divider sits at the same height on every page. */
+.kx-system-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; flex: none;
+  min-height: 48px; padding: 0 var(--kickside-system-surface-gutter, 24px);
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+.kx-system-row > .kx-system-tabs.p-tabs { align-self: flex-end; flex: 0 1 auto; border-bottom: 0; }
+.kx-system-row > .kx-system-tabs .p-tablist-tab-list { padding-inline: 0; border-bottom: 0; }
+.kx-system-row-end { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; padding-block: 6px; }
 .kx-system-tab-count {
   padding-inline: 6px; border-radius: 999px; font-size: inherit; line-height: inherit;
   color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); font-variant-numeric: tabular-nums;
@@ -75,10 +84,11 @@
   flex: 1; min-height: 0; display: grid;
   grid-template-rows: auto minmax(0, 1fr); overflow: auto;
 }
-.kx-system-tools { grid-row: 1; min-width: 0; }
+.kx-system-tools { grid-row: 1; align-self: start; min-width: 0; }
 .kx-system-body { grid-row: 2; min-width: 0; min-height: 0; overflow: auto; }
 /* Reserve the same tools area for empty panes, including multi-row filters. */
 .kx-system-pane:has(> .kx-system-body > .kx-empty) { grid-template-rows: minmax(120px, auto) minmax(0, 1fr); }
+.kx-system-body:has(> .kx-empty) { padding-top: 0; }
 
 /* Rail navigation item: icon and label on one line, the active item lifted onto the content surface. */
 .kx-rail-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }

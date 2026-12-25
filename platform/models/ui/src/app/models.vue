@@ -277,12 +277,12 @@ useHostVisibilityRefresh(async () => {
 
 <template>
   <div class="km">
-    <div class="km-subbar">
+    <div class="kx-system-row">
       <SystemTabs :value="view" label="Model sections" :items="[
         { value: 'models', label: 'Models', count: models.length },
         { value: 'classes', label: 'Classes', count: classes.length },
       ]" @update:value="view = $event as typeof view" />
-      <div v-if="view === 'models'" class="km-subbar-meta">
+      <div v-if="view === 'models'" class="kx-system-row-end">
         <span class="km-pool-label">Model pool</span>
         <span class="km-pool-counts">
           <Pill severity="info">{{ sourceCounts.registry }} built-in</Pill>

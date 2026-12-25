@@ -21,8 +21,8 @@ it('places shared navigation above the provider rail and preserves counters and 
     { value: 'classes', label: 'Classes', count: 0 },
   ])
   expect(view.get('.kx-shell').element.contains(tabs.element)).toBe(false)
-  expect(view.find('.km-subbar .kx-system-tabs').exists()).toBe(true)
-  expect(view.find('.km-subbar .km-subbar-meta').exists()).toBe(true)
+  expect(view.find('.kx-system-row .kx-system-tabs').exists()).toBe(true)
+  expect(view.find('.kx-system-row .kx-system-row-end').exists()).toBe(true)
   expect(view.find('.km-pool-head .km-pool-filters .km-pool-search').exists()).toBe(true)
   expect(view.find('.km-pool-head-top').exists()).toBe(false)
   expect(view.find('.kx-rail .kx-railhead').exists()).toBe(true)
