@@ -38,12 +38,13 @@ entries:
         additionalProperties: false
     prompt: |
       You can discover and manage your own capabilities at runtime with the **Capabilities**
-      tool. `list` shows the capabilities you can turn on; `activate` adds one (its tools and
-      guidance become available immediately); `deactivate` removes one you activated.
+      tool. `list` shows the capabilities you can turn on; `activate` adds one (`trait_id`)
+      or several together in a single call (`trait_ids`) so their tools and guidance become
+      available immediately; `deactivate` removes capabilities you activated.
       When a user asks for a capability you do not currently have -- reading knowledge
       bases, embedding content, using files, managing skills, or similar -- call
-      `list` before saying you cannot do it, then activate the relevant capability if one is
-      available.
+      `list` before saying you cannot do it, then activate the relevant capability or
+      capabilities if available.
       Filter `list` with `q` using a task keyword to find relevant capabilities.
       Translate the user's phrasing into the operation's catalog vocabulary before
       searching: "every minute" describes recurring work and schedules, while
@@ -72,11 +73,12 @@ entries:
         {
           "type": "object",
           "properties": {
-            "action": { "type": "string", "description": "list the activatable capabilities, or activate/deactivate one", "enum": ["list", "activate", "deactivate"] },
+            "action": { "type": "string", "description": "list the activatable capabilities, or activate/deactivate one or more", "enum": ["list", "activate", "deactivate"] },
             "q": { "type": "string", "description": "list only: case-insensitive search of capability title, id, description and tags. Match a literal phrase first. If no capability matches the phrase, require each whitespace-separated word to match somewhere in the same capability." },
             "fields": { "type": "array", "items": { "type": "string", "enum": ["description"] }, "description": "list only: optional larger row fields. Default rows are compact summaries; description returns the full capability description." },
-            "trait_id": { "type": "string", "description": "Registry id of the capability to activate or deactivate (e.g. kickside.knowledge.traits:kb_reader). Required for activate/deactivate." },
-            "context": { "type": "object", "description": "Optional context to pass to the activated capability. Use only when it expects context, such as selected KB ids or connection ids." },
+            "trait_id": { "type": "string", "description": "Registry id of a single capability to activate or deactivate (e.g. kickside.knowledge.traits:kb_reader). Provide either trait_id or trait_ids for activate/deactivate." },
+            "trait_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 20, "description": "Registry ids of capabilities to activate or deactivate atomically in one turn (max 20, deduplicated). Provide either trait_id or trait_ids for activate/deactivate. All ids are validated before any change is applied." },
+            "context": { "type": "object", "description": "Optional context to pass to a single activated capability. Use only when it expects context, such as selected KB ids or connection ids; cannot be combined with multiple trait_ids." },
             "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "list only: capabilities per page; default 25." },
             "cursor": { "type": "string", "description": "list only: the next_cursor of the previous page." }
           },
@@ -97,6 +99,34 @@ entries:
             "count": {"type": "integer", "description": "list: number of capabilities in this page."},
             "next_cursor": {"type": "string", "description": "list: pass as cursor for the next page; absent on the last page."},
             "message": {"type": "string", "description": "activate/deactivate: human-readable outcome."},
+            "activated": {
+              "type": "array",
+              "description": "batch activate: newly activated capabilities in order, each { id, title, description?, prompt? }.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {"type": "string"},
+                  "title": {"type": "string"},
+                  "description": {"type": "string"},
+                  "prompt": {"type": "string"}
+                }
+              }
+            },
+            "already_active": {
+              "type": "array",
+              "description": "batch activate: requested capability ids that were already active.",
+              "items": {"type": "string"}
+            },
+            "deactivated": {
+              "type": "array",
+              "description": "batch deactivate: capability ids removed in this call.",
+              "items": {"type": "string"}
+            },
+            "not_active": {
+              "type": "array",
+              "description": "batch deactivate: requested capability ids that were not active.",
+              "items": {"type": "string"}
+            },
             "_control": {
               "type": "object",
               "description": "Runtime directive that recompiles the session with the new capability (trait) set so its tools and prompt go live.",
@@ -117,7 +147,7 @@ entries:
           "description": "Successful tool result. Failures return no result and a typed tool error with a clear message."
         }
       llm_alias: Capabilities
-      llm_description: "Discover and activate capabilities for work such as building workflows, recurring tasks and schedules (every minute, hourly, daily, or cron), code execution, knowledge and files. Turn them on or off for this session. Activating one makes its tools and guidance available immediately. Failures return no result and a typed tool error with a clear message."
+      llm_description: "Discover and activate capabilities for work such as building workflows, recurring tasks and schedules (every minute, hourly, daily, or cron), code execution, knowledge and files. Turn them on or off for this session individually via trait_id or atomically in batch via trait_ids. Activating capabilities makes their tools and guidance available immediately. Failures return no result and a typed tool error with a clear message."
     source: file://../../trait_curator_tool.lua
     modules: [ctx, registry]
     imports:
@@ -167,9 +197,10 @@ entries:
       Your currently visible tools cover only active capabilities, not everything
       the workspace supports. For a user request needing a workspace operation,
       call `list` with `q` set to a task keyword, then `activate` the matching
-      capability and perform the operation with its tools. Activation makes its
-      tools and guidance available immediately. Pass activation `context` only
-      when the capability declares configuration such as a knowledge base or connection.
+      capability (`trait_id`) or multiple capabilities together (`trait_ids`) and
+      perform the operation with their tools. Activation makes their tools and
+      guidance available immediately. Pass activation `context` only when a single
+      capability declares configuration such as a knowledge base or connection.
       Translate the user's phrasing into the operation's catalog vocabulary before
       searching: "every minute" describes recurring work and schedules, while
       "find a document" describes knowledge or files. Search these operation
