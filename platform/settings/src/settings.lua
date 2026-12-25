@@ -61,11 +61,15 @@ local function require_admin_write(): string?
     return "admin settings write access is required"
 end
 
--- Read restrictions are declared independently from UI visibility. The read
+-- Read restrictions are declared independently from UI visibility. Secret
+-- settings default to admin read access when read_access is unset. The read
 -- functions retain the caller's actor/scope and add only the access for a reload.
 local function can_read(def: settings_types.Definition): boolean
+    if def.read_access == "admin"
+        or (def.read_access == nil and settings_types.SECRET_TYPES[def.value_type] == true) then
+        return can_access(ADMIN_LIST_RESOURCE)
+    end
     if def.read_access == nil then return true end
-    if def.read_access == "admin" then return can_access(ADMIN_LIST_RESOURCE) end
     return false
 end
 

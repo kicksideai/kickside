@@ -191,3 +191,51 @@ entries:
       resources: [kickside.oauth.env:encryption_key]
       actions: [env.get]
       effect: allow
+
+  - name: resolve_client_setting
+    kind: function.lua
+    meta:
+      private: true
+      comment: Resolve a setting declared by a registered OAuth provider.
+    source: file://client_setting.lua
+    method: resolve
+    modules: [contract, registry, security]
+    imports:
+      oauth_types: kickside.oauth:oauth_types
+    security:
+      policies:
+        - kickside.oauth:client_setting_access
+        - kickside.oauth:client_setting_registry
+        - kickside.oauth:client_setting_contract
+
+  - name: client_setting_call
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.oauth:resolve_client_setting]
+      actions: [funcs.call]
+      effect: allow
+
+  - name: client_setting_access
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.settings.api:list_settings.endpoint]
+      actions: [access]
+      effect: allow
+
+  - name: client_setting_registry
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: ['*']
+      actions: [registry.find, registry.get]
+      effect: allow
+
+  - name: client_setting_contract
+    kind: security.policy
+    meta: {private: true, service_only: true}
+    policy:
+      resources: [kickside.settings:settings, kickside.settings:settings_binding, get]
+      actions: [contract.get, contract.open, contract.call]
+      effect: allow

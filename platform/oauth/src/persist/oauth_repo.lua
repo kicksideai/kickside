@@ -49,14 +49,14 @@ function oauth_repo.create_connection(component_id: string?, connection_data: an
     }) :: oauth_types.SecretPayload
 
     -- Encrypt sensitive data
-    local encrypted_data, err = encrypt_oauth_data(oauth_data, encryption_key :: string)
+    local encrypted_data, err = encrypt_oauth_data(oauth_data, encryption_key :: string, component_id)
     if err then
         return nil, "Failed to encrypt OAuth data: " .. err
     end
 
     -- Encrypt access token separately for optimized access
     local create_tokens = connection_data.tokens :: oauth_types.TokenSet
-    local access_token_encrypted, err = encrypt_access_token(create_tokens.access_token, encryption_key :: string)
+    local access_token_encrypted, err = encrypt_access_token(create_tokens.access_token, encryption_key :: string, component_id)
     if err then
         return nil, "Failed to encrypt access token: " .. err
     end
@@ -146,7 +146,7 @@ function oauth_repo.update_connection(component_id: string?, connection_data: an
     end
 
     -- Decrypt current OAuth data
-    local oauth_data, err = decrypt_oauth_data(connection.oauth_data_encrypted :: string, encryption_key :: string)
+    local oauth_data, err = decrypt_oauth_data(connection.oauth_data_encrypted :: string, encryption_key :: string, component_id)
     if err then
         return nil, "Failed to decrypt OAuth data: " .. err
     end
@@ -179,7 +179,7 @@ function oauth_repo.update_connection(component_id: string?, connection_data: an
     end
 
     -- Re-encrypt OAuth data
-    local encrypted_data, err = encrypt_oauth_data(oauth_data :: oauth_types.SecretPayload, encryption_key :: string)
+    local encrypted_data, err = encrypt_oauth_data(oauth_data :: oauth_types.SecretPayload, encryption_key :: string, component_id)
     if err then
         return nil, "Failed to encrypt updated OAuth data: " .. err
     end
@@ -188,7 +188,7 @@ function oauth_repo.update_connection(component_id: string?, connection_data: an
     local access_token_encrypted = nil
     if connection_data.tokens and connection_data.tokens.access_token then
         local update_tokens = connection_data.tokens :: oauth_types.TokenSet
-        access_token_encrypted, err = encrypt_access_token(update_tokens.access_token, encryption_key :: string)
+        access_token_encrypted, err = encrypt_access_token(update_tokens.access_token, encryption_key :: string, component_id)
         if err then
                 return nil, "Failed to encrypt access token: " .. err
         end
@@ -326,6 +326,32 @@ end
 -- @return table[] array_of_connection_metadata | nil, error_string
 -- Clamp pagination so list queries never return unbounded rows. Default page is
 -- 100; callers page through larger sets with offset.
+
+function oauth_repo.is_delete_pending(component_id: string?): (boolean, string?)
+    if not component_id or component_id == "" then
+        return false, VALIDATION_ERRORS.COMPONENT_ID_REQUIRED
+    end
+
+    local db, err = get_db()
+    if err then
+        return false, err
+    end
+
+    local rows, query_err = db:query(
+        "SELECT deleting_at, delete_intent FROM kickside_components WHERE component_id = $1",
+        { component_id }
+    )
+    db:release()
+
+    if query_err then
+        return false, "Failed to read component deletion state: " .. tostring(query_err)
+    end
+    local row = type(rows) == "table" and rows[1] or nil
+    if not row then
+        return false, nil
+    end
+    return row.deleting_at ~= nil and row.delete_intent ~= nil, nil
+end
 
 function oauth_repo.delete_connection(component_id: string?): (oauth_types.DeleteResult?, any?)
     if not component_id or component_id == "" then

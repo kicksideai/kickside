@@ -188,6 +188,7 @@ local function define_tests()
             it("should update only scopes_granted (re-authorization scenario)", function()
                 local original_connection, err = oauth_read_repo.get_connection(test_data.component_id)
                 expect(err).to_be_nil()
+                assert(original_connection and original_connection.user_profile)
 
                 local update_data = {
                     scopes_granted = "email profile https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/drive",
@@ -216,6 +217,7 @@ local function define_tests()
             it("should update partial fields without affecting others", function()
                 local original_connection, err = oauth_read_repo.get_connection(test_data.component_id)
                 expect(err).to_be_nil()
+                assert(original_connection and original_connection.user_profile)
 
                 local update_data = {
                     connection_name = "Partially Updated Connection",
@@ -300,6 +302,7 @@ local function define_tests()
                 -- Verify client credentials were updated
                 local connection, err = oauth_read_repo.get_connection(test_data.component_id)
                 expect(err).to_be_nil()
+                assert(connection and connection.client_credentials)
                 expect(connection.client_credentials.client_id).to_equal("new_client_id_12345")
                 expect(connection.client_credentials.client_secret).to_equal("GOCSPX-new_client_secret_67890")
             end)

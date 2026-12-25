@@ -86,7 +86,7 @@ local function handler()
         return
     end
 
-    local connection, err = oauth_read_repo.get_connection(component_id)
+    local connection, err = oauth_read_repo.get_connection_metadata(component_id)
     if err then
         res:set_status(STATUS.NOT_FOUND)
         res:write_json({ success = false, error = "OAuth connection not found: " .. err })

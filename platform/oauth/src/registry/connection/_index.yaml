@@ -296,6 +296,7 @@ entries:
     modules:
       - ctx
       - env
+      - funcs
       - contract
       - security
     imports:

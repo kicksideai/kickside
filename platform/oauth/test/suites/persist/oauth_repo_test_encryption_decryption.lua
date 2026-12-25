@@ -169,6 +169,7 @@ local function define_tests()
                 -- Retrieve and verify all data is intact
                 local connection, err = oauth_read_repo.get_connection(unique_component_id)
                 expect(err).to_be_nil()
+                assert(connection and connection.provider_specific)
 
                 -- Check that complex nested data survived encryption/decryption
                 expect(connection.provider_specific.complex_nested).not_to_be_nil()

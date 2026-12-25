@@ -139,7 +139,7 @@ local function define_tests()
             test.is_false(result.is_expired)
         end)
 
-        test.it("denies stranger access at the component boundary", function()
+        test.it("denies stranger access at both component and oauth binding boundaries", function()
             insert_component(active_component_id)
             create_oauth_connection(active_component_id, time.now():unix() + 3600, "google")
 
@@ -154,6 +154,13 @@ local function define_tests()
             test.eq(result.success, false, "result: " .. tostring(json.encode(result)))
             local error_text = tostring(result.error or ""):lower()
             test.is_true(error_text:find("access denied", 1, true) ~= nil, "result: " .. tostring(json.encode(result)))
+
+            local stranger_inst = open_oauth_connection(active_component_id, stranger)
+            local token_res, token_err = stranger_inst:get_access_token()
+            test.is_nil(token_err)
+            test.not_nil(token_res)
+            test.eq(token_res.success, false)
+            test.is_nil(token_res.access_token)
         end)
 
         test.it("does not return an expired token as usable when refresh fails", function()
