@@ -85,7 +85,7 @@ local function new(dependencies: any?): any
         if gate_err then
             local status = http_errors.classify(gate_err)
             local payload = http_errors.response(gate_err)
-            payload.error = tostring(gate_err)
+            if status < 500 then payload.error = tostring(gate_err) end
             res:set_status(status)
             res:write_json(payload)
             return
@@ -93,9 +93,10 @@ local function new(dependencies: any?): any
 
         local _, owner, list_err = component.list_access(component_id)
         if list_err then
+            local status = http_errors.classify(list_err)
             local payload = http_errors.response(list_err)
-            payload.error = tostring(list_err)
-            res:set_status((http_errors.classify(list_err)))
+            if status < 500 then payload.error = tostring(list_err) end
+            res:set_status(status)
             res:write_json(payload)
             return
         end
@@ -111,9 +112,10 @@ local function new(dependencies: any?): any
         local service, service_err = component.get_service()
         if not service_err then service, service_err = error_envelope.binding(service, nil, revoke and "revoke_subtree" or "grant_subtree", "open component sharing service", "component_http_operation_response") end
         if service_err then
+            local status = http_errors.classify(service_err)
             local payload = http_errors.response(service_err)
             payload.error = "component service unavailable"
-            res:set_status((http_errors.classify(service_err)))
+            res:set_status(status)
             res:write_json(payload)
             return
         end
@@ -139,9 +141,10 @@ local function new(dependencies: any?): any
             if not apply_err then apply_err = envelope.error_of(result, "share component") end
         end
         if apply_err then
+            local status = http_errors.classify(apply_err)
             local payload = http_errors.response(apply_err)
-            payload.error = (result and result.error) or tostring(apply_err)
-            res:set_status((http_errors.classify(apply_err)))
+            if status < 500 then payload.error = (result and result.error) or tostring(apply_err) end
+            res:set_status(status)
             res:write_json(payload)
             return
         end

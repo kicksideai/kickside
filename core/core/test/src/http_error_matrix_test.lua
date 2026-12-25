@@ -39,7 +39,14 @@ local function exercise(failure, expected_status)
         return
     end
     local native = type(failure) == "userdata" and failure or errors.new({kind = errors.UNKNOWN, message = tostring(failure)})
-    local expected = {success = false, error = native:message(), kind = native:kind(), retryable = native:retryable(), details = native:details()}
+    local public_message = expected_status == 503 and "Service unavailable"
+        or (expected_status == 504 and "Request timed out" or "Internal server error")
+    local expected
+    if expected_status >= 500 then
+        expected = {success = false, error = public_message, kind = native:kind(), retryable = native:retryable()}
+    else
+        expected = {success = false, error = native:message(), kind = native:kind(), retryable = native:retryable(), details = native:details()}
+    end
     
     test.eq(encode(response), encode(expected))
 end

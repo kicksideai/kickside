@@ -18,6 +18,11 @@ end
 local statuses = {[errors.NOT_FOUND] = 404, [errors.ALREADY_EXISTS] = 409, [errors.INVALID] = 400,
     [errors.PERMISSION_DENIED] = 403, [errors.UNAVAILABLE] = 503, [errors.CONFLICT] = 409,
     [errors.TIMEOUT] = 504, [errors.RATE_LIMITED] = 429}
+local function public_5xx_message(status: integer): string
+    if status == 503 then return "Service unavailable" end
+    if status == 504 then return "Request timed out" end
+    return "Internal server error"
+end
 local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED,
     errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED, errors.CONFLICT, errors.TIMEOUT, errors.RATE_LIMITED, errors.UNKNOWN, "future_kind"}
 return {run = test.run_cases(function()
@@ -29,9 +34,15 @@ return {run = test.run_cases(function()
                         local source = errors.new({kind = kind, retryable = policy.retryable, message = "not_found",
                             details = {code = "http_write_dependency", nested = {marker = "kept"}}})
                         fixture.reset("failure", source); route.adapter.handler()
-                        test.eq(fixture.status, statuses[kind] or 500); test.eq(fixture.calls, 1)
-                        test.eq(encoded(fixture.body), encoded({success = false, error = source:message(), kind = source:kind(),
-                            retryable = source:retryable(), details = source:details()}))
+                        local expected_status = statuses[kind] or 500
+                        test.eq(fixture.status, expected_status); test.eq(fixture.calls, 1)
+                        if expected_status >= 500 then
+                            test.eq(encoded(fixture.body), encoded({success = false, error = public_5xx_message(expected_status), kind = source:kind(),
+                                retryable = source:retryable(), details = {code = "http_write_dependency"}}))
+                        else
+                            test.eq(encoded(fixture.body), encoded({success = false, error = source:message(), kind = source:kind(),
+                                retryable = source:retryable(), details = source:details()}))
+                        end
                     end)
                 end
             end
@@ -40,7 +51,7 @@ return {run = test.run_cases(function()
                     fixture.reset("failure", message); route.adapter.handler()
                     local native = errors.new({kind = errors.UNKNOWN, message = message})
                     test.eq(fixture.status, 500); test.eq(fixture.calls, 1)
-                    test.eq(encoded(fixture.body), encoded({success = false, error = message, kind = native:kind(), retryable = native:retryable()}))
+                    test.eq(encoded(fixture.body), encoded({success = false, error = "Internal server error", kind = native:kind(), retryable = native:retryable()}))
                 end)
             end
             test.it(route.name .. "/missing result", function()
@@ -100,11 +111,17 @@ return {run = test.run_cases(function()
                 test.it("post_message/completed append/read failure/" .. kind .. "/" .. tostring(policy.retryable), function()
                     local source = errors.new({kind = kind, retryable = policy.retryable, message = "opaque", details = {code = "appended_message_read", nested = {marker = "kept"}}})
                     fixture.reset("list_failure", source); message.handler()
-                    test.eq(fixture.status, statuses[kind] or 500); test.eq(fixture.calls, 2); test.eq(fixture.list_calls, 1)
+                    local expected_status = statuses[kind] or 500
+                    test.eq(fixture.status, expected_status); test.eq(fixture.calls, 2); test.eq(fixture.list_calls, 1)
                     test.is_false(fixture.body.success); test.eq(fixture.body.kind, source:kind()); test.is_false(fixture.body.retryable)
-                    test.eq(fixture.body.details.code, source:details().code); test.eq(fixture.body.details.nested.marker, "kept")
-                    test.eq(fixture.body.details.cause.kind, source:kind()); test.eq(fixture.body.details.cause.retryable, source:retryable())
-                    test.eq(encoded(fixture.body.details.cause.details), encoded(source:details()))
+                    if expected_status >= 500 then
+                        test.eq(encoded(fixture.body.details), encoded({code = source:details().code}))
+                        test.eq(fixture.body.error, public_5xx_message(expected_status))
+                    else
+                        test.eq(fixture.body.details.code, source:details().code); test.eq(fixture.body.details.nested.marker, "kept")
+                        test.eq(fixture.body.details.cause.kind, source:kind()); test.eq(fixture.body.details.cause.retryable, source:retryable())
+                        test.eq(encoded(fixture.body.details.cause.details), encoded(source:details()))
+                    end
                 end)
             end
         end
@@ -119,8 +136,8 @@ return {run = test.run_cases(function()
                 fixture.reset("list_failure", text); message.handler()
                 test.eq(fixture.status, 500); test.eq(fixture.calls, 2); test.eq(fixture.list_calls, 1)
                 test.is_false(fixture.body.success); test.eq(fixture.body.kind, errors.UNKNOWN); test.is_false(fixture.body.retryable)
-                test.eq(fixture.body.details.cause.kind, errors.UNKNOWN)
-                test.is_nil(fixture.body.details.cause.retryable); test.is_nil(fixture.body.details.cause.details)
+                test.eq(fixture.body.error, "Internal server error")
+                test.is_nil(fixture.body.details)
             end)
         end
         for _, stage in ipairs({"missing_events", "invalid_events"}) do

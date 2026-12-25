@@ -44,6 +44,7 @@ entries:
   - name: http_errors
     kind: library.lua
     source: file://http_errors.lua
+    modules: [logger]
     imports:
       error_envelope: kickside.contract:error_envelope
 

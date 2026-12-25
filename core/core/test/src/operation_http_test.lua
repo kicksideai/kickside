@@ -19,9 +19,25 @@ local function invoke(route: string): any
     adapters[route].handler()
     return fixture.captured
 end
-local function retains(body: any, source: error): ()
+local function public_5xx_message(status: integer): string
+    if status == 503 then return "Service unavailable" end
+    if status == 504 then return "Request timed out" end
+    return "Internal server error"
+end
+local function redacted_details(source: error): any
+    local details = source:details()
+    if type(details) == "table" and type(details.code) == "string" and details.code ~= "" then
+        return {code = details.code}
+    end
+    return nil
+end
+local function retains(status: integer, body: any, source: error): ()
     test.is_false(body.success); test.eq(body.kind, source:kind()); test.eq(body.retryable, source:retryable())
-    test.eq(encoded(body.details), encoded(source:details())); test.eq(body.error, tostring(source))
+    if status >= 500 then
+        test.eq(encoded(body.details), encoded(redacted_details(source))); test.eq(body.error, public_5xx_message(status))
+    else
+        test.eq(encoded(body.details), encoded(source:details())); test.eq(body.error, tostring(source))
+    end
 end
 return {run = test.run_cases(function()
     test.describe("native projection and retention HTTP operation boundaries", function()
@@ -36,19 +52,33 @@ return {run = test.run_cases(function()
                     for _, route in ipairs(routes) do
                         test.it(route .. "/operation/" .. label, function()
                             local err = source(); fixture.reset("work", err, nil); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(err))); retains(result.body, err)
+                            local expected_status = (http_errors.classify(err))
+                            test.eq(result.status, expected_status); retains(expected_status, result.body, err)
                             test.eq(fixture.releases, 1); test.eq(fixture.effects, 0)
                         end)
                         test.it(route .. "/get/" .. label, function()
                             local err = source(); fixture.reset("get", err, nil); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(err))); test.is_false(result.body.success)
-                            test.eq(result.body.kind, err:kind()); test.eq(result.body.retryable, err:retryable()); test.eq(encoded(result.body.details), encoded(err:details()))
-                            test.eq(result.body.error, "db unavailable: " .. tostring(err)); test.eq(fixture.releases, 0); test.eq(fixture.effects, 0)
+                            local expected_status = (http_errors.classify(err))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success)
+                            test.eq(result.body.kind, err:kind()); test.eq(result.body.retryable, err:retryable())
+                            if expected_status >= 500 then
+                                test.eq(encoded(result.body.details), encoded(redacted_details(err)))
+                                test.eq(result.body.error, public_5xx_message(expected_status))
+                            else
+                                test.eq(encoded(result.body.details), encoded(err:details()))
+                                test.eq(result.body.error, "db unavailable: " .. tostring(err))
+                            end
+                            test.eq(fixture.releases, 0); test.eq(fixture.effects, 0)
                         end)
                         test.it(route .. "/release/" .. label, function()
                             local err = source(); fixture.reset("", nil, err); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(err))); test.is_false(result.body.success); test.eq(result.body.kind, err:kind())
-                            if mutations[route] then
+                            local expected_status = (http_errors.classify(err))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success); test.eq(result.body.kind, err:kind())
+                            if expected_status >= 500 then
+                                if mutations[route] then test.is_false(result.body.retryable) else test.eq(result.body.retryable, err:retryable()) end
+                                test.eq(encoded(result.body.details), encoded(redacted_details(err)))
+                                test.eq(result.body.error, public_5xx_message(expected_status))
+                            elseif mutations[route] then
                                 test.is_false(result.body.retryable); test.eq(result.body.details.cause.kind, err:kind()); test.eq(result.body.details.cause.retryable, err:retryable())
                                 test.eq(encoded(result.body.details.cause.details), encoded(err:details()))
                             else test.eq(result.body.retryable, err:retryable()); test.eq(encoded(result.body.details), encoded(err:details())) end
@@ -57,9 +87,15 @@ return {run = test.run_cases(function()
                         test.it(route .. "/operation and release/" .. label, function()
                             local primary = errors.new({kind = errors.PERMISSION_DENIED, retryable = false, message = "opaque operation", details = {code = "primary"}})
                             local err = source(); fixture.reset("work", primary, err); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(err))); test.is_false(result.body.success); test.eq(result.body.kind, err:kind()); test.eq(result.body.retryable, err:retryable())
-                            test.eq(result.body.details.operation_error.kind, primary:kind()); test.eq(result.body.details.operation_error.retryable, primary:retryable()); test.eq(result.body.details.operation_error.details.code, "primary")
-                            test.eq(result.body.details.cause.kind, err:kind()); test.eq(result.body.details.cause.retryable, err:retryable()); test.eq(encoded(result.body.details.cause.details), encoded(err:details()))
+                            local expected_status = (http_errors.classify(err))
+                            test.eq(result.status, expected_status); test.is_false(result.body.success); test.eq(result.body.kind, err:kind()); test.eq(result.body.retryable, err:retryable())
+                            if expected_status >= 500 then
+                                test.eq(encoded(result.body.details), encoded(redacted_details(err)))
+                                test.eq(result.body.error, public_5xx_message(expected_status))
+                            else
+                                test.eq(result.body.details.operation_error.kind, primary:kind()); test.eq(result.body.details.operation_error.retryable, primary:retryable()); test.eq(result.body.details.operation_error.details.code, "primary")
+                                test.eq(result.body.details.cause.kind, err:kind()); test.eq(result.body.details.cause.retryable, err:retryable()); test.eq(encoded(result.body.details.cause.details), encoded(err:details()))
+                            end
                             test.eq(fixture.releases, 1); test.eq(fixture.effects, 0)
                         end)
                     end
@@ -67,7 +103,8 @@ return {run = test.run_cases(function()
                         test.it("other operation/" .. stage .. "/" .. label, function()
                             local route = (stage == "parse" or stage == "validate" or stage == "capture") and "register" or "list"
                             local err = source(); fixture.reset(stage, err, nil); local result = invoke(route)
-                            test.eq(result.status, (http_errors.classify(err))); retains(result.body, err)
+                            local expected_status = (http_errors.classify(err))
+                            test.eq(result.status, expected_status); retains(expected_status, result.body, err)
                             test.eq(fixture.releases, (stage == "parse" or stage == "validate" or stage == "cursor") and 0 or 1); test.eq(fixture.effects, 0)
                         end)
                     end

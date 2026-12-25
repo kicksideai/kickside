@@ -86,9 +86,10 @@ function access.release_error(db: sql.DB, primary: error | string?, committed: b
 end
 
 function access.error_response(err: error | string, display: string?): (integer, table)
+    local status = (http_errors.classify(err))
     local payload = http_errors.response(err)
-    if display ~= nil then payload.error = display end
-    return (http_errors.classify(err)), payload
+    if status < 500 and display ~= nil then payload.error = display end
+    return status, payload
 end
 
 function access.failure_response(db: sql.DB, primary: error, display: string?): (integer, table)
