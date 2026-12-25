@@ -7,7 +7,7 @@ import { host as w, on as nt, api as Rt } from "@wippy-fe/proxy";
 import { d as Et, u as Lt } from "./useSessionsApi-BIuCYu5K.js";
 import It from "markdown-it";
 import { i as Vt } from "./hostRoute-BJSD5zt1.js";
-import { C as rt, d as ot, g as E, a as st, h as Ht, b as it } from "./chatStart-qYeO1u9M.js";
+import { C as rt, d as ot, g as E, a as st, h as Ht, b as it } from "./chatStart-CUMN3V3C.js";
 var Bt = `
     .p-textarea {
         font-family: inherit;
@@ -541,4 +541,4 @@ const Qt = { class: "kx-chat-start-body" }, Yt = {
 export {
   He as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-DUNJqUhU.js.map
+//# sourceMappingURL=chat_empty_state-mount-D-Xq9y4a.js.map
