@@ -21,11 +21,10 @@ import { useComponentEvents, useComponentProps } from '../constants'
 import { folderOf, routeItemId, useItemLink } from './useItemLink'
 import { useNarrow } from './useNarrow'
 
-// Inbox host (the container). A Gmail-style master/detail: a filter strip across
-// folders (Pending / Resolved / All), a compact native list, and a detail pane
-// that renders the selected item through its declared item-type component. Stays live
-// from the owner inbox component's canonical public meta topic. A narrow screen shows
-// either the list or the open item, which has a way back to the list.
+// Inbox host (the container). A master/detail review surface: folder tabs
+// (Pending / Resolved / Archived / All), compact search + unread/type/priority
+// filters, multi-select bulk actions, a compact native list, and a detail pane
+// that renders the selected item through its declared item-type web component.
 
 interface Kind {
   value: string
@@ -39,6 +38,8 @@ interface Stats {
   item_count?: number
   pending_count?: number
   resolved_count?: number
+  archived_count?: number
+  unread_count?: number
   urgent_count?: number
   high_count?: number
 }
@@ -46,7 +47,16 @@ interface Stats {
 const FILTERS = [
   { key: 'pending', label: 'Pending', icon: 'tabler:clock' },
   { key: 'resolved', label: 'Resolved', icon: 'tabler:checks' },
+  { key: 'archived', label: 'Archived', icon: 'tabler:archive' },
   { key: 'all', label: 'All', icon: 'tabler:inbox' },
+]
+
+const PRIORITIES = [
+  { value: '', label: 'All priorities' },
+  { value: 'urgent', label: 'Urgent' },
+  { value: 'high', label: 'High' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'low', label: 'Low' },
 ]
 
 const items = ref<Item[]>([])
@@ -59,12 +69,20 @@ const typeError = ref('')
 const listError = ref('')
 const loadedFolder = ref('')
 const filter = ref('pending')
+const unreadOnly = ref(false)
+const searchQuery = ref('')
+const typeFilter = ref('')
+const priorityFilter = ref('')
 const selectedId = ref('')
+const selectedIds = ref<string[]>([])
 const resolvingId = ref('')
 const resolvingAction = ref('')
+const stateBusy = ref(false)
+const bulkBusy = ref(false)
 let componentUnsub: (() => void) | null = null
 let connectedComponentId = ''
 let requestId = 0
+let searchTimer: ReturnType<typeof setTimeout> | null = null
 let disposed = false
 // A terminal write receipt remains authoritative until the projection returns it.
 const resolutions = new Map<string, Item>()
@@ -84,13 +102,32 @@ const listPane = ref<HTMLElement | null>(null)
 let listPlace = 0
 const previews = computed(() => new Map(items.value.map(item => [item.id, itemPreview(item)])))
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
+const kindOptions = computed(() => Object.values(kinds.value).sort((a, b) => a.name.localeCompare(b.name)))
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
+const hasActiveFilters = computed(() => unreadOnly.value || searchQuery.value.trim() !== '' || typeFilter.value !== '' || priorityFilter.value !== '')
+const selectedSet = computed(() => new Set(selectedIds.value))
+const allVisibleSelected = computed(() => items.value.length > 0 && items.value.every(item => selectedSet.value.has(item.id)))
+const hasSelectedPending = computed(() => items.value.some(item => selectedSet.value.has(item.id) && item.status === 'pending'))
+const unreadCount = computed(() => Number(stats.value.unread_count ?? 0))
 const headerCount = computed(() => {
+  if (hasActiveFilters.value) return Number(totalCount.value ?? items.value.length)
   if (filter.value === 'pending') return Number(stats.value.pending_count ?? totalCount.value ?? items.value.length)
   if (filter.value === 'resolved') return Number(stats.value.resolved_count ?? totalCount.value ?? items.value.length)
+  if (filter.value === 'archived') return Number(stats.value.archived_count ?? totalCount.value ?? items.value.length)
   if (filter.value === 'all') return Number(stats.value.item_count ?? totalCount.value ?? items.value.length)
   return Number(totalCount.value || items.value.length)
 })
+
+function isUnread(item: Item): boolean {
+  if (item.is_read === true || item.read_at !== undefined) return false
+  if (item.is_read === false) return true
+  return item.status === 'pending'
+}
+
+function isArchived(item: Item): boolean {
+  return item.is_archived === true || item.archived_at !== undefined
+}
+
 // The dot and the icon tile are not Tags, so they take a class named for the
 // priority rather than for a colour; the colour itself still comes from the
 // theme's severity ramp, in styles.css.
@@ -115,6 +152,16 @@ function absoluteTime(unix?: number): string {
   return unix ? new Date(unix * 1000).toLocaleString() : ''
 }
 
+function listQueryUrl(): string {
+  let url = '/api/v1/inbox?status=' + encodeURIComponent(filter.value)
+  if (unreadOnly.value) url += '&unread=true'
+  if (typeFilter.value) url += '&type=' + encodeURIComponent(typeFilter.value)
+  if (priorityFilter.value) url += '&priority=' + encodeURIComponent(priorityFilter.value)
+  const q = searchQuery.value.trim()
+  if (q) url += '&q=' + encodeURIComponent(q)
+  return url
+}
+
 async function loadKinds() {
   try {
     const { data } = await api.get('/api/v1/inbox/item-types')
@@ -136,7 +183,10 @@ async function loadKinds() {
 }
 
 function matchesFilter(item: Item): boolean {
-  return filter.value === 'all' || (filter.value === 'resolved' ? item.status !== 'pending' : item.status === filter.value)
+  if (filter.value === 'all') return true
+  if (filter.value === 'archived') return isArchived(item)
+  if (isArchived(item)) return false
+  return filter.value === 'resolved' ? item.status !== 'pending' : item.status === filter.value
 }
 
 function reconcile(projected: Item[], counts: Stats, total: number, acknowledge = true): void {
@@ -157,9 +207,19 @@ function reconcile(projected: Item[], counts: Stats, total: number, acknowledge 
   const priorityRank: Record<string, number> = { urgent: 4, high: 3, normal: 2, low: 1 }
   items.value = [...merged.values()].sort((a, b) =>
     (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0) || (b.created_at || 0) - (a.created_at || 0))
-  const resolved = Math.min(counts.item_count || 0, Math.max(counts.resolved_count || 0, resolvedCountFloor))
-  stats.value = { ...counts, resolved_count: resolved, pending_count: (counts.item_count || 0) - resolved }
+  const archived = counts.archived_count || 0
+  const unarchivedTotal = Math.max(0, (counts.item_count || 0) - archived)
+  const resolved = Math.min(unarchivedTotal, Math.max(counts.resolved_count || 0, resolvedCountFloor))
+  stats.value = {
+    ...counts,
+    archived_count: archived,
+    resolved_count: resolved,
+    pending_count: Math.max(0, unarchivedTotal - resolved),
+  }
   totalCount.value = total
+  // Drop selected IDs that are no longer visible in the list.
+  const visible = new Set(items.value.map(i => i.id))
+  if (selectedIds.value.length) selectedIds.value = selectedIds.value.filter(id => visible.has(id))
   chooseFirst()
 }
 
@@ -174,7 +234,7 @@ async function load() {
   const current = ++requestId
   loading.value = true
   try {
-    const { data } = await api.get('/api/v1/inbox?status=' + encodeURIComponent(filter.value))
+    const { data } = await api.get(listQueryUrl())
     if (current !== requestId || disposed) return
     if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isItem)) {
       throw new Error('Invalid inbox list response.')
@@ -196,12 +256,14 @@ async function load() {
       const hadRow = items.value.some(item => item.id === open.id)
       await followItem(open.id)
       if (current !== requestId || disposed) return
-      if (hadRow && linkedItem.value) listed.push(linkedItem.value)
+      if (hadRow && linkedItem.value && !hasActiveFilters.value) listed.push(linkedItem.value)
     }
     reconcile(listed, {
       item_count: Number(data.item_count ?? 0),
       pending_count: Number(data.pending_count ?? 0),
       resolved_count: Number(data.resolved_count ?? 0),
+      archived_count: Number(data.archived_count ?? 0),
+      unread_count: Number(data.unread_count ?? 0),
       urgent_count: Number(data.urgent_count ?? 0),
       high_count: Number(data.high_count ?? 0),
     }, Number(data.total_count ?? listed.length))
@@ -214,13 +276,52 @@ async function load() {
   }
 }
 
-watch(filter, () => { selectedId.value = linkedItem.value?.id || ''; listError.value = ''; void load() })
+watch(filter, () => {
+  selectedIds.value = []
+  selectedId.value = linkedItem.value?.id || ''
+  listError.value = ''
+  void load()
+})
+watch([unreadOnly, typeFilter, priorityFilter], () => {
+  selectedIds.value = []
+  void load()
+})
+watch(searchQuery, () => {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    searchTimer = null
+    selectedIds.value = []
+    void load()
+  }, 200)
+})
+
+function patchLocalItem(id: string, patch: Partial<Item>) {
+  items.value = items.value.map(item => (item.id === id ? { ...item, ...patch } : item))
+  if (linkedItem.value?.id === id) linkedItem.value = { ...linkedItem.value, ...patch }
+}
+
+async function autoMarkRead(item: Item | undefined) {
+  if (!item || item.is_read !== false || item.read_at !== undefined) return
+  if (typeof api.post !== 'function') return
+  const now = Math.floor(Date.now() / 1000)
+  patchLocalItem(item.id, { is_read: true, read_at: now })
+  if (stats.value.unread_count && stats.value.unread_count > 0 && !isArchived(item)) {
+    stats.value = { ...stats.value, unread_count: stats.value.unread_count - 1 }
+  }
+  try {
+    await api.post(`/api/v1/inbox/${encodeURIComponent(item.id)}/state`, { read: true })
+  } catch {
+    // Non-blocking: the next reload reconciles authoritative server state.
+  }
+}
 
 function selectItem(id: string) {
   const left = selected.value
   if (narrow.value) listPlace = listPane.value?.scrollTop || 0
   clearLink()
   selectedId.value = id
+  const chosen = items.value.find(item => item.id === id)
+  void autoMarkRead(chosen)
   // An item that ended while it was open gives up its row now.
   if (left && left.id !== id && !matchesFilter(left)) void load()
 }
@@ -245,6 +346,23 @@ function selectFolder(key: string) {
   filter.value = key
 }
 
+function toggleSelect(id: string) {
+  if (selectedSet.value.has(id)) selectedIds.value = selectedIds.value.filter(x => x !== id)
+  else selectedIds.value = [...selectedIds.value, id]
+}
+
+function toggleSelectAll() {
+  if (allVisibleSelected.value) selectedIds.value = []
+  else selectedIds.value = items.value.map(item => item.id)
+}
+
+function clearFilters() {
+  unreadOnly.value = false
+  searchQuery.value = ''
+  typeFilter.value = ''
+  priorityFilter.value = ''
+}
+
 // The address follows the open item, so a copied link opens the item shown.
 watch(selectedId, (id) => {
   if (id && id !== routeItemId(hostProps.value.route)) emit('navigate', { path: id })
@@ -260,7 +378,58 @@ watch(() => hostProps.value.route, async (route) => {
   if (!item) return
   selectedId.value = item.id
   filter.value = folderOf(item)
+  void autoMarkRead(item)
 }, { immediate: true })
+
+async function updateItemState(id: string, patch: { read?: boolean; archived?: boolean }) {
+  error.value = ''
+  stateBusy.value = true
+  try {
+    const { data } = await api.post(`/api/v1/inbox/${encodeURIComponent(id)}/state`, patch)
+    if (disposed) return
+    if (isRecord(data) && isItem(data.item)) {
+      patchLocalItem(id, data.item)
+    } else {
+      const now = Math.floor(Date.now() / 1000)
+      const local: Partial<Item> = {}
+      if (patch.read !== undefined) { local.is_read = patch.read; local.read_at = patch.read ? now : undefined }
+      if (patch.archived !== undefined) { local.is_archived = patch.archived; local.archived_at = patch.archived ? now : undefined }
+      patchLocalItem(id, local)
+    }
+    if (patch.archived !== undefined && selectedId.value === id) {
+      clearLink()
+      if (narrow.value) back()
+      else selectedId.value = ''
+    }
+    await load()
+  } catch (e) {
+    error.value = errMsg(e, 'Could not update this item.')
+  } finally {
+    stateBusy.value = false
+  }
+}
+
+async function runBulk(action: 'mark_read' | 'mark_unread' | 'archive' | 'unarchive' | 'dismiss' | 'delete') {
+  if (!selectedIds.value.length || bulkBusy.value) return
+  error.value = ''
+  bulkBusy.value = true
+  const ids = [...selectedIds.value]
+  try {
+    await api.post('/api/v1/inbox/bulk', { action, ids })
+    if (disposed) return
+    selectedIds.value = []
+    if ((action === 'archive' || action === 'unarchive' || action === 'dismiss' || action === 'delete')
+      && ids.includes(selectedId.value)) {
+      clearLink()
+      selectedId.value = ''
+    }
+    await load()
+  } catch (e) {
+    error.value = errMsg(e, 'Could not complete bulk action.')
+  } finally {
+    bulkBusy.value = false
+  }
+}
 
 async function resolve(payload: { id: string; action: string; form?: Record<string, unknown> }) {
   error.value = ''
@@ -297,6 +466,7 @@ async function del(id: string) {
     await api.delete(`/api/v1/inbox/${encodeURIComponent(id)}`)
     resolutions.delete(id)
     if (!resolutions.size) resolvedCountFloor = 0
+    selectedIds.value = selectedIds.value.filter(x => x !== id)
     clearLink()
     if (selectedId.value === id) {
       if (narrow.value) back()
@@ -329,6 +499,7 @@ useHostVisibilityRefresh(async () => {
 onUnmounted(() => {
   disposed = true
   ++requestId
+  if (searchTimer) clearTimeout(searchTimer)
   resolutions.clear()
   if (componentUnsub) componentUnsub()
   componentUnsub = null
@@ -343,7 +514,7 @@ onUnmounted(() => {
         <div class="kx-head-icon"><Icon icon="tabler:inbox" aria-hidden="true" /></div>
         <div class="kx-head-text">
           <h1 class="kx-title">Inbox</h1>
-          <p v-if="hasSnapshot && !listError" class="kx-sub">{{ headerCount }} {{ filter }}<template v-if="connectedComponentId"> · live</template></p>
+          <p v-if="hasSnapshot && !listError" class="kx-sub">{{ headerCount }} {{ filter }}<template v-if="unreadCount > 0"> · {{ unreadCount }} unread</template><template v-if="connectedComponentId"> · live</template></p>
         </div>
       </div>
       <Tabs class="kx-head-tabs" :value="filter" data-kx-separator="surface" @update:value="selectFolder(String($event))">
@@ -365,38 +536,171 @@ onUnmounted(() => {
 
     <main class="kx-shell">
       <aside v-show="!reading" ref="listPane" class="kx-list-pane">
+        <div class="kx-list-toolbar">
+          <div class="kx-search-row">
+            <input
+              type="checkbox"
+              class="kx-check"
+              data-testid="inbox-select-all"
+              aria-label="Select all visible items"
+              :checked="allVisibleSelected"
+              :disabled="!items.length"
+              @change="toggleSelectAll"
+            />
+            <div class="kx-search-wrap">
+              <Icon icon="tabler:search" class="kx-search-icon" aria-hidden="true" />
+              <input
+                v-model="searchQuery"
+                type="search"
+                class="kx-search-input"
+                data-testid="inbox-search"
+                placeholder="Search inbox…"
+                aria-label="Search inbox"
+              />
+            </div>
+            <button
+              type="button"
+              class="kx-filter-pill"
+              :class="{ active: unreadOnly }"
+              data-testid="inbox-filter-unread"
+              :aria-pressed="unreadOnly"
+              @click="unreadOnly = !unreadOnly"
+            >
+              Unread
+            </button>
+          </div>
+          <div v-if="kindOptions.length > 0 || priorityFilter || typeFilter" class="kx-filter-row">
+            <select
+              v-if="kindOptions.length > 0"
+              v-model="typeFilter"
+              class="kx-filter-select"
+              data-testid="inbox-filter-type"
+              aria-label="Filter by type"
+            >
+              <option value="">All types</option>
+              <option v-for="k in kindOptions" :key="k.value" :value="k.value">{{ k.name }}</option>
+            </select>
+            <select
+              v-model="priorityFilter"
+              class="kx-filter-select"
+              data-testid="inbox-filter-priority"
+              aria-label="Filter by priority"
+            >
+              <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option>
+            </select>
+            <button
+              v-if="hasActiveFilters"
+              type="button"
+              class="kx-filter-clear"
+              data-testid="inbox-filter-clear"
+              @click="clearFilters"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div v-if="selectedIds.length > 0" class="kx-bulk-bar" role="region" aria-label="Bulk actions" data-testid="inbox-bulk-bar">
+          <div class="kx-bulk-head">
+            <span class="kx-bulk-count">{{ selectedIds.length }} selected</span>
+            <button type="button" class="kx-bulk-clear" data-testid="inbox-bulk-clear" :disabled="bulkBusy" aria-label="Clear selection" @click="selectedIds = []">
+              Clear
+            </button>
+          </div>
+          <div class="kx-bulk-actions">
+            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-read" :disabled="bulkBusy" title="Mark read" @click="runBulk('mark_read')">
+              <Icon icon="tabler:mail-opened" aria-hidden="true" />
+              <span>Read</span>
+            </button>
+            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-unread" :disabled="bulkBusy" title="Mark unread" @click="runBulk('mark_unread')">
+              <Icon icon="tabler:mail" aria-hidden="true" />
+              <span>Unread</span>
+            </button>
+            <button
+              type="button"
+              class="kx-bulk-btn"
+              data-testid="inbox-bulk-archive"
+              :disabled="bulkBusy"
+              :title="filter === 'archived' ? 'Unarchive' : 'Archive'"
+              @click="runBulk(filter === 'archived' ? 'unarchive' : 'archive')"
+            >
+              <Icon :icon="filter === 'archived' ? 'tabler:archive-off' : 'tabler:archive'" aria-hidden="true" />
+              <span>{{ filter === 'archived' ? 'Unarchive' : 'Archive' }}</span>
+            </button>
+            <button
+              v-if="hasSelectedPending"
+              type="button"
+              class="kx-bulk-btn"
+              data-testid="inbox-bulk-dismiss"
+              :disabled="bulkBusy"
+              title="Dismiss"
+              @click="runBulk('dismiss')"
+            >
+              <Icon icon="tabler:check" aria-hidden="true" />
+              <span>Dismiss</span>
+            </button>
+            <button type="button" class="kx-bulk-btn kx-bulk-danger" data-testid="inbox-bulk-delete" :disabled="bulkBusy" title="Delete" @click="runBulk('delete')">
+              <Icon icon="tabler:trash" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+
         <Message v-if="listError" severity="error">
           {{ listError }}
           <Button type="button" label="Retry" size="small" text :disabled="loading" @click="load" />
         </Message>
         <div v-else-if="!hasSnapshot && loading" class="kx-loading">Loading...</div>
         <div v-else-if="hasSnapshot && !items.length" class="kx-list-empty">
-          {{ filter === 'pending' ? 'Inbox zero — nothing to review.' : 'Nothing here.' }}
+          <template v-if="hasActiveFilters">No items match these filters.</template>
+          <template v-else-if="filter === 'pending'">Inbox zero — nothing to review.</template>
+          <template v-else-if="filter === 'archived'">No archived items.</template>
+          <template v-else>Nothing here.</template>
         </div>
-        <button
+        <div
           v-for="item in hasSnapshot ? items : []"
           :key="item.id"
+          role="button"
+          tabindex="0"
           class="kx-item"
-          :class="{ active: selectedId === item.id }"
+          :class="{ active: selectedId === item.id, unread: isUnread(item), selected: selectedSet.has(item.id) }"
           @click="selectItem(item.id)"
+          @keydown.enter.self="selectItem(item.id)"
         >
-          <span class="kx-priority-dot" :class="priorityClass(item.priority)" />
+          <input
+            type="checkbox"
+            class="kx-check"
+            :data-testid="`inbox-select-${item.id}`"
+            :aria-label="`Select ${item.title}`"
+            :checked="selectedSet.has(item.id)"
+            @click.stop
+            @change="toggleSelect(item.id)"
+          />
+          <span class="kx-priority-dot" :class="[priorityClass(item.priority), { 'kx-read-dot': !isUnread(item) }]" />
           <div class="kx-item-main">
             <div class="kx-item-line">
-              <span class="kx-item-title" :class="{ pending: item.status === 'pending' }" :title="item.title">
+              <span class="kx-item-title" :class="{ pending: item.status === 'pending', unread: isUnread(item) }" :title="item.title">
                 {{ item.title }}
               </span>
               <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
             </div>
             <span v-if="previews.get(item.id)" class="kx-preview" :title="previews.get(item.id)">{{ previews.get(item.id) }}</span>
-            <Tag
-              v-if="item.status !== 'pending'"
-              severity="secondary"
-              :value="statusLabel(item)"
-              class="kx-status kx-tag-sm"
-            />
+            <div v-if="item.status !== 'pending' || isArchived(item)" class="kx-item-badges">
+              <Tag
+                v-if="item.status !== 'pending'"
+                severity="secondary"
+                :value="statusLabel(item)"
+                class="kx-status kx-tag-sm"
+              />
+              <Tag
+                v-if="isArchived(item)"
+                severity="secondary"
+                value="Archived"
+                class="kx-status kx-tag-sm"
+              />
+            </div>
           </div>
-        </button>
+        </div>
       </aside>
 
       <section v-show="!narrow || reading" class="kx-detail-pane">
@@ -417,8 +721,12 @@ onUnmounted(() => {
             :action-owner="kindOf(selected.item_type)?.action_owner"
             :resolving="resolvingId === selected.id"
             :resolving-action="resolvingAction"
+            :state-busy="stateBusy"
             @resolve="resolve"
             @delete="del"
+            @mark-read="({ id, read }) => updateItemState(id, { read })"
+            @archive="({ id, archived }) => updateItemState(id, { archived })"
+            @refresh="load"
           />
         </div>
       </section>

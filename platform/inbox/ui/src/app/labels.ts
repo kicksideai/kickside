@@ -8,6 +8,8 @@ export const INBOX_META_FIELD_TYPES: MetaFieldTypes = {
   item_count: 'integer',
   pending_count: 'integer',
   resolved_count: 'integer',
+  archived_count: 'integer',
+  unread_count: 'integer',
   urgent_count: 'integer',
   high_count: 'integer',
 }

@@ -85,6 +85,39 @@ local function record_table(rows: { any }): (string?, string?)
     return table.concat(lines, "\n"), nil
 end
 
+local function nested_object(value: any, depth: integer): string?
+    if depth > 2 or type(value) ~= "table" or is_list(value) then return nil end
+    local ordered = keys(value :: Map)
+    if #ordered == 0 then return nil end
+    local indent = string.rep("  ", depth - 1)
+    local lines: { string } = {}
+    for _, key in ipairs(ordered) do
+        local child = (value :: Map)[key]
+        local text = scalar(child)
+        if text and not text:find("[\r\n]") then
+            lines[#lines + 1] = indent .. "- " .. tostring(key) .. ": " .. text
+        elseif is_list(child) then
+            local parts: { string } = {}
+            local all_scalar = true
+            for _, elem in ipairs(child :: { any }) do
+                local s = scalar(elem)
+                if not s or s:find("[\r\n]") then all_scalar = false; break end
+                parts[#parts + 1] = s
+            end
+            if not all_scalar or #parts == 0 then return nil end
+            lines[#lines + 1] = indent .. "- " .. tostring(key) .. ": " .. table.concat(parts, ", ")
+        elseif type(child) == "table" and depth < 2 then
+            local sub = nested_object(child, depth + 1)
+            if not sub then return nil end
+            lines[#lines + 1] = indent .. "- " .. tostring(key) .. ":"
+            lines[#lines + 1] = sub
+        else
+            return nil
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
 local function block(value: any): (string?, string?)
     local text = scalar(value)
     if text then return text, nil end
@@ -99,6 +132,9 @@ local function block(value: any): (string?, string?)
             lines[#lines + 1] = "- " .. line
         end
         if #lines > 0 then return table.concat(lines, "\n"), nil end
+    else
+        local pretty = nested_object(value, 1)
+        if pretty then return pretty, nil end
     end
     local text_json, err = encoded(value)
     if err then return nil, err end

@@ -24,6 +24,10 @@ function writer.own_component_id(): string?
     return events().current_component_id()
 end
 
+function writer.update_state(id: string, patch: any): (any, any?)
+    return events().update_state(id, patch)
+end
+
 function writer.delete(id: string, idempotency_key: string?): (any, any?)
     local ok, err = events().delete(id, idempotency_key)
     if not ok then return nil, err end

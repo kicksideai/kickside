@@ -18,11 +18,11 @@ const inlineCss = `
   :host { display: block; color: inherit; font-family: inherit; }
   .notice { display: flex; flex-direction: column; gap: 14px; }
   .content { display: block; margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--p-text-color, currentColor); }
-  .fields { border: 1px solid var(--p-content-border-color, #d4d4d8); border-radius: 10px; overflow: hidden; }
-  .field { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border-bottom: 1px solid var(--p-content-border-color, #d4d4d8); font-size: 13px; }
+  .fields { border: 1px solid var(--p-content-border-color, currentColor); border-radius: 10px; overflow: hidden; }
+  .field { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border-bottom: 1px solid var(--p-content-border-color, currentColor); font-size: 13px; }
   .field:last-child { border-bottom: 0; }
-  .label { color: var(--p-text-muted-color, #71717a); }
-  .value { color: var(--p-text-color, currentColor); font-weight: 600; text-align: right; }
+  .label { color: var(--p-text-muted-color, currentColor); flex: none; }
+  .value { color: var(--p-text-color, currentColor); font-weight: 600; text-align: right; white-space: pre-wrap; word-break: break-word; }
 `
 
 function esc(v: unknown): string {
@@ -46,6 +46,15 @@ function readFields(dataMeta: string): NoticeField[] {
   }
 }
 
+function formatFieldValue(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return String(v)
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean')) {
+    return v.map(String).join(', ')
+  }
+  try { return JSON.stringify(v, null, 2) } catch { return String(v) }
+}
+
 function renderNotice(props: NoticeProps): string {
   const content = props.content ?? ''
   const fields = readFields(props.dataMeta ?? '')
@@ -53,7 +62,7 @@ function renderNotice(props: NoticeProps): string {
   const contentHtml = content ? `<wc-render-markdown class="content" source="${esc(content)}"></wc-render-markdown>` : ''
   const fieldsHtml = fields.length
     ? `<div class="fields">${fields
-        .map((f) => `<div class="field"><span class="label">${esc(f.label)}</span><span class="value">${esc(f.value)}</span></div>`)
+        .map((f) => `<div class="field"><span class="label">${esc(f.label)}</span><span class="value">${esc(formatFieldValue(f.value))}</span></div>`)
         .join('')}</div>`
     : ''
 

@@ -57,6 +57,21 @@
         "kickside.inbox.events:delivery.claimed"
       ]
     },
+    "kickside.inbox.security:state_output_publish": {
+      "actions": "threads.output.publish",
+      "effect": "allow",
+      "resources": "kickside.inbox.events:item.state_updated"
+    },
+    "kickside.inbox.security:bulk_output_publish": {
+      "actions": "threads.output.publish",
+      "effect": "allow",
+      "resources": [
+        "kickside.inbox.events:item.state_updated",
+        "kickside.inbox.events:item.resolved",
+        "kickside.inbox.events:item.deleted",
+        "kickside.inbox.events:delivery.claimed"
+      ]
+    },
     "kickside.inbox.security:sink_output_publish": {
       "actions": "threads.output.publish",
       "effect": "allow",
@@ -155,6 +170,12 @@
     "kickside.inbox.api:delete_item": [
       "kickside.inbox.security:delete_output_publish"
     ],
+    "kickside.inbox.api:update_state": [
+      "kickside.inbox.security:state_output_publish"
+    ],
+    "kickside.inbox.api:bulk_items": [
+      "kickside.inbox.security:bulk_output_publish"
+    ],
     "kickside.inbox:arm_decision": [
       "kickside.inbox.security:submit_output_publish"
     ],
@@ -166,6 +187,15 @@
     ],
     "kickside.inbox.traits:inbox_submit_tool": [
       "kickside.inbox.security:submit_output_publish"
+    ],
+    "kickside.inbox.traits:inbox_update_tool": [
+      "kickside.inbox.security:state_output_publish"
+    ],
+    "kickside.inbox.traits:inbox_resolve_tool": [
+      "kickside.inbox.security:resolve_output_publish"
+    ],
+    "kickside.inbox.traits:inbox_delete_tool": [
+      "kickside.inbox.security:delete_output_publish"
     ],
     "kickside.uploads.api:delete_handler": [
       "kickside.uploads:thread_deleted_publish"
