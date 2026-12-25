@@ -232,6 +232,21 @@ local function define_tests()
             test.eq(decision(ADMIN_SCOPE, "access", SYSTEM_ONBOARDING), "allow")
         end)
 
+        test.it("reserves workspace appearance agent trait, tools, and MCP presets for administrators", function()
+            for _, resource in ipairs({
+                "kickside.ui.traits:appearance",
+                "kickside.ui.traits:appearance_read",
+                "kickside.ui.traits:appearance_manage",
+                "kickside.ui.mcp:appearance_reader",
+                "kickside.ui.mcp:appearance_admin",
+            }) do
+                for _, action in ipairs({ "registry.get", "registry.find", "funcs.call", "access" }) do
+                    test.eq(decision(USER_SCOPE, action, resource), "undefined", "member " .. action .. " " .. resource)
+                    test.eq(decision(ADMIN_SCOPE, action, resource), "allow", "admin " .. action .. " " .. resource)
+                end
+            end
+        end)
+
         test.it("keeps the install requirement resolver and endpoint admin-only", function()
             test.eq(decision(USER_SCOPE, "registry.find", REQUIREMENT_RESOLVER), "undefined")
             test.eq(decision(USER_SCOPE, "registry.get", REQUIREMENT_RESOLVER), "undefined")

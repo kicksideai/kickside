@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.ui.traits
+
+# Admin-scoped Workspace Appearance agent trait & MCP tools.
+# Ordinary members do not receive registry discovery or call grants on
+# kickside.ui.traits:*; administrators gain explicit access via
+# kickside.ui.security:appearance_admin_access (bound to admin_scope),
+# and both handlers also enforce the canonical endpoint gate at runtime.
+
+entries:
+  - name: appearance
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: Workspace Appearance
+      public: true
+      icon: tabler:palette
+      comment: Inspect and customize workspace branding, theme tone, default home page, navigation layout/overrides, and chat appearance (administrators only).
+      tags: [appearance, branding, navigation, admin]
+    prompt: |
+      You can inspect and customize workspace branding and navigation with **AppearanceRead** and **AppearanceManage** (administrator access required).
+
+      Workflow:
+      1. Call `AppearanceRead` first to inspect current branding (`title`, `logo_url`, `primary_color`, `home`, `layout`), `chat_appearance` / `new_chat`, `categories`, `overrides`, `custom_items`, and the compact `items` list (`id`, `route_name`, `label`, `path`, `category`, `order`, `hidden`).
+      2. Call `AppearanceManage` with:
+         - `action: "update_config"` to update any subset of `title`, `primary_color` (`#rgb`/`#rrggbb` meeting WCAG contrast against light and dark surfaces, or `""` to reset), `home` (in-app path starting with `/`, or `""` for default), `logo_url` (same-origin app/branding URL or `""`), `layout` (`"vertical"` or `"horizontal"`), `categories`, `overrides`, `custom_items`, `chat_appearance` (partial updates merge onto current settings; pass `{}` to reset), or `hide_new_chat` (boolean shortcut to hide/show `+ New chat`).
+         - `action: "upload_logo"` with `data_base64`, `filename`, and `mime_type` (PNG, JPG, WebP, or GIF only; max 2 MiB; SVG rejected) to upload and apply a workspace logo (`apply_logo: false` stores without switching `logo_url`).
+         - `action: "reset_logo"` to clear `logo_url` back to the default mark.
+      3. Never invent `route_name` or `id` values for `overrides` or `home` — read them from `AppearanceRead.items` first.
+    tools:
+      - kickside.ui.traits:appearance_read
+      - kickside.ui.traits:appearance_manage
+
+  - name: appearance_read
+    kind: function.lua
+    meta:
+      type: tool
+      title: Appearance Read
+      public: true
+      llm_alias: AppearanceRead
+      llm_description: "Read current workspace branding, primary color, home path, layout, chat_appearance/new_chat, navigation categories/overrides/custom_items, and compact nav items (id, route_name, label, path, category, order, hidden). Read-only; administrator access required."
+      mcp:
+        required_scopes: [state.read]
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "success": { "type": "boolean", "const": true },
+            "title": { "type": "string" },
+            "logo_url": { "type": "string" },
+            "primary_color": { "type": "string" },
+            "home": { "type": "string" },
+            "layout": { "type": "string", "enum": ["vertical", "horizontal"] },
+            "chat_appearance": { "type": "object" },
+            "new_chat": { "type": ["object", "null"] },
+            "categories": { "type": "array", "items": { "type": "object" } },
+            "overrides": { "type": "object" },
+            "custom_items": { "type": "array", "items": { "type": "object" } },
+            "overridden": { "type": "object" },
+            "logo_upload": { "type": "object" },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "route_name": { "type": "string" },
+                  "label": { "type": "string" },
+                  "path": { "type": "string" },
+                  "category": { "type": "string" },
+                  "order": { "type": "number" },
+                  "hidden": { "type": "boolean" }
+                }
+              }
+            },
+            "count": { "type": "integer" }
+          },
+          "required": ["success", "title", "logo_url", "primary_color", "home", "layout", "items", "count"]
+        }
+    source: file://appearance_read.lua
+    method: handler
+    modules: [security]
+    imports:
+      appearance_service: kickside.ui:appearance_service
+      tool_result: kickside.contract:tool_result
+
+  - name: appearance_manage
+    kind: function.lua
+    meta:
+      type: tool
+      title: Appearance Manage
+      public: true
+      llm_alias: AppearanceManage
+      llm_description: "Manage workspace branding and navigation (administrator access required). Actions: update_config (update any subset of title, primary_color with WCAG contrast check, home, logo_url, layout, categories, overrides, custom_items, chat_appearance, or hide_new_chat), upload_logo (base64 PNG/JPG/WebP/GIF up to 2 MiB; SVG rejected), or reset_logo (clear logo_url back to default mark). Broadcasts nav.changed after commit."
+      mcp:
+        required_scopes: [state.read, state.write]
+      input_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": ["update_config", "upload_logo", "reset_logo"],
+              "description": "Operation to perform."
+            },
+            "title": { "type": "string", "description": "update_config: workspace title shown in header and browser tab." },
+            "primary_color": { "type": "string", "description": "update_config: legible #rgb or #rrggbb hex tone, or empty string to reset to default." },
+            "home": { "type": "string", "description": "update_config: in-app landing path starting with / (e.g. /dashboards), or empty string for default." },
+            "logo_url": { "type": "string", "description": "update_config: same-origin app/branding logo URL, or empty string for default mark." },
+            "layout": { "type": "string", "enum": ["vertical", "horizontal"], "description": "update_config: navigation orientation." },
+            "categories": { "type": "array", "items": { "type": "object" }, "description": "update_config: custom nav categories [{ key, label, icon, order, collapsed }]." },
+            "overrides": { "type": "object", "description": "update_config: per-item nav overrides keyed by route_name or id ({ hidden, order, category, label, icon })." },
+            "custom_items": { "type": "array", "items": { "type": "object" }, "description": "update_config: custom nav items [{ id, label, icon, path, route_name, category, order }]." },
+            "chat_appearance": { "type": "object", "description": "update_config: full or partial chat_appearance object ({ navigation, sessions, sidebar }); pass {} to reset to inherited defaults." },
+            "hide_new_chat": { "type": "boolean", "description": "update_config: convenience toggle for chat_appearance.navigation.visible (true hides + New chat, false shows it)." },
+            "data_base64": { "type": "string", "description": "upload_logo: base64-encoded image bytes (max 2 MiB decoded)." },
+            "filename": { "type": "string", "description": "upload_logo: image filename with allowed extension (.png, .jpg, .jpeg, .webp, .gif)." },
+            "mime_type": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp", "image/gif"], "description": "upload_logo: image MIME type matching filename extension." },
+            "apply_logo": { "type": "boolean", "description": "upload_logo: when false, stores the image without updating logo_url (defaults to true)." }
+          },
+          "required": ["action"],
+          "additionalProperties": false
+        }
+      output_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "success": { "type": "boolean", "const": true },
+            "updated": { "type": "array", "items": { "type": "string" } },
+            "url": { "type": "string" },
+            "filename": { "type": "string" },
+            "size": { "type": "integer" },
+            "content_type": { "type": "string" },
+            "applied": { "type": "boolean" },
+            "title": { "type": "string" },
+            "logo_url": { "type": "string" },
+            "primary_color": { "type": "string" },
+            "home": { "type": "string" },
+            "layout": { "type": "string" },
+            "chat_appearance": { "type": "object" },
+            "new_chat": { "type": ["object", "null"] },
+            "categories": { "type": "array", "items": { "type": "object" } },
+            "overrides": { "type": "object" },
+            "custom_items": { "type": "array", "items": { "type": "object" } }
+          },
+          "required": ["success"]
+        }
+    source: file://appearance_manage.lua
+    method: handler
+    modules: [base64, security]
+    imports:
+      ui_types: kickside.ui:types
+      appearance_service: kickside.ui:appearance_service
+      tool_result: kickside.contract:tool_result
+    security:
+      policies:
+        - kickside.ui.api:nav_changed_broadcast

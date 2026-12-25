@@ -1,13 +1,9 @@
 local http = require("http")
 local security = require("security")
-local branding = require("branding")
+local appearance_service = require("appearance_service")
 local ui_types = require("ui_types")
 
 local MAX_BYTES = ui_types.BRANDING_UPLOAD.max_bytes
-local TYPE_LABELS: { string } = {}
-for _, format in ipairs(ui_types.BRANDING_UPLOAD.formats) do
-    TYPE_LABELS[#TYPE_LABELS + 1] = format.label
-end
 
 local function fail(res: any, status: number, message: string)
     res:set_status(status)
@@ -42,13 +38,6 @@ local function handler()
 
     if size <= 0 then return fail(res, http.STATUS.BAD_REQUEST, "empty file") end
     if size > MAX_BYTES then return fail(res, http.STATUS.BAD_REQUEST, "file too large (max 2MB)") end
-    if not mime:match("^image/") then
-        return fail(res, http.STATUS.BAD_REQUEST, "logo must be an image")
-    end
-    local ext = (filename:match("%.([%a%d]+)$") or ""):lower()
-    if ui_types.BRANDING_IMAGE_MIME[ext] ~= mime then
-        return fail(res, http.STATUS.BAD_REQUEST, "unsupported image type (" .. table.concat(TYPE_LABELS, ", ") .. ")")
-    end
 
     local fstream, serr = part:stream()
     if serr or not fstream then
@@ -59,15 +48,17 @@ local function handler()
     local closed, close_err = fstream:close()
     if rerr or not bytes then return fail(res, http.STATUS.INTERNAL_ERROR, "read failed: " .. tostring(rerr)) end
     if not closed then return fail(res, http.STATUS.INTERNAL_ERROR, "close failed: " .. tostring(close_err)) end
-    if #bytes == 0 or #bytes > MAX_BYTES then return fail(res, http.STATUS.BAD_REQUEST, "invalid file size") end
-    branding.save(bytes, mime)
-    local name = "logo." .. ext
+
+    local saved, save_err = appearance_service.save_logo(bytes, filename, mime)
+    if not saved then
+        return fail(res, (save_err and save_err.status) or http.STATUS.BAD_REQUEST, tostring(save_err and save_err.error or "invalid logo upload"))
+    end
 
     res:set_status(http.STATUS.OK)
     res:write_json({
         success = true,
-        url = branding.url(),
-        filename = name,
+        url = saved.url,
+        filename = saved.filename,
         size = size,
     })
 end

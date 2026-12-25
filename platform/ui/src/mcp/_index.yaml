@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.ui.mcp
+
+# Administrator MCP presets for workspace appearance & navigation.
+# Granted strictly to administrators via kickside.ui.security:appearance_admin_access.
+
+entries:
+  - name: appearance_reader
+    kind: registry.entry
+    meta:
+      type: mcp.preset
+      title: Workspace Appearance Reader
+      comment: Read workspace branding, theme tone, home path, chat appearance, and navigation layout (administrators only).
+      icon: tabler:palette
+    access_mode: traits
+    scopes: [state.read]
+    trait_filter:
+      include_ids: [kickside.ui.traits:appearance]
+    default_active: [kickside.ui.traits:appearance]
+
+  - name: appearance_admin
+    kind: registry.entry
+    meta:
+      type: mcp.preset
+      title: Workspace Appearance Admin
+      comment: Read and manage workspace branding, theme tone, logo, home page, chat appearance, and navigation layout (administrators only).
+      icon: tabler:palette
+    access_mode: traits
+    scopes: [state.read, state.write]
+    trait_filter:
+      include_ids: [kickside.ui.traits:appearance]
+    default_active: [kickside.ui.traits:appearance]
