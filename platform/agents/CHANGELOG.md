@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.42](https://github.com/kicksideai/kickside/compare/agents-v0.2.41...agents-v0.2.42) (2026-12-25)
+
+
+### Bug Fixes
+
+* **views:** move view.component props and events under meta ([#1583](https://github.com/kicksideai/kickside/issues/1583)) ([2a7d2e9](https://github.com/kicksideai/kickside/commit/2a7d2e904ba95bb16d3ff08f76923dd5be42b76c))
+
 ## [0.2.41](https://github.com/kicksideai/kickside/compare/agents-v0.2.40...agents-v0.2.41) (2026-12-25)
 
 

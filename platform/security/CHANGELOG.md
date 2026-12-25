@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.49](https://github.com/kicksideai/kickside/compare/security-v0.2.48...security-v0.2.49) (2026-12-25)
+
+
+### Bug Fixes
+
+* **transfer,oauth,core,jobs,security:** validate bundle part paths and handle ternary retryable errors ([#1585](https://github.com/kicksideai/kickside/issues/1585)) ([a89bb73](https://github.com/kicksideai/kickside/commit/a89bb731ac4f01a26126357e1496154e67ae2611))
+
 ## [0.2.48](https://github.com/kicksideai/kickside/compare/security-v0.2.47...security-v0.2.48) (2026-12-25)
 
 

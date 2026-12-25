@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.44](https://github.com/kicksideai/kickside/compare/transfer-v0.1.43...transfer-v0.1.44) (2026-12-25)
+
+
+### Bug Fixes
+
+* **transfer,oauth,core,jobs,security:** validate bundle part paths and handle ternary retryable errors ([#1585](https://github.com/kicksideai/kickside/issues/1585)) ([a89bb73](https://github.com/kicksideai/kickside/commit/a89bb731ac4f01a26126357e1496154e67ae2611))
+
 ## [0.1.43](https://github.com/kicksideai/kickside/compare/transfer-v0.1.42...transfer-v0.1.43) (2026-12-24)
 
 

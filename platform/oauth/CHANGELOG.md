@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.56](https://github.com/kicksideai/kickside/compare/oauth-v0.1.55...oauth-v0.1.56) (2026-12-25)
+
+
+### Bug Fixes
+
+* **transfer,oauth,core,jobs,security:** validate bundle part paths and handle ternary retryable errors ([#1585](https://github.com/kicksideai/kickside/issues/1585)) ([a89bb73](https://github.com/kicksideai/kickside/commit/a89bb731ac4f01a26126357e1496154e67ae2611))
+
 ## [0.1.55](https://github.com/kicksideai/kickside/compare/oauth-v0.1.54...oauth-v0.1.55) (2026-12-25)
 
 
