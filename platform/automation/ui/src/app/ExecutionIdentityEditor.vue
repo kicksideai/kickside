@@ -77,7 +77,7 @@ async function save() {
   } catch (cause) { if (version === sequence) report(cause) }
   finally { if (version === sequence) busy.value = false }
 }
-watch(() => props.root, () => { void read() }, { immediate: true })
+watch(() => props.root, (next, prev) => { if (next !== prev) void read() }, { immediate: true })
 onBeforeUnmount(() => { sequence += 1 })
 </script>
 

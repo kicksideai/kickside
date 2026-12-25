@@ -183,11 +183,16 @@ function openTarget() {
   if (flow.value?.targetPath) emit('navigate', flow.value.targetPath)
 }
 
-// Keep tab synchronized when switching rows or jumping straight into Config.
-watch(() => [props.automation.id, props.initialTab] as const, ([, nextTab]) => {
-  tab.value = nextTab
-  manageDirty.value = false
-  submitNonce.value = 0
+const automationId = computed(() => props.automation.id)
+const identityAttrs = computed(() => ({ root: automationId.value }))
+
+// Keep tab synchronized only when switching rows or when the caller explicitly changes initialTab.
+watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab], [prevId, prevTab]) => {
+  if (nextId !== prevId || nextTab !== prevTab) {
+    tab.value = nextTab
+    manageDirty.value = false
+    submitNonce.value = 0
+  }
 })
 </script>
 
@@ -370,7 +375,7 @@ watch(() => [props.automation.id, props.initialTab] as const, ([, nextTab]) => {
           <div class="kx-mod-card-inner">
             <WcMount
               tag="wc-execution-identity-editor"
-              :attrs="{ root: automation.id }"
+              :attrs="identityAttrs"
               @change="emit('changed')"
             />
           </div>
