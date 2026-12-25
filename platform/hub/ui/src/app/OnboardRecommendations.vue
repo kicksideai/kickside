@@ -27,16 +27,18 @@ const hub = keeperHub(api)
 
 const prompt = ref('')
 const browseQuery = ref('')
+const selectedTags = ref<string[]>([])
 const tab = ref<Tab>('offers')
 const selection = ref<OnboardingSelection>(emptySelection())
 
-const catalog = useOnboardingCatalog({ hub, prompt, browseQuery })
+const catalog = useOnboardingCatalog({ hub, prompt, browseQuery, selectedTags })
 const {
   profilesLoading, profileError, error, catalogReady, catalogError, profiles, installed, installedState,
-  tokens, catalogGroups, matchingGroups, browseGroups,
+  tokens, catalogTags, catalogGroups, matchingGroups, browseGroups,
   browseResultCount, workspaceComponents, apiMessage, candidateKey, candidateById, queuedLabel,
   availability, mergeCandidates, loadInstalled, load, whenCatalogReady,
 } = catalog
+const exploreTags = computed(() => catalogTags.value.slice(0, 7))
 const modelCapabilities = useModelCapabilities(emit)
 const capabilities = modelCapabilities.capabilities
 
@@ -147,6 +149,26 @@ function pickedElsewhere(module: HubModuleListItem): boolean {
   return source !== null && source !== 'extra'
 }
 
+function toggleTag(tag: string) {
+  const key = tag.trim().toLowerCase()
+  if (!key) return
+  selectedTags.value = selectedTags.value.includes(key)
+    ? selectedTags.value.filter(item => item !== key)
+    : [...selectedTags.value, key]
+}
+
+function clearTags() {
+  selectedTags.value = []
+}
+
+function exploreTag(tag: string) {
+  const key = tag.trim().toLowerCase()
+  if (!key) return
+  selectedTags.value = [key]
+  browseQuery.value = ''
+  tab.value = 'browse'
+}
+
 async function start() {
   await load()
   selection.value = initialSelection(profiles.value)
@@ -206,6 +228,26 @@ onBeforeUnmount(() => {
               @choose="(group, component) => change(chooseOption(selection, profile.id, group, component))"
             />
           </ul>
+
+          <section v-if="catalogReady && exploreTags.length" class="obm-explore-tags" aria-label="Explore plugins by tag">
+            <div class="obm-explore-tags-head">
+              <Icon icon="tabler:tags" aria-hidden="true" />
+              <h3>Explore by tag</h3>
+              <span>Live from the catalog</span>
+            </div>
+            <div class="obm-explore-tags-list">
+              <button
+                v-for="item in exploreTags"
+                :key="item.tag"
+                type="button"
+                class="obm-tag-pill"
+                @click="exploreTag(item.tag)"
+              >
+                <span>{{ item.label }}</span>
+                <span class="obm-tag-count">{{ item.count }}</span>
+              </button>
+            </div>
+          </section>
         </div>
 
         <div v-show="tab === 'connections'" id="obm-panel-connections" role="tabpanel" aria-label="Connect apps" class="obm-panel">
@@ -223,6 +265,9 @@ onBeforeUnmount(() => {
             v-model:prompt="prompt"
             v-model:query="browseQuery"
             :groups="browseGroups"
+            :tags="catalogTags"
+            :selected-tags="selectedTags"
+            :catalog-error="catalogError"
             :result-count="browseResultCount"
             :ready="catalogReady"
             :searching="searching"
@@ -234,6 +279,8 @@ onBeforeUnmount(() => {
             @recommend="recommend"
             @match-catalog="matchCatalog"
             @toggle="module => change(toggleExtra(selection, moduleComponent(module)))"
+            @toggle-tag="toggleTag"
+            @clear-tags="clearTags"
           />
         </div>
 

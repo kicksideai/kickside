@@ -1,13 +1,20 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import type { HubModuleListItem } from '../keeper-hub.ts'
 import { moduleAccent, moduleComponent, moduleIcon, moduleIsPrivate, moduleLabel } from '../lib.ts'
+import { moduleDisplayTags, normalizeTag, type CatalogTag } from '../tagCatalog.ts'
+
+const INITIAL_TAG_LIMIT = 10
 
 interface BrowseGroup { id: string; title: string; private?: boolean; modules: HubModuleListItem[] }
 
-defineProps<{
+const props = defineProps<{
   groups: BrowseGroup[]
+  tags: CatalogTag[]
+  selectedTags: string[]
+  catalogError?: string
   resultCount: number
   ready: boolean
   searching: boolean
@@ -19,7 +26,33 @@ defineProps<{
 }>()
 const prompt = defineModel<string>('prompt', { required: true })
 const query = defineModel<string>('query', { required: true })
-const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: HubModuleListItem] }>()
+const emit = defineEmits<{
+  recommend: []
+  matchCatalog: []
+  toggle: [module: HubModuleListItem]
+  toggleTag: [tag: string]
+  clearTags: []
+}>()
+
+const showAllTags = ref(false)
+const activeTagSet = computed(() => new Set(props.selectedTags.map(normalizeTag).filter(Boolean)))
+const visibleTags = computed(() => {
+  if (showAllTags.value || props.tags.length <= INITIAL_TAG_LIMIT) return props.tags
+  const top = props.tags.slice(0, INITIAL_TAG_LIMIT)
+  const shown = new Set(top.map(item => item.tag))
+  const pinned = props.tags.filter(item => activeTagSet.value.has(item.tag) && !shown.has(item.tag))
+  return [...top, ...pinned]
+})
+const hiddenTagCount = computed(() => Math.max(0, props.tags.length - visibleTags.value.length))
+
+function isTagActive(tag: string): boolean {
+  return activeTagSet.value.has(normalizeTag(tag))
+}
+
+function clearFilters() {
+  query.value = ''
+  emit('clearTags')
+}
 </script>
 
 <template>
@@ -50,6 +83,48 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
       </button>
     </div>
 
+    <div v-if="ready && tags.length" class="obm-tag-bar" role="group" aria-label="Filter packages by tag">
+      <button
+        type="button"
+        class="obm-tag-pill"
+        :class="{ 'is-active': selectedTags.length === 0 }"
+        :aria-pressed="selectedTags.length === 0"
+        @click="emit('clearTags')"
+      >
+        All
+      </button>
+      <button
+        v-for="item in visibleTags"
+        :key="item.tag"
+        type="button"
+        class="obm-tag-pill"
+        :class="{ 'is-active': isTagActive(item.tag) }"
+        :aria-pressed="isTagActive(item.tag)"
+        @click="emit('toggleTag', item.tag)"
+      >
+        <span>{{ item.label }}</span>
+        <span class="obm-tag-count">{{ item.count }}</span>
+      </button>
+      <button
+        v-if="hiddenTagCount > 0"
+        type="button"
+        class="obm-tag-pill obm-tag-more"
+        :aria-expanded="false"
+        @click="showAllTags = true"
+      >
+        +{{ hiddenTagCount }} more
+      </button>
+      <button
+        v-else-if="showAllTags && tags.length > INITIAL_TAG_LIMIT"
+        type="button"
+        class="obm-tag-pill obm-tag-more"
+        :aria-expanded="true"
+        @click="showAllTags = false"
+      >
+        Fewer tags
+      </button>
+    </div>
+
     <div v-if="!ready" class="obm-empty">
       <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" />
       <span>Loading the Hub catalog</span>
@@ -77,6 +152,19 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
               </div>
               <code>{{ moduleComponent(module) }}</code>
               <p>{{ module.description || 'No description provided.' }}</p>
+              <div v-if="moduleDisplayTags(module).length" class="obm-row-tags" aria-label="Package tags">
+                <button
+                  v-for="chip in moduleDisplayTags(module)"
+                  :key="chip.tag"
+                  type="button"
+                  class="obm-row-tag"
+                  :class="{ 'is-active': isTagActive(chip.tag) }"
+                  :aria-pressed="isTagActive(chip.tag)"
+                  @click="emit('toggleTag', chip.tag)"
+                >
+                  {{ chip.label }}
+                </button>
+              </div>
             </div>
             <button
               type="button"
@@ -96,10 +184,19 @@ const emit = defineEmits<{ recommend: []; matchCatalog: []; toggle: [module: Hub
       </section>
     </div>
 
+    <div v-else-if="catalogError && !query && !selectedTags.length" class="obm-empty obm-empty-offline">
+      <Icon icon="tabler:cloud-off" aria-hidden="true" />
+      <strong>Hub catalog is unavailable right now</strong>
+      <span>You can finish setup now and add plugins anytime from System → Modules.</span>
+    </div>
+
     <div v-else class="obm-empty">
       <Icon icon="tabler:package-off" aria-hidden="true" />
-      <strong>{{ query ? 'No packages match this search' : 'Everything available is already installed' }}</strong>
-      <span v-if="query">Try another name or clear the search.</span>
+      <strong>{{ query || selectedTags.length ? 'No packages match these filters' : 'Everything available is already installed' }}</strong>
+      <span v-if="query || selectedTags.length">Try another keyword, remove a tag filter, or clear all filters.</span>
+      <button v-if="query || selectedTags.length" type="button" class="kx-btn kx-btn-ghost sm" @click="clearFilters">
+        Clear filters
+      </button>
     </div>
   </div>
 </template>
