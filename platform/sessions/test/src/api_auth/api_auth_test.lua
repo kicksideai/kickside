@@ -27,7 +27,7 @@ local function make_actor(id: string)
     return { id = function() return id end }
 end
 
-local function invoke_favorite(actor: any, body: any, sessions: any)
+local function invoke_favorite(actor: any, body: any, sessions: any): (any, { any }, { any })
     local req = make_req(body, nil)
     local res, state = make_res()
     local writes: { any } = {}
@@ -140,7 +140,9 @@ local function define_tests()
                 "kickside.sessions.api:favorite.endpoint",
                 "kickside.sessions.api:start_token.endpoint",
             }) do
-                test.not_nil(registry.get(ep), ep)
+                local ep_entry, ep_err = registry.get(ep)
+                test.is_nil(ep_err, ep)
+                test.not_nil(ep_entry, ep)
                 test.eq(policy:evaluate(member, "access", ep), "allow", ep)
                 test.eq(policy:evaluate(member, "funcs.call", ep), "undefined", ep)
             end
