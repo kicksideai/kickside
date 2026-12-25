@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.114](https://github.com/kicksideai/kickside/compare/kickside-v0.2.113...kickside-v0.2.114) (2026-12-25)
+
+
+### Bug Fixes
+
+* **app,sessions:** register host Tabler icons synchronously on boot for @iconify/vue and iconify-icon ([#1580](https://github.com/kicksideai/kickside/issues/1580)) ([ec37673](https://github.com/kicksideai/kickside/commit/ec37673f34143cffc2d37c5b2a99b9f700696166))
+* **app:** return to the requested page after expired-session sign-in ([#1579](https://github.com/kicksideai/kickside/issues/1579)) ([9ef4577](https://github.com/kicksideai/kickside/commit/9ef4577d9ef075b97e4f8c376c3ccce6bb4be6b2))
+* **app:** treat reverse-proxy 502/504 responses as connection lost ([#1571](https://github.com/kicksideai/kickside/issues/1571)) ([816b4c6](https://github.com/kicksideai/kickside/commit/816b4c6f8540b3081d7f7a7735a97b6d6295dc66))
+
 ## [0.2.113](https://github.com/kicksideai/kickside/compare/kickside-v0.2.112...kickside-v0.2.113) (2026-12-25)
 
 

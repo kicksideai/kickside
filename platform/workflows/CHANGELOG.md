@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.46](https://github.com/kicksideai/kickside/compare/workflows-v0.2.45...workflows-v0.2.46) (2026-12-25)
+
+
+### Bug Fixes
+
+* **workflows,agents:** render kickside-run-state in tool-approval chats ([#1568](https://github.com/kicksideai/kickside/issues/1568)) ([e9ba33b](https://github.com/kicksideai/kickside/commit/e9ba33b30cb9b21e48a746351154e8196a248e89))
+* **workflows:** defer post-commit maintenance wake during owner failover ([#1570](https://github.com/kicksideai/kickside/issues/1570)) ([bdd81b4](https://github.com/kicksideai/kickside/commit/bdd81b4d4920e7a52f29f7eff9c3c70e3e9893e9))
+
 ## [0.2.45](https://github.com/kicksideai/kickside/compare/workflows-v0.2.44...workflows-v0.2.45) (2026-12-25)
 
 

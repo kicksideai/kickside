@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.94](https://github.com/kicksideai/kickside/compare/inbox-v0.1.93...inbox-v0.1.94) (2026-12-25)
+
+
+### Bug Fixes
+
+* **inbox:** declutter search and filter bar into dedicated toolbar ([#1574](https://github.com/kicksideai/kickside/issues/1574)) ([1fa25ef](https://github.com/kicksideai/kickside/commit/1fa25ef23ecdfe299c98d27ae0a7b01045d1ca57))
+
 ## [0.1.93](https://github.com/kicksideai/kickside/compare/inbox-v0.1.92...inbox-v0.1.93) (2026-12-25)
 
 
