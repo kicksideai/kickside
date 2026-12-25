@@ -6,10 +6,20 @@ import type { ProxyApiInstance } from '../types'
 // a read without an answer sets it, the next answered navigation clears it.
 export const connectionLost = ref(false)
 
-/** A request that got no answer at all. An error of a running KickSide carries its response. */
+const UPSTREAM_DOWN_STATUSES = new Set([502, 504])
+
+/**
+ * A request that got no answer from KickSide itself: either a network failure
+ * with no HTTP response, or a reverse-proxy upstream failure (502 Bad Gateway
+ * or 504 Gateway Timeout). Application errors (including 503 while KickSide is
+ * unavailable or installing modules) carry an answer from the application.
+ */
 export function gotNoAnswer(cause: unknown): boolean {
-  const failure = cause as { code?: string; response?: unknown } | null
-  return failure?.code === 'ERR_NETWORK' && !failure.response
+  const failure = cause as { code?: string; response?: { status?: number } } | null
+  if (!failure) return false
+  if (failure.code === 'ERR_NETWORK' && !failure.response) return true
+  const status = failure.response?.status
+  return typeof status === 'number' && UPSTREAM_DOWN_STATUSES.has(status)
 }
 
 /**
