@@ -1,5 +1,4 @@
 local ctx = require("ctx")
-local security = require("security")
 local component = require("component")
 local oauth_repo = require("oauth_repo")
 local refresh_schedule = require("refresh_schedule")
@@ -20,27 +19,19 @@ local function handle(request_dto)
         }
     end
 
-    local actor = security.actor()
-    if actor ~= nil then
+    local pending, pending_err = oauth_repo.is_delete_pending(component_id :: string)
+    if pending_err then
+        return {
+            success = false,
+            error = "Failed to verify deletion state: " .. tostring(pending_err)
+        }
+    end
+    if not pending then
         local _, access_err = component.validate_access(component_id :: string, component.ACCESS.DELETE)
         if access_err then
             return {
                 success = false,
                 error = tostring(access_err)
-            }
-        end
-    else
-        local pending, pending_err = oauth_repo.is_delete_pending(component_id :: string)
-        if pending_err then
-            return {
-                success = false,
-                error = "Failed to verify deletion state: " .. tostring(pending_err)
-            }
-        end
-        if not pending then
-            return {
-                success = false,
-                error = "permission denied: component access requires an actor or active deletion intent"
             }
         end
     end

@@ -263,8 +263,6 @@ entries:
   - name: interleaved_delete_binding
     kind: library.lua
     source: file://../src_link/binding/delete_connection_func.lua
-    modules:
-      - security
     imports:
       ctx: app:authorized_delete_context
       component: kickside.component:component

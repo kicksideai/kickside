@@ -15,7 +15,6 @@ entries:
     source: file://delete_connection_func.lua
     modules:
       - ctx
-      - security
     imports:
       component: kickside.component:component
       oauth_repo: kickside.oauth.persist:oauth_repo
