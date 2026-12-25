@@ -295,7 +295,7 @@ pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-he
 .fr-finish .fr-actions { margin-top: 2px; padding-top: 10px; }
 
 /* ─── Feature showcase ──────────────────────────────────────────────── */
-.fr-showcase { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.fr-showcase { margin-top: 2px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
 .fr-showcase-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .fr-showcase-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--p-text-color); }
 .fr-showcase-head p { font-size: 12px; color: var(--p-text-muted-color); }
@@ -308,7 +308,7 @@ pre.fr-code { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; line-he
 }
 .fr-sc-card:hover { border-color: var(--kx-border-strong); box-shadow: var(--kx-shadow-sm); transform: translateY(-1px); }
 .fr-sc-stage {
-  position: relative; height: 86px; padding: 8px 12px;
+  position: relative; height: 74px; padding: 6px 12px;
   display: flex; align-items: center; justify-content: center;
   border-bottom: 1px solid var(--fr-line);
   background: color-mix(in srgb, var(--kx-surface-2) 65%, var(--p-content-background));

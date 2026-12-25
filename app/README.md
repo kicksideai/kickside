@@ -22,7 +22,7 @@ The console prints:
 KickSide is ready: open http://localhost:8085/setup to create the administrator account
 ```
 
-Open <http://localhost:8085> on the same machine and create the administrator
+Open <http://localhost:8085/setup> on the same machine and create the administrator
 account. The workspace opens and offers a checklist: name the workspace, add a
 logo, connect an AI model, install modules and connect an external agent. Every
 item is optional. The checklist is offered at each sign-in until you finish or
@@ -222,15 +222,14 @@ read it through Keeper's log tools in that start; console logging is unchanged.
 ## Modules in setup
 
 The **Modules** item of the Finish setup checklist (also System -> Modules
-later) offers cards that install packages resolved against the live Hub catalog
+later) offers cards that install modules resolved against the live Hub catalog
 at install time. **Connect your AI tool** (the MCP server) is preselected. The
-other cards are **Read and search documents**, **Track team work**, **Automate
-repeat work**, **Investigate with sources**, **Manage customers and prospects**,
-**Send email from workflows**, **Organize and plan a workspace**, **Visual
-Workflows** and **Web search providers**. Knowledge, Memory, Agents, inbox and
-automations, and Sign in with Google ship with the base install and are listed
-as already included. The cards are declared in
-`src/app/composition/_index.yaml`.
+other cards are **Write, edit and search documents**, **Track team work**,
+**Automate repeat work**, **Investigate with sources**, **Manage customers and
+prospects**, **Send email from workflows**, **Organize and plan a workspace**,
+and **Build live dashboards**. Knowledge, Memory, Agents, inbox and automations,
+and Sign in with Google ship with the base install and are listed as already
+included. The cards are declared in `src/app/composition/_index.yaml`.
 
 ## Development
 

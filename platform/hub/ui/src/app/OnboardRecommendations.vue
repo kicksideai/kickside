@@ -84,7 +84,7 @@ const action = computed<ReviewAction>(() => {
   if (showRun.value && runFailed.value.length) return { label: 'Retry failed', icon: 'tabler:refresh', disabled: false }
   if (installable.value.length) {
     const count = installable.value.length
-    return { label: `Install ${count} package${count === 1 ? '' : 's'}`, icon: 'tabler:download', disabled: false }
+    return { label: `Install ${count} module${count === 1 ? '' : 's'}`, icon: 'tabler:download', disabled: false }
   }
   return { label: 'Continue', icon: 'tabler:arrow-right', disabled: profilesLoading.value }
 })
@@ -203,14 +203,14 @@ onBeforeUnmount(() => {
           :value="tab"
           label="Ways to choose modules"
           :items="[
-            { value: 'offers', label: 'What you want to do', count: offers.length, controls: 'obm-panel-offers' },
-            { value: 'connections', label: 'Connect apps', count: appCount, controls: 'obm-panel-connections' },
-            { value: 'browse', label: 'Browse everything', controls: 'obm-panel-browse' },
+            { value: 'offers', label: 'Use cases', count: offers.length, controls: 'obm-panel-offers' },
+            { value: 'connections', label: 'Apps', count: appCount, controls: 'obm-panel-connections' },
+            { value: 'browse', label: 'Browse all', controls: 'obm-panel-browse' },
           ]"
           @update:value="tab = $event as Tab"
         />
 
-        <div v-show="tab === 'offers'" id="obm-panel-offers" role="tabpanel" aria-label="What you want to do" class="obm-panel">
+        <div v-show="tab === 'offers'" id="obm-panel-offers" role="tabpanel" aria-label="Use cases" class="obm-panel">
           <ul v-if="profilesLoading" class="obm-offers" aria-hidden="true">
             <li v-for="index in 4" :key="index" class="obm-offer is-skeleton km-skel" />
           </ul>
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
           </section>
         </div>
 
-        <div v-show="tab === 'connections'" id="obm-panel-connections" role="tabpanel" aria-label="Connect apps" class="obm-panel">
+        <div v-show="tab === 'connections'" id="obm-panel-connections" role="tabpanel" aria-label="Apps" class="obm-panel">
           <OnboardConnections
             :profiles="connections"
             :selection="selection"
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <div v-show="tab === 'browse'" id="obm-panel-browse" role="tabpanel" aria-label="Browse everything" class="obm-panel">
+        <div v-show="tab === 'browse'" id="obm-panel-browse" role="tabpanel" aria-label="Browse all" class="obm-panel">
           <OnboardBrowse
             v-model:prompt="prompt"
             v-model:query="browseQuery"

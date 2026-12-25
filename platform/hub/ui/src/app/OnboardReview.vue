@@ -48,7 +48,7 @@ const percent = computed(() => props.total ? Math.round((props.completed / props
 const summary = computed(() => {
   if (props.running || props.total) return `${props.completed} of ${props.total} installed`
   if (!installable.value.length) return 'Nothing new to install'
-  return `${installable.value.length} package${installable.value.length === 1 ? '' : 's'} will install`
+  return `${installable.value.length} module${installable.value.length === 1 ? '' : 's'} will install`
 })
 const statusIcon: Record<LedgerRow['status'], string> = {
   pending: 'tabler:clock',
@@ -125,7 +125,7 @@ const statusLabel: Record<LedgerRow['status'], string> = {
             <span class="obm-review-name">{{ row.label }}</span>
           </li>
         </ul>
-        <p v-else class="obm-review-empty">Pick an offer, an app or a package.</p>
+        <p v-else class="obm-review-empty">Pick a use case, an app, or a module.</p>
       </section>
 
       <section v-if="missing.length" class="obm-review-block is-missing" aria-label="Not available">

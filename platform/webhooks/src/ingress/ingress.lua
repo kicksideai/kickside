@@ -8,6 +8,7 @@
 -- webhook both return 404 so the endpoint never reveals which ids exist.
 
 local hash = require("hash")
+local crypto = require("crypto")
 local consts = require("webhook_consts")
 local validator = require("webhook_validator")
 
@@ -19,6 +20,7 @@ type Deps = {
     repo: any?,
     validator: any?,
     hash: any?,
+    crypto: any?,
 }
 
 local function repo_of(deps: Deps?): any
@@ -28,6 +30,10 @@ end
 
 local function hash_of(deps: Deps?): any
     return (deps and deps.hash) or hash
+end
+
+local function crypto_of(deps: Deps?): any
+    return (deps and deps.crypto) or crypto
 end
 
 local function validate_of(deps: Deps?): any
@@ -53,7 +59,7 @@ function M.process(webhook_id: any, secret: any, payload: any, deps: Deps?, idem
     if type(secret) ~= "string" or secret == "" then
         return 401, { success = false, error = "secret required" }
     end
-    if hash_of(deps).sha256(secret :: string) ~= tostring(r.secret_hash) then
+    if not crypto_of(deps).constant_time_compare(hash_of(deps).sha256(secret :: string), tostring(r.secret_hash)) then
         return 401, { success = false, error = "invalid secret" }
     end
 

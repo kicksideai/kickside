@@ -23,7 +23,7 @@ function uninstallMessage(reply?: UninstallReply): string {
   if (reply?.code === 'UNINSTALL_APPLY_FAILED' && apply?.code === 'CONFLICT'
     && typeof apply.message === 'string'
     && apply.message.split('\n', 1)[0] === 'registry publish failed: Operation already in progress: apply_changes') {
-    return 'Keeper is applying registry changes.'
+    return 'Workspace changes are still being applied. Wait a moment and try again.'
   }
   return 'Setup could not remove itself.'
 }

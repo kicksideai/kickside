@@ -128,5 +128,71 @@ return {run = test.run_cases(function()
             test.eq(fixture.calls.exclusion, 1)
             test.is_nil(fixture.calls.provision)
         end)
+        test.it("propagates native error when registry.commit subscription refuses", function()
+            local source = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "registry bus unavailable",
+                details = {code = "registry_bus"}})
+            fixture.reset("registry_subscribe", source)
+            fields(invoke(), source)
+            test.eq(fixture.calls.registry_subscribe, 1)
+            test.is_nil(fixture.calls.provision)
+        end)
+        test.it("ignores unrelated registry commits and re-provisions when a scope:system declaration is added", function()
+            fixture.reset("", nil)
+            fixture.auto_finish = false
+            fixture.on_converge = function(step: integer)
+                if step == 1 then
+                    -- Unrelated commit (unchanged system declarations) must not re-run provisioning.
+                    fixture.emit_registry_commit()
+                    -- Followed by a hot-installed scope:system declaration (e.g. kickside/mail).
+                    coroutine.spawn(function()
+                        time.sleep("40ms")
+                        fixture.set_declarations({
+                            { impl_id = "kickside.core.lifecycle:system_lifecycle", class = "lifecycle", scope = "system", grants = {}, projections = {} },
+                            { impl_id = "kickside.mail.binding:library", class = "mail.library", scope = "system",
+                              grants = { { subject_id = "system:kickside.mail.library_sharing", subject_type = "user", access_mask = 8 } },
+                              projections = {} },
+                        })
+                        fixture.emit_registry_commit()
+                    end)
+                end
+            end
+            fixture.on_provision = function(step: integer)
+                if step == 2 then
+                    fixture.finish()
+                end
+            end
+            local out = boot.main(nil)
+            test.is_true(out.ok)
+            test.eq(fixture.calls.provision, 2)
+            test.eq(fixture.calls.converge, 1)
+            test.eq(fixture.calls.registry_subscribe, 1)
+            test.eq(fixture.calls.registry_close, 1)
+        end)
+        test.it("retries a retryable provisioning failure after a hot-install registry commit", function()
+            fixture.reset("", nil)
+            fixture.auto_finish = false
+            fixture.provision_errors = {
+                [2] = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "transient db unavailable"}),
+            }
+            fixture.on_converge = function(step: integer)
+                if step == 1 then
+                    fixture.set_declarations({
+                        { impl_id = "kickside.core.lifecycle:system_lifecycle", class = "lifecycle", scope = "system", grants = {}, projections = {} },
+                        { impl_id = "kickside.mail.binding:library", class = "mail.library", scope = "system", grants = {}, projections = {} },
+                    })
+                    fixture.emit_registry_commit()
+                end
+            end
+            fixture.on_provision = function(step: integer)
+                if step == 3 then
+                    fixture.finish()
+                end
+            end
+            local out = boot.main(nil)
+            test.is_true(out.ok)
+            test.eq(fixture.calls.provision, 3)
+            test.eq(fixture.calls.converge, 1)
+            test.eq(fixture.calls.registry_close, 1)
+        end)
     end)
 end)}

@@ -16,6 +16,7 @@ function M.request()
                 stream = function() return bytes end,
             } } } }
         end,
+        header = function() return nil end,
         query = function(_, key) return key == "token" and ctx.get("upload_token") or nil end }
 end
 function M.response()

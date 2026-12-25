@@ -62,7 +62,7 @@ describe('setup page', () => {
     expect(heading()).toBe('Create your administrator account')
     expect(wrapper!.findAll('.fr-step-label').map(label => label.text())).toEqual(['Your account', 'Your workspace'])
     expect(wrapper!.find('.fr-step-count').exists()).toBe(false)
-    expect(wrapper!.text()).toContain('This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later.')
+    expect(wrapper!.text()).toContain('Your private AI workspace for documents, wikis, dashboards, workflows, and agents.')
     await wrapper!.get('#fr-name').setValue('Owner')
     await wrapper!.get('#fr-email').setValue('owner@example.com')
     await wrapper!.get('#fr-password').setValue('owner-password')
