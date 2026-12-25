@@ -15,7 +15,7 @@
 .wf-runs-loading svg { width: 15px; height: 15px; }
 .wf-runs-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: 50vh; margin: -2px; padding: 2px; }
 /* A row keeps its content height; the bounded list scrolls rather than shrinking rows. */
-.wf-runs-row {
+.wf-runs-row.p-button {
   display: grid; grid-template-columns: 90px minmax(0, 1fr) 64px max-content 14px;
   align-items: center; gap: 16px; padding: 12px; min-height: 64px;
   flex: none; width: 100%; text-align: left;
@@ -34,7 +34,7 @@
 .wf-run-notice-action { margin-left: auto; flex: none; white-space: nowrap; }
 
 @media (max-width: 600px) {
-  .wf-runs-row { grid-template-columns: 80px minmax(0, 1fr) max-content; gap: 12px; }
+  .wf-runs-row.p-button { grid-template-columns: 80px minmax(0, 1fr) max-content; gap: 12px; }
   .wf-runs-row .wf-run-version-tag { grid-column: 1; }
   .wf-runs-row .wf-runs-go { grid-column: 3; justify-self: end; }
 }
@@ -43,6 +43,7 @@
 .wf-panel-hdr--run { color: var(--wf-accent-fg); }
 .wf-panel-hdr--run svg { width: 15px; height: 15px; }
 .wf-panel-hdr--run .wf-panel-hdr-kind { color: var(--wf-accent-fg); }
+.wf-panel--run .wf-panel-how { background: var(--wf-surface); }
 .wf-panel-how .wf-runs-badge { margin-right: 6px; vertical-align: middle; }
 .wf-run-output {
   margin: 6px 2px 0; padding: 10px; border-radius: var(--wf-radius);

@@ -13,6 +13,10 @@ describe('agent dialog content geometry contract', () => {
     expect(form).toContain("content: { class: 'kx-modal-content' }")
   })
 
+  it('keeps the section list right below the name and description', () => {
+    expect(css).toMatch(/\.kx-2p-l\s*>\s*\.kx-form\s*\{[^}]*flex:\s*none;[^}]*min-height:\s*auto;/s)
+  })
+
   it('does not reach into PrimeVue internals to override the wrapper', () => {
     expect(css).not.toMatch(/\.p-dialog-content\s*\{/)
     expect(css).not.toMatch(/!important\s*[;}]/)

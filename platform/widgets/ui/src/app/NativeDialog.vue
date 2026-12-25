@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   visible: boolean
@@ -34,7 +35,9 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close() })
     <header :class="headerClass">
       <slot name="header" />
       <Button type="button" text severity="secondary" aria-label="Close dialog"
-        :disabled="busy" @click="emit('close')">×</Button>
+        :disabled="busy" @click="emit('close')">
+        <template #icon="{ class: iconClass }"><Icon icon="tabler:x" aria-hidden="true" :class="iconClass" /></template>
+      </Button>
     </header>
     <div :class="contentClass"><slot /></div>
     <footer v-if="$slots.footer" :class="footerClass"><slot name="footer" /></footer>

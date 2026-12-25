@@ -24955,7 +24955,9 @@ const AL = "What should flow here?", hf = "e.g. use the first search result’s 
       f(o).error ? (y(), ce(f(Xe), {
         key: 10,
         class: "wf-banner wf-banner--error",
+        pt: { content: { class: "wf-err-content" } },
         severity: "error",
+        closable: "",
         onClose: u[10] || (u[10] = (d) => f(o).error = "")
       }, {
         default: se(() => [

@@ -134,7 +134,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       <Button class="wf-run-notice-action" @click="model.stopRun">Back to editing</Button>
     </Message>
 
-    <Message v-if="model.error" class="wf-banner wf-banner--error" severity="error" @close="model.error = ''">
+    <Message v-if="model.error" class="wf-banner wf-banner--error" :pt="{ content: { class: 'wf-err-content' } }" severity="error" closable @close="model.error = ''">
       <span>{{ model.errorView.message }}</span>
       <span v-if="model.errorView.code" class="wf-err-code">{{ model.errorView.code }}</span>
     </Message>
