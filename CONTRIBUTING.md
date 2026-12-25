@@ -7,20 +7,21 @@ request explains how to sign.
 
 ## Development and testing
 
-Install Wippy, Node.js 22, npm, Make, and Python 3 with PyYAML. Follow the
+Install Wippy, Node.js 22, npm, and Make. All repository scripts and checks are
+pure Node.js (`.mjs`) and Lua (`0 .py` files). Follow the
 [application quick start](README.md#quick-start). Read the
-[developer handbook](https://github.com/kicksideai/docs/blob/main/building-modules/index.md)
+[canonical module handbook](https://github.com/kicksideai/docs/blob/main/building-modules/canonical-handbook.md),
+[developer handbook](https://github.com/kicksideai/docs/blob/main/building-modules/index.md),
 and [testing guide](https://github.com/kicksideai/docs/blob/main/building-modules/testing.md).
 
-From the repository root, run:
+From the repository root, run contract, source-convention, and documentation checks:
 
 ```sh
-sh scripts/local-wippy-gate.sh
-sh scripts/local-frontend-gate.sh
+node --test scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+node --test app/test/documentation-sources.test.mjs
 ```
 
-The Wippy gate currently requires `WIPPY_HUB_TOKEN`; supply your own Hub token
-through the environment and keep it out of commits. For a focused backend
+For a focused backend
 change, run its module target, for example `make -C platform/automation test`.
 Use the documented harness profiles for SQLite and PostgreSQL when persistence
 or migrations change. Frontend source and generated served assets belong in the

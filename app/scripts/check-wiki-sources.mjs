@@ -135,6 +135,18 @@ for (const page of pages) {
   }
 
   const markdown = await readFile(page, 'utf8')
+  const FORBIDDEN_LEGACY = [
+    ['legacy dashboards-plugin package', /\bkickside\/dashboards-plugin\b/],
+    ['legacy dashboards_plugin namespace', /\bkickside\.dashboards_plugin\b/],
+    ['legacy wippy/dashboards package', /\bwippy\/dashboards\b/],
+    ['legacy spiralscout/storage package', /\bspiralscout\/storage\b/],
+  ]
+  for (const [label, pattern] of FORBIDDEN_LEGACY) {
+    if (pattern.test(markdown)) {
+      console.error(`Forbidden legacy reference (${label}) in documentation page: ${sourceRelative}`)
+      failed = true
+    }
+  }
   const markdownLines = markdown.split('\n')
   let fenced = false
   for (let index = 0; index + 1 < markdownLines.length; index += 1) {

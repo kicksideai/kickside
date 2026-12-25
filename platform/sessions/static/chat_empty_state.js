@@ -1,5 +1,5 @@
 import { W as s, n as o } from "./wc-runtime-BBSBE2tV.js";
-import { s as i } from "./styles-CmNAW0WY.js";
+import { s as i } from "./styles-Br3qUgMq.js";
 import { define as r } from "@wippy-fe/proxy";
 class e extends s {
   static get wippyConfig() {
@@ -21,7 +21,7 @@ class e extends s {
   }
   static get vueConfig() {
     return o(
-      () => import("./chat_empty_state-mount-D5knPRCx.js").then((t) => t.mountConfig),
+      () => import("./chat_empty_state-mount-DUNJqUhU.js").then((t) => t.mountConfig),
       {
         surface: "page",
         loading: "Loading…",
