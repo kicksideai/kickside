@@ -86,10 +86,10 @@ jobs:
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
       run: |
         set -euo pipefail
-        unset WIPPY_REGISTRY_URL
+        unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         test -n "$WIPPY_HUB_TOKEN" || { echo 'WIPPY_HUB_TOKEN is required to publish companion modules' >&2; exit 1; }
         wippy auth login --registry https://hub.wippy.ai --token "$WIPPY_HUB_TOKEN"
-        node scripts/publish-release-modules.mjs --repository . --wippy wippy
+        node scripts/publish-release-modules.mjs --repository . --wippy wippy --registry https://hub.wippy.ai
   publish-app:
     needs: [release-please, publish-modules]
     if: needs.release-please.outputs.publication == 'hosted' && needs.release-please.outputs.app_created == 'true'
@@ -118,14 +118,14 @@ jobs:
         WIPPY_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
       run: |
         set -euo pipefail
-        unset WIPPY_REGISTRY_URL
+        unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         make -C app release-dependencies WIPPY=wippy
     - name: Build and verify application package
       env:
         APP_VERSION: ${{ needs.release-please.outputs.app_version }}
       run: |
         set -euo pipefail
-        unset WIPPY_REGISTRY_URL
+        unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         make -C app release-check VERSION="$APP_VERSION" WIPPY_BIN=wippy
     - name: Publish verified application release
       env:
@@ -133,7 +133,7 @@ jobs:
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
       run: |
         set -euo pipefail
-        unset WIPPY_REGISTRY_URL
+        unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         test -n "$WIPPY_HUB_TOKEN" || { echo 'WIPPY_HUB_TOKEN is required to publish the application' >&2; exit 1; }
         wippy auth login --registry https://hub.wippy.ai --token "$WIPPY_HUB_TOKEN"
         make -C app release-publish VERSION="$APP_VERSION" WIPPY_BIN=wippy

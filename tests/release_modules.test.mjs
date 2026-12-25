@@ -217,4 +217,39 @@ describe('ReleasePublication', () => {
     assert.throws(() => runPublication(['../unknown']))
     assert.deepEqual(events(), [])
   })
+
+  it('targets the authoritative registry even when runner cache env vars are set', () => {
+    withEnv({
+      WIPPY_REGISTRY: 'https://hub-cache.arc-cache.svc.cluster.local:8443',
+      WIPPY_REGISTRY_URL: 'https://stale-cache.example',
+    }, () => {
+      runPublication(['platform/first'])
+    })
+    const published = events().filter(e => e.step === 'publish')
+    const installed = events().filter(e => e.step === 'install')
+    assert.equal(published.length, 1)
+    assert.equal(published[0].registry, 'https://hub.wippy.ai')
+    assert.equal(published[0].envRegistry, 'https://hub.wippy.ai')
+    assert.equal(published[0].envRegistryUrl, null)
+    assert.ok(installed.length >= 1)
+    for (const ev of installed) {
+      assert.equal(ev.envRegistry, 'https://hub.wippy.ai')
+      assert.equal(ev.envRegistryUrl, null)
+    }
+  })
+
+  it('forwards an explicit custom --registry URL to publish and verification', () => {
+    withEnv({ WIPPY_REGISTRY: 'https://hub-cache.arc-cache.svc.cluster.local:8443' }, () => {
+      publish(root, ['platform/first'], wippy, { registry: 'https://hub.example.test' })
+    })
+    const published = events().filter(e => e.step === 'publish')
+    const installed = events().filter(e => e.step === 'install')
+    assert.equal(published.length, 1)
+    assert.equal(published[0].registry, 'https://hub.example.test')
+    assert.equal(published[0].envRegistry, 'https://hub.example.test')
+    assert.ok(installed.length >= 1)
+    for (const ev of installed) {
+      assert.equal(ev.envRegistry, 'https://hub.example.test')
+    }
+  })
 })
