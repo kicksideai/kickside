@@ -44,16 +44,33 @@ afterAll(() => {
   if (fixtureRoot) rmSync(fixtureRoot, { recursive: true })
 })
 
-async function navigateWithoutToken(entry: string, stored: string | null = null) {
+async function navigateWithoutToken(
+  entry: string,
+  stored: string | null = null,
+  opts: { pathname?: string; search?: string; hash?: string; redirectParam?: string | null } = {},
+) {
   const html = readFileSync(join(fixtureRoot, 'vendor', 'wippy', 'facade', entry), 'utf8')
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
   const shell = scripts.at(-1)?.[1]
   expect(shell).toBeDefined()
 
   const errors: unknown[][] = []
-  const location = { href: '', origin: 'http://localhost:8085', pathname: '/' }
+  const location = {
+    href: '',
+    origin: 'http://localhost:8085',
+    pathname: opts.pathname ?? '/',
+    search: opts.search ?? '',
+    hash: opts.hash ?? '',
+  }
   const getItem = vi.fn(() => stored)
-  const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ login_path: '/login', env: {} }) }))
+  const fetch = vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      login_path: '/login',
+      ...(opts.redirectParam ? { login_redirect_param: opts.redirectParam } : {}),
+      env: {},
+    }),
+  }))
   const createElement = vi.fn()
   const context = {
     window: { location, addEventListener: vi.fn(), removeEventListener: vi.fn() },
@@ -88,6 +105,20 @@ describe('facade pre-auth shell', () => {
       const { errors, location } = await navigateWithoutToken(entry, '{broken')
       expect(location.href).toBe('/login')
       expect(errors).toEqual([])
+    })
+
+    it(`${entry} keeps /login clean at root and preserves deep links via next`, async () => {
+      const root = await navigateWithoutToken(entry, null, { pathname: '/', redirectParam: 'next' })
+      expect(root.location.href).toBe('/login')
+      expect(root.errors).toEqual([])
+
+      const deep = await navigateWithoutToken(entry, null, {
+        pathname: '/uploads',
+        search: '?tab=recent',
+        redirectParam: 'next',
+      })
+      expect(deep.location.href).toBe('http://localhost:8085/login?next=%2Fuploads%3Ftab%3Drecent')
+      expect(deep.errors).toEqual([])
     })
   }
 })

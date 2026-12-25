@@ -129,8 +129,8 @@ modules:
       version: 0.7.49
       hash: ca276233fc4f7217d53e3f80154c7eadb219530688d0d59f693a9f230666705a
     - name: wippy/facade
-      version: 0.6.62
-      hash: d5af1f698bc69fa7edf58a23b6a842f85e838d50686d0fce2dad8e7ede859913
+      version: 0.6.64
+      hash: 8f851f9420135fb9e285277a73e7d00bba7eb542437833fcd43cecb1330f3376
     - name: wippy/llm
       version: 0.5.34
       hash: f84e5379db9976435a98e4b296a769f2fe60f57b88cec6170e5db92e45d58360
