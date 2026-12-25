@@ -1,7 +1,8 @@
 import { W as o, l as n, P as i } from "./wc-runtime-P07ojyjC.js";
-import { s as r } from "./styles-BdN0QDrT.js";
-import { define as s } from "@wippy-fe/proxy";
-const p = {
+import { r, s } from "./icons-C1BFPOir.js";
+import { define as p } from "@wippy-fe/proxy";
+r();
+const a = {
   type: "object",
   properties: {
     // config carries { connection_id } as a JSON object; the host parser only
@@ -14,9 +15,9 @@ const p = {
 class e extends o {
   static get wippyConfig() {
     return {
-      propsSchema: p,
+      propsSchema: a,
       hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"],
-      inlineCss: r
+      inlineCss: s
     };
   }
   static get vueConfig() {
@@ -26,7 +27,7 @@ class e extends o {
 async function u() {
   return e;
 }
-s(import.meta.url, e);
+p(import.meta.url, e);
 export {
   u as webComponent
 };

@@ -3,12 +3,15 @@ import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
-import Select from 'primevue/select'
 import Button from 'primevue/button'
 import { loadByTagName } from '@wippy-fe/proxy'
 import { apiError } from '../constants'
+import { registerConnectionIcons } from '../icons'
 import { useConnectionOAuth } from './useConnectionOAuth.ts'
-import type { Provider, CredentialField, CredentialOption } from './connection-picker.types.ts'
+import CredentialFieldRow from './CredentialFieldRow.vue'
+import type { Provider, CredentialField, FieldCondition } from './connection-picker.types.ts'
+
+registerConnectionIcons()
 
 const dialogPt = {
   header: { class: 'kx-modal-head' },
@@ -45,14 +48,68 @@ const customUiError = ref('')
 const connName = ref('')
 const selectedScopes = ref<Set<string>>(new Set())
 const credentialValues = ref<Record<string, string | boolean>>({})
+const revealedPasswords = ref<Record<string, boolean>>({})
+const advancedOpen = ref(false)
+const invalidFieldKeys = ref<Set<string>>(new Set())
 const searchInput = ref<HTMLInputElement | null>(null)
 const nameInput = ref<HTMLInputElement | null>(null)
+const formEl = ref<HTMLElement | null>(null)
+const advPanelId = `kx-adv-panel-${Math.random().toString(36).slice(2, 9)}`
 
 
 const isReauth = computed(() => !!props.reauth)
 const hasCustomUi = computed(() => !!(selected.value && selected.value.create_ui_id))
 const isCredentialProvider = computed(() => !!(selected.value?.credential_schema && !selected.value?.oauth_provider))
 const credentialFields = computed(() => selected.value?.credential_schema?.fields ?? [])
+
+function fieldDefaultValue(field: CredentialField): string | boolean {
+  if (field.type === 'checkbox') return typeof field.default === 'boolean' ? field.default : false
+  if (field.default === undefined || field.default === null) return ''
+  return String(field.default)
+}
+
+function matchesCondition(rule?: FieldCondition): boolean {
+  if (!rule) return true
+  const refKey = rule.key || rule.field
+  if (!refKey) return false
+  return credentialValues.value[refKey] === rule.equals
+}
+
+function isFieldVisible(field: CredentialField): boolean {
+  return matchesCondition(field.visible_if)
+}
+
+function isFieldRequired(field: CredentialField): boolean {
+  return field.required === true || (field.required_if ? matchesCondition(field.required_if) : false)
+}
+
+interface FieldSectionGroup {
+  name: string
+  fields: CredentialField[]
+}
+
+function groupBySection(fields: CredentialField[]): FieldSectionGroup[] {
+  const groups: FieldSectionGroup[] = []
+  for (const field of fields) {
+    const name = (field.section ?? '').trim()
+    const last = groups[groups.length - 1]
+    if (last && last.name === name) {
+      last.fields.push(field)
+    } else {
+      groups.push({ name, fields: [field] })
+    }
+  }
+  return groups
+}
+
+const visibleCredentialFields = computed(() => credentialFields.value.filter(isFieldVisible))
+const primaryFields = computed(() => visibleCredentialFields.value.filter(f => !f.advanced))
+const advancedFields = computed(() => visibleCredentialFields.value.filter(f => !!f.advanced))
+const primaryGroups = computed(() => groupBySection(primaryFields.value))
+const advancedGroups = computed(() => groupBySection(advancedFields.value))
+const advancedCustomizedCount = computed(() =>
+  advancedFields.value.filter(f => credentialValues.value[f.key] !== fieldDefaultValue(f)).length
+)
 const key = (p: Provider) => p.provider ?? ''
 const label = (p: Provider) => p.title ?? p.name ?? p.oauth_provider ?? 'Provider'
 const icon = (p: Provider) => p.icon || 'tabler:plug'
@@ -122,8 +179,11 @@ function pick(p: Provider) {
   selectedScopes.value = new Set([...(p.default_scopes ?? []), ...chosen])
   credentialValues.value = {}
   for (const field of p.credential_schema?.fields ?? []) {
-    credentialValues.value[field.key] = field.type === 'checkbox' ? false : ''
+    credentialValues.value[field.key] = fieldDefaultValue(field)
   }
+  revealedPasswords.value = {}
+  advancedOpen.value = false
+  invalidFieldKeys.value = new Set()
   connectError.value = ''
   pendingAuthUrl.value = ''
 }
@@ -131,6 +191,9 @@ function chooseAnother() {
   resetOAuthAttempt()
   unmountCustomUi()
   selected.value = null
+  revealedPasswords.value = {}
+  advancedOpen.value = false
+  invalidFieldKeys.value = new Set()
   connectError.value = ''
 }
 function isDefault(p: Provider, s: string) { return (p.default_scopes ?? []).includes(s) }
@@ -140,45 +203,52 @@ function toggleScope(s: string) {
   selectedScopes.value = next
 }
 
-function optionValue(option: string | CredentialOption): string {
-  return typeof option === 'string' ? option : (option.value ?? option.label ?? '')
+function updateCredentialValue(fieldKey: string, value: string | boolean) {
+  credentialValues.value[fieldKey] = value
+  if (invalidFieldKeys.value.has(fieldKey)) {
+    const next = new Set(invalidFieldKeys.value)
+    next.delete(fieldKey)
+    invalidFieldKeys.value = next
+  }
 }
 
-// PrimeVue Select options for a credential field of type "select": a leading
-// blank entry plus one { label, value } per declared option.
-function credentialSelectOptions(field: CredentialField): Array<{ label: string; value: string }> {
-  return [
-    { label: '', value: '' },
-    ...(field.options || []).map(option => ({
-      label: typeof option === 'string' ? option : (option.label || option.value || ''),
-      value: optionValue(option),
-    })),
-  ]
-}
-
-function credentialInputType(field: CredentialField): string {
-  if (field.type === 'password') return 'password'
-  if (field.type === 'url') return 'url'
-  if (field.type === 'email') return 'email'
-  return 'text'
+function togglePasswordReveal(fieldKey: string) {
+  revealedPasswords.value[fieldKey] = !revealedPasswords.value[fieldKey]
 }
 
 function credentialPrivateContext(): Record<string, string | boolean> {
   const out: Record<string, string | boolean> = {}
   for (const field of credentialFields.value) {
     const raw = credentialValues.value[field.key]
-    out[field.key] = typeof raw === 'string' ? raw.trim() : Boolean(raw)
+    if (field.type === 'checkbox') {
+      out[field.key] = Boolean(raw)
+    } else {
+      out[field.key] = raw === undefined || raw === null ? '' : String(raw).trim()
+    }
   }
   return out
 }
 
+function focusInvalidField(fieldKey: string) {
+  nextTick(() => {
+    const selector = `[data-field-key="${fieldKey}"] input, [data-field-key="${fieldKey}"] textarea, [data-field-key="${fieldKey}"] select`
+    const el = formEl.value?.querySelector(selector) as HTMLElement | null
+    el?.focus()
+  })
+}
+
 function credentialValidationError(): string {
-  for (const field of credentialFields.value) {
+  for (const field of visibleCredentialFields.value) {
     const value = credentialValues.value[field.key]
-    if (field.required && (value === undefined || value === false || (typeof value === 'string' && value.trim() === ''))) {
+    const empty = value === undefined || value === false || (typeof value === 'string' && value.trim() === '')
+    if (isFieldRequired(field) && empty) {
+      invalidFieldKeys.value = new Set([field.key])
+      if (field.advanced) advancedOpen.value = true
+      focusInvalidField(field.key)
       return `${field.label || field.key} is required`
     }
   }
+  invalidFieldKeys.value = new Set()
   return ''
 }
 
@@ -355,7 +425,7 @@ watch(open, v => { if (!v) emit('close') })
             </div>
 
             <!-- generic form: name + credentials / OAuth permissions -->
-            <div v-else class="kx-form">
+            <div v-else ref="formEl" class="kx-form">
               <p class="kx-2p-r-note">
                 <template v-if="isCredentialProvider">Enter credentials for <strong>{{ label(selected) }}</strong>. The connection is checked before it is saved.</template>
                 <template v-else-if="isReauth">Re-authorizing <strong>{{ label(selected) }}</strong> — adjust the permissions below and reconnect to update this connection.</template>
@@ -367,36 +437,57 @@ watch(open, v => { if (!v) emit('close') })
                 <input ref="nameInput" v-model="connName" type="text" class="kx-input" aria-label="Connection name" :disabled="connecting" @keydown.enter.prevent="doConnect" />
               </label>
 
-              <!-- credential fields -->
-              <label v-for="field in credentialFields" :key="field.key" class="kx-field">
-                <span class="kx-field-lbl">{{ field.label || field.key }}<span v-if="field.required" class="kx-field-hint-inline"> — required</span></span>
-                <Select
-                  v-if="field.type === 'select'"
-                  class="kx-select"
+              <!-- primary credential fields -->
+              <template v-for="(grp, gIdx) in primaryGroups" :key="`p-${gIdx}-${grp.name}`">
+                <div v-if="grp.name" class="kx-field-section-lbl">{{ grp.name }}</div>
+                <CredentialFieldRow
+                  v-for="field in grp.fields"
+                  :key="field.key"
+                  :field="field"
                   :model-value="credentialValues[field.key]"
-                  :options="credentialSelectOptions(field)"
-                  option-label="label"
-                  option-value="value"
                   :disabled="connecting"
-                  :aria-label="field.label || field.key"
-                  @update:model-value="credentialValues[field.key] = $event"
+                  :required="isFieldRequired(field)"
+                  :invalid="invalidFieldKeys.has(field.key)"
+                  :revealed="!!revealedPasswords[field.key]"
+                  @update:model-value="updateCredentialValue(field.key, $event)"
+                  @toggle-reveal="togglePasswordReveal(field.key)"
+                  @submit="doConnect"
                 />
-                <span v-else-if="field.type === 'checkbox'" class="kx-check">
-                  <input v-model="credentialValues[field.key]" type="checkbox" :disabled="connecting" />
-                  <span>{{ credentialValues[field.key] ? 'Enabled' : 'Disabled' }}</span>
-                </span>
-                <input
-                  v-else
-                  v-model="credentialValues[field.key]"
-                  :type="credentialInputType(field)"
-                  class="kx-input"
-                  :placeholder="field.placeholder || ''"
-                  :aria-label="field.label || field.key"
-                  :disabled="connecting"
-                  @keydown.enter.prevent="doConnect"
-                />
-                <span v-if="field.help" class="kx-field-hint-inline">{{ field.help }}</span>
-              </label>
+              </template>
+
+              <!-- collapsible advanced settings -->
+              <div v-if="advancedFields.length" class="kx-adv">
+                <button
+                  type="button"
+                  class="kx-adv-toggle"
+                  :aria-expanded="advancedOpen"
+                  :aria-controls="advPanelId"
+                  @click="advancedOpen = !advancedOpen"
+                >
+                  <Icon :icon="advancedOpen ? 'tabler:chevron-down' : 'tabler:chevron-right'" class="kx-adv-chev" aria-hidden="true" />
+                  <span class="kx-adv-title">Advanced settings</span>
+                  <span class="kx-adv-meta">{{ advancedFields.length }} {{ advancedFields.length === 1 ? 'option' : 'options' }}</span>
+                  <span v-if="advancedCustomizedCount" class="kx-adv-badge">{{ advancedCustomizedCount }} customized</span>
+                </button>
+                <div v-show="advancedOpen" :id="advPanelId" class="kx-adv-body">
+                  <template v-for="(grp, gIdx) in advancedGroups" :key="`a-${gIdx}-${grp.name}`">
+                    <div v-if="grp.name" class="kx-field-section-lbl">{{ grp.name }}</div>
+                    <CredentialFieldRow
+                      v-for="field in grp.fields"
+                      :key="field.key"
+                      :field="field"
+                      :model-value="credentialValues[field.key]"
+                      :disabled="connecting"
+                      :required="isFieldRequired(field)"
+                      :invalid="invalidFieldKeys.has(field.key)"
+                      :revealed="!!revealedPasswords[field.key]"
+                      @update:model-value="updateCredentialValue(field.key, $event)"
+                      @toggle-reveal="togglePasswordReveal(field.key)"
+                      @submit="doConnect"
+                    />
+                  </template>
+                </div>
+              </div>
 
               <!-- OAuth permissions -->
               <div v-if="!isCredentialProvider && (optionalScopes.length || alwaysIncluded)" class="kx-field">

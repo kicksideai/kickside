@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import { Icon } from '@iconify/vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import {api} from '@wippy-fe/proxy'
@@ -8,7 +9,7 @@ import {apiError} from '../constants'
 
 interface SecretField {path: string[]; type: 'string'}
 interface PresenceResponse {success: boolean; context_revision: number; secret_fields: SecretField[]; secrets: unknown}
-interface Edit {path: string[]; set: boolean; mode: 'keep' | 'replace' | 'clear'; value: string}
+interface Edit {path: string[]; set: boolean; mode: 'keep' | 'replace' | 'clear'; value: string; revealed: boolean}
 const props = defineProps<{connection: {component_id: string; name?: string}}>()
 const emit = defineEmits<{close: []; saved: []}>()
 const rows = ref<Edit[]>([])
@@ -28,7 +29,12 @@ function presence(value: unknown, path: string[]): boolean {
     || typeof (current as Record<string, unknown>).set !== 'boolean') throw new Error('Credential presence is unavailable')
   return (current as {set: boolean}).set
 }
-function forget() { for (const row of rows.value) row.value = '' }
+function forget() {
+  for (const row of rows.value) {
+    row.value = ''
+    row.revealed = false
+  }
+}
 onBeforeUnmount(forget)
 onMounted(async () => {
   try {
@@ -38,7 +44,7 @@ onMounted(async () => {
     rows.value = data.secret_fields.map(field => {
       if (!field || field.type !== 'string' || !Array.isArray(field.path) || !field.path.length
         || field.path.some(part => typeof part !== 'string' || !part)) throw new Error('Credential presence is unavailable')
-      return {path: field.path, set: presence(data.secrets, field.path), mode: 'keep', value: ''}
+      return {path: field.path, set: presence(data.secrets, field.path), mode: 'keep', value: '', revealed: false}
     })
     revision.value = data.context_revision
   } catch (err) { error.value = apiError(err) }
@@ -83,8 +89,20 @@ async function save() {
           <label><input v-model="row.mode" type="radio" :name="`secret-${index}`" value="replace"> Replace</label>
           <label><input v-model="row.mode" type="radio" :name="`secret-${index}`" value="clear"> Clear</label>
         </div>
-        <input v-if="row.mode === 'replace'" v-model="row.value" type="password" autocomplete="new-password"
-          class="kx-input" :aria-label="`Replace ${row.path.join('.')}`" @keydown.enter.prevent="save">
+        <span v-if="row.mode === 'replace'" class="kx-pw-wrap">
+          <input v-model="row.value" :type="row.revealed ? 'text' : 'password'" autocomplete="new-password"
+            class="kx-input kx-pw-input" :aria-label="`Replace ${row.path.join('.')}`" @keydown.enter.prevent="save">
+          <button
+            type="button"
+            class="kx-pw-toggle"
+            :disabled="saving"
+            :aria-label="row.revealed ? `Hide ${row.path.join('.')}` : `Show ${row.path.join('.')}`"
+            :aria-pressed="row.revealed"
+            @click.prevent="row.revealed = !row.revealed"
+          >
+            <Icon :icon="row.revealed ? 'tabler:eye-off' : 'tabler:eye'" aria-hidden="true" />
+          </button>
+        </span>
       </fieldset>
     </div>
     <template #footer>

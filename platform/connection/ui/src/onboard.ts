@@ -5,6 +5,9 @@ import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import type { ComponentProps } from './types.ts'
 import type { Events } from './constants.ts'
 import stylesText from './styles.css?inline'
+import { registerConnectionIcons } from './icons'
+
+registerConnectionIcons()
 
 
 
