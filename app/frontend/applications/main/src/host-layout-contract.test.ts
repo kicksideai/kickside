@@ -3,8 +3,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
+
+vi.unmock('@iconify/vue')
+import { addCollection, getIcon } from '@iconify/vue'
+import tabler from '@iconify-json/tabler/icons.json'
 
 // The host layout. Kickside declares a `chat` panel in the Web
 // Host's managed layout, rendered by the host's `@HOST/chat-wrapper` and driven
@@ -178,5 +182,56 @@ describe('facade parameters around the layout', () => {
   it('serves the generated host bundle from the app filesystem', () => {
     expect(parameter('content_fs')).toBe('app:app_fs')
     expect(readFileSync(join(appRoot, 'static/host-custom-css.facade.generated.css'), 'utf8').length).toBeGreaterThan(0)
+  })
+
+  it('registers host chrome and chat-wrapper Tabler icons synchronously via host_icon_sets', () => {
+    const raw = parameter('host_icon_sets')
+    expect(typeof raw).toBe('string')
+    const iconSets = JSON.parse(raw) as Record<string, Record<string, { body: string, width: number, height: number }>>
+    const hostTabler = iconSets.tabler
+    expect(hostTabler).toBeDefined()
+
+    const required = [
+      'x',
+      'chevron-down',
+      'chevron-left',
+      'chevron-right',
+      'chevron-up',
+      'alert-circle',
+      'check',
+      'copy',
+      'loader-2',
+      'paperclip',
+      'player-stop',
+      'refresh',
+      'send',
+      'shield-check',
+      'shield-off',
+      'shield-question',
+      'shield-x',
+      'tool',
+      'upload',
+    ]
+    for (const name of required) {
+      expect(hostTabler[name], `missing host_icon_sets tabler:${name}`).toBeDefined()
+    }
+
+    for (const [name, glyph] of Object.entries(hostTabler)) {
+      const canonical = (tabler.icons as Record<string, { body: string, width?: number, height?: number }>)[name]
+      expect(canonical, `unknown Tabler glyph in host_icon_sets: ${name}`).toBeDefined()
+      expect(glyph).toEqual({
+        body: canonical.body,
+        width: canonical.width ?? tabler.width ?? 24,
+        height: canonical.height ?? tabler.height ?? 24,
+      })
+    }
+
+    // Mirror Web Host's initWippyApp registration loop: addCollection({ prefix, icons }).
+    expect(addCollection({ prefix: 'tabler', icons: hostTabler })).toBe(true)
+    expect(getIcon('tabler:x')).toMatchObject({
+      body: (tabler.icons as Record<string, { body: string }>).x.body,
+      width: 24,
+      height: 24,
+    })
   })
 })
