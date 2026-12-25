@@ -36,7 +36,7 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close() })
       <slot name="header" />
       <Button type="button" text severity="secondary" aria-label="Close dialog"
         :disabled="busy" @click="emit('close')">
-        <template #icon><Icon icon="tabler:x" aria-hidden="true" /></template>
+        <template #icon="{ class: iconClass }"><Icon icon="tabler:x" aria-hidden="true" :class="iconClass" /></template>
       </Button>
     </header>
     <div :class="contentClass"><slot /></div>
