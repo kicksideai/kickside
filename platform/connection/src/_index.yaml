@@ -175,18 +175,18 @@ entries:
       entry_point: connection_trait_picker.js
       announced: true
       auto_register: false
-    props:
-      type: object
-      properties:
-        config:
-          type: object
-          description: "Current capability context: { connection_id }."
-        provider:
-          type: string
-          description: Connection providers whose connections are offered, separated by commas; without it the picker renders a not-configured error.
-        label:
-          type: string
-          description: Field caption; defaults to "<provider> connection" for one provider and "Connection" for several.
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Current capability context: { connection_id }."
+          provider:
+            type: string
+            description: Connection providers whose connections are offered, separated by commas; without it the picker renders a not-configured error.
+          label:
+            type: string
+            description: Field caption; defaults to "<provider> connection" for one provider and "Connection" for several.
 
   - name: nav_item
     kind: registry.entry

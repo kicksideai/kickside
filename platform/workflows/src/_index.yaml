@@ -298,20 +298,20 @@ entries:
       announced: true
       auto_register: false
       icon: tabler:route
-    props:
-      type: object
-      properties:
-        parent-id:
-          type: string
-          default: ""
-          description: Workspace folder the create popup places the workflow under; empty places it at root.
-        source-context:
-          type: string
-          description: Optional Automation source/config/filter context as JSON. The server resolves its output_schema.
-        submit-nonce:
-          type: string
-          default: ""
-          description: Monotonic host command; each new non-empty value submits the embedded form once.
+      props:
+        type: object
+        properties:
+          parent-id:
+            type: string
+            default: ""
+            description: Workspace folder the create popup places the workflow under; empty places it at root.
+          source-context:
+            type: string
+            description: Optional Automation source/config/filter context as JSON. The server resolves its output_schema.
+          submit-nonce:
+            type: string
+            default: ""
+            description: Monotonic host command; each new non-empty value submits the embedded form once.
 
   - name: workflow_picker_view
     kind: registry.entry
@@ -325,26 +325,26 @@ entries:
       base_path: kickside-workflows
       entry_point: workflow_picker.js
       icon: tabler:route
-    props:
-      type: object
-      properties:
-        config:
-          type: string
-          default: "{}"
-          description: Current configuration as JSON containing the pinned published workflow reference.
-        source-context:
-          type: string
-          description: Optional Automation source/config/filter context for creating a seeded Workflow.
-        source-schema:
-          type: string
-          description: Source item schema as JSON for binding preview; creation resolves its schema on the server.
-        return-route:
-          type: string
-          description: Canonical shell route to resume after publishing.
-        schema:
-          type: string
-          default: ""
-          description: Primary picker field schema as JSON; its property key names the reference (flow_ref by default).
+      props:
+        type: object
+        properties:
+          config:
+            type: string
+            default: "{}"
+            description: Current configuration as JSON containing the pinned published workflow reference.
+          source-context:
+            type: string
+            description: Optional Automation source/config/filter context for creating a seeded Workflow.
+          source-schema:
+            type: string
+            description: Source item schema as JSON for binding preview; creation resolves its schema on the server.
+          return-route:
+            type: string
+            description: Canonical shell route to resume after publishing.
+          schema:
+            type: string
+            default: ""
+            description: Primary picker field schema as JSON; its property key names the reference (flow_ref by default).
 
   # The embed lets any module run a published Flow in place (picker or pinned flow-id,
   # Start-schema form, live status + Finish
@@ -362,22 +362,22 @@ entries:
       announced: true
       auto_register: true
       icon: tabler:player-play
-    props:
-      type: object
-      properties:
-        flow-id:
-          type: string
-          description: A published Workflow id to pin. Omit to show the Workflow picker.
-        input:
-          type: string
-          description: Pre-mapped Start input as a JSON object string. Omit to render the Start-schema form.
-        mode:
-          type: string
-          enum: [run, dispatch]
-          description: run (default) runs with live status + Finish output; dispatch fires and confirms without polling.
-        label:
-          type: string
-          description: Action button text. Defaults to "Run Workflow".
+      props:
+        type: object
+        properties:
+          flow-id:
+            type: string
+            description: A published Workflow id to pin. Omit to show the Workflow picker.
+          input:
+            type: string
+            description: Pre-mapped Start input as a JSON object string. Omit to render the Start-schema form.
+          mode:
+            type: string
+            enum: [run, dispatch]
+            description: run (default) runs with live status + Finish output; dispatch fires and confirms without polling.
+          label:
+            type: string
+            description: Action button text. Defaults to "Run Workflow".
 
   # Reusable component-hosted Flows area. This is a pure UI projection of
   # component-parented Automations; it owns no runtime or storage.
@@ -394,13 +394,13 @@ entries:
       announced: true
       auto_register: true
       icon: tabler:route
-    props:
-      type: object
-      required: [component-instance-id]
-      properties:
-        component-instance-id:
-          type: string
-          description: Component whose Automations and target Workflows are managed.
+      props:
+        type: object
+        required: [component-instance-id]
+        properties:
+          component-instance-id:
+            type: string
+            description: Component whose Automations and target Workflows are managed.
 
   # A run in the chat it started from. Runs started from chat (launch.lua) and
   # delegated agent runs carry this tag as a
@@ -424,22 +424,22 @@ entries:
       announced: true
       auto_register: true
       icon: tabler:list-check
-    props:
-      type: object
-      required: [dataflow-id]
-      properties:
-        dataflow-id:
-          type: string
-          description: The run's dataflow id.
-        run-id:
-          type: string
-          description: The workflow run id, for Open run. Absent for a delegated agent run.
-        workflow-id:
-          type: string
-          description: The workflow of the run, for Open run. Absent for a delegated agent run.
-        title:
-          type: string
-          description: The title shown until the run's state is read.
+      props:
+        type: object
+        required: [dataflow-id]
+        properties:
+          dataflow-id:
+            type: string
+            description: The run's dataflow id.
+          run-id:
+            type: string
+            description: The workflow run id, for Open run. Absent for a delegated agent run.
+          workflow-id:
+            type: string
+            description: The workflow of the run, for Open run. Absent for a delegated agent run.
+          title:
+            type: string
+            description: The title shown until the run's state is read.
 
   - name: nav_item
     kind: registry.entry

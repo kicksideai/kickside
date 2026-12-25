@@ -220,7 +220,7 @@ describe('AUTOMATION-TASK-CREATE-FORMS', () => {
     if (recurring) expect(binding.meta.component.manage.view).toBe(binding.meta.component.create.view)
     expect(view.meta).toMatchObject({ type: 'view.component', tag_name: `kickside-${name}-task-create`,
       base_path: 'kickside-automation-manager', entry_point: `${name}_task_create.js` })
-    for (const attr of ['type-id', 'parent-id', 'input', 'submit-nonce', 'config']) expect(view.props.properties[attr]).toBeDefined()
+    for (const attr of ['type-id', 'parent-id', 'input', 'submit-nonce', 'config']) expect(view.meta.props.properties[attr]).toBeDefined()
   })
   it('loads and reconfigures a recurring declaration without changing placement or enabling a paused task', async () => {
     host.props.config = JSON.stringify({ id: 'task' })

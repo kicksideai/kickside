@@ -803,14 +803,14 @@ entries:
       base_path: kickside-users
       entry_point: principal_picker.js
       auto_register: true
-    props:
-      type: object
-      properties:
-        value: { type: string, default: "" }
-        config: { type: string, default: "" }
-        schema: { type: string, default: "" }
-        placeholder: { type: string, default: "Select a person or group…" }
-        kinds: { type: string, default: "user,group" }
+      props:
+        type: object
+        properties:
+          value: { type: string, default: "" }
+          config: { type: string, default: "" }
+          schema: { type: string, default: "" }
+          placeholder: { type: string, default: "Select a person or group…" }
+          kinds: { type: string, default: "user,group" }
 
   - name: run_as_picker_view
     kind: registry.entry
@@ -822,13 +822,13 @@ entries:
       base_path: kickside-users
       entry_point: run_as_picker.js
       auto_register: true
-    props:
-      type: object
-      properties:
-        value: {type: string, default: ""}
-        root: {type: string, default: ""}
-        disabled: {type: boolean, default: false}
-        default-me: {type: boolean, default: false}
+      props:
+        type: object
+        properties:
+          value: {type: string, default: ""}
+          root: {type: string, default: ""}
+          disabled: {type: boolean, default: false}
+          default-me: {type: boolean, default: false}
 
   # Self-service profile popup (kickside-profile): a standalone element served
   # from the same bundle. Reads GET /user/me and writes editable fields via

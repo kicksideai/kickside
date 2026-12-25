@@ -38,8 +38,8 @@ entries:
       auto_register: true
       announced: true
       secure: false
-    props:
-      type: object
-      properties:
-        component:
-          type: string
+      props:
+        type: object
+        properties:
+          component:
+            type: string
