@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.65](https://github.com/kicksideai/kickside/compare/automation-v0.2.64...automation-v0.2.65) (2026-12-25)
+
+
+### Features
+
+* **retention:** bound loop job runs, active receipts, abandoned uploads, undo history, and SQLite freelist ([#1549](https://github.com/kicksideai/kickside/issues/1549)) ([28372d2](https://github.com/kicksideai/kickside/commit/28372d260d57097df36f779fdf90fa2c003b41b2))
+
+
+### Bug Fixes
+
+* **sessions,automation:** bundle host Tabler icons offline and fix 390px automation layout ([#1552](https://github.com/kicksideai/kickside/issues/1552)) ([4204185](https://github.com/kicksideai/kickside/commit/42041853257e91164dca516145a167d4747f9fdd))
+* **workflows,automation:** align header heights, raise Draft/Run contrast, fix 1024px clipping and togglebutton aria-labels ([#1540](https://github.com/kicksideai/kickside/issues/1540)) ([cd0c204](https://github.com/kicksideai/kickside/commit/cd0c2040d7ed66ab0b481f9a733d0c2869764e6c))
+
 ## [0.2.64](https://github.com/kicksideai/kickside/compare/automation-v0.2.63...automation-v0.2.64) (2026-12-24)
 
 

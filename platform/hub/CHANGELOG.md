@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.100](https://github.com/kicksideai/kickside/compare/hub-v0.1.99...hub-v0.1.100) (2026-12-25)
+
+
+### Features
+
+* **hub:** parallelize update scan, show live stage progress, and handle concurrent conflicts cleanly ([#1553](https://github.com/kicksideai/kickside/issues/1553)) ([85d43bb](https://github.com/kicksideai/kickside/commit/85d43bb9d640bca11e0afd2ce53facf11b6ffac9))
+* **onboarding:** tighten comprehension, move showcase above fold, add dashboards, clean tags & empty state ([e422aee](https://github.com/kicksideai/kickside/commit/e422aeecfd06c3c20ed9c1cfcc9342f31b9b8fc5))
+* **onboarding:** visual feature showcase and tag-driven plugin picker ([#1539](https://github.com/kicksideai/kickside/issues/1539)) ([23969d8](https://github.com/kicksideai/kickside/commit/23969d83d0a0b4aa73e741c3fc62d73b2cec95b7))
+
+
+### Bug Fixes
+
+* **ui:** agent editor, past runs, workflow errors and small icon buttons ([#1546](https://github.com/kicksideai/kickside/issues/1546)) ([fb72f43](https://github.com/kicksideai/kickside/commit/fb72f43d4b64b51af9fa41ba15a7b077c2306788))
+
 ## [0.1.99](https://github.com/kicksideai/kickside/compare/hub-v0.1.98...hub-v0.1.99) (2026-12-24)
 
 

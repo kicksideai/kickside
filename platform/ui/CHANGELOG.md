@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32](https://github.com/kicksideai/kickside/compare/ui-v0.2.31...ui-v0.2.32) (2026-12-25)
+
+
+### Features
+
+* **ui:** add admin-scoped Workspace Appearance agent trait, tools & MCP presets ([#1554](https://github.com/kicksideai/kickside/issues/1554)) ([e0f202a](https://github.com/kicksideai/kickside/commit/e0f202aece6e04392f804397d22de0a5d43d3456))
+
 ## [0.2.31](https://github.com/kicksideai/kickside/compare/ui-v0.2.30...ui-v0.2.31) (2026-12-24)
 
 

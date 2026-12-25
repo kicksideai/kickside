@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.93](https://github.com/kicksideai/kickside/compare/inbox-v0.1.92...inbox-v0.1.93) (2026-12-25)
+
+
+### Features
+
+* **inbox:** add read/unread/archive state, bulk actions, agent traits, formatting polish, and embedded WC host contract ([#1555](https://github.com/kicksideai/kickside/issues/1555)) ([306b2af](https://github.com/kicksideai/kickside/commit/306b2af499b30cd2f2c8b08a50cd7752f8470e5d))
+
 ## [0.1.92](https://github.com/kicksideai/kickside/compare/inbox-v0.1.91...inbox-v0.1.92) (2026-12-24)
 
 

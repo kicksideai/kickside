@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.31](https://github.com/kicksideai/kickside/compare/settings-v0.3.30...settings-v0.3.31) (2026-12-25)
+
+
+### Bug Fixes
+
+* **oauth,settings:** enforce component access checks, secret read defaults, and AAD binding ([#1559](https://github.com/kicksideai/kickside/issues/1559)) ([febb2b0](https://github.com/kicksideai/kickside/commit/febb2b0a77597a4f616935d6e3c54eb1604af280))
+
 ## [0.3.30](https://github.com/kicksideai/kickside/compare/settings-v0.3.29...settings-v0.3.30) (2026-12-24)
 
 

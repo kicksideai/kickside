@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.86](https://github.com/kicksideai/kickside/compare/widgets-v0.1.85...widgets-v0.1.86) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** agent editor, past runs, workflow errors and small icon buttons ([#1546](https://github.com/kicksideai/kickside/issues/1546)) ([fb72f43](https://github.com/kicksideai/kickside/commit/fb72f43d4b64b51af9fa41ba15a7b077c2306788))
+
 ## [0.1.85](https://github.com/kicksideai/kickside/compare/widgets-v0.1.84...widgets-v0.1.85) (2026-12-24)
 
 

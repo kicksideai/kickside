@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.47](https://github.com/kicksideai/kickside/compare/security-v0.2.46...security-v0.2.47) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep the tab row of the System pages at one height ([#1563](https://github.com/kicksideai/kickside/issues/1563)) ([61c72dc](https://github.com/kicksideai/kickside/commit/61c72dcc95eccaf708093939c9b90edc80df138f))
+
 ## [0.2.46](https://github.com/kicksideai/kickside/compare/security-v0.2.45...security-v0.2.46) (2026-12-24)
 
 

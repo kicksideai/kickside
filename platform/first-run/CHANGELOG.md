@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.12](https://github.com/kicksideai/kickside/compare/first-run-v0.1.11...first-run-v0.1.12) (2026-12-25)
+
+
+### Features
+
+* **onboarding:** tighten comprehension, move showcase above fold, add dashboards, clean tags & empty state ([e422aee](https://github.com/kicksideai/kickside/commit/e422aeecfd06c3c20ed9c1cfcc9342f31b9b8fc5))
+* **onboarding:** visual feature showcase and tag-driven plugin picker ([#1539](https://github.com/kicksideai/kickside/issues/1539)) ([23969d8](https://github.com/kicksideai/kickside/commit/23969d83d0a0b4aa73e741c3fc62d73b2cec95b7))
+
 ## [0.1.11](https://github.com/kicksideai/kickside/compare/first-run-v0.1.10...first-run-v0.1.11) (2026-12-24)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.116](https://github.com/kicksideai/kickside/compare/jobs-v0.1.115...jobs-v0.1.116) (2026-12-25)
+
+
+### Features
+
+* **retention:** bound loop job runs, active receipts, abandoned uploads, undo history, and SQLite freelist ([#1549](https://github.com/kicksideai/kickside/issues/1549)) ([28372d2](https://github.com/kicksideai/kickside/commit/28372d260d57097df36f779fdf90fa2c003b41b2))
+
+
+### Bug Fixes
+
+* **core/jobs:** do not trap parent pool link in coordinator so terminated pools never orphan it ([#1556](https://github.com/kicksideai/kickside/issues/1556)) ([3876914](https://github.com/kicksideai/kickside/commit/387691455ea083bf235bf7392a56d82e5940ef2f))
+* **jobs:** retry transient raft errors during singleton claim ([#1538](https://github.com/kicksideai/kickside/issues/1538)) ([c5418dc](https://github.com/kicksideai/kickside/commit/c5418dc670b49ab06ca742323c6142bfa8037fe3))
+
 ## [0.1.115](https://github.com/kicksideai/kickside/compare/jobs-v0.1.114...jobs-v0.1.115) (2026-12-24)
 
 

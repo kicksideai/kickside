@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.40](https://github.com/kicksideai/kickside/compare/agents-v0.2.39...agents-v0.2.40) (2026-12-25)
+
+
+### Bug Fixes
+
+* **agents:** grant artifacts metadata readers wippy.views:public_metadata_reader_runtime ([#1550](https://github.com/kicksideai/kickside/issues/1550)) ([e108738](https://github.com/kicksideai/kickside/commit/e10873876c608285cd7f01c697549994b6fc749c))
+* **ui:** agent editor, past runs, workflow errors and small icon buttons ([#1546](https://github.com/kicksideai/kickside/issues/1546)) ([fb72f43](https://github.com/kicksideai/kickside/commit/fb72f43d4b64b51af9fa41ba15a7b077c2306788))
+
 ## [0.2.39](https://github.com/kicksideai/kickside/compare/agents-v0.2.38...agents-v0.2.39) (2026-12-24)
 
 
