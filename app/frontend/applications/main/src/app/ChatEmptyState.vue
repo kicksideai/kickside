@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { api } from '@wippy-fe/proxy'
 
 const message = defineModel<string>({ required: true })
 const modelReady = ref<boolean | null>(null)
@@ -15,12 +14,13 @@ const QUICK_LINKS = [
 
 onMounted(async () => {
   try {
-    const res = await api.get<{ success?: boolean; classes?: { models?: unknown[] }[] }>('/api/v1/models/classes')
+    const proxy = await import('@wippy-fe/proxy')
+    const res = await proxy.api.get<{ success?: boolean; classes?: { models?: unknown[] }[] }>('/api/v1/models/classes')
     if (res?.data?.success && Array.isArray(res.data.classes)) {
       modelReady.value = res.data.classes.some(c => Array.isArray(c.models) && c.models.length > 0)
     }
   } catch {
-    // Keep neutral when running standalone or before auth settles.
+    // Keep neutral when running standalone or before auth/proxy settles.
   }
 })
 </script>
