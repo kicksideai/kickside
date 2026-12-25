@@ -2,6 +2,7 @@ local test = require("test")
 local sql = require("sql")
 local uuid = require("uuid")
 local writer = require("writer")
+local apply = require("apply")
 local invoke = require("invoke")
 local claim = require("claim")
 local job_lifecycle = require("job_lifecycle")
@@ -332,6 +333,25 @@ local function define_tests()
             pcall(set_trigger, false)
             cleanup(thread_id, projection_id)
             if not ok then error(body_err) end
+        end)
+
+        test.it("promotes missing-table SQL driver errors to retryable while preserving non-SQL errors", function()
+            local db = assert(sql.get("app:db"))
+            local _, sql_err = db:query("SELECT 1 FROM nonexistent_core_projection_table_xyz", {})
+            db:release()
+            test.not_nil(sql_err)
+            local promoted = apply.retryable_storage_error(sql_err :: error)
+            test.is_true(promoted:retryable())
+            test.eq(worker_completion.failure_class_for(promoted, true), "infrastructure")
+
+            local worker_err = errors.new({
+                kind = errors.INTERNAL,
+                retryable = false,
+                message = "worker refused the batch",
+            })
+            local kept = apply.retryable_storage_error(worker_err)
+            test.is_false(kept:retryable())
+            test.eq(worker_completion.failure_class_for(kept, true), "deterministic")
         end)
     end)
 end

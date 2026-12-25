@@ -102,6 +102,9 @@ function M.is_deterministic_kind(kind: any): boolean
     return kind == errors.INVALID or kind == errors.PERMISSION_DENIED
         or kind == errors.NOT_FOUND or kind == errors.ALREADY_EXISTS
 end
+function M.retryable_storage_error(err: error): error
+    return err
+end
 function M.fail(_db: any, _job: any, _snapshot: any, _failure: any, deterministic: boolean): (any, error?)
     M.failures, M.deterministic = M.failures + 1, deterministic
     if M.record_failure then return deterministic and {self_completed = true, invalid = true} or nil, nil end
