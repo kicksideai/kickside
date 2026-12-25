@@ -183,7 +183,8 @@ function openTarget() {
   if (flow.value?.targetPath) emit('navigate', flow.value.targetPath)
 }
 
-const identityAttrs = computed(() => ({ root: props.automation.id }))
+const automationId = computed(() => props.automation.id)
+const identityAttrs = computed(() => ({ root: automationId.value }))
 
 // Keep tab synchronized only when switching rows or when the caller explicitly changes initialTab.
 watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab], [prevId, prevTab]) => {
