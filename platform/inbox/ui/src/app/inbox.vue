@@ -527,6 +527,84 @@ onUnmounted(() => {
       </Tabs>
     </header>
 
+    <section v-show="!reading" class="kx-filter-bar" aria-label="Search and filter inbox">
+      <div class="kx-search-wrap" role="search">
+        <Icon icon="tabler:search" class="kx-search-icon" aria-hidden="true" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="kx-search-input"
+          data-testid="inbox-search"
+          placeholder="Search inbox…"
+          aria-label="Search inbox"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="kx-search-clear"
+          aria-label="Clear search"
+          @click="searchQuery = ''"
+        >
+          <Icon icon="tabler:x" aria-hidden="true" />
+        </button>
+      </div>
+
+      <span class="kx-filter-sep" aria-hidden="true" />
+
+      <div class="kx-filter-controls">
+        <button
+          type="button"
+          class="kx-filter-pill"
+          :class="{ active: unreadOnly }"
+          data-testid="inbox-filter-unread"
+          :aria-pressed="unreadOnly"
+          @click="unreadOnly = !unreadOnly"
+        >
+          <Icon :icon="unreadOnly ? 'tabler:mail-opened' : 'tabler:mail'" class="kx-filter-ico" aria-hidden="true" />
+          <span>Unread</span>
+          <span v-if="unreadCount > 0" class="kx-filter-badge">{{ unreadCount }}</span>
+        </button>
+
+        <div v-if="kindOptions.length > 0" class="kx-select-wrap" :class="{ active: !!typeFilter }">
+          <Icon icon="tabler:category" class="kx-select-ico" aria-hidden="true" />
+          <select
+            v-model="typeFilter"
+            class="kx-filter-select"
+            data-testid="inbox-filter-type"
+            aria-label="Filter by type"
+          >
+            <option value="">All types</option>
+            <option v-for="k in kindOptions" :key="k.value" :value="k.value">{{ k.name }}</option>
+          </select>
+          <Icon icon="tabler:chevron-down" class="kx-select-chev" aria-hidden="true" />
+        </div>
+
+        <div class="kx-select-wrap" :class="{ active: !!priorityFilter }">
+          <Icon icon="tabler:flag" class="kx-select-ico" aria-hidden="true" />
+          <select
+            v-model="priorityFilter"
+            class="kx-filter-select"
+            data-testid="inbox-filter-priority"
+            aria-label="Filter by priority"
+          >
+            <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option>
+          </select>
+          <Icon icon="tabler:chevron-down" class="kx-select-chev" aria-hidden="true" />
+        </div>
+
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          class="kx-filter-clear"
+          data-testid="inbox-filter-clear"
+          @click="clearFilters"
+        >
+          <Icon icon="tabler:x" aria-hidden="true" />
+          <span>Reset</span>
+        </button>
+      </div>
+    </section>
+
     <Message v-if="typeError" severity="error" class="kx-alert">{{ typeError }}</Message>
     <Message v-if="error" severity="error" class="kx-alert">{{ error }}</Message>
 
@@ -536,78 +614,44 @@ onUnmounted(() => {
 
     <main class="kx-shell">
       <aside v-show="!reading" ref="listPane" class="kx-list-pane">
-        <div class="kx-list-toolbar">
-          <div class="kx-search-row">
-            <input
-              type="checkbox"
-              class="kx-check"
-              data-testid="inbox-select-all"
-              aria-label="Select all visible items"
-              :checked="allVisibleSelected"
-              :disabled="!items.length"
-              @change="toggleSelectAll"
-            />
-            <div class="kx-search-wrap">
-              <Icon icon="tabler:search" class="kx-search-icon" aria-hidden="true" />
+        <div
+          class="kx-list-head"
+          :class="{ 'is-bulk': selectedIds.length > 0 }"
+          :role="selectedIds.length > 0 ? 'region' : undefined"
+          :aria-label="selectedIds.length > 0 ? 'Bulk actions' : undefined"
+          :data-testid="selectedIds.length > 0 ? 'inbox-bulk-bar' : undefined"
+        >
+          <div class="kx-list-head-row">
+            <label class="kx-select-all-lbl">
               <input
-                v-model="searchQuery"
-                type="search"
-                class="kx-search-input"
-                data-testid="inbox-search"
-                placeholder="Search inbox…"
-                aria-label="Search inbox"
+                type="checkbox"
+                class="kx-check"
+                data-testid="inbox-select-all"
+                aria-label="Select all visible items"
+                :checked="allVisibleSelected"
+                :disabled="!items.length"
+                @change="toggleSelectAll"
               />
-            </div>
+              <span v-if="selectedIds.length > 0" class="kx-bulk-count">{{ selectedIds.length }} selected</span>
+              <span v-else class="kx-select-all-txt">Select all</span>
+            </label>
             <button
+              v-if="selectedIds.length > 0"
               type="button"
-              class="kx-filter-pill"
-              :class="{ active: unreadOnly }"
-              data-testid="inbox-filter-unread"
-              :aria-pressed="unreadOnly"
-              @click="unreadOnly = !unreadOnly"
+              class="kx-bulk-clear"
+              data-testid="inbox-bulk-clear"
+              :disabled="bulkBusy"
+              aria-label="Clear selection"
+              @click="selectedIds = []"
             >
-              Unread
-            </button>
-          </div>
-          <div v-if="kindOptions.length > 0 || priorityFilter || typeFilter" class="kx-filter-row">
-            <select
-              v-if="kindOptions.length > 0"
-              v-model="typeFilter"
-              class="kx-filter-select"
-              data-testid="inbox-filter-type"
-              aria-label="Filter by type"
-            >
-              <option value="">All types</option>
-              <option v-for="k in kindOptions" :key="k.value" :value="k.value">{{ k.name }}</option>
-            </select>
-            <select
-              v-model="priorityFilter"
-              class="kx-filter-select"
-              data-testid="inbox-filter-priority"
-              aria-label="Filter by priority"
-            >
-              <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option>
-            </select>
-            <button
-              v-if="hasActiveFilters"
-              type="button"
-              class="kx-filter-clear"
-              data-testid="inbox-filter-clear"
-              @click="clearFilters"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-
-        <div v-if="selectedIds.length > 0" class="kx-bulk-bar" role="region" aria-label="Bulk actions" data-testid="inbox-bulk-bar">
-          <div class="kx-bulk-head">
-            <span class="kx-bulk-count">{{ selectedIds.length }} selected</span>
-            <button type="button" class="kx-bulk-clear" data-testid="inbox-bulk-clear" :disabled="bulkBusy" aria-label="Clear selection" @click="selectedIds = []">
               Clear
             </button>
+            <span v-else-if="hasSnapshot" class="kx-list-count">
+              {{ items.length }} {{ items.length === 1 ? 'item' : 'items' }}
+            </span>
           </div>
-          <div class="kx-bulk-actions">
+
+          <div v-if="selectedIds.length > 0" class="kx-bulk-actions">
             <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-read" :disabled="bulkBusy" title="Mark read" @click="runBulk('mark_read')">
               <Icon icon="tabler:mail-opened" aria-hidden="true" />
               <span>Read</span>
