@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.81](https://github.com/kicksideai/kickside/compare/core-v0.3.80...core-v0.3.81) (2026-12-25)
+
+
+### Bug Fixes
+
+* **contract:** redact internal messages and cause details on HTTP 5xx responses ([#1586](https://github.com/kicksideai/kickside/issues/1586)) ([884cce0](https://github.com/kicksideai/kickside/commit/884cce06fc8969f56d1599b9b8cbc5e25d2c9ce2))
+* **core:** keep rolled-back SQL driver failures retryable on projection apply ([#1587](https://github.com/kicksideai/kickside/issues/1587)) ([3b9a2a6](https://github.com/kicksideai/kickside/commit/3b9a2a6bde7131ff102939ee4b66f5d31dc98d6a))
+* **transfer,oauth,core,jobs,security:** validate bundle part paths and handle ternary retryable errors ([#1585](https://github.com/kicksideai/kickside/issues/1585)) ([a89bb73](https://github.com/kicksideai/kickside/commit/a89bb731ac4f01a26126357e1496154e67ae2611))
+
 ## [0.3.80](https://github.com/kicksideai/kickside/compare/core-v0.3.79...core-v0.3.80) (2026-12-25)
 
 

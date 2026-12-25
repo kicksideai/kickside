@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.47](https://github.com/kicksideai/kickside/compare/workflows-v0.2.46...workflows-v0.2.47) (2026-12-25)
+
+
+### Bug Fixes
+
+* **views:** move view.component props and events under meta ([#1583](https://github.com/kicksideai/kickside/issues/1583)) ([2a7d2e9](https://github.com/kicksideai/kickside/commit/2a7d2e904ba95bb16d3ff08f76923dd5be42b76c))
+
 ## [0.2.46](https://github.com/kicksideai/kickside/compare/workflows-v0.2.45...workflows-v0.2.46) (2026-12-25)
 
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.115](https://github.com/kicksideai/kickside/compare/kickside-v0.2.114...kickside-v0.2.115) (2026-12-25)
+
+
+### Bug Fixes
+
+* **app:** register host chrome Tabler icons via facade host_icon_sets ([#1582](https://github.com/kicksideai/kickside/issues/1582)) ([8b64f24](https://github.com/kicksideai/kickside/commit/8b64f240416f8a362c55c065a47d6405f7665639))
+* **views:** move view.component props and events under meta ([#1583](https://github.com/kicksideai/kickside/issues/1583)) ([2a7d2e9](https://github.com/kicksideai/kickside/commit/2a7d2e904ba95bb16d3ff08f76923dd5be42b76c))
+
 ## [0.2.114](https://github.com/kicksideai/kickside/compare/kickside-v0.2.113...kickside-v0.2.114) (2026-12-25)
 
 

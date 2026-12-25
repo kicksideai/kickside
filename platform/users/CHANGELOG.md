@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.58](https://github.com/kicksideai/kickside/compare/users-v0.2.57...users-v0.2.58) (2026-12-25)
+
+
+### Bug Fixes
+
+* **contract:** redact internal messages and cause details on HTTP 5xx responses ([#1586](https://github.com/kicksideai/kickside/issues/1586)) ([884cce0](https://github.com/kicksideai/kickside/commit/884cce06fc8969f56d1599b9b8cbc5e25d2c9ce2))
+* **views:** move view.component props and events under meta ([#1583](https://github.com/kicksideai/kickside/issues/1583)) ([2a7d2e9](https://github.com/kicksideai/kickside/commit/2a7d2e904ba95bb16d3ff08f76923dd5be42b76c))
+
 ## [0.2.57](https://github.com/kicksideai/kickside/compare/users-v0.2.56...users-v0.2.57) (2026-12-25)
 
 

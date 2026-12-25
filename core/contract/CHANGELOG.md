@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.21](https://github.com/kicksideai/kickside/compare/contract-v0.3.20...contract-v0.3.21) (2026-12-25)
+
+
+### Bug Fixes
+
+* **contract:** redact internal messages and cause details on HTTP 5xx responses ([#1586](https://github.com/kicksideai/kickside/issues/1586)) ([884cce0](https://github.com/kicksideai/kickside/commit/884cce06fc8969f56d1599b9b8cbc5e25d2c9ce2))
+
 ## [0.3.20](https://github.com/kicksideai/kickside/compare/contract-v0.3.19...contract-v0.3.20) (2026-12-24)
 
 
