@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { flushPromises } from '@vue/test-utils'
+import { addCollection } from '@iconify/vue'
 import { expect, it, vi } from 'vitest'
 // @ts-expect-error The App serves this custom element as plain JavaScript.
-import { KicksideManagedCoordinator } from '../../../../app/static/managed-coordinator.js'
+import { HOST_CHROME_ICONS, KicksideManagedCoordinator, registerHostChromeIcons } from '../../../../app/static/managed-coordinator.js'
 
 const transport = vi.hoisted(() => ({
   sendWithResponse: vi.fn(),
@@ -51,5 +52,22 @@ it('waits for the Host socket when released Sessions requires an inline start', 
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/sessions/new')
   } finally {
     coordinator.remove()
+  }
+})
+
+it('registers host chrome Tabler icons (including tabler:x) offline for both @iconify/vue and iconify-icon', () => {
+  expect(HOST_CHROME_ICONS.prefix).toBe('tabler')
+  expect(HOST_CHROME_ICONS.icons.x?.body).toContain('<path')
+  expect(HOST_CHROME_ICONS.icons['chevron-down']?.body).toContain('<path')
+
+  const elementAddCollection = vi.fn()
+  const getSpy = vi.spyOn(customElements, 'get').mockImplementation((tag: string) =>
+    tag === 'iconify-icon' ? ({ addCollection: elementAddCollection } as unknown as CustomElementConstructor) : undefined)
+  try {
+    registerHostChromeIcons()
+    expect(addCollection).toHaveBeenCalledWith(HOST_CHROME_ICONS)
+    expect(elementAddCollection).toHaveBeenCalledWith(HOST_CHROME_ICONS)
+  } finally {
+    getSpy.mockRestore()
   }
 })
