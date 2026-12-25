@@ -1,9 +1,25 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { useModuleUpdates } from './useModuleUpdates.ts'
+import { CONFLICT_MESSAGE, SCAN_CONCURRENCY, useModuleUpdates } from './useModuleUpdates.ts'
+import { KeeperHubError, type keeperHub } from '../keeper-hub.ts'
 import type { InstalledRow } from './modules-page.types.ts'
-import type { keeperHub } from '../keeper-hub.ts'
+
+const hubEventListeners: Array<(msg: unknown) => void> = []
+vi.mock('@wippy-fe/proxy', () => ({
+  on: vi.fn((_topic: string, cb: (msg: unknown) => void) => {
+    hubEventListeners.push(cb)
+    return () => {
+      const idx = hubEventListeners.indexOf(cb)
+      if (idx >= 0) hubEventListeners.splice(idx, 1)
+    }
+  }),
+}))
+
+afterEach(() => {
+  hubEventListeners.length = 0
+  vi.useRealTimers()
+})
 
 function fixture(withCycle = false) {
   const rows: InstalledRow[] = [{ id: 'app.deps:independent', namespace: 'app.deps', name: 'independent',
@@ -265,5 +281,117 @@ describe('KickSide updates across the Keeper safety floor', () => {
     await f.updates.updateAllAvailable()
     expect(f.events).toEqual(['plan-kickside/kickside', 'apply-app'])
     expect(f.hub.securityProjectionStatus).not.toHaveBeenCalled()
+  })
+})
+
+describe('KS-58 update scan concurrency, live stage progress, and conflict handling', () => {
+  it('scans installed roots with bounded concurrency and tracks progress counts', async () => {
+    const total = 10
+    const rows: InstalledRow[] = Array.from({ length: total }, (_, i) => ({
+      id: `app.deps:m${i}`, namespace: 'app.deps', name: `m${i}`,
+      component: `example/m${i}`, version: '1.0.0', dependencyId: `app.deps:m${i}`,
+      is_root: true, used_by: [],
+    }))
+    let active = 0
+    let peak = 0
+    const resolvers: Array<() => void> = []
+    const hub = {
+      listVersions: vi.fn((component: string) => {
+        active++
+        peak = Math.max(peak, active)
+        return new Promise<{ items: { version: string; is_latest?: boolean }[] }>(resolve => {
+          resolvers.push(() => {
+            active--
+            const isOutdated = component === 'example/m0' || component === 'example/m9'
+            resolve({ items: [{ version: isOutdated ? '1.2.0' : '1.0.0', is_latest: true }] })
+          })
+        })
+      }),
+    }
+    const showToast = vi.fn()
+    const updates = useModuleUpdates({
+      hub: hub as unknown as ReturnType<typeof keeperHub>,
+      installed: ref(rows), installedError: ref(null), installedCanUpdate: () => true,
+      installedIsRoot: () => true, notifyModulesChanged: vi.fn(), showToast,
+      refreshAll: async () => {}, refreshSelectedDetail: async () => {},
+    })
+
+    const scanPromise = updates.scanInstalledUpdates()
+    expect(updates.updateScanLoading.value).toBe(true)
+    expect(updates.scanProgress.value).toEqual({ done: 0, total })
+    expect(updates.updateProgressLabel.value).toBe(`Scanning 0 / ${total}…`)
+    expect(peak).toBe(SCAN_CONCURRENCY)
+
+    // Drain waves until every request resolves.
+    while (resolvers.length > 0) {
+      const next = resolvers.shift()!
+      next()
+      await Promise.resolve()
+      await Promise.resolve()
+    }
+    await scanPromise
+
+    expect(peak).toBeLessThanOrEqual(SCAN_CONCURRENCY)
+    expect(updates.updateScanLoading.value).toBe(false)
+    expect(updates.scanProgress.value).toBeNull()
+    expect(updates.availableUpdates.value.map(r => r.component).sort()).toEqual(['example/m0', 'example/m9'])
+    expect(showToast).toHaveBeenCalledWith('ok', 'Found 2 updates')
+  })
+
+  it('tracks live stage labels, elapsed seconds, and keeper.hub realtime events during batch updates', async () => {
+    vi.useFakeTimers()
+    const f = fixture(true)
+    let resolveInstall!: (v: { success: boolean }) => void
+    f.hub.install.mockImplementationOnce(() => new Promise(resolve => { resolveInstall = resolve }))
+
+    const running = f.updates.updateAllAvailable()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(f.updates.updateStage.value).toBe('Applying changeset…')
+    expect(hubEventListeners.length).toBe(1)
+
+    vi.advanceTimersByTime(3200)
+    expect(f.updates.updateElapsedSec.value).toBe(3)
+
+    hubEventListeners[0]({ event: 'hub.migrations.started' })
+    expect(f.updates.updateStage.value).toBe('Running migrations…')
+    hubEventListeners[0]({ data: { event: 'hub.migrations.finished' } })
+    expect(f.updates.updateStage.value).toBe('Migrations applied')
+
+    resolveInstall({ success: true })
+    await running
+
+    expect(f.updates.updateStage.value).toBe('')
+    expect(f.updates.updateElapsedSec.value).toBe(0)
+    expect(hubEventListeners.length).toBe(0)
+  })
+
+  it('handles CONFLICT / operation already in progress without marking rows failed', async () => {
+    const f = fixture(true)
+    f.hub.install.mockRejectedValueOnce(
+      new KeeperHubError('CONFLICT', 'registry publish failed: Operation already in progress: apply_changes Additional Info: Please try again later', 409),
+    )
+
+    await f.updates.updateAllAvailable()
+
+    for (const row of ['example/independent', 'example/alpha', 'example/beta']) {
+      expect(f.updates.updateScan.value[row].status).toBe('available')
+      expect(f.updates.updateScan.value[row].message).toBeUndefined()
+    }
+    expect(f.updates.updateAllError.value).toEqual({
+      kind: 'warn',
+      code: 'CONFLICT',
+      message: CONFLICT_MESSAGE,
+    })
+    expect(f.showToast).toHaveBeenCalledWith('error', CONFLICT_MESSAGE)
+  })
+
+  it('treats plain "Operation already in progress" errors as non-destructive conflicts on single updates too', async () => {
+    const f = fixture()
+    f.hub.planInstall.mockRejectedValueOnce(new Error('Operation already in progress: apply_changes'))
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(false)
+    expect(f.updates.updateScan.value['example/independent'].status).toBe('available')
+    expect(f.updates.updateAllError.value?.kind).toBe('warn')
+    expect(f.updates.updateAllError.value?.message).toBe(CONFLICT_MESSAGE)
   })
 })
