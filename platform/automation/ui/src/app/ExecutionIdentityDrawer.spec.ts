@@ -26,7 +26,7 @@ describe('BOT-AUTOMATION-IDENTITY-EDITOR drawer integration', () => {
     w.getComponent(WcMount).vm.$emit('change')
     expect(w.emitted('changed')).toHaveLength(1)
     await w.setProps({ automation: { id: 'root', access_level: 15, title: 'Refreshed' } })
-    expect(w.get('[data-testid="drawer-config"]').exists()).toBe(true)
+    expect(w.find('[data-testid="drawer-config"]').exists()).toBe(true)
     expect(w.get('[data-testid="drawer-tab-config"]').attributes('aria-selected')).toBe('true')
     expect(w.getComponent(WcMount).props('attrs')).toBe(beforeAttrs)
     w.unmount()
