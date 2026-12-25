@@ -1,6 +1,8 @@
 import { W as s, n as o } from "./wc-runtime-BBSBE2tV.js";
+import { r } from "./hostIcons-BLvs-uct.js";
 import { s as i } from "./styles-Br3qUgMq.js";
-import { define as r } from "@wippy-fe/proxy";
+import { define as n } from "@wippy-fe/proxy";
+r();
 class e extends s {
   static get wippyConfig() {
     return {
@@ -21,7 +23,7 @@ class e extends s {
   }
   static get vueConfig() {
     return o(
-      () => import("./chat_empty_state-mount-D-Xq9y4a.js").then((t) => t.mountConfig),
+      () => import("./chat_empty_state-mount-dwQHm0Hf.js").then((t) => t.mountConfig),
       {
         surface: "page",
         loading: "Loading…",
@@ -31,11 +33,11 @@ class e extends s {
     );
   }
 }
-async function l() {
+async function c() {
   return e;
 }
-r(import.meta.url, e);
+n(import.meta.url, e);
 export {
-  l as webComponent
+  c as webComponent
 };
 //# sourceMappingURL=chat_empty_state.js.map
