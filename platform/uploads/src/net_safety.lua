@@ -31,13 +31,19 @@ function net_safety.is_safe_public_url(url: any): (boolean, string?)
     if host == "localhost" or host == "0.0.0.0" then
         return false, "url host not allowed"
     end
-    local o1, o2 = host:match("^(%d+)%.(%d+)%.%d+%.%d+$")
+    local o1, o2, o3 = host:match("^(%d+)%.(%d+)%.(%d+)%.%d+$")
     if o1 then
-        local a, b = tonumber(o1) :: number, tonumber(o2) :: number
+        local a, b, c = tonumber(o1) :: number, tonumber(o2) :: number, tonumber(o3) :: number
         if a == 127 or a == 10 or a == 0 or a >= 224
+            or (a == 100 and b >= 64 and b <= 127)
             or (a == 169 and b == 254)
+            or (a == 172 and b >= 16 and b <= 31)
+            or (a == 192 and b == 0 and c == 0)
+            or (a == 192 and b == 0 and c == 2)
             or (a == 192 and b == 168)
-            or (a == 172 and b >= 16 and b <= 31) then
+            or (a == 198 and (b == 18 or b == 19))
+            or (a == 198 and b == 51 and c == 100)
+            or (a == 203 and b == 0 and c == 113) then
             return false, "url host not allowed"
         end
     elseif not host:find("%.") or host:find("%.internal$") or host:find("%.local$") then

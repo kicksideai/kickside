@@ -38,7 +38,7 @@ entries:
     kind: library.lua
     meta: { comment: "Transport-free ingress: resolve, verify secret, validate body, append event." }
     source: file://ingress.lua
-    modules: [hash]
+    modules: [hash, crypto]
     imports:
       webhook_consts: kickside.webhooks:consts
       webhook_validator: kickside.webhooks.ingress:validator

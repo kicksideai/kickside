@@ -335,6 +335,27 @@ local function define_tests()
             test.is_true(body.success)
         end)
 
+        test.it("compares presented secret digests with constant_time_compare", function()
+            seed()
+            local compared = false
+            local status_bad, body_bad = ingress.process(id, "wrong", { x = "ok" }, {
+                repo = {
+                    resolve = repo.resolve,
+                    append_event = function() error("must not append on mismatch") end,
+                    touch_last_used = function() error("must not touch on mismatch") end,
+                },
+                crypto = {
+                    constant_time_compare = function(a, b)
+                        compared = true
+                        return a == b
+                    end,
+                },
+            })
+            test.is_true(compared)
+            test.eq(status_bad, 401)
+            test.is_false(body_bad.success)
+        end)
+
         test.it("stamps last_used_at on the accepted inbound event", function()
             seed()
             local d, derr = sql.get("app:db")
