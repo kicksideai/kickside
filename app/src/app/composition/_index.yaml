@@ -431,6 +431,32 @@ entries:
           - name: chestor.journal:ui_server
             value: app:gateway
 
+  - name: onboarding_profile.dashboards
+    kind: registry.entry
+    meta:
+      type: kickside.hub:onboarding_profile
+    public_only: true
+    profile: dashboards
+    placement: offer
+    title: Build live dashboards
+    description: Interactive KPI boards, charts, and workflow-powered views for your team and agents.
+    icon: tabler:layout-dashboard
+    order: 90
+    packages:
+      - component: kickside/dashboards
+        title: Dashboards
+        parameters:
+          - name: kickside.dashboards:target_db
+            value: app:db
+          - name: kickside.dashboards:api_router
+            value: app:api
+          - name: kickside.dashboards:ui_server
+            value: app:gateway
+          - name: kickside.dashboards:process_host
+            value: app:processes
+          - name: kickside.dashboards:user_security_scope
+            value: kickside.security.groups:members
+
   # Included: ships with the base install. Shown as already included; a package
   # the installed graph lacks joins the reviewed install list.
   - name: onboarding_profile.knowledge

@@ -117,7 +117,7 @@ function detail(id: ItemId): string {
   switch (id) {
     case 'workspace': return identity.saved.name || 'KickSide'
     case 'branding': return `${identity.saved.logoUrl ? 'Your logo' : 'Default mark'}, ${identity.saved.layout === 'horizontal' ? 'top bar' : 'sidebar'} navigation`
-    case 'models': return facts.modelReady ? 'A model backs the capabilities you picked.' : 'No model yet. Connect one in System → Models any time.'
+    case 'models': return facts.modelReady ? 'Ready — your AI model is connected.' : 'No model yet. Connect one in System → Models any time.'
     case 'instruments': {
       const run = installRunCounts(facts)
       if (facts.installRun.state === 'running') return `Installing ${run.installed} of ${run.total} ${plural(run.total, 'module', 'modules')}`
@@ -136,6 +136,8 @@ function detail(id: ItemId): string {
       : 'None connected. Issue a token in MCP, in the sidebar, any time.'
   }
 }
+
+const hasProgress = computed(() => ITEMS.some(item => itemState(item.id, setup.facts) === 'done'))
 
 const finish = () => finishSetup(api)
 
@@ -177,6 +179,7 @@ onMounted(start)
     <main class="fr-check-main">
       <h1 class="fr-title">Finish setting up your workspace</h1>
       <p class="fr-lead">Your workspace is ready to use. Every item below is optional and can be changed any time in System.</p>
+      <FeatureShowcase />
       <div class="fr-check-body">
         <Alert v-if="identityError" tone="warn">{{ identityError }}</Alert>
         <Alert v-if="setup.stepError.value">{{ setup.stepError.value }}</Alert>
@@ -217,9 +220,8 @@ onMounted(start)
             />
           </ChecklistItem>
         </ul>
-        <FinishBar :finish="finish" :installing="setup.facts.installRun.state === 'running'" @finished="finished" @open-workspace="openWorkspace" />
+        <FinishBar :finish="finish" :installing="setup.facts.installRun.state === 'running'" :has-progress="hasProgress" @finished="finished" @open-workspace="openWorkspace" />
       </div>
-      <FeatureShowcase />
     </main>
   </div>
 </template>

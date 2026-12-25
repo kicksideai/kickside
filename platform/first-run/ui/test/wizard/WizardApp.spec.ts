@@ -92,7 +92,7 @@ describe('setup checklist', () => {
     expect(wrapper!.find('.fr-step-count').exists()).toBe(false)
     expect(wrapper!.text()).not.toContain('Your account')
     expect(wrapper!.text()).not.toContain('Step 1')
-    expect(wrapper!.findAll('.fr-finish button').map(b => b.text())).toEqual(['Back to workspace', 'Skip setup', 'Finish setup'])
+    expect(wrapper!.findAll('.fr-finish button').map(b => b.text())).toEqual(['Back to workspace', 'Enter workspace'])
   })
 
   it('shows what each item holds today when nothing was set', async () => {
@@ -329,7 +329,7 @@ describe('setup checklist', () => {
     expect(item('Modules').find('.fr-item-marker .fr-spin').exists()).toBe(true)
     expect(expanded('Modules')).toBe(true)
     expect(details().Modules).toBe('Installing 1 of 2 modules')
-    for (const label of ['Skip setup', 'Finish setup']) expect(button(label).attributes('disabled')).toBeDefined()
+    for (const label of ['Enter workspace']) expect(button(label).attributes('disabled')).toBeDefined()
     expect(wrapper!.text()).toContain('Modules are still installing.')
     backend.state.installRun = { success: true, id: 'run-1', status: 'failed', active: false, modules: [
       { component: CRM, status: 'installed' }, { component: 'example/docs', status: 'failed', code: 'MIGRATIONS_FAILED' }] }
@@ -337,7 +337,7 @@ describe('setup checklist', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await settle()
     expect(details().Modules).toBe('1 module failed to install. Open Modules to retry.')
-    for (const label of ['Skip setup', 'Finish setup']) expect(button(label).attributes('disabled')).toBeUndefined()
+    for (const label of ['Enter workspace']) expect(button(label).attributes('disabled')).toBeUndefined()
   })
 
   it('reads the install run again when the module picker announces a change', async () => {
@@ -436,11 +436,11 @@ describe('setup checklist', () => {
     expect(backend.calls.some(c => c.url === '/api/v1/first-run/finish')).toBe(false)
   })
 
-  it.each(['Finish setup', 'Skip setup'])('closes setup and uninstalls first-run through Keeper on %s', async (label) => {
+  it('closes setup and uninstalls first-run through Keeper on Enter workspace', async () => {
     backend.state.installed = ['kickside/first-run']
     await open()
     backend.calls.length = 0
-    await clickText(label)
+    await clickText('Enter workspace')
     expect(backend.calls.filter(c => c.method !== 'GET')).toEqual([
       { method: 'POST', url: '/api/v1/first-run/finish', body: undefined },
       { method: 'POST', url: '/api/v1/keeper/hub/dependencies/uninstall', body: { component: 'kickside/first-run' } },
@@ -460,12 +460,12 @@ describe('setup checklist', () => {
     expect(backend.navigations).toEqual(['/'])
   })
 
-  it('shows that Keeper is applying changes and retries removal after setup closes', async () => {
+  it('shows that workspace changes are applying and retries removal after setup closes', async () => {
     backend.state.installed = ['kickside/first-run']
     backend.state.keeperApplying = true
     await open()
-    await clickText('Finish setup')
-    expect(wrapper!.get('[role=alert]').text()).toContain('Keeper is applying registry changes.')
+    await clickText('Enter workspace')
+    expect(wrapper!.get('[role=alert]').text()).toContain('Workspace changes are still being applied.')
     expect(backend.navigations).toEqual([])
     expect(backend.state.setupOpen).toBe(false)
     expect(backend.state.installed).toEqual(['kickside/first-run'])
@@ -480,7 +480,7 @@ describe('setup checklist', () => {
     backend.state.installed = ['kickside/first-run']
     backend.state.finishFails = true
     await open()
-    await clickText('Finish setup')
+    await clickText('Enter workspace')
     expect(wrapper!.text()).toContain('You can retry or open the workspace.')
     expect(wrapper!.findAll('button').some(b => b.text() === 'Retry')).toBe(true)
     expect(backend.navigations).toEqual([])

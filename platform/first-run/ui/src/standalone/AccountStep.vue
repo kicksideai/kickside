@@ -55,7 +55,7 @@ async function submit() {
 <template>
   <StepFrame
     title="Create your administrator account"
-    lead="This is a local account, stored only in this installation. It owns the workspace: you sign in with it and can invite your team later."
+    lead="Your private AI workspace for documents, wikis, dashboards, workflows, and agents. Create the local administrator account to own this installation and invite your team later."
     :error="error"
     primary="Create account"
     :primary-busy="busy"

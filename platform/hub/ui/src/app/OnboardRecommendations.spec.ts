@@ -102,7 +102,7 @@ describe('Hub setup step: choosing modules', () => {
     const write = w.findAll('.obm-offer-head').find(b => b.text().includes('Write documents'))!
     expect(track.attributes('aria-pressed')).toBe('true')
     expect(write.attributes('aria-pressed')).toBe('false')
-    expect(w.find('.obm-review-summary').text()).toBe('2 packages will install')
+    expect(w.find('.obm-review-summary').text()).toBe('2 modules will install')
     await track.trigger('click')
     expect(track.attributes('aria-pressed')).toBe('false')
     expect(w.find('.obm-review-summary').text()).toBe('Nothing new to install')
@@ -141,7 +141,7 @@ describe('Hub setup step: choosing modules', () => {
 
   it('does not offer a community module that setup cannot install', async () => {
     const w = await open()
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     expect(w.find('.obm-browse-count').text()).toBe('9 available')
     expect(w.findAll('.obm-package-row').map(row => row.find('code').text())).not.toContain('butschster/bridge-telegram')
   })
@@ -150,7 +150,7 @@ describe('Hub setup step: choosing modules', () => {
     const w = await open()
     await w.find('[aria-label="Add HubSpot"]').trigger('click')
     expect(w.find('[aria-label="Remove HubSpot"]').text()).toContain('Added')
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     expect(w.find('.obm-browse-count').text()).toBe('9 available')
     await w.find('[aria-label="Add notes"]').trigger('click')
     expect(w.findAll('[aria-label="Packages that will install"] li').map(row => row.text())).toEqual(['Work', 'Inbox', 'HubSpot', 'notes'])
@@ -167,9 +167,9 @@ describe('Hub setup step: choosing modules', () => {
 describe('Hub setup step: one selection across tabs', () => {
   beforeEach(() => seed())
 
-  it('shows a module chosen under an offer as selected in Browse everything and leaves its removal to the offer', async () => {
+  it('shows a module chosen under an offer as selected in Browse all and leaves its removal to the offer', async () => {
     const w = await open()
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     const row = w.find('[aria-label="Remove work"]')
     expect(row.text()).toContain('Selected')
     expect(row.attributes('disabled')).toBeDefined()
@@ -184,7 +184,7 @@ describe('Hub setup step: installing', () => {
 
   it('starts one server run with each package and its declared settings, shows its outcome, then continues', async () => {
     const w = await open()
-    expect(action(w).text()).toContain('Install 2 packages')
+    expect(action(w).text()).toContain('Install 2 modules')
     await action(w).trigger('click')
     await settle()
     expect(fixture.hub.startInstallRun.mock.calls).toEqual([[[
@@ -265,7 +265,7 @@ describe('Hub setup step: recommendations', () => {
   beforeEach(() => seed())
 
   async function recommend(w: VueWrapper, need = 'track notes and journal entries') {
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     await w.find('#obm-need').setValue(need)
     await named(w, 'Recommend').trigger('click')
     await settle()
@@ -339,10 +339,10 @@ describe('Hub setup step: catalog problems', () => {
     expect(fixture.hub.startInstallRun).not.toHaveBeenCalled()
   })
 
-  it('shows a calm offline message in Browse everything when the Hub catalog cannot be reached', async () => {
+  it('shows a calm offline message in Browse all when the Hub catalog cannot be reached', async () => {
     seed({ catalogError: new Error('Hub is unreachable') })
     const w = await open()
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     expect(w.find('.obm-empty-offline').text()).toContain('Hub catalog is unavailable right now')
     expect(w.find('.obm-empty-offline').text()).toContain('System → Modules')
   })
@@ -381,7 +381,7 @@ describe('Hub setup step: dynamic tag-driven discovery', () => {
   it('filters by one or more tags, toggles from row chips, and clears filters cleanly', async () => {
     seedTaggedCatalog()
     const w = await open()
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     expect(w.find('.obm-browse-count').text()).toBe('4 available')
 
     const bar = w.find('.obm-tag-bar')
@@ -397,7 +397,7 @@ describe('Hub setup step: dynamic tag-driven discovery', () => {
 
     // Add an incompatible tag and confirm Clear filters restores the full catalog.
     await bar.findAll('.obm-tag-pill').find(b => b.text().includes('Dashboards'))!.trigger('click')
-    expect(w.find('.obm-empty').text()).toContain('No packages match these filters')
+    expect(w.find('.obm-empty').text()).toContain('No modules match these filters')
     await named(w, 'Clear filters').trigger('click')
     expect(w.find('.obm-browse-count').text()).toBe('4 available')
   })
@@ -405,7 +405,7 @@ describe('Hub setup step: dynamic tag-driven discovery', () => {
   it('caps the initial tag bar at 10 pills with a +N more expander and keeps active tags pinned', async () => {
     seedTaggedCatalog()
     const w = await open()
-    await named(w, 'Browse everything').trigger('click')
+    await named(w, 'Browse all').trigger('click')
     const bar = w.find('.obm-tag-bar')
     // 10 live tags from the 4-module catalog + `All` + `+1 more`? Let's verify exact toggle when > 10 tags exist.
     const many = [
@@ -415,7 +415,7 @@ describe('Hub setup step: dynamic tag-driven discovery', () => {
     fixture.hub.fetchAllByKeyword.mockResolvedValue(many)
     fixture.hub.browseModules.mockImplementation(async ({ query }: { query: string }) => ({ items: many.filter(m => m.full_name === `kickside/${query}`) }))
     const w2 = await open()
-    await named(w2, 'Browse everything').trigger('click')
+    await named(w2, 'Browse all').trigger('click')
     const bar2 = w2.find('.obm-tag-bar')
     expect(bar2.find('.obm-tag-more').text()).toBe('+2 more')
     await bar2.find('.obm-tag-more').trigger('click')

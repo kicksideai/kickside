@@ -780,10 +780,11 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 @container obm (max-width: 679.98px) {
+  .obm-main { padding-bottom: 120px; }
   .obm-review { position: sticky; bottom: 0; z-index: 2; gap: 8px; padding: 10px 12px 12px; border-radius: var(--kx-radius-10) var(--kx-radius-10) 0 0; box-shadow: var(--kx-shadow-md); }
   .obm-review-toggle { display: grid; margin-left: auto; align-self: center; }
-  /* Three equal tabs that wrap their labels instead of scrolling one away. */
-  .obm .kx-system-tabs .p-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 6px; white-space: normal; text-align: center; line-height: 1.25; font-size: 12.5px; }
+  /* Three equal single-line tabs on phones. */
+  .obm .kx-system-tabs .p-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 6px; white-space: nowrap; text-align: center; line-height: 1.25; font-size: 12.5px; }
   .obm .kx-system-tabs .p-tablist-nav-button { display: none; }
   .obm-review-head { align-items: center; }
   .obm-review-details { display: none; max-height: 45vh; overflow-y: auto; }

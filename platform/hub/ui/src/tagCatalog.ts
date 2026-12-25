@@ -4,9 +4,14 @@
 // hardcoded module IDs or static package lists.
 import type { HubModuleListItem } from './keeper-hub.ts'
 
-// Discovery/namespace keywords used solely to query Hub feeds or identify an org
-// prefix rather than describe a capability users filter by.
-const NOISE_TAGS = new Set(['kickside', 'kickside-plugin', 'chestor', 'wippy'])
+// Discovery/namespace keywords, internal module slugs, and implementation jargon
+// that should not appear as user-facing capability filters.
+const NOISE_TAGS = new Set([
+  'kickside', 'kickside-plugin', 'chestor', 'wippy',
+  'kb10', 'webscout', 'event-sourced', 'gtm', 'reply-provider', 'dm',
+  'dataflow', 'rag', 'pkce', 'lifecycle', 'components', 'web-component',
+  'wasm', 'litehtml', 'shared', 'extension', 'engine', 'catalog', 'providers',
+])
 
 const ACRONYMS = new Set([
   'ai', 'api', 'cli', 'crm', 'csv', 'db', 'dm', 'gtm', 'html', 'http',
