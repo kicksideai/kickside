@@ -54,3 +54,114 @@ describe('Remote MCP reconnect identity', () => {
     view.unmount()
   })
 })
+
+describe('generic credential_schema UX', () => {
+  it('initializes defaults, collapses advanced fields, tracks customized count, and auto-expands on validation error', async () => {
+    const k8sProvider = {
+      provider: 'kubernetes_previews',
+      impl_id: 'local.preview:k8s',
+      title: 'Kubernetes cluster',
+      icon: 'tabler:brand-kubernetes',
+      group: 'Infrastructure',
+      credential_schema: {
+        submit_label: 'Connect cluster',
+        fields: [
+          { key: 'api_url', label: 'Cluster API URL', type: 'url' as const, required: true, placeholder: 'https://k8s.example.com:6443' },
+          { key: 'token', label: 'Service account token', type: 'password' as const, required: true },
+          { key: 'ca', label: 'CA certificate (PEM)', type: 'text' as const, required: false },
+          { key: 'namespace', label: 'Namespace', type: 'text' as const, advanced: true, default: 'default' },
+          { key: 'timeout_seconds', label: 'Request timeout (s)', type: 'number' as const, advanced: true, default: 30 },
+          { key: 'verify_tls', label: 'Verify TLS', type: 'checkbox' as const, advanced: true, default: true },
+          { key: 'required_adv', label: 'Cluster ID', type: 'text' as const, advanced: true, required: true },
+        ],
+      },
+    }
+
+    const view = mount(ConnectionPicker, { props: { providers: [k8sProvider], provider: 'kubernetes_previews' } })
+    await flushPromises()
+
+    // Multiline textarea for CA certificate
+    expect(view.find('[data-field-key="ca"] textarea').exists()).toBe(true)
+
+    // Password reveal toggle flips input type and aria-pressed
+    const pwInput = view.get('[data-field-key="token"] input')
+    const pwToggle = view.get('[data-field-key="token"] button.kx-pw-toggle')
+    expect(pwInput.attributes('type')).toBe('password')
+    expect(pwToggle.attributes('aria-pressed')).toBe('false')
+    await pwToggle.trigger('click')
+    expect(pwInput.attributes('type')).toBe('text')
+    expect(pwToggle.attributes('aria-pressed')).toBe('true')
+
+    // Advanced settings collapsed by default with count
+    const advToggle = view.get('.kx-adv-toggle')
+    expect(advToggle.attributes('aria-expanded')).toBe('false')
+    expect(advToggle.text()).toContain('4 options')
+    expect(advToggle.text()).not.toContain('customized')
+    expect((view.get('.kx-adv-body').element as HTMLElement).style.display).toBe('none')
+
+    // Defaults initialized cleanly
+    expect((view.get('[data-field-key="namespace"] input').element as HTMLInputElement).value).toBe('default')
+    expect((view.get('[data-field-key="timeout_seconds"] input').element as HTMLInputElement).value).toBe('30')
+    expect((view.get('[data-field-key="verify_tls"] input').element as HTMLInputElement).checked).toBe(true)
+
+    // Modifying an advanced field increments customized count
+    await view.get('[data-field-key="namespace"] input').setValue('previews')
+    expect(advToggle.text()).toContain('1 customized')
+
+    // Fill primary required fields, leave required_adv empty -> auto-expands Advanced settings
+    await view.get('[data-field-key="api_url"] input').setValue('https://k8s.example.com:6443')
+    await view.get('[data-field-key="token"] input').setValue('tok-123')
+    await view.get('[data-connect]').trigger('click')
+    await flushPromises()
+    expect(advToggle.attributes('aria-expanded')).toBe('true')
+    expect(view.get('.kx-err').text()).toContain('Cluster ID is required')
+    expect(view.get('[data-field-key="required_adv"] input').attributes('aria-invalid')).toBe('true')
+
+    view.unmount()
+  })
+
+  it('evaluates required_if and visible_if rules dynamically', async () => {
+    const provider = {
+      provider: 'atlassian_generic',
+      impl_id: 'kickside.atlassian.connection:atlassian_connection',
+      title: 'Atlassian',
+      credential_schema: {
+        fields: [
+          {
+            key: 'deployment',
+            label: 'Deployment',
+            type: 'select' as const,
+            required: true,
+            default: 'cloud',
+            options: [{ label: 'Cloud', value: 'cloud' }, { label: 'Server', value: 'server' }],
+          },
+          {
+            key: 'email',
+            label: 'Account email',
+            type: 'email' as const,
+            required_if: { key: 'deployment', equals: 'cloud' },
+            visible_if: { key: 'deployment', equals: 'cloud' },
+          },
+          {
+            key: 'pat',
+            label: 'Personal access token',
+            type: 'password' as const,
+            required_if: { key: 'deployment', equals: 'server' },
+            visible_if: { key: 'deployment', equals: 'server' },
+          },
+        ],
+      },
+    }
+
+    const view = mount(ConnectionPicker, { props: { providers: [provider], provider: 'atlassian_generic' } })
+    await flushPromises()
+
+    expect(view.find('[data-field-key="email"]').exists()).toBe(true)
+    expect(view.find('[data-field-key="pat"]').exists()).toBe(false)
+    await view.get('[data-connect]').trigger('click')
+    await flushPromises()
+    expect(view.get('.kx-err').text()).toContain('Account email is required')
+
+    view.unmount()
+  })
+})

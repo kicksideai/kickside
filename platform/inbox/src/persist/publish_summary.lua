@@ -7,10 +7,12 @@ local function sync_public_meta(input: any, counts: any): (boolean, any?)
     local component_api = type(input.component) == "table" and input.component or component
 
     local fields: { [string]: any } = {
-        status = counts.pending_count > 0 and "pending" or "ready",
+        status = (counts.pending_count or 0) > 0 and "pending" or "ready",
         item_count = counts.item_count,
         pending_count = counts.pending_count,
         resolved_count = counts.resolved_count,
+        archived_count = counts.archived_count or 0,
+        unread_count = counts.unread_count or 0,
         urgent_count = counts.urgent_count,
         high_count = counts.high_count,
     }

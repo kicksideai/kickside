@@ -17,7 +17,7 @@ entries:
       private: true
       comment: Internal event store for Inbox create/delete/read and the resolver-only terminal commit capability.
     source: file://events.lua
-    modules: [contract, uuid, security, json]
+    modules: [contract, uuid, security, json, time]
     imports:
       inbox_files: kickside.inbox:inbox_files
       object_fields: kickside.inbox.persist:object_fields

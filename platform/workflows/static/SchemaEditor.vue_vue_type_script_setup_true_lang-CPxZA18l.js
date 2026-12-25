@@ -1,46 +1,46 @@
 import { defineComponent as ee, computed as j, ref as f, watch as ae, onBeforeUnmount as te, openBlock as c, createElementBlock as p, createElementVNode as b, toDisplayString as _, createCommentVNode as S, createBlock as K, unref as h, Fragment as R, createVNode as g, withKeys as le, withModifiers as se, withCtx as M, createTextVNode as P } from "vue";
 import re from "primevue/inputtext";
-import oe from "primevue/textarea";
+import ne from "primevue/textarea";
 import U from "primevue/button";
-import ne from "primevue/selectbutton";
+import oe from "primevue/selectbutton";
 import { Icon as H } from "@iconify/vue";
 import { _ as ue } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
 import { B as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
 import { api as ce } from "@wippy-fe/proxy";
-import { o as de } from "./http-error-7zUgxzVo.js";
+import { q as de } from "./http-error-DZKKKgYA.js";
 function T(s) {
-  const n = s.trim();
-  if (!n) return { value: null, error: "" };
+  const o = s.trim();
+  if (!o) return { value: null, error: "" };
   try {
-    const a = JSON.parse(n);
+    const a = JSON.parse(o);
     return !a || typeof a != "object" || Array.isArray(a) ? { value: null, error: "Must be a JSON object." } : { value: a, error: "" };
   } catch (a) {
     return { value: null, error: `Invalid JSON: ${a instanceof Error ? a.message : "parse error"}` };
   }
 }
-const G = "AI assist is temporarily unavailable. Try again shortly.", fe = "AI assist isn’t available here yet.", ve = {
-  assist_unavailable: G,
-  "assist unavailable": G
+const q = "AI assist is temporarily unavailable. Try again shortly.", fe = "AI assist isn’t available here yet.", ve = {
+  assist_unavailable: q,
+  "assist unavailable": q
 };
-function $(s) {
+function G(s) {
   return typeof s == "string" ? s.trim() : "";
 }
-function q(s, n) {
-  const a = $(s?.message);
+function $(s, o) {
+  const a = G(s?.message);
   if (a) return a;
-  const t = $(s?.error);
-  if (!t) return n;
+  const t = G(s?.error);
+  if (!t) return o;
   const i = ve[t.toLowerCase()];
-  return i || (/_/.test(t) && !/\s/.test(t) ? n : t);
+  return i || (/_/.test(t) && !/\s/.test(t) ? o : t);
 }
 const me = 11e4;
 function pe(s) {
   return "schema" in s;
 }
 const z = fe, F = "The assistant couldn’t draft a schema.";
-async function he(s, n, a = {}, t) {
+async function he(s, o, a = {}, t) {
   const i = { intent: s };
-  n != null && (i.current_schema = n);
+  o != null && (i.current_schema = o);
   const v = {};
   a.surface && (v.surface = a.surface), a.sample !== void 0 && (v.sample = a.sample), Object.keys(v).length && (i.context = v);
   let d;
@@ -49,17 +49,17 @@ async function he(s, n, a = {}, t) {
       timeout: me,
       signal: t
     })).data;
-  } catch (o) {
-    const x = String(o?.code || ""), O = String(o?.name || "");
+  } catch (n) {
+    const x = String(n?.code || ""), O = String(n?.name || "");
     if (x === "ERR_CANCELED" || O === "CanceledError" || O === "AbortError")
       return { error: "Draft cancelled." };
-    if (de(o) === 404) return { error: z, unavailable: !0 };
-    const I = o?.response?.data;
-    return I ? { error: q(I, o instanceof Error && o.message ? o.message : F) } : { error: o instanceof Error && o.message ? o.message : F };
+    if (de(n) === 404) return { error: z, unavailable: !0 };
+    const I = n?.response?.data;
+    return I ? { error: $(I, n instanceof Error && n.message ? n.message : F) } : { error: n instanceof Error && n.message ? n.message : F };
   }
   if (!d || typeof d != "object") return { error: z, unavailable: !0 };
   const y = d;
-  if (y.success === !1) return { error: q(y, F) };
+  if (y.success === !1) return { error: $(y, F) };
   const r = y.schema;
   return !r || typeof r != "object" || Array.isArray(r) ? { error: "The assistant returned no schema." } : { schema: r, notes: y.notes != null ? String(y.notes) : void 0 };
 }
@@ -95,27 +95,27 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
     allowEmpty: { type: Boolean }
   },
   emits: ["update:modelValue", "change", "clear", "valid"],
-  setup(s, { emit: n }) {
-    const a = s, t = n, i = j(() => a.mode !== "value"), v = j(() => a.mode === "value" && ie(a.schema)), d = f("code"), y = [
+  setup(s, { emit: o }) {
+    const a = s, t = o, i = j(() => a.mode !== "value"), v = j(() => a.mode === "value" && ie(a.schema)), d = f("code"), y = [
       { label: "Form", value: "form" },
       { label: "JSON", value: "code" }
-    ], r = f(""), o = f("");
+    ], r = f(""), n = f("");
     function x() {
       const l = a.modelValue;
-      l && typeof l == "object" ? r.value = JSON.stringify(l, null, 2) : a.allowEmpty ? r.value = "" : r.value = JSON.stringify(i.value ? { type: "object", properties: {} } : {}, null, 2), o.value = "", D(), v.value || (d.value = "code"), t("valid", !0);
+      l && typeof l == "object" ? r.value = JSON.stringify(l, null, 2) : a.allowEmpty ? r.value = "" : r.value = JSON.stringify(i.value ? { type: "object", properties: {} } : {}, null, 2), n.value = "", D(), v.value || (d.value = "code"), t("valid", !0);
     }
     function O() {
       D();
       const l = !r.value.trim(), { value: e, error: u } = T(r.value);
-      o.value = u, t("valid", !u), !(l || u || !e) && t("update:modelValue", e);
+      n.value = u, t("valid", !u), !(l || u || !e) && t("update:modelValue", e);
     }
     function I() {
       if (a.allowEmpty && !r.value.trim()) {
-        o.value = "", D(), t("valid", !0), t("clear");
+        n.value = "", D(), t("valid", !0), t("clear");
         return;
       }
       const { value: l, error: e } = T(r.value);
-      o.value = e, t("valid", !e), !(e || !l) && (D(), t("update:modelValue", l), t("change", l));
+      n.value = e, t("valid", !e), !(e || !l) && (D(), t("update:modelValue", l), t("change", l));
     }
     function W(l) {
       if (!l || typeof l != "object") return;
@@ -140,14 +140,14 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       const e = new AbortController(), u = ++J;
       C = e, m.value = !0, V.value = "";
       const Z = T(r.value).value, N = await he(l, Z, { surface: a.surface, sample: a.sample }, e.signal);
-      e.signal.aborted || C !== e || u !== J || (C = null, m.value = !1, pe(N) ? (w.value = r.value, r.value = JSON.stringify(N.schema, null, 2), k.value = N.notes || "Drafted from your description — accept it or undo.", o.value = "", E.value = "") : (N.unavailable && (A.value = !0), V.value = N.error));
+      e.signal.aborted || C !== e || u !== J || (C = null, m.value = !1, pe(N) ? (w.value = r.value, r.value = JSON.stringify(N.schema, null, 2), k.value = N.notes || "Drafted from your description — accept it or undo.", n.value = "", E.value = "") : (N.unavailable && (A.value = !0), V.value = N.error));
     }
     function Q() {
       const { value: l, error: e } = T(r.value);
-      o.value = e, t("valid", !e), !(e || !l) && (t("update:modelValue", l), t("change", l), w.value = null, k.value = "");
+      n.value = e, t("valid", !e), !(e || !l) && (t("update:modelValue", l), t("change", l), w.value = null, k.value = "");
     }
     function X() {
-      w.value !== null && (r.value = w.value, w.value = null, k.value = "", o.value = "", t("valid", !0));
+      w.value !== null && (r.value = w.value, w.value = null, k.value = "", n.value = "", t("valid", !0));
     }
     return ae(() => a.resetKey, () => {
       B(), x();
@@ -155,7 +155,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
       b("div", we, [
         s.label ? (c(), p("span", be, _(s.label), 1)) : S("", !0),
         e[3] || (e[3] = b("span", { class: "wf-sed-spacer" }, null, -1)),
-        v.value ? (c(), K(h(ne), {
+        v.value ? (c(), K(h(oe), {
           key: 1,
           modelValue: d.value,
           "onUpdate:modelValue": e[0] || (e[0] = (u) => d.value = u),
@@ -173,7 +173,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
         config: s.modelValue || {},
         onChange: W
       }, null, 8, ["schema", "config"])) : (c(), p(R, { key: 1 }, [
-        g(h(oe), {
+        g(h(ne), {
           modelValue: r.value,
           "onUpdate:modelValue": e[1] || (e[1] = (u) => r.value = u),
           class: "wf-textarea wf-mono wf-sed-code",
@@ -184,7 +184,7 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
           onInput: O,
           onChange: I
         }, null, 8, ["modelValue", "rows", "placeholder", "aria-label"]),
-        o.value ? (c(), p("p", ge, _(o.value), 1)) : S("", !0)
+        n.value ? (c(), p("p", ge, _(n.value), 1)) : S("", !0)
       ], 64)),
       i.value ? (c(), p(R, { key: 2 }, [
         b("div", Ae, [
@@ -256,5 +256,5 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
 export {
   fe as A,
   Ue as _,
-  q as h
+  $ as h
 };

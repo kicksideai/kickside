@@ -3,6 +3,9 @@ import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponen
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 
 import stylesText from './styles.css?inline'
+import { registerConnectionIcons } from './icons'
+
+registerConnectionIcons()
 
 
 

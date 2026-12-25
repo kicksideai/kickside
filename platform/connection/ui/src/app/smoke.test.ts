@@ -11,6 +11,7 @@ const props: Record<string, any> = {
   schema: {}, fields: [], options: [], items: [], resource: {}, url: '',
   models: [], connections: [], services: [], traits: [], tools: [], agents: [], providers: [],
   connection: { component_id: 'example-connection', name: 'Example connection' },
+  field: { key: 'example_field', label: 'Example field', type: 'text' },
 }
 
 describe('component smoke mounts', () => {

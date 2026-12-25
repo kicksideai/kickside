@@ -7,10 +7,10 @@ import { u as me, a as be } from "./wc-runtime-BGqR6wyP.js";
 import { on as G } from "@wippy-fe/proxy";
 import { Icon as j } from "@iconify/vue";
 import { r as he, B as ye, l as we, q as ke } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
-import { _ as K, g as _e, d as ge } from "./RunPayload.vue_vue_type_script_setup_true_lang-BsWidUjO.js";
+import { _ as K, g as _e, d as ge } from "./RunPayload.vue_vue_type_script_setup_true_lang-COZhzkaX.js";
 import { _ as Re } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-T5TwY71E.js";
 import { h as Ee } from "./node-policy-DPNYAcJ6.js";
-import { a as Ce, b as Ie, v as Se, o as We, i as Oe } from "./http-error-7zUgxzVo.js";
+import { a as Ce, b as Ie, w as Se, q as We, i as Oe } from "./http-error-DZKKKgYA.js";
 const Pe = "Run Workflow";
 function Y(t, o) {
   const l = t[o];
@@ -112,7 +112,7 @@ const Fe = { class: "wf-embed" }, xe = {
 }, at = { class: "wf-embed-actions" }, bt = /* @__PURE__ */ ue({
   __name: "EmbedWorkflow",
   setup(t) {
-    const o = ie(() => import("./SchemaEditor-Bf5qjyNC.js")), l = me(), f = be(), i = g(() => Ne(l.value)), r = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), N = h(!1), E = h(""), _ = h(""), y = h(null);
+    const o = ie(() => import("./SchemaEditor-C7QNnAeu.js")), l = me(), f = be(), i = g(() => Ne(l.value)), r = h(null), I = h(!1), R = h(""), O = h({}), D = h(0), V = h(!0), p = h("ready"), N = h(!1), E = h(""), _ = h(""), y = h(null);
     let $ = null, M = null, F = !1;
     const Q = g(() => r.value ? `/workflows/${r.value.id}` : "");
     function X() {

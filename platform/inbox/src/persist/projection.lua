@@ -14,6 +14,7 @@ local M = {}
 local EV = {
     CREATED = "kickside.inbox.events:item.created",
     VERSION = "kickside.inbox.events:item.version",
+    STATE_UPDATED = "kickside.inbox.events:item.state_updated",
     RESOLVED = "kickside.inbox.events:item.resolved",
     DELETED = "kickside.inbox.events:item.deleted",
 }
@@ -45,7 +46,7 @@ end
 -- Fold one event into body.items.
 local function apply(items: any, ev: any): any?
     local etype = (ev :: any).type
-    if etype ~= EV.CREATED and etype ~= EV.VERSION and etype ~= EV.RESOLVED and etype ~= EV.DELETED then return nil end
+    if etype ~= EV.CREATED and etype ~= EV.VERSION and etype ~= EV.STATE_UPDATED and etype ~= EV.RESOLVED and etype ~= EV.DELETED then return nil end
     local body, decode_err = decode_body(ev)
     if decode_err then return decode_err end
     local id = type(body.id) == "string" and body.id or nil
@@ -76,6 +77,8 @@ local function apply(items: any, ev: any): any?
             resolved_at = nil,
             action = nil,
             resolved_by = nil,
+            read_at = nil,
+            archived_at = nil,
         }
     elseif etype == EV.VERSION then
         local it = items[id]
@@ -85,6 +88,10 @@ local function apply(items: any, ev: any): any?
                 it.version_event_id = (ev :: any).id
                 it.resolved_at = it.status == inbox_types.STATUS.RESOLVED and body.resolved_at or nil
                 it.action, it.form, it.resolution_id, it.resolved_by, it.resolved_event_id = nil, nil, nil, nil, nil
+                if it.status == inbox_types.STATUS.PENDING then
+                    it.read_at = nil
+                    it.archived_at = nil
+                end
                 if it.status == inbox_types.STATUS.RESOLVED then return merge_note(it, body.metadata) end
             end
             it.item_type = body.item_type or it.item_type
@@ -97,6 +104,20 @@ local function apply(items: any, ev: any): any?
             local encoded, encode_err = json.encode(it.metadata)
             if encode_err then return encode_err end
             it.metadata_json = encoded
+        end
+    elseif etype == EV.STATE_UPDATED then
+        local it = items[id]
+        if it then
+            if body.read == true then
+                it.read_at = tonumber(body.read_at) or tonumber(body.updated_at) or it.read_at or 0
+            elseif body.read == false then
+                it.read_at = nil
+            end
+            if body.archived == true then
+                it.archived_at = tonumber(body.archived_at) or tonumber(body.updated_at) or it.archived_at or 0
+            elseif body.archived == false then
+                it.archived_at = nil
+            end
         end
     elseif etype == EV.RESOLVED then
         local it = items[id]
@@ -121,6 +142,8 @@ local function summarize(items: any): any
         item_count = 0,
         pending_count = 0,
         resolved_count = 0,
+        archived_count = 0,
+        unread_count = 0,
         urgent_count = 0,
         high_count = 0,
     }
@@ -128,15 +151,23 @@ local function summarize(items: any): any
     for _, item in pairs(items) do
         if type(item) == "table" then
             counts.item_count = counts.item_count + 1
-            if item.status == inbox_types.STATUS.PENDING then
-                counts.pending_count = counts.pending_count + 1
+            local is_archived = item.archived_at ~= nil
+            if is_archived then
+                counts.archived_count = counts.archived_count + 1
             else
-                counts.resolved_count = counts.resolved_count + 1
-            end
-            if item.priority == inbox_types.PRIORITY.URGENT then
-                counts.urgent_count = counts.urgent_count + 1
-            elseif item.priority == inbox_types.PRIORITY.HIGH then
-                counts.high_count = counts.high_count + 1
+                if item.status == inbox_types.STATUS.PENDING then
+                    counts.pending_count = counts.pending_count + 1
+                else
+                    counts.resolved_count = counts.resolved_count + 1
+                end
+                if item.read_at == nil then
+                    counts.unread_count = counts.unread_count + 1
+                end
+                if item.priority == inbox_types.PRIORITY.URGENT then
+                    counts.urgent_count = counts.urgent_count + 1
+                elseif item.priority == inbox_types.PRIORITY.HIGH then
+                    counts.high_count = counts.high_count + 1
+                end
             end
         end
     end

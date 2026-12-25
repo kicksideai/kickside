@@ -3,7 +3,10 @@ import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponen
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import type { Events } from './constants.ts'
 import ArtifactPanel from './app/ArtifactPanel.vue'
+import { registerHostIcons } from './hostIcons.ts'
 import stylesText from './styles.css?inline'
+
+registerHostIcons()
 
 class KicksideArtifactPanelElement extends WippyVueElement<Record<string, unknown>, Events> {
   static get wippyConfig(): WippyElementConfig<Record<string, unknown>> {

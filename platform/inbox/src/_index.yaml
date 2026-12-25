@@ -48,6 +48,10 @@ entries:
         path: .meta.router
       - entry: kickside.inbox.api:resolve_item.endpoint
         path: .meta.router
+      - entry: kickside.inbox.api:update_state.endpoint
+        path: .meta.router
+      - entry: kickside.inbox.api:bulk_items.endpoint
+        path: .meta.router
       - entry: kickside.inbox.api:delete_item.endpoint
         path: .meta.router
 
@@ -215,6 +219,7 @@ entries:
         output:
           - type: kickside.inbox.events:item.created
           - type: kickside.inbox.events:item.version
+          - type: kickside.inbox.events:item.state_updated
           - type: kickside.inbox.events:item.resolved
           - type: kickside.inbox.events:item.deleted
           - type: kickside.inbox.events:delivery.claimed

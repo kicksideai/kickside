@@ -103,7 +103,7 @@ describe('InboxItem flow_decision rendering', () => {
     })
     const w = mount(InboxItem, { props: { actions: ['approve', 'reject', 'dismiss'], item } })
 
-    const approveBtn = w.findAll('button')[0]
+    const approveBtn = w.find('.kx-detail-foot').findAll('button')[0]
     expect((approveBtn.element as HTMLButtonElement).disabled).toBe(true)
 
     await w.find('input[type="text"]').setValue('Customer requested it')

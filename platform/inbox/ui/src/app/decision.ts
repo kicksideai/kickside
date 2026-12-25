@@ -1,18 +1,56 @@
 const LONG_VALUE_THRESHOLD = 80
+const ACRONYMS = new Set(['id', 'url', 'uri', 'api', 'http', 'https', 'html', 'json', 'pdf', 'sql', 'sso', 'mcp', 'csv'])
 
 export function humanizeKey(key: string): string {
-  const cleaned = key.replace(/[_-]+/g, ' ').trim()
-  if (!cleaned) return key
-  return cleaned
+  const spaced = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!spaced) return key
+  return spaced
     .split(' ')
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .map((w) => {
+      if (!w) return w
+      const lower = w.toLowerCase()
+      if (ACRONYMS.has(lower)) return lower.toUpperCase()
+      return w[0].toUpperCase() + w.slice(1)
+    })
     .join(' ')
+}
+
+function formatNestedObject(obj: Record<string, unknown>, depth: number): string | null {
+  if (depth > 2) return null
+  const entries = Object.entries(obj)
+  if (!entries.length) return null
+  const indent = '  '.repeat(depth - 1)
+  const lines: string[] = []
+  for (const [k, val] of entries) {
+    if (val === null || val === undefined) continue
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+      lines.push(`${indent}${humanizeKey(k)}: ${String(val)}`)
+    } else if (Array.isArray(val) && val.every((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean')) {
+      lines.push(`${indent}${humanizeKey(k)}: ${val.map(String).join(', ')}`)
+    } else if (typeof val === 'object' && !Array.isArray(val) && depth < 2) {
+      const sub = formatNestedObject(val as Record<string, unknown>, depth + 1)
+      if (!sub) return null
+      lines.push(`${indent}${humanizeKey(k)}:`)
+      lines.push(sub)
+    } else {
+      return null
+    }
+  }
+  return lines.length ? lines.join('\n') : null
 }
 
 function stringifyValue(v: unknown): string {
   if (v === null || v === undefined) return ''
   if (typeof v === 'string') return v
   if (typeof v === 'number' || typeof v === 'boolean') return String(v)
+  if (typeof v === 'object' && !Array.isArray(v)) {
+    const pretty = formatNestedObject(v as Record<string, unknown>, 1)
+    if (pretty) return pretty
+  }
   return JSON.stringify(v, null, 2)
 }
 

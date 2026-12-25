@@ -13,18 +13,15 @@ for human review.
   `category`, `component_tag`, `component_base_path`, and optional
   `action_owner: component`). The UI maps an item's
   `item_type` to the item type's web component — adding an item type needs no
-  inbox change. The Inbox sets the component's `item-id`, `content`, `data-meta`
-  (metadata JSON), `data-status`, `data-action`, `data-created-at` and
-  `data-resolved-at` (Unix seconds) attributes and keeps them current while the
-  item is open. The host owns pending action controls unless the declaration
+  inbox change. The host owns pending action controls unless the declaration
   explicitly assigns them to its component. Item metadata cannot change that
   ownership. The bundled `notice` item type is the base reference to copy.
 - **Public meta**: after Core commits the projection, its declared post-commit
-  worker writes component-wide renderable summary
-  counts to component meta using flat, explicit `<thing>_count` fields
-  (`pending_count`, `item_count`, `resolved_count`, `urgent_count`,
-  `high_count`). `pending_count` is the actionable inbox badge. Do not store
-  per-viewer unread/visited state in public meta.
+  worker writes component-wide renderable summary counts to the user's singleton
+  inbox component meta using flat, explicit `<thing>_count` fields
+  (`pending_count`, `item_count`, `resolved_count`, `archived_count`,
+  `unread_count`, `urgent_count`, `high_count`). `pending_count` is the
+  actionable inbox badge.
 - **Realtime**: the post-commit worker writes public meta, and the component engine emits
   `component.<id>` / `component.meta.changed`. The UI uses that canonical topic
   as its live invalidation signal and reloads the list from `/inbox`; there is no
@@ -63,11 +60,66 @@ Empty item `metadata` and submitted `form` values serialize as JSON objects
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/inbox` | list items (`status`, `type`, `priority`, `page`, `limit`) |
+| GET | `/inbox` | list items (`id`, `status` = `pending\|resolved\|archived\|all`, `unread` = `true\|false`, `type`/`item_type`, `priority`, `q`, `page`, `limit`) |
 | GET | `/inbox/item-types` | declared item types + render metadata |
 | POST | `/inbox` | enqueue an item |
+| POST | `/inbox/{id}/state` | update read/unread (`read: boolean`) and/or archive (`archived: boolean`) state |
+| POST | `/inbox/bulk` | batch `mark_read`, `mark_unread`, `archive`, `unarchive`, `dismiss`, or `delete` (up to 100 caller-owned ids) |
 | GET | `/inbox/{id}/files/{index}` | read attached file bytes as the current viewer |
 | POST | `/inbox/{id}/{action}` | apply an action declared by the item's canonical item type |
+| DELETE | `/inbox/{id}` | permanently remove an item |
+
+## Agent Traits
+
+| Trait | Tools | Purpose |
+|---|---|---|
+| `kickside.inbox.traits:inbox_submit` | `SubmitToInbox` | Escalate an item into the human review inbox. |
+| `kickside.inbox.traits:inbox_reader` | `ListInboxItems`, `GetInboxItem` | Read, search, and inspect items in the caller's inbox. |
+| `kickside.inbox.traits:inbox_manager` | `ListInboxItems`, `GetInboxItem`, `SubmitToInbox`, `UpdateInboxItems`, `ResolveInboxItem`, `DeleteInboxItem` | Read, submit, organize (read/unread, archive), and (approval-gated) resolve or delete inbox items. |
+
+## Embedded Web Component Contract (`inbox.item_type`)
+
+Any KickSide module can render custom Inbox items without modifying `kickside/inbox`
+by declaring a `view.component` entry and a matching `inbox.item_type` entry with
+`component_tag` (and optional `component_base_path`, `action_owner: "component"`).
+
+When an item of that type is selected, the Inbox host loads `component_tag` via
+`loadByTagName`, displays a loading placeholder until ready, and falls back to the
+formatted native body if loading or mounting fails.
+
+### Attributes & Properties Kept in Sync
+
+The host sets both HTML attributes and structured JS properties on the custom element
+and updates them reactively whenever the item changes:
+
+| Attribute | JS Property | Value |
+|---|---|---|
+| `item-id` | `itemId` | Item ID |
+| `item-type` | `itemType` | Declared `item_type` string |
+| `title` | `itemTitle` | Item title |
+| `content` | `content` | Markdown/text body |
+| `data-meta` | `meta` | JSON-encoded metadata (attr) / parsed metadata object (prop) |
+| `status` / `data-status` | `status` | `pending`, `approved`, `rejected`, `dismissed`, `resolved` |
+| `action` / `data-action` | `action` | Committed resolution action (when resolved) |
+| `priority` | `priority` | `low`, `normal`, `high`, `urgent` |
+| `data-read` | `read` | `"true"`/`"false"` (attr) / boolean (prop) |
+| `data-archived` | `archived` | `"true"`/`"false"` (attr) / boolean (prop) |
+| `data-created-at` | `createdAt` | Unix seconds |
+| `data-resolved-at` | `resolvedAt` | Unix seconds (when resolved) |
+| `data-resolving` | `resolving` | `"true"` when an action is in flight |
+| — | `item` | Full structured `Item` object |
+| — | `form` | Submitted form object (when present) |
+| — | `files` | Resolved file metadata array (when present) |
+
+### Standard CustomEvents
+
+Embedded web components may dispatch composed `CustomEvent`s on the host element:
+
+- `inbox-resolve`: `{ id?: string, action: string, form?: Record<string, unknown> }`
+- `inbox-mark-read`: `{ id?: string, read: boolean }`
+- `inbox-archive`: `{ id?: string, archived: boolean }`
+- `inbox-delete`: `{ id?: string }`
+- `inbox-refresh`: `{}` — requests a fresh list/item reload from the Inbox host
 
 Modules can also enqueue in-process via the `inbox_writer` library. Terminal
 resolution always goes through `inbox_resolve`, which owns action validation and

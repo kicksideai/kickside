@@ -5,6 +5,9 @@ import type { ComponentProps } from './types.ts'
 import type { Events } from './constants.ts'
 import stylesText from './styles.css?inline'
 import pkg from '../package.json'
+import { registerConnectionIcons } from './icons'
+
+registerConnectionIcons()
 
 class KicksideConnectionsElement extends WippyVueElement<ComponentProps, Events> {
   static get wippyConfig(): WippyElementConfig<ComponentProps> {

@@ -9,12 +9,14 @@ local function define_tests()
             test.not_nil(policy)
             local actor = security.new_actor("module-member", {})
             for _, id in ipairs({
+                "kickside.inbox.api:bulk_items.endpoint",
                 "kickside.inbox.api:create_item.endpoint",
                 "kickside.inbox.api:delete_item.endpoint",
                 "kickside.inbox.api:list_inbox.endpoint",
                 "kickside.inbox.api:file_content.endpoint",
                 "kickside.inbox.api:list_item_types.endpoint",
                 "kickside.inbox.api:resolve_item.endpoint",
+                "kickside.inbox.api:update_state.endpoint",
             }) do
                 local entry, entry_err = registry.get(id)
                 test.is_nil(entry_err, id)

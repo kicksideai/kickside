@@ -580,7 +580,7 @@ wippy-loading, wippy-error { height: 100%; }
     padding: 12px;
   }
   .kx-row.is-failing { padding-left: 15px; }
-  .kx-title-line { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .kx-title-line { flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; }
   .kx-kind-badge {
     order: -1;
     font-size: 9.5px;
@@ -590,7 +590,7 @@ wippy-loading, wippy-error { height: 100%; }
     background: transparent;
     border: none;
   }
-  .kx-name { white-space: normal; overflow: visible; }
+  .kx-name { max-width: 100%; }
   .kx-controls {
     display: flex;
     justify-content: space-between;

@@ -423,6 +423,7 @@ const { acceptDeletion } = useComponentDeletion(automations, row => row.id, unde
           data-testid="automations-add"
           class="kx-add-btn"
           :label="compactHeader ? 'Add' : 'Add automation'"
+          aria-label="Add automation"
           @click="install.openPreferredInstall()"
         >
           <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>

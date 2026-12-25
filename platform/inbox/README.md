@@ -61,7 +61,12 @@ resource access determine which tools are available.
 
 | Tool | Selection and paging inputs |
 | --- | --- |
+| [`ListInboxItems`](src/traits/_index.yaml) | `status`, `unread`, `item_type`, `priority`, `q`, `limit` |
+| [`GetInboxItem`](src/traits/_index.yaml) | `id` |
 | [`SubmitToInbox`](src/traits/_index.yaml) | See the operation schema |
+| [`UpdateInboxItems`](src/traits/_index.yaml) | `ids`, `action` (`mark_read`, `mark_unread`, `archive`, `unarchive`) |
+| [`ResolveInboxItem`](src/traits/_index.yaml) | `id`, `action`, `form`, `comment` (approval-gated) |
+| [`DeleteInboxItem`](src/traits/_index.yaml) | `id` (approval-gated) |
 
 ### Host requirements
 

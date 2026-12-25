@@ -19,6 +19,8 @@ local function summarize_items(map: any): any
         item_count = 0,
         pending_count = 0,
         resolved_count = 0,
+        archived_count = 0,
+        unread_count = 0,
         urgent_count = 0,
         high_count = 0,
     }
@@ -26,19 +28,48 @@ local function summarize_items(map: any): any
     for _, item in pairs(map) do
         if type(item) == "table" then
             counts.item_count = counts.item_count + 1
-            if item.status == inbox_types.STATUS.PENDING then
-                counts.pending_count = counts.pending_count + 1
+            if item.archived_at ~= nil then
+                counts.archived_count = counts.archived_count + 1
             else
-                counts.resolved_count = counts.resolved_count + 1
-            end
-            if item.priority == inbox_types.PRIORITY.URGENT then
-                counts.urgent_count = counts.urgent_count + 1
-            elseif item.priority == inbox_types.PRIORITY.HIGH then
-                counts.high_count = counts.high_count + 1
+                if item.status == inbox_types.STATUS.PENDING then
+                    counts.pending_count = counts.pending_count + 1
+                else
+                    counts.resolved_count = counts.resolved_count + 1
+                end
+                if item.read_at == nil then
+                    counts.unread_count = counts.unread_count + 1
+                end
+                if item.priority == inbox_types.PRIORITY.URGENT then
+                    counts.urgent_count = counts.urgent_count + 1
+                elseif item.priority == inbox_types.PRIORITY.HIGH then
+                    counts.high_count = counts.high_count + 1
+                end
             end
         end
     end
     return counts
+end
+
+local function matches_search(item: any, needle: string): boolean
+    local function has_text(value: any): boolean
+        if type(value) ~= "string" or value == "" then return false end
+        return value:lower():find(needle, 1, true) ~= nil
+    end
+    if has_text(item.title) or has_text(item.content) or has_text(item.item_type) then return true end
+    local md = type(item.metadata) == "table" and item.metadata or nil
+    if md then
+        if has_text(md.preview) or has_text(md.summary) or has_text(md.prompt) or has_text(md.agent) then
+            return true
+        end
+        if type(md.fields) == "table" then
+            for _, f in ipairs(md.fields) do
+                if type(f) == "table" and (has_text(f.label) or has_text(tostring(f.value or ""))) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
 end
 
 -- Reduce the current actor's items into an array.
@@ -65,6 +96,9 @@ local function new_query(): any
         _type = nil,
         _priority = nil,
         _resolved_only = false,
+        _archived = nil,
+        _read = nil,
+        _search = nil,
         _limit = nil,
         _offset = nil,
         _filtered = nil,
@@ -82,6 +116,14 @@ local function new_query(): any
     function q.by_type(self: any, item_type: string): any self._type = item_type; return invalidate(self) end
     function q.by_priority(self: any, priority: string): any self._priority = priority; return invalidate(self) end
     function q.resolved(self: any): any self._resolved_only = true; return invalidate(self) end
+    function q.archived(self: any): any self._archived = true; return invalidate(self) end
+    function q.exclude_archived(self: any): any self._archived = false; return invalidate(self) end
+    function q.by_read(self: any, is_read: boolean): any self._read = is_read; return invalidate(self) end
+    function q.search(self: any, term: string): any
+        local trimmed = type(term) == "string" and term:match("^%s*(.-)%s*$") or ""
+        self._search = trimmed ~= "" and trimmed:lower() or nil
+        return invalidate(self)
+    end
 
     function q.limit(self: any, n: any): any
         local v = tonumber(n) or DEFAULT_LIMIT
@@ -106,10 +148,15 @@ local function new_query(): any
         for _, it in ipairs(arr) do
             local ok = true
             if self._id and it.id ~= self._id then ok = false end
-            if self._resolved_only and it.status == inbox_types.STATUS.PENDING then ok = false end
+            if ok and self._archived == true and it.archived_at == nil then ok = false end
+            if ok and self._archived == false and it.archived_at ~= nil then ok = false end
+            if ok and self._read == true and it.read_at == nil then ok = false end
+            if ok and self._read == false and it.read_at ~= nil then ok = false end
+            if ok and self._resolved_only and it.status == inbox_types.STATUS.PENDING then ok = false end
             if ok and self._status and it.status ~= self._status then ok = false end
             if ok and self._type and it.item_type ~= self._type then ok = false end
             if ok and self._priority and it.priority ~= self._priority then ok = false end
+            if ok and self._search and not matches_search(it, self._search) then ok = false end
             if ok then out[#out + 1] = it end
         end
         table.sort(out, sort_priority_created)

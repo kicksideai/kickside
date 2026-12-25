@@ -5,6 +5,7 @@ local contract = require("contract")
 local uuid = require("uuid")
 local security = require("security")
 local json = require("json")
+local time = require("time")
 local component = require("component")
 
 local inbox_types = require("inbox_types")
@@ -448,6 +449,89 @@ local function projected_item(id: string): (any?, any?)
     local items = type(body) == "table" and (body :: any).items or nil
     local item = type(items) == "table" and items[id] or nil
     return type(item) == "table" and item or nil, nil
+end
+
+-- Update mutable presentation state (read/unread, archived/unarchived) for one
+-- item owned by the authenticated actor. Appends an immutable item.state_updated
+-- event and waits briefly for the projection to cover it so follow-up reads see
+-- the updated state immediately.
+function M.update_state(id: string, patch: any): (any?, any?)
+    local owner = actor_id()
+    if not owner then
+        return nil, errors.new({ message = "authenticated actor required", kind = errors.PERMISSION_DENIED, retryable = false })
+    end
+    if type(id) ~= "string" or id == "" then
+        return nil, errors.new({ message = "item id is required", kind = errors.INVALID, retryable = false })
+    end
+    if type(patch) ~= "table" then
+        return nil, errors.new({ message = "state patch object is required", kind = errors.INVALID, retryable = false })
+    end
+    local has_read = type(patch.read) == "boolean"
+    local has_archived = type(patch.archived) == "boolean"
+    if patch.read ~= nil and not has_read then
+        return nil, errors.new({ message = "read must be a boolean", kind = errors.INVALID, retryable = false })
+    end
+    if patch.archived ~= nil and not has_archived then
+        return nil, errors.new({ message = "archived must be a boolean", kind = errors.INVALID, retryable = false })
+    end
+    if not has_read and not has_archived then
+        return nil, errors.new({ message = "at least one of read or archived is required", kind = errors.INVALID, retryable = false })
+    end
+
+    local item, gerr = M.get(id)
+    if gerr then return nil, gerr end
+    if not item or item.actor_id ~= owner then
+        return nil, errors.new({ message = inbox_types.ERROR.NOT_FOUND, kind = errors.NOT_FOUND, retryable = false })
+    end
+
+    local now = os.time()
+    local body: { [string]: any } = {
+        id = id,
+        updated_at = now,
+    }
+    if has_read then
+        body.read = patch.read
+        if patch.read then body.read_at = now end
+    end
+    if has_archived then
+        body.archived = patch.archived
+        if patch.archived then body.archived_at = now end
+    end
+
+    local thread_id = M.component_id_for_owner(owner)
+    if not thread_id then
+        return nil, errors.new({ message = "inbox thread id is unavailable", kind = errors.INTERNAL })
+    end
+    local threads, open_err = open_threads()
+    if open_err or not threads then
+        return nil, open_err or errors.new({ message = "threads contract unavailable", kind = errors.UNAVAILABLE, retryable = true })
+    end
+    local res, err = threads:append_event({
+        thread_id = thread_id,
+        event = {
+            type = EV.STATE_UPDATED,
+            role = "user",
+            body = body,
+            trace_context = copy_trace_context((item :: any).trace_context),
+            external = {
+                external_source = M.EXTERNAL_SOURCE,
+                external_id = "state:" .. id .. ":" .. uuid.v4(),
+                external_version = "1",
+            },
+        },
+    })
+    if err then return nil, err end
+    local write_token = type(res) == "table" and type((res :: any).token) == "string"
+        and (res :: any).token ~= "" and (res :: any).token or nil
+    if write_token then
+        local deadline = time.now():add(2 * time.SECOND):utc():format(time.RFC3339NANO)
+        local _ = M.await_projection(write_token, deadline)
+    end
+    local updated: { [string]: any } = {}
+    for k, v in pairs(item :: { [string]: any }) do updated[k] = v end
+    if has_read then updated.read_at = patch.read and now or nil end
+    if has_archived then updated.archived_at = patch.archived and now or nil end
+    return object_fields.item(updated), nil
 end
 
 function M.delete(id: string, idempotency_key: string?): (boolean, any?)

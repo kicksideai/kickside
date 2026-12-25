@@ -222,7 +222,10 @@ export function buildFlowData(
     const tgt = doc.nodes[edge.target_id]
     if (!srcPos || !tgtPos || !tgt || tgt.kind === 'error') continue
     const tone = classifyEdgeTone(edge.source_port, tgt.kind)
-    if ((tone === 'false' || tgtPos.y - srcPos.y > 230) && Math.abs(srcPos.x - tgtPos.x) < 160) {
+    // Only route explicit FALSE-branch bypasses heading to Finish along the outer right bus
+    // lane; normal dataflow edges (including fan-in steps inside For each / Loop containers)
+    // keep the same smooth Bezier curves as every other wire on the canvas.
+    if (tone === 'false' && tgt.kind === 'finish' && tgtPos.y - srcPos.y > 150 && Math.abs(srcPos.x - tgtPos.x) < 160) {
       const idx = bypassCount++
       bypassInfo.set(edge.id, {
         laneX: spineMaxRight + 26 + idx * 24,

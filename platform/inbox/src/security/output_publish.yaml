@@ -33,6 +33,24 @@ entries:
     resources:
     - kickside.inbox.events:item.deleted
     - kickside.inbox.events:delivery.claimed
+- name: state_output_publish
+  kind: security.policy
+  meta: { private: true, service_only: true }
+  policy:
+    actions: threads.output.publish
+    effect: allow
+    resources: kickside.inbox.events:item.state_updated
+- name: bulk_output_publish
+  kind: security.policy
+  meta: { private: true, service_only: true }
+  policy:
+    actions: threads.output.publish
+    effect: allow
+    resources:
+    - kickside.inbox.events:item.state_updated
+    - kickside.inbox.events:item.resolved
+    - kickside.inbox.events:item.deleted
+    - kickside.inbox.events:delivery.claimed
 - name: sink_output_publish
   kind: security.policy
   meta: { private: true, service_only: true }

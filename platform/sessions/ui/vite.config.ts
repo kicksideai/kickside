@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { wippyComponentPlugin } from '@wippy-fe/vite-plugin'
 import { defineConfig } from 'vite'
 import { hostExternals, wcRuntimeChunk } from '../../widgets/ui/wc-build'
+import { sessionsHostIcons } from './host-tabler-icons'
 
 export default defineConfig({
   resolve: { alias: { '@widgets': resolve(__dirname, '../../widgets/ui/src') } },
@@ -15,6 +16,7 @@ export default defineConfig({
       },
     }),
     wippyComponentPlugin({ required: true, lazyEntries: ['index', 'artifacts', 'chat_empty_state'] }),
+    sessionsHostIcons(__dirname),
   ],
   // Lib builds don't auto-replace process.env; provide it so deps that read
   // NODE_ENV don't throw "process is not defined" in the browser/shadow DOM.

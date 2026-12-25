@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: kickside.inbox
+
+entries:
+  - name: inbox_overhaul_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_inbox
+      group: KickSide Inbox / Overhaul
+      comment: End-to-end coverage of read/unread/archive state, search, agent traits, cross-user isolation, automation ports, and nested formatting.
+    source: file://inbox_overhaul_test.lua
+    method: run
+    modules: [funcs, json, registry, security, uuid]
+    imports:
+      test: wippy.test:test
+      test_identity: app:test_identity
+      decision_content: kickside.inbox:decision_content
+      projection_worker: kickside.inbox.persist:projection_worker
+      bulk_handler: kickside.inbox.api:bulk_items_lib
+      state_handler: kickside.inbox.api:update_state_lib

@@ -1,4 +1,5 @@
 @import "@wippy-fe/theme/theme-config.css";
+@import "@kickside/ui-kit/kx-tokens.css";
 
 /* The host element + the WippyVueElement mount wrapper need a definite height,
    or the inner height:100% chain collapses to content height. */
@@ -42,9 +43,9 @@
 .st-count-label { font-size: 13px; color: var(--p-text-muted-color); }
 
 .st-state { padding: 8px 24px; font-size: 13px; color: var(--p-text-muted-color); }
-.st-error { color: var(--p-danger-700); }
+.st-error { color: var(--kx-ink-danger); }
 .st-retry {
   margin-left: 8px; font: inherit; font-size: 13px; cursor: pointer;
-  color: var(--p-primary-color); background: transparent; border: none; padding: 0;
+  color: var(--kx-ink-primary); background: transparent; border: none; padding: 0;
 }
 .st-retry:hover { text-decoration: underline; }

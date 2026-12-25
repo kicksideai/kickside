@@ -4890,6 +4890,7 @@ const Ys = {
             "data-testid": "automations-add",
             class: "kx-add-btn",
             label: Z.value ? "Add" : "Add automation",
+            "aria-label": "Add automation",
             onClick: _[3] || (_[3] = (S) => r(jt).openPreferredInstall())
           }, {
             icon: q(({ class: S }) => [
@@ -5310,4 +5311,4 @@ const Ys = {
 export {
   bu as mountConfig
 };
-//# sourceMappingURL=lazy-mount-BLRy9yzv.js.map
+//# sourceMappingURL=lazy-mount-BdWWHTXu.js.map
