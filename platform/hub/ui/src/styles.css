@@ -173,6 +173,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg-info { background: color-mix(in srgb, var(--p-primary-color) 10%, var(--kx-tint-ground)); color: var(--kx-ink-primary); }
 .km-msg-warn { background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); color: var(--kx-ink-warn); }
 .km-msg-warn > .p-button { margin-left: auto; }
+.km-elapsed { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85; }
+.inst-progress { margin-top: 0; }
 .km-code { font-weight: 700; margin-right: 4px; }
 
 .km-empty { margin-top: 8px; border: 1px dashed var(--p-content-border-color); border-radius: 10px; }
