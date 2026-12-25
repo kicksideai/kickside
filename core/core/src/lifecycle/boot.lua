@@ -205,7 +205,7 @@ local function main(_args: any): any
                 if next_count ~= nil then count = next_count end
                 if next_err then
                     converge.report(next_err)
-                    if next_err:retryable() then
+                    if type(next_err) ~= "userdata" or next_err:retryable() ~= false then
                         reconcile_retry = true
                     end
                 else
@@ -218,7 +218,7 @@ local function main(_args: any): any
             converge_err = err
             if err then
                 converge.report(err)
-                if not err:retryable() then pending = nil end
+                if type(err) == "userdata" and err:retryable() == false then pending = nil end
             elseif continuation then
                 pending.continuation = continuation
             else

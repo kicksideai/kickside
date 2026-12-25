@@ -196,6 +196,24 @@ entries:
       test: wippy.test:test
       refresh_schedule: kickside.oauth:refresh_schedule
 
+  - name: refresh_worker_retryable_stub
+    kind: library.lua
+    source: file://refresh_worker_retryable_stub.lua
+
+  - name: refresh_worker_retryable_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: kickside_oauth
+      group: KickSide OAuth
+      comment: Refresh worker ternary retryable handling for nil and false error states.
+    source: file://refresh_worker_retryable_test.lua
+    method: run
+    modules: [registry, funcs]
+    imports:
+      test: wippy.test:test
+      stub: app:refresh_worker_retryable_stub
+
   - name: refresh_bootstrap_test
     kind: function.lua
     meta:

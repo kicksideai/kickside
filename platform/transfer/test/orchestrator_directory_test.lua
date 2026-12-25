@@ -121,6 +121,49 @@ local function define_tests()
             test.eq(state.counters().deleted, 1)
             test.is_true(state.counters().removed > 0)
         end)
+
+        for _, bad_name in ipairs({
+            "../escape.jsonl",
+            "data/../../escape.jsonl",
+            "/etc/passwd",
+            "data\\escape.jsonl",
+            "data/bad\0name.jsonl",
+            "data/bad\nname.jsonl",
+            "",
+            ".",
+            "..",
+            "data//nodes.jsonl",
+            "data/",
+        }) do
+            test.it("refuses unsafe manifest part name on import: " .. string.format("%q", bad_name), function()
+                state.tree({ bad_name })
+                local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+                test.is_nil(result)
+                test.not_nil(err)
+                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+                test.eq((err :: error):retryable(), false)
+                test.eq(((err :: error):details() or {}).code, "transfer_invalid_part_name")
+                test.eq(state.counters().created, 0)
+                test.eq(state.counters().extracted, 0)
+            end)
+        end
+
+        test.it("allows non-traversal part names containing double dots inside a segment", function()
+            state.tree({ "data/v1..v2/nodes.jsonl" })
+            local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+            test.is_nil(err, tostring(err))
+            test.is_true(result.success)
+            test.eq(#state.leftovers(), 0)
+        end)
+
+        test.it("refuses unsafe part names returned by a portable export", function()
+            state.tree({ "../escape.jsonl" })
+            local info, err = orchestrator.export({ "original-component" })
+            test.is_nil(info)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            test.eq(state.counters().assembled, 0)
+        end)
     end)
 end
 

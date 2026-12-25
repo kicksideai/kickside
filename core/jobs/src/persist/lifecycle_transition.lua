@@ -314,14 +314,14 @@ local function enqueue_dead_outcome(db_or_tx: Executor, dbtype: string, id: stri
     end
     local handler, handler_err = dead_outcome.handler(row.worker_ref)
     if handler_err then
-        if handler_err:retryable() then return handler_err end
+        if type(handler_err) ~= "userdata" or handler_err:retryable() ~= false then return handler_err end
         log:warn("dead outcome target is undeliverable", {job_id = id, error = tostring(handler_err)})
         return nil
     end
     if not handler then return nil end
     local _, enqueue_err = enqueue.enqueue_job(db_or_tx, dbtype, dead_outcome.params(row, handler :: string))
     if enqueue_err then
-        if not enqueue_err:retryable() then
+        if type(enqueue_err) == "userdata" and enqueue_err:retryable() == false then
             log:warn("dead outcome admission refused", {job_id = id, error = tostring(enqueue_err)})
             return nil
         end

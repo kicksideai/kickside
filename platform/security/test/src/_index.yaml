@@ -31,6 +31,16 @@ entries:
       group_sets: kickside.security.persist:group_sets
       test: wippy.test:test
       scope_projection: kickside.security.service:scope_projection
+  - name: delegation_http_errors_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://delegation_http_errors_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      api_errors: kickside.security.api:errors
+      delegation: kickside.security:delegation
+      subject: kickside.security.api:delegation_list_http
   - name: delegation_admin_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}

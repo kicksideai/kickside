@@ -20,6 +20,46 @@ local M = {}
 local SERVICE = "kickside.component:component_service"
 local PORTABLE = consts.PORTABLE_CONTRACT
 
+-- Reject untrusted archive part names that could traverse outside the staging directory
+-- or contain control/separator characters.
+local function validate_part_name(name: any): (string?, error?)
+    if type(name) ~= "string" or name == "" then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle part name: must be a non-empty string",
+            details = { code = "transfer_invalid_part_name" } })
+    end
+    if string.sub(name, 1, 1) == "/" or string.sub(name, -1) == "/"
+        or string.find(name, "\\", 1, true)
+        or string.find(name, "[%z%c]") then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle part name: " .. name,
+            details = { code = "transfer_invalid_part_name" } })
+    end
+    local pos = 1
+    while pos <= #name do
+        local slash = string.find(name, "/", pos, true)
+        local seg = slash and string.sub(name, pos, slash - 1) or string.sub(name, pos)
+        if seg == "" or seg == "." or seg == ".." then
+            return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                message = "invalid bundle part name: " .. name,
+                details = { code = "transfer_invalid_part_name" } })
+        end
+        if not slash then break end
+        pos = slash + 1
+    end
+    return name, nil
+end
+
+local function validate_part_len(raw: any): (number?, error?)
+    local plen = tonumber(raw)
+    if plen == nil or plen < 0 or plen ~= math.floor(plen) or plen == math.huge then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle part length",
+            details = { code = "transfer_invalid_part_len" } })
+    end
+    return plen, nil
+end
+
 local function service()
     local def, err = contract.get(SERVICE)
     if err then return nil, err end
@@ -123,11 +163,13 @@ function M.export(component_ids)
 
             local rels = (data_res.manifest and data_res.manifest.files) or {}
             for _, rel in ipairs(rels) do
-                local full = path .. "/" .. rel
+                local safe_rel, rel_err = validate_part_name(rel)
+                if not safe_rel then return fail(rel_err) end
+                local full = path .. "/" .. safe_rel
                 stage(files, dirs, run, full)
                 local st, stat_err = storage:stat(full)
                 if stat_err then return fail(stat_err) end
-                parts[#parts + 1] = { name = rel, path = full, len = (st :: any).size }
+                parts[#parts + 1] = { name = safe_rel, path = full, len = (st :: any).size }
             end
         end
 
@@ -180,6 +222,26 @@ function M.import_file(storage, bundle_path, opts)
     local hdr, herr = bundle.read_header(storage, bundle_path)
     if not hdr then return nil, herr end
 
+    -- Validate every manifest part entry before creating any components or writing scratch files.
+    for _, c in ipairs((hdr :: any).components or {}) do
+        if type(c) ~= "table" then
+            return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                message = "invalid bundle component entry",
+                details = { code = "transfer_invalid_manifest" } })
+        end
+        for _, p in ipairs((c :: any).parts or {}) do
+            if type(p) ~= "table" then
+                return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                    message = "invalid bundle part entry",
+                    details = { code = "transfer_invalid_part_name" } })
+            end
+            local _, name_err = validate_part_name((p :: any).name)
+            if name_err then return nil, name_err end
+            local _, len_err = validate_part_len((p :: any).len)
+            if len_err then return nil, len_err end
+        end
+    end
+
     local svc, serr = service()
     if not svc then return nil, serr end
 
@@ -222,8 +284,11 @@ function M.import_file(storage, bundle_path, opts)
         if (c :: any).has_portable and #cparts > 0 then
             local path = run .. "/" .. new_id
             for _, p in ipairs(cparts) do
-                local plen = tonumber((p :: any).len) or 0
-                local full = path .. "/" .. (p :: any).name
+                local safe_name, name_err = validate_part_name((p :: any).name)
+                if not safe_name then return fail(name_err) end
+                local plen, len_err = validate_part_len((p :: any).len)
+                if not plen then return fail(len_err) end
+                local full = path .. "/" .. safe_name
                 stage(staged, dirs, run, full)
                 local parent_ok, parent_err = pio.ensure_parent(storage, full)
                 if not parent_ok then return fail(parent_err) end
