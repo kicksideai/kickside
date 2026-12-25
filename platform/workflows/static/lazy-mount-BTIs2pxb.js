@@ -797,6 +797,7 @@ const Kn = /* @__PURE__ */ Se({
         }),
         F(f(be), {
           "data-testid": "create-workflow",
+          "aria-label": "New Workflow",
           onClick: I[3] || (I[3] = (A) => r("create", _(A)))
         }, {
           default: se(() => [

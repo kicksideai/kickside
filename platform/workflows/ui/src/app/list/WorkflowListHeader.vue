@@ -251,6 +251,7 @@ function buttonInvoker(event: Event): HTMLElement | null {
 
       <Button
         data-testid="create-workflow"
+        aria-label="New Workflow"
         @click="emit('create', buttonInvoker($event))"
       >
         <Icon icon="tabler:plus" aria-hidden="true" />

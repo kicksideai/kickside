@@ -554,7 +554,8 @@ header.wf-head-unified .wf-group-select.p-select,
   .wf-btn-lbl-md { display: none; }
   .wf-group-summary { display: none; }
   .wf-list .kx-head { padding: 11px 14px; gap: 7px; }
-  .wf-list .kx-search { flex: 1 1 110px; min-width: 88px; }
+  .wf-list .kx-head-actions { gap: 6px; }
+  .wf-list .kx-search { flex: 1 1 110px; min-width: 94px; }
 }
 @container (max-width: 860px) {
   .wf-table { overflow-x: hidden; }
