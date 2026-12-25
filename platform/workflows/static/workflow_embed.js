@@ -1,6 +1,6 @@
 import { W as o, l as s, P as n } from "./wc-runtime-BGqR6wyP.js";
 import { p as i, w as r } from "./wc-mount-DE7Netib.js";
-import { s as p } from "./workflow-embed-DBcR-q02.js";
+import { s as p } from "./workflow-embed-BLJnVM3K.js";
 import { define as a } from "@wippy-fe/proxy";
 const l = [i, r, p].join(`
 `), m = s(
