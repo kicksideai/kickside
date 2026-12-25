@@ -54,6 +54,29 @@ local function rollback(tx: sql.Transaction, operation_error: error): error
     return operation_error
 end
 
+-- SQL driver errors inside a rolled-back fenced transaction (such as SQLite
+-- trigger/abort/IOERR or Postgres connection loss) carry retryable = false at
+-- the raw driver layer because an un-idempotent statement's outcome is unknown.
+-- Inside a fenced projection apply that rolled back cleanly, non-deterministic
+-- SQL driver failures are safe to retry and must not invalidate the cursor or
+-- park its slot.
+function M.retryable_storage_error(err: error): error
+    if err:retryable() ~= false then return err end
+    if job_types.is_lease_lost_error(err) or job_types.is_deterministic_kind(err:kind()) then
+        return err
+    end
+    local details = err:details()
+    if type(details) == "table" and (details.code == "projection_apply_response"
+        or details.code == "projection_checkpoint_stale"
+        or details.reason == "event_id_collision") then
+        return err
+    end
+    if type(details) == "table" and (details.sqlite_code ~= nil or details.sqlstate ~= nil) then
+        return job_types.error_with_retryable(err, true)
+    end
+    return err
+end
+
 local function write_error(result: any, err: error?, message: string, field: string): error?
     if err then return errors.wrap(err, message) end
     if type(result) ~= "table" or type(result.rows_affected) ~= "number" then return response_error(field) end
@@ -277,17 +300,17 @@ end
 local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_last: number, output: table,
         writes: table[], checkpoint: Checkpoint?, empty_scan: boolean?, owned: table?): (table?, error?)
     local raw_type, type_err = db:type()
-    if type_err then return nil, errors.wrap(type_err, "projection dialect unavailable") end
+    if type_err then return nil, M.retryable_storage_error(errors.wrap(type_err, "projection dialect unavailable")) end
     if type(raw_type) ~= "string" or raw_type == "" then return nil, response_error("database.type") end
     local dbtype = raw_type :: string
     local body = snapshot.body :: table
     local ids: string[] = { tostring(snapshot.thread_id) }
     for _, write in ipairs(writes :: table[]) do ids[#ids + 1] = tostring(write.thread_id) end
     local tx, begin_err = db:begin()
-    if begin_err then return nil, errors.wrap(begin_err, "projection apply begin failed") end
+    if begin_err then return nil, M.retryable_storage_error(errors.wrap(begin_err, "projection apply begin failed")) end
     if type(tx) ~= "table" and type(tx) ~= "userdata" then return nil, response_error("transaction") end
     local function abort(err: error): (nil, error)
-        return nil, rollback(tx, err)
+        return nil, M.retryable_storage_error(rollback(tx, M.retryable_storage_error(err)))
     end
     local owner = owned or (checkpoint and checkpoint.owner)
     local registered = checkpoint and checkpoint.registered
@@ -350,7 +373,7 @@ local function advance_tx(db: sql.DB, job: table, snapshot: table, prefetched_la
         local done, done_err = completion(tx, job, options)
         if done_err then return abort(done_err) end
         local _, commit_err = tx:commit()
-        if commit_err then return nil, errors.wrap(commit_err, "stale projection completion failed") end
+        if commit_err then return nil, M.retryable_storage_error(errors.wrap(commit_err, "stale projection completion failed")) end
         local _, notify_err = cursor_waiters.notify_cursor(snapshot.id, tonumber(cursor.last_seq), tostring(cursor.status), cursor.generation)
         if notify_err then return nil, notify_err end
         return { self_completed = true, completion = done, stale = true }, nil
@@ -671,6 +694,7 @@ local function advance(db_id: string, job: table, snapshot: table, prefetched_la
     if db_err then return nil, errors.wrap(db_err, "projection apply DB unavailable") end
     if type(db) ~= "table" and type(db) ~= "userdata" then return nil, response_error("database") end
     local result, apply_err = advance_tx(db, job, snapshot, prefetched_last, output, writes, checkpoint, empty_scan, owned)
+    if apply_err then apply_err = M.retryable_storage_error(apply_err) end
     local finish_err = release(db, apply_err)
     if checkpoint and result then
         -- apply.checkpoint runs inside the member-scoped worker process, whose

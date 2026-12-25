@@ -141,6 +141,7 @@ entries:
     modules: [sql, uuid]
     imports:
       writer: kickside.core.projections.persist:writer
+      apply: kickside.core.projections:apply
       invoke: kickside.core.projections:invoke
       claim: kickside.core.jobs.persist:claim
       job_lifecycle: kickside.core.jobs.persist:lifecycle
