@@ -693,9 +693,11 @@ function M.run(input: any): (table?, error?)
     end
     if not attempt_err or result then return result, attempt_err end
     if job_types.is_lease_lost_error(attempt_err) then return nil, attempt_err end
-    -- Access, identity, worker and apply failures share the existing cursor
-    -- failure transition. Its fence protects a resumed or committed cursor.
-    local deterministic = job_types.is_deterministic_kind(attempt_err:kind())
+    -- Match core/jobs worker_completion.failure_class_for(..., true): any
+    -- non-retryable error or deterministic kind parks the slot, so the cursor
+    -- must move to invalid instead of staying active with scheduled_at = NULL.
+    local deterministic = attempt_err:retryable() == false
+        or job_types.is_deterministic_kind(attempt_err:kind())
     local failed, fail_err = apply.fail(db_id, job, current, attempt_err, deterministic, checkpoint_failed or nil, failed_owner)
     if fail_err then return nil, fail_err end
     if failed then return failed, nil end

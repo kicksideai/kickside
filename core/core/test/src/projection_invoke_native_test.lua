@@ -188,6 +188,18 @@ local function outcomes()
             test.is_true(fixture.deterministic)
         end)
     end
+    test.it("records a non-retryable internal failure as invalid to match Jobs parking", function()
+        local source = errors.new({kind = errors.INTERNAL, retryable = false,
+            message = "worker refused the batch", details = {reason = "worker_failed"}})
+        fixture.reset("proc", source)
+        fixture.record_failure = true
+        local result, err = invoke.run(input)
+        test.is_nil(err)
+        test.not_nil(result)
+        test.is_true(result.invalid)
+        test.eq(fixture.failures, 1)
+        test.is_true(fixture.deterministic)
+    end)
     test.it("records a transient identity lookup failure and returns it for Jobs retry", function()
         local source = errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "live authorizer lookup unavailable", details = {error_kind = "infrastructure"}})

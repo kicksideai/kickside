@@ -5,6 +5,7 @@ local writer = require("writer")
 local invoke = require("invoke")
 local claim = require("claim")
 local job_lifecycle = require("job_lifecycle")
+local worker_completion = require("worker_completion")
 
 local function thread_with_event(db: sql.DB): string
     local id = uuid.v7()
@@ -73,7 +74,8 @@ local function run_slot_attempt(job_id: string, cursor_id: string): (table?, err
         db = assert(sql.get("app:db"))
         dbtype = tostring(db:type())
         local fin_err = job_lifecycle.finalize_job_run(db, dbtype, run, "failed", {}, {}, tostring(run_err))
-        local fail_err = job_lifecycle.fail_job(db, job, dbtype, tostring(run_err), "infrastructure")
+        local failure_class = worker_completion.failure_class_for(run_err, true)
+        local fail_err = job_lifecycle.fail_job(db, job, dbtype, tostring(run_err), failure_class)
         db:release()
         if fin_err then error("finalize_job_run failed: " .. tostring(fin_err)) end
         if fail_err then error("fail_job failed: " .. tostring(fail_err)) end
@@ -83,7 +85,7 @@ end
 
 local function define_tests()
     test.describe("projection worker failure lifecycle", function()
-        test.it("records a refusing proc worker error on job runs and retains the retry slot", function()
+        test.it("invalidates and parks a refusing proc worker with non-retryable error", function()
             local db = assert(sql.get("app:db"))
             local thread_id = thread_with_event(db)
             local registered, reg_err = writer.register_projection(db, thread_id, {
@@ -102,16 +104,17 @@ local function define_tests()
             local open_db: sql.DB? = nil
             local ok, body_err = pcall(function()
                 local result, run_err = run_slot_attempt(job_id, cursor_id)
-                test.is_nil(result)
-                test.not_nil(run_err)
-                test.contains(tostring(run_err), "worker refused the batch")
+                test.is_nil(run_err, tostring(run_err))
+                test.not_nil(result)
+                test.is_true((result :: table).self_completed)
+                test.is_true((result :: table).invalid)
 
                 open_db = assert(sql.get("app:db"))
                 local handle = open_db :: sql.DB
                 local cursor = read(handle, "SELECT last_seq, status, last_error FROM kickside_projection_cursor WHERE id=$1",
                     { cursor_id })
                 test.eq(tonumber(cursor.last_seq), 0)
-                test.eq(cursor.status, "active")
+                test.eq(cursor.status, "invalid")
                 test.contains(tostring(cursor.last_error), "worker refused the batch")
 
                 local runs, runs_err = handle:query("SELECT status, error_text FROM kickside_job_run WHERE job_id=$1",
@@ -127,7 +130,7 @@ local function define_tests()
                 local slot = read(handle, "SELECT status, scheduled_at, last_error FROM kickside_job WHERE id=$1",
                     { job_id })
                 test.eq(slot.status, "pending")
-                test.not_nil(slot.scheduled_at)
+                test.is_nil(slot.scheduled_at)
                 test.contains(tostring(slot.last_error), "worker refused the batch")
                 handle:release()
                 open_db = nil

@@ -45,12 +45,27 @@ local function run_case(mode: string)
     test.not_nil(job)
     if mode == "lease" then job.lease_token = "wrong-token" end
     local result, advance_err = invoke.run({ job = job, payload = { cursor_id = registered.cursor_id } })
-    if mode == "lease" or mode == "fail" then test.not_nil(advance_err)
-    else test.is_nil(advance_err) end
+    if mode == "lease" then
+        test.not_nil(advance_err)
+    elseif mode == "fail" then
+        -- error("test fold failed") is non-retryable, so the cursor invalidates
+        -- and parks the slot to match core/jobs failure classification.
+        test.is_nil(advance_err)
+        test.not_nil(result)
+        test.is_true(result.invalid)
+        test.is_true(result.self_completed)
+    else
+        test.is_nil(advance_err)
+    end
     if mode == "stale" then test.eq(result.stale, true) end
     local check = assert(sql.get("app:db"))
     local probes = assert(check:query("SELECT calls FROM projection_commit_probe WHERE projection_id=$1", { registered.projection_id }))
     local models = assert(check:query("SELECT last_event_seq FROM kickside_projection WHERE id=$1", { registered.projection_id }))
+    if mode == "fail" then
+        local cursors = assert(check:query("SELECT status,last_error FROM kickside_projection_cursor WHERE id=$1", { registered.cursor_id }))
+        test.eq(cursors[1].status, "invalid")
+        test.contains(tostring(cursors[1].last_error), "test fold failed")
+    end
     if mode == "lease" then
         local cursors = assert(check:query("SELECT last_error FROM kickside_projection_cursor WHERE id=$1", { registered.cursor_id }))
         test.eq(cursors[1].last_error, "current owner error")
