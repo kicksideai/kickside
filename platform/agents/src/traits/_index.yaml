@@ -61,6 +61,9 @@ entries:
     kind: function.lua
     meta:
       comment: Builds the live component and page catalog appended to the Artifacts capability prompt.
+    security:
+      policies:
+        - wippy.views:public_metadata_reader_runtime
     source: file://build_artifacts_catalog.lua
     modules: [json]
     imports:
@@ -220,6 +223,9 @@ entries:
         standalone artifact; instructions=true yields an opaque inline embed
         instruction after the tool succeeds.
         Failures return no result and a typed tool error with a clear message.
+    security:
+      policies:
+        - wippy.views:public_metadata_reader_runtime
     source: file://create_artifact.lua
     modules: [json]
     imports:

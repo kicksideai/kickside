@@ -213,6 +213,23 @@ local function define_tests()
             end
         end)
 
+        test.it("grants both artifact metadata readers wippy.views:public_metadata_reader_runtime", function()
+            for _, entry_id in ipairs({ "kickside.agents.traits:build_artifacts_catalog", TOOL_ID }) do
+                local entry, err = registry.get(entry_id)
+                test.is_nil(err, tostring(err))
+                test.not_nil(entry, entry_id)
+                local policies = entry.data and entry.data.security and entry.data.security.policies or {}
+                local found = false
+                for _, policy in ipairs(policies) do
+                    if policy == "wippy.views:public_metadata_reader_runtime" then
+                        found = true
+                        break
+                    end
+                end
+                test.is_true(found, entry_id .. " must declare wippy.views:public_metadata_reader_runtime")
+            end
+        end)
+
         test.it("rejects component tags outside the approved live catalog", function()
             local result, err = call_tool({
                 title = "Status card",
