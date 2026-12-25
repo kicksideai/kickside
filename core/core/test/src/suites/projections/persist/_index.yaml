@@ -144,6 +144,7 @@ entries:
       invoke: kickside.core.projections:invoke
       claim: kickside.core.jobs.persist:claim
       job_lifecycle: kickside.core.jobs.persist:lifecycle
+      worker_completion: kickside.core.jobs.service:worker_completion
       test: wippy.test:test
 
   - name: registration_identity_test
