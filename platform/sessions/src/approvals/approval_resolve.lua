@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local crypto = require("crypto")
 local funcs = require("funcs")
 local approval_inbox = require("approval_inbox")
 
@@ -13,8 +14,20 @@ local approval_inbox = require("approval_inbox")
 local M = {}
 
 M.DECIDE = "wippy.session.approval:decide"
+M.MAX_REQUEST_ID = 160
 
 local DECISION = { approve = "approve", reject = "deny" }
+local REQUEST_ID_NS = "kickside.sessions.approval_resolve"
+
+-- Aggregate Inbox resolution_ids exceed wippy/session's 160-byte request_id
+-- ceiling (171 bytes for resolve:aggregate:36:<actor>:36:<source>:<key>:<event>).
+-- Hash long resolution_ids deterministically so retries keep the same receipt
+-- key while staying within the session contract.
+function M.request_id(resolution_id: any): string?
+    if type(resolution_id) ~= "string" or resolution_id == "" then return nil end
+    if #resolution_id <= M.MAX_REQUEST_ID then return resolution_id end
+    return "inbox:" .. crypto.hmac.sha256(REQUEST_ID_NS, resolution_id)
+end
 
 -- Codes after which the item has nothing left to decide.
 local CLOSED = {
@@ -37,7 +50,7 @@ function M.on_resolve(args: any): (any, any)
         decision = decision,
         intent_digest = meta.intent_digest,
         expected_revision = meta.revision,
-        request_id = args.resolution_id,
+        request_id = M.request_id(args.resolution_id),
     })
     if err then
         local details = err:details()

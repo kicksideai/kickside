@@ -80,6 +80,20 @@ local function define_tests()
             local result = approval_resolve.on_resolve({ action = "dismiss", item = { metadata = {} } })
             test.eq(result.refusal.code, "invalid_decision")
         end)
+
+        test.it("keeps short resolution ids verbatim and hashes aggregate ids within wippy/session's 160-byte limit", function()
+            test.eq(approval_resolve.request_id("resolve:short-id"), "resolve:short-id")
+            local long_a = "resolve:aggregate:36:11111111-1111-7111-8111-111111111111:36:22222222-2222-7222-8222-222222222222:33333333-3333-7333-8333-333333333333:44444444-4444-7444-8444-444444444444"
+            local long_b = "resolve:aggregate:36:11111111-1111-7111-8111-111111111111:36:22222222-2222-7222-8222-222222222222:33333333-3333-7333-8333-333333333333:55555555-5555-7555-8555-555555555555"
+            test.is_true(#long_a > approval_resolve.MAX_REQUEST_ID)
+            local req_a = approval_resolve.request_id(long_a)
+            local req_a_retry = approval_resolve.request_id(long_a)
+            local req_b = approval_resolve.request_id(long_b)
+            test.eq(req_a, req_a_retry, "retries reuse the same deterministic request_id")
+            test.is_true(type(req_a) == "string" and #req_a <= approval_resolve.MAX_REQUEST_ID)
+            test.is_true(req_a:sub(1, 6) == "inbox:")
+            test.is_true(req_a ~= req_b, "distinct resolution ids produce distinct request ids")
+        end)
     end)
 end
 

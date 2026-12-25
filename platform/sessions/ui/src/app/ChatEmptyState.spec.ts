@@ -234,7 +234,9 @@ describe('first message delivery', () => {
     })
     await expect(sendFirstMessage('new', 'Hello')).resolves.toBe('sent')
     expect(mocks.sendWithResponse).toHaveBeenCalledExactlyOnceWith({
-      type: 'session_message', session_id: 'new', data: { text: 'Hello' },
+      type: 'session_message',
+      session_id: 'new',
+      data: { text: 'Hello', runtime_context: { tool_approval_ui: 1 } },
     })
   })
 
