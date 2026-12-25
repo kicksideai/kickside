@@ -136,6 +136,7 @@ return {run = test.run_cases(function()
             test.is_nil(host_err)
             test.not_nil(host)
             test.eq(host.kind, "process.host")
+            test.is_true(host.meta.private)
             test.is_true(host.data.lifecycle.auto_start)
 
             local lock_svc, lock_err = registry.get("kickside.users:instance_lock.service")

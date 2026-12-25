@@ -280,6 +280,74 @@ local function define_tests()
                 end
             end
         end)
+        test.it("resolves live Security process_host default even when Users exposes boot_checks and instance_host", function()
+            local requirements = {}
+            for _, entry in ipairs(assert(registry.find({[".kind"] = "ns.requirement"}))) do
+                if tostring(entry.id):match("^kickside%.security:[^:]+$") then
+                    local req = {}
+                    for k, v in pairs(entry.data or {}) do req[k] = v end
+                    req.name = tostring(entry.id):match(":([^:]+)$")
+                    req.meta = entry.meta
+                    requirements[#requirements + 1] = req
+                end
+            end
+            local users_resources = {}
+            for _, entry in ipairs(assert(registry.find({}))) do
+                if tostring(entry.id):match("^kickside%.users[%.:]") then
+                    users_resources[entry.id] = entry.kind
+                end
+            end
+            test.eq(users_resources["kickside.users:boot_checks"], "process.host")
+            test.eq(users_resources["kickside.users:instance_host"], "process.host")
+            test.is_true(assert(registry.get("kickside.users:boot_checks")).meta.private)
+            test.is_true(assert(registry.get("kickside.users:instance_host")).meta.private)
+
+            for _, db_kind in ipairs({"db.sql.sqlite", "db.sql.postgres"}) do
+                local resources = {
+                    {id = "app:api", kind = "http.router"},
+                    {id = "app:gateway", kind = "http.service"},
+                    {id = "app:db", kind = db_kind},
+                    {id = "app:processes", kind = "process.host"},
+                }
+                local service = planner.new({
+                    registry = {
+                        find = function(criteria)
+                            local rows = {}
+                            for _, row in ipairs(resources) do
+                                if not criteria[".kind"] or criteria[".kind"] == row.kind then rows[#rows + 1] = row end
+                            end
+                            return rows, nil
+                        end,
+                        get = function() return nil, nil end,
+                        snapshot = function()
+                            return {state = function() return {entries = {}, resolution = {modules = {}}}, nil end}, nil
+                        end,
+                    },
+                    gov = {
+                        get_managed_namespaces = function() return {"app"} end,
+                        is_namespace_managed = function(ns) return ns == "app" end,
+                    },
+                }) :: any
+                local graph = {
+                    {module = "kickside/users", namespace = "kickside.users", version = "*", depth = 0, path = {},
+                        requirements = {}, resource_kinds = users_resources, installed = true, direct = true},
+                    {module = "kickside/security", namespace = "kickside.security", version = "*", depth = 1,
+                        path = {"kickside/users", "kickside/security"}, requirements = requirements},
+                }
+                local plan, err = service:plan_requirements(graph, {})
+                test.is_nil(err, db_kind)
+                test.eq(#plan.missing, 0, db_kind)
+                local process_row
+                for _, row in ipairs(plan.requirements) do
+                    if row.name == "process_host" then process_row = row end
+                end
+                test.not_nil(process_row, db_kind)
+                test.eq(process_row.value, "app:processes", db_kind)
+                test.eq(process_row.value_source, "default", db_kind)
+                test.is_false(process_row.missing, db_kind)
+                test.is_false(process_row.invalid, db_kind)
+            end
+        end)
     end)
 end
 
