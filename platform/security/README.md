@@ -75,7 +75,7 @@ or Hub plan. Existing explicit bindings take precedence over defaults.
 | [`kickside.security:api_router`](src/_index.yaml) | Host supplies the value |
 | [`kickside.security:ui_server`](src/_index.yaml) | Host supplies the value |
 | [`kickside.security:target_db`](src/_index.yaml) | Host supplies the value |
-| [`kickside.security:process_host`](src/_index.yaml) | Host supplies the value |
+| [`kickside.security:process_host`](src/_index.yaml) | `app:processes` |
 
 ## Links
 

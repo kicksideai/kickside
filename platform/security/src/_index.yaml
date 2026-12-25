@@ -169,6 +169,7 @@ entries:
 
   - name: process_host
     kind: ns.requirement
+    default: app:processes
     meta:
       value_kind: process.host
       comment: Process host the scope projection service runs on.

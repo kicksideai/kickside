@@ -635,6 +635,7 @@ entries:
   - name: boot_checks
     kind: process.host
     meta:
+      private: true
       comment: Runs the boot gates of this module, so a start depends on no host of the app.
     lifecycle:
       auto_start: true
@@ -664,6 +665,7 @@ entries:
   - name: instance_host
     kind: process.host
     meta:
+      private: true
       comment: Runs the single-instance lock and boot gate independently of app hosts.
     lifecycle:
       auto_start: true
