@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.96](https://github.com/kicksideai/kickside/compare/inbox-v0.1.95...inbox-v0.1.96) (2026-12-26)
+
+
+### Bug Fixes
+
+* **inbox:** add deterministic id tie-breaker to inbox list ordering ([#1600](https://github.com/kicksideai/kickside/issues/1600)) ([65cc57e](https://github.com/kicksideai/kickside/commit/65cc57e0344d2e1f73a8d73482ee1e4e33975baa))
+
 ## [0.1.95](https://github.com/kicksideai/kickside/compare/inbox-v0.1.94...inbox-v0.1.95) (2026-12-26)
 
 

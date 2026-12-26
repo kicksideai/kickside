@@ -13,7 +13,7 @@
   "platform/first-run": "0.1.12",
   "platform/hub": "0.1.101",
   "platform/identity": "0.1.53",
-  "platform/inbox": "0.1.95",
+  "platform/inbox": "0.1.96",
   "platform/knowledge": "0.1.130",
   "platform/mcp": "0.2.30",
   "platform/models": "0.1.117",
@@ -36,5 +36,5 @@
   "platform/webhooks": "0.1.57",
   "platform/widgets": "0.1.87",
   "platform/workflows": "0.2.48",
-  "app": "0.2.116"
+  "app": "0.2.117"
 }
