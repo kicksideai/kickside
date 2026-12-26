@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.69](https://github.com/kicksideai/kickside/compare/automation-v0.2.68...automation-v0.2.69) (2026-12-26)
+
+
+### Bug Fixes
+
+* **automation:** polish side panel editing, remove duplicate footer save, and fix drawer layout/styling ([#1603](https://github.com/kicksideai/kickside/issues/1603)) ([9b08caa](https://github.com/kicksideai/kickside/commit/9b08caa8400d83dbb2bb86eb5207f9645cd1f152))
+
 ## [0.2.68](https://github.com/kicksideai/kickside/compare/automation-v0.2.67...automation-v0.2.68) (2026-12-26)
 
 
