@@ -9,6 +9,17 @@ entries:
     source: file://query_params.lua
     modules: [http]
 
+  - name: start_token_key_access
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows start-token packing to read ENCRYPTION_KEY without exposing it to caller scopes.
+    policy:
+      resources: [ENCRYPTION_KEY]
+      actions: [env.get]
+      effect: allow
+
   - name: pack_start_token
     kind: function.lua
     meta:
@@ -17,6 +28,8 @@ entries:
     modules: []
     imports:
       start_tokens: wippy.session:start_tokens
+    security:
+      policies: [kickside.agents.api:start_token_key_access]
     method: handler
     pool: { size: 4 }
 

@@ -262,7 +262,11 @@ function M.install(input: any): (any, any)
     local incumbent, incumbent_err = existing_responder(s.connection_id, s.channel_id)
     if incumbent_err then return nil, incumbent_err end
     if incumbent ~= "" then
-        return nil, "channel " .. s.channel_id .. " is already covered by responder '" .. incumbent .. "'"
+        return nil, errors.new({
+            message = "channel " .. s.channel_id .. " is already covered by responder '" .. incumbent .. "'",
+            kind = errors.CONFLICT,
+            retryable = false,
+        })
     end
 
     -- The channel runtime routes inbound messages to the responder itself; its
@@ -278,7 +282,13 @@ function M.install(input: any): (any, any)
     -- with no resolvable provider has no teardown and would orphan its session.
     local provider, provider_err = provider_of(s.connection_id)
     if provider_err then return nil, provider_err end
-    if provider == "" then return nil, "connection " .. s.connection_id .. " has no provider; cannot install" end
+    if provider == "" then
+        return nil, errors.new({
+            message = "connection " .. s.connection_id .. " has no provider; cannot install",
+            kind = errors.INVALID,
+            retryable = false,
+        })
+    end
     local connection, open_err = component.open(s.connection_id, component.ACCESS.READ, "kickside.connection:connection")
     if open_err or not connection then return nil, open_err end
     local validation, validation_err = connection:test_connection({ resource_id = s.channel_id })
