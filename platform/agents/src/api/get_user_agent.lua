@@ -74,7 +74,9 @@ local function handler()
     local _, access_err = component.validate_access(component_id, component.ACCESS.READ)
     if access_err then
         local status = http_errors.classify(access_err)
-        local msg = tostring(access_err or "not found or access denied")
+        local msg = status >= 500
+            and http_errors.response(access_err, { message = "failed to verify access" }).error
+            or tostring(access_err or "not found or access denied")
         res:set_status(status)
         res:write_json({ success = false, error = msg })
         return
@@ -82,16 +84,26 @@ local function handler()
 
     local service, svc_err = component.get_service()
     if svc_err or not service then
-        res:set_status((http_errors.classify(svc_err)))
-        res:write_json({ success = false, error = "component service unavailable: " .. tostring(svc_err) })
+        local err_value = svc_err or "component service unavailable"
+        local status = http_errors.classify(err_value)
+        local msg = status >= 500
+            and http_errors.response(err_value, { message = "component service unavailable" }).error
+            or "component service unavailable: " .. tostring(err_value)
+        res:set_status(status)
+        res:write_json({ success = false, error = msg })
         return
     end
 
     -- Access verified above; a failure here is an internal fault, not a client error.
     local comp_result, comp_err = service:get({ component_id = component_id })
     if not comp_result or not comp_result.success then
-        res:set_status((http_errors.classify(comp_err or component_envelope.error_of(comp_result, "get"))))
-        res:write_json({ success = false, error = "failed to read agent: " .. tostring(comp_err or (comp_result and comp_result.error) or "no result") })
+        local err_value = comp_err or component_envelope.error_of(comp_result, "get")
+        local status = http_errors.classify(err_value)
+        local msg = status >= 500
+            and http_errors.response(err_value, { message = "failed to read agent" }).error
+            or "failed to read agent: " .. tostring(err_value or "no result")
+        res:set_status(status)
+        res:write_json({ success = false, error = msg })
         return
     end
 
@@ -101,8 +113,13 @@ local function handler()
         include_context = true,
     })
     if not ctx_result or not ctx_result.success then
-        res:set_status((http_errors.classify(ctx_err or component_envelope.error_of(ctx_result, "get_access_context"))))
-        res:write_json({ success = false, error = "failed to read agent context: " .. tostring(ctx_err or (ctx_result and ctx_result.error) or "no result") })
+        local err_value = ctx_err or component_envelope.error_of(ctx_result, "get_access_context")
+        local status = http_errors.classify(err_value)
+        local msg = status >= 500
+            and http_errors.response(err_value, { message = "failed to read agent context" }).error
+            or "failed to read agent context: " .. tostring(err_value or "no result")
+        res:set_status(status)
+        res:write_json({ success = false, error = msg })
         return
     end
 

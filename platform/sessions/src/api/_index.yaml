@@ -7,7 +7,7 @@ entries:
     meta:
       comment: Packs one session start-token for restarting a chat with the same agent.
     source: file://start_token.lua
-    modules: [http, security]
+    modules: [http, security, logger]
     imports:
       start_tokens: wippy.session:start_tokens
     method: handler

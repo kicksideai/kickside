@@ -24,8 +24,12 @@ return test.run_cases(function()
                 local result, err = api.run_request("workflow", { version = 1 })
                 test.is_nil(result)
                 test.eq(err, failure)
+                local expected_error = row[2] == 503 and "Service unavailable"
+                    or row[2] == 504 and "Request timed out"
+                    or row[2] >= 500 and "Internal server error"
+                    or tostring(failure)
                 test.eq(encode(api.launch_error_body(err)),
-                    encode({ success = false, error = tostring(failure), code = "workflow_failed" }))
+                    encode({ success = false, error = expected_error, code = "workflow_failed" }))
             end)
         end
         test.it("keeps explicit domain result statuses", function()

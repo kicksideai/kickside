@@ -34,6 +34,13 @@ function M.status(err: any, fallback_code: string?, fallback_message: string?): 
     elseif classification.kind == errors.UNAVAILABLE then
         code = "unavailable"
     end
+    if status >= 500 then
+        local redacted = http_errors.response(err or message, { message = message })
+        local payload: any = M.error(code, redacted.error)
+        payload.retryable = redacted.retryable
+        payload.details = redacted.details
+        return status, payload
+    end
     if err ~= nil then
         message = tostring(err)
     end

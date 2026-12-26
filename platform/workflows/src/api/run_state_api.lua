@@ -13,7 +13,7 @@ local M = {}
 local function respond(res: any, body: any?, err: any?): ()
     if err then
         res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json(http_errors.response(err))
         return
     end
     res:set_status(http.STATUS.OK)

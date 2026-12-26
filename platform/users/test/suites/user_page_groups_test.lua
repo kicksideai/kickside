@@ -112,10 +112,10 @@ local function run()
                     local status, body = list.process(100, 0)
                     test.eq(status, 500)
                     test.is_false(body.success)
+                    test.eq(body.error, "failed to list users")
+                    test.is_nil((tostring(body.error):find(tostring(source), 1, true)))
                     if stage == "rollback" then
-                        test.eq(body.error, tostring(repository_error) .. "; rollback failed: " .. tostring(source))
-                    else
-                        test.eq(body.error, source)
+                        test.is_nil((tostring(body.error):find(tostring(repository_error), 1, true)))
                     end
                     local expected = stage == "begin" and "get,begin,release"
                         or stage == "commit" and "get,begin,users,memberships,commit,release"

@@ -47,8 +47,8 @@ function M.process(identifier: string?, body: string?): (integer, any)
     if groups ~= nil then
         local valid, validation_err, internal = group_validation.validate(groups)
         if not valid then
-            return internal and STATUS_INTERNAL_ERROR or STATUS_BAD_REQUEST,
-                error_response.body(validation_err)
+            local status = internal and STATUS_INTERNAL_ERROR or STATUS_BAD_REQUEST
+            return status, error_response.body(validation_err, status)
         end
     end
 

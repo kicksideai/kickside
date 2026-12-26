@@ -32,8 +32,8 @@ function M.process(user_id: string?, body: string?): (integer, any)
 
     local valid, validation_err, internal = group_validation.validate(data.groups)
     if not valid then
-        return internal and STATUS_INTERNAL_ERROR or STATUS_BAD_REQUEST,
-            error_response.body(validation_err)
+        local status = internal and STATUS_INTERNAL_ERROR or STATUS_BAD_REQUEST
+        return status, error_response.body(validation_err, status)
     end
 
     local allowed, guard_err = admin_guard.authorize({target = user_id, groups = data.groups})

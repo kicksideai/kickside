@@ -24,7 +24,7 @@ local function handler()
     read_err = read_err or presence_err
     if read_err then
         response:set_status((http_errors.classify(read_err)))
-        response:write_json({success = false, error = tostring(read_err)})
+        response:write_json(http_errors.response(read_err, { message = "failed to load connection" }))
         return
     end
     response:set_status(http.STATUS.OK)

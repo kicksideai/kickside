@@ -1,6 +1,7 @@
 local http = require("http")
 local security = require("security")
 local start_tokens = require("start_tokens")
+local logger = require("logger"):named("kickside.sessions")
 
 -- Packs a session start-token so the UI can restart a chat as a fresh session
 -- with the same agent + model. The import closure is only the session token
@@ -39,8 +40,9 @@ local function handler()
 
     local token, pack_err = start_tokens.pack({ agent = agent, model = model, kind = kind })
     if pack_err or not token then
+        if pack_err then logger:error("failed to pack start token", { error = tostring(pack_err) }) end
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = pack_err or "failed to pack start token" })
+        res:write_json({ success = false, error = "failed to pack start token" })
         return
     end
 

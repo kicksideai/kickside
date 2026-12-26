@@ -27,23 +27,25 @@ local function handler()
 
     local def, gerr = contract.get(CONNECTIONS_CONTRACT)
     if gerr or not def then
-        res:set_status((http_errors.classify(gerr)))
-        res:write_json({ success = false, error = "connections contract unavailable: " .. tostring(gerr) })
+        local err_value = gerr or "connections contract unavailable"
+        res:set_status((http_errors.classify(err_value)))
+        res:write_json(http_errors.response(err_value, { message = "connections contract unavailable" }))
         return
     end
     local inst, oerr = (def :: any):open()
     if oerr or not inst then
-        res:set_status((http_errors.classify(oerr)))
-        res:write_json({ success = false, error = "connections contract open failed: " .. tostring(oerr) })
+        local err_value = oerr or "connections contract open failed"
+        res:set_status((http_errors.classify(err_value)))
+        res:write_json(http_errors.response(err_value, { message = "connections contract unavailable" }))
         return
     end
 
     local result, err = inst:delete({ component_id = component_id })
     if err or not result then
-        local status = http_errors.classify(err)
-        local message = tostring(err or "delete failed")
+        local err_value = err or "delete failed"
+        local status = http_errors.classify(err_value)
         res:set_status(status)
-        res:write_json({ success = false, error = message })
+        res:write_json(http_errors.response(err_value, { message = "delete failed" }))
         return
     end
 

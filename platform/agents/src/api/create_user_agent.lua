@@ -41,9 +41,13 @@ local function handler()
 
     local result, failure = user_agents.create(body)
     if failure or type(result) ~= "table" or not result.success then
-        local status = http_errors.classify(failure)
+        local err_value = failure or "creation failed"
+        local status = http_errors.classify(err_value)
+        local message = status >= 500
+            and http_errors.response(err_value, { message = "creation failed" }).error
+            or tostring(err_value)
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(failure or "creation failed") })
+        res:write_json({ success = false, error = message })
         return
     end
 

@@ -20,12 +20,16 @@ M._user_groups_repo = user_groups_repo
 -- HTTP shell writes verbatim.
 function M.process(limit: number, offset: number, options: any?): (number, any)
     local db, db_err = user_repo_support.get_db()
-    if db_err then return http.STATUS.INTERNAL_ERROR, { success = false, error = db_err } end
+    if db_err then
+        log:error("failed to acquire database for user listing", { error = tostring(db_err) })
+        return http.STATUS.INTERNAL_ERROR, { success = false, error = "failed to list users" }
+    end
     -- Account rows and membership existence checks share the same snapshot during deletion.
     local tx, begin_err = db:begin({ isolation = sql.isolation.REPEATABLE_READ })
     if begin_err then
         db:release()
-        return http.STATUS.INTERNAL_ERROR, { success = false, error = begin_err }
+        log:error("failed to start transaction for user listing", { error = tostring(begin_err) })
+        return http.STATUS.INTERNAL_ERROR, { success = false, error = "failed to list users" }
     end
     local users, err = M._user_repo.list({ limit = limit, offset = offset,
         bot_accounts = options and options.bot_accounts, group_id = options and options.group_id }, tx)
@@ -40,9 +44,11 @@ function M.process(limit: number, offset: number, options: any?): (number, any)
     if err then _, finish_err = tx:rollback() else _, finish_err = tx:commit() end
     db:release()
     if err or finish_err then
-        local message = err or finish_err
-        if err and finish_err then message = tostring(err) .. "; rollback failed: " .. tostring(finish_err) end
-        return http.STATUS.INTERNAL_ERROR, { success = false, error = message }
+        log:error("user listing transaction failed", {
+            error = err and tostring(err) or nil,
+            finish_error = finish_err and tostring(finish_err) or nil,
+        })
+        return http.STATUS.INTERNAL_ERROR, { success = false, error = "failed to list users" }
     end
     for _, user in ipairs(users) do
         user.security_groups = memberships[user.user_id] or {}

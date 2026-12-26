@@ -34,7 +34,9 @@ local function handler()
     local _, access_err = component.validate_access(component_id, component.ACCESS.WRITE)
     if access_err then
         local status = http_errors.classify(access_err)
-        local msg = tostring(access_err or "access denied")
+        local msg = status >= 500
+            and http_errors.response(access_err, { message = "failed to verify access" }).error
+            or tostring(access_err or "access denied")
         res:set_status(status)
         res:write_json({ success = false, error = msg })
         return
@@ -64,7 +66,7 @@ local function handler()
         local service, service_err = component.get_service()
         if service_err or not service then
             res:set_status(http.STATUS.INTERNAL_ERROR)
-            res:write_json({success = false, error = tostring(service_err or "component service unavailable")})
+            res:write_json(http_errors.response(service_err or "component service unavailable", { message = "component service unavailable" }))
             return
         end
         local commands = {{type = "PATCH_CONTEXT", payload = {patch = {}, secret_changes = body.secrets}}}
@@ -75,15 +77,24 @@ local function handler()
             expected_revision = body.expected_revision})
         if write_err or not result or result.success ~= true then
             local failure = write_err or envelope.error_of(result, "update")
-            res:set_status((http_errors.classify(failure)))
-            res:write_json({success = false, error = tostring(failure or "credential update failed")})
+            local status = http_errors.classify(failure)
+            local message = status >= 500
+                and http_errors.response(failure, { message = "credential update failed" }).error
+                or tostring(failure or "credential update failed")
+            res:set_status(status)
+            res:write_json({ success = false, error = message })
             return
         end
     elseif fields and next(fields) ~= nil then
         local ok, err = component.set_meta(component_id, fields)
         if not ok then
-            res:set_status((http_errors.classify(err)))
-            res:write_json({ success = false, error = tostring(err or "update failed") })
+            local err_value = err or "update failed"
+            local status = http_errors.classify(err_value)
+            local message = status >= 500
+                and http_errors.response(err_value, { message = "update failed" }).error
+                or tostring(err_value)
+            res:set_status(status)
+            res:write_json({ success = false, error = message })
             return
         end
     end

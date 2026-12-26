@@ -58,10 +58,12 @@ local function define_tests()
                 test.eq((groups_response :: any).status, 500)
                 for _, reply in ipairs({ (response :: any).body, (groups_response :: any).body }) do
                     test.is_false(reply.success)
+                    test.eq(reply.error, "Internal server error")
                     test.eq(reply.kind, errors.UNAVAILABLE)
                     test.is_false(reply.retryable)
                     test.eq(reply.code, "GROUP_CATALOG_SOURCE_FAILURE")
-                    test.eq(reply.details.source.operation, "list")
+                    test.eq(reply.details.code, "GROUP_CATALOG_SOURCE_FAILURE")
+                    test.is_nil(reply.details.source)
                 end
             end)
 
@@ -288,6 +290,23 @@ local function define_tests()
                     message = "other outage",
                     details = { error_kind = "other_outage" },
                 })), 500)
+                local raw_internal = errors.new({
+                    kind = errors.INTERNAL,
+                    retryable = false,
+                    message = "pq: relation kickside_users does not exist",
+                    details = { code = "DB_FAILURE", cause = "secret sql detail" },
+                })
+                local redacted_body = error_response.body(raw_internal)
+                test.eq(redacted_body.success, false)
+                test.eq(redacted_body.error, "Internal server error")
+                test.is_nil((tostring(redacted_body.error):find("kickside_users", 1, true)))
+                test.eq(redacted_body.code, "DB_FAILURE")
+                test.eq(redacted_body.details.code, "DB_FAILURE")
+                test.is_nil(redacted_body.details.cause)
+                local not_found_err = consts.new_error(consts.ERROR_CODE.USER_NOT_FOUND)
+                local client_body = error_response.body(not_found_err)
+                test.eq(client_body.error, not_found_err:message())
+                test.eq(client_body.code, consts.ERROR_CODE.USER_NOT_FOUND)
 
                 local original_set = user_group_sources_repo.set_user_groups
                 user_group_sources_repo.set_user_groups = function()

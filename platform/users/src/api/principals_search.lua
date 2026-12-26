@@ -55,9 +55,10 @@ local function handler()
 
     local result, search_err = directory.search({ query = q, kinds = kinds, limit = limit, cursor = req:query("cursor") })
     if search_err or not result then
-        local status = http_errors.classify(search_err)
+        local err_value = search_err or "principal search returns no result"
+        local status = http_errors.classify(err_value)
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(search_err or "principal search returns no result") })
+        res:write_json(http_errors.response(err_value, { message = "failed to search principals" }))
         return
     end
 

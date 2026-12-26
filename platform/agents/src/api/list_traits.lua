@@ -218,7 +218,7 @@ local function handler()
     local traits, err = M.list(want_ids, q, limit)
     if not traits then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to list traits" })
         return
     end
 

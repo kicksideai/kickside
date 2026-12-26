@@ -41,7 +41,7 @@ local function handle(http: any, registry: any, component: any)
     local service, svc_err = component.get_service()
     if svc_err or not service then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "component service unavailable: " .. tostring(svc_err) })
+        res:write_json(http_errors.response(svc_err or "component service unavailable", { message = "component service unavailable" }))
         return
     end
 
@@ -72,8 +72,13 @@ local function handle(http: any, registry: any, component: any)
     local private_context = fields.private_context :: { [string]: any }
     local secrets, secret_err = connection_check.credentials(binding_entry, private_context)
     if secret_err then
-        res:set_status(secret_err:kind() == errors.INVALID and http.STATUS.BAD_REQUEST or http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = secret_err:message() })
+        local status = secret_err:kind() == errors.INVALID and http.STATUS.BAD_REQUEST or http.STATUS.INTERNAL_ERROR
+        res:set_status(status)
+        if status >= 500 then
+            res:write_json(http_errors.response(secret_err, { message = "failed to prepare credentials" }))
+        else
+            res:write_json({ success = false, error = secret_err:message() })
+        end
         return
     end
 
@@ -91,7 +96,17 @@ local function handle(http: any, registry: any, component: any)
             status = http_errors.classify(register_err)
         end
         res:set_status(status)
-        res:write_json({ success = false, error = register_err:message(), stage = details.stage == connection_check.STAGE_CLEANUP and details.stage or nil })
+        local payload: { [string]: any }
+        if status >= 500 and details.stage ~= connection_check.STAGE_CLEANUP then
+            payload = {
+                success = false,
+                error = http_errors.response(register_err, { message = "failed to create connection" }).error,
+            }
+        else
+            payload = { success = false, error = register_err:message() }
+        end
+        payload.stage = details.stage == connection_check.STAGE_CLEANUP and details.stage or nil
+        res:write_json(payload)
         return
     end
 

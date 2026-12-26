@@ -40,7 +40,11 @@ local function exercise(failure, expected_status, path)
     local instance = adapter.new({ http = http_double, security = security_double, session_writer = writer_double, session_repo = repo_double })
     instance.handler()
     test.eq(status, expected_status)
-    local expected = { success = false, error = tostring(failure) }
+    local expected_error = expected_status == 503 and "Service unavailable"
+        or expected_status == 504 and "Request timed out"
+        or expected_status >= 500 and "Internal server error"
+        or tostring(failure)
+    local expected = { success = false, error = expected_error }
     
     test.eq(encode(response), encode(expected))
 end
