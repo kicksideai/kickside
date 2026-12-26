@@ -4,6 +4,7 @@ import { bindChatDraftComposer, type ChatDrafts } from '@widgets/chatDraftCompos
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ChatEmptyState from './ChatEmptyState.vue'
 import { CHAT_APPEARANCE_CSS } from './chatAppearance'
+import { bindChatTooltips } from './chatTooltips'
 import { waitForCustomElement } from './chatRuntime'
 
 const props = defineProps<{
@@ -32,6 +33,7 @@ const mounting = ref(true)
 let element: HTMLElement | null = null
 let attempt = 0
 let draftBinding: ReturnType<typeof bindChatDraftComposer> | undefined
+let tooltipBinding: ReturnType<typeof bindChatTooltips> | undefined
 const initialMessage = ref('')
 const blankChat = computed(() => !props.sessionId && !props.startToken)
 const configurableEmptyState = ref(false)
@@ -58,6 +60,8 @@ function sessionIdFromEvent(event: Event): string {
 function detachChat() {
   draftBinding?.dispose()
   draftBinding = undefined
+  tooltipBinding?.dispose()
+  tooltipBinding = undefined
   element?.removeEventListener('load', onLoad)
   element?.removeEventListener('error', onError)
   element?.removeEventListener('session-started', onSessionStarted)
@@ -75,6 +79,8 @@ function onLoad() {
   const root = element?.shadowRoot
   if (root && props.drafts && !draftBinding)
     draftBinding = bindChatDraftComposer(root, () => props.sessionId ?? '', props.drafts)
+  if (root && !tooltipBinding)
+    tooltipBinding = bindChatTooltips(root)
   mounting.value = false
   failure.value = ''
   notice.value = ''
@@ -120,7 +126,12 @@ function syncAttributes() {
   else
     element?.removeAttribute('meta-placement')
   syncEmptyState()
-  void nextTick(() => draftBinding?.sync())
+  void nextTick(() => {
+    draftBinding?.sync()
+    const root = element?.shadowRoot
+    if (root && !tooltipBinding) tooltipBinding = bindChatTooltips(root)
+    tooltipBinding?.sync()
+  })
 }
 
 function syncEmptyState() {
