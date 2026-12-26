@@ -70,7 +70,7 @@ function M.run(input: table?): any
         local _, settle_err = process_job.recover(checkpoint)
         if settle_err then
             local component_id = upload_types.component_id_for_owner(checkpoint.actor_id)
-            if component_id and type(settle_err) == "userdata" and not settle_err:retryable()
+            if component_id and type(settle_err) == "userdata" and (settle_err :: error):retryable() == false
                 and errors.is(settle_err, errors.NOT_FOUND) then
                 blocked[#blocked + 1] = { component_id = component_id, error = settle_err }
             else

@@ -1236,3 +1236,15 @@ entries:
     method: GET
     path: /uploads/{uuid}/artifacts/{artifact_id}/raw
     func: kickside.uploads.api:artifact_raw_handler
+
+  - name: retryable_ternary_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: uploads_retryable_ternary
+    source: file://retryable_ternary_test.lua
+    method: run
+    modules: [registry, funcs]
+    imports:
+      test: wippy.test:test
+      artifact_cleanup_repo: kickside.uploads.persist:artifact_cleanup_repo

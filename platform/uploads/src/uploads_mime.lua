@@ -2,15 +2,15 @@ local upload_type = require("upload_type")
 local registry = require("registry")
 local artifact_schema = require("artifact_schema")
 
-local function get_file_extension(filename)
+local function get_file_extension(filename: any): string
     if type(filename) ~= "string" then return "" end
     return filename:match("%.([^%.]+)$") or ""
 end
 
-local function get_mime_type_from_extension(filename)
+local function get_mime_type_from_extension(filename: any): (string?, any?)
     local mime, err = upload_type.mime_for_extension(get_file_extension(filename))
     if err then return nil, err end
-    return mime or "application/octet-stream"
+    return mime or "application/octet-stream", nil
 end
 
 local TEXT_MIME = {
@@ -34,11 +34,11 @@ local TABLE_MIME = {
     ["text/tsv"] = true,
 }
 
-local function base_mime(mime_type)
-    return (mime_type or ""):lower():match("^%s*([^;%s]+)") or ""
+local function base_mime(mime_type: any): string
+    return (type(mime_type) == "string" and mime_type or ""):lower():match("^%s*([^;%s]+)") or ""
 end
 
-local function is_text(mime_type)
+local function is_text(mime_type: string): boolean
     return mime_type:sub(1, 5) == "text/" or TEXT_MIME[mime_type] == true or TABLE_MIME[mime_type] == true
         or (mime_type:sub(1, 12) == "application/"
             and (mime_type:match("%+json$") ~= nil or mime_type:match("%+xml$") ~= nil))
@@ -52,7 +52,7 @@ local RASTER_MIME = {
 
 -- Content type that a browser can show from a bearer link without running the content.
 -- The second result is false when the content must be a download.
-local function inert_type(mime_type): (string, boolean)
+local function inert_type(mime_type: any): (string, boolean)
     local mime = base_mime(mime_type)
     if mime:sub(1, 5) == "text/" or mime == "application/xml" or mime:match("%+xml$") then
         return "text/plain", true
@@ -63,11 +63,11 @@ local function inert_type(mime_type): (string, boolean)
     return "application/octet-stream", false
 end
 
-local function is_generic(mime)
+local function is_generic(mime: string): boolean
     return mime == "" or mime == "application/octet-stream"
 end
 
-local function has_inline_renderer(mime, family)
+local function has_inline_renderer(mime: string, family: string?): (boolean?, any?)
     local renderers, err = registry.find({[".kind"] = "registry.entry", ["meta.type"] = "kickside.renderer"})
     if err then return nil, err end
     local wildcard = family and family .. "/*"
@@ -85,7 +85,7 @@ local function has_inline_renderer(mime, family)
     return false
 end
 
-local function describe(mime_type, filename, artifact)
+local function describe(mime_type: any, filename: any, artifact: any?): (any?, any?)
     local original = artifact_schema.references_original(artifact)
     local mime = mime_type
     if artifact and not original then mime = artifact.mime_type end
@@ -144,13 +144,17 @@ local function describe(mime_type, filename, artifact)
     }, nil
 end
 
-local function determine_upload_type(mime_type, filename)
+local function determine_upload_type(mime_type: any, filename: any): (string?, error?)
     local ext = get_file_extension(filename)
     local type_entry, err = upload_type.find_by_mime_or_ext(mime_type, ext)
     if not type_entry then
-        return nil, "Unsupported file type: " .. (err or "unknown error")
+        return nil, (errors.new({
+            kind = errors.INVALID,
+            message = "Unsupported file type: " .. tostring(err or "unknown error"),
+            retryable = false,
+        }) :: error)
     end
-    return type_entry.id
+    return type_entry.id, nil
 end
 
 

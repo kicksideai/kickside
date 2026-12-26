@@ -7,7 +7,7 @@ local envelope = require("envelope")
 local access_policy = require("access_policy")
 local share_subject = require("share_subject")
 
-local function handle(request_dto)
+local function handle(request_dto: any): any
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
     end

@@ -7,13 +7,31 @@ local upload_types = require("types")
 local component = require("component")
 local upload_read_model = require("upload_read_model")
 
+local function write_error(res: any, err: any, fallback: string?): ()
+    local status = http_errors.classify(err)
+    res:set_status(status)
+    if status >= 500 then
+        res:write_json(http_errors.response(err, fallback and { message = fallback } or nil))
+        return
+    end
+    if fallback then
+        res:write_json({
+            success = false,
+            error = fallback,
+            details = tostring(err),
+        })
+        return
+    end
+    res:write_json(http_errors.response(err))
+end
+
 -- Handler to list actor uploads
-local function list_handler()
+local function list_handler(): (any?, error?)
     local req = http.request()
     local res = http.response()
 
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
     end
 
     -- Set JSON content type for response
@@ -52,24 +70,14 @@ local function list_handler()
     -- Get total count of uploads for pagination (same filters as the list).
     local total_count, count_err = upload_read_model.count_for_actor(actor_id, opts)
     if count_err then
-        res:set_status((http_errors.classify(count_err :: error)))
-        res:write_json({
-            success = false,
-            error = "Failed to count uploads",
-            details = tostring(count_err),
-        })
+        write_error(res, count_err, "Failed to count uploads")
         return
     end
 
     -- Get uploads for the actor
     local uploads, err = upload_read_model.list_for_actor(actor_id, limit, offset, opts)
     if err then
-        res:set_status((http_errors.classify(err :: error)))
-        res:write_json({
-            success = false,
-            error = "Failed to list uploads",
-            details = tostring(err)
-        })
+        write_error(res, err, "Failed to list uploads")
         return
     end
 
@@ -82,8 +90,7 @@ local function list_handler()
         end
         local _, access_err = component.validate_access(component_id, component.ACCESS.READ)
         if access_err then
-            res:set_status(http_errors.classify(access_err))
-            res:write_json({success = false, error = tostring(access_err)})
+            write_error(res, access_err)
             return
         end
     end

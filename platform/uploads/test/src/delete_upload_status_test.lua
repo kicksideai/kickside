@@ -22,11 +22,17 @@ return test.run_cases(function()
             test.it("maps " .. row[1] .. " to HTTP " .. tostring(row[2]), function()
                 probe_http.reset()
                 probe_http.upload_id = "upload-1"
-                upload_lib.failure = errors.new({ kind = row[1], message = "delete failed" })
+                local secret_detail = "SQLSTATE 42P01 secret_internal_table"
+                upload_lib.failure = errors.new({ kind = row[1], message = secret_detail })
                 delete_api.delete_handler()
                 test.eq(probe_http.status, row[2])
                 test.is_false(probe_http.body.success)
                 test.eq(probe_http.body.error, "Failed to delete upload")
+                if row[2] >= 500 then
+                    test.is_nil(probe_http.body.details)
+                else
+                    test.eq(probe_http.body.details, secret_detail)
+                end
             end)
         end
     end)

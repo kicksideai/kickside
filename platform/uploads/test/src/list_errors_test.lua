@@ -12,7 +12,11 @@ return { run = test.run_cases(function()
             test.eq(result.status, status)
             test.eq(result.body.success, false)
             test.eq(result.body.error, stage == "count" and "Failed to count uploads" or "Failed to list uploads")
-            test.eq(result.body.details, tostring(failure))
+            if status >= 500 then
+                test.is_nil(result.body.details)
+            else
+                test.eq(result.body.details, tostring(failure))
+            end
             test.is_nil(result.body.uploads)
             test.is_nil(result.body.meta)
             test.eq(result.list_called, stage == "list")

@@ -5,7 +5,7 @@
 local read_port = require("read_port")
 local envelope = require("envelope")
 
-local function handle(filter)
+local function handle(filter: any): any
     local reader, build_err = read_port.build(filter)
     if build_err then
         return envelope.from_error(build_err)

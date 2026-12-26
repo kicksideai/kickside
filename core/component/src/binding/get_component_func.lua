@@ -16,7 +16,7 @@ local BUSINESS_ERRORS = {
     NOT_FOUND = "Component not found or access denied"
 }
 
-local function handle(request_dto)
+local function handle(request_dto: any): any
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail(VALIDATION_ERRORS.INVALID_REQUEST, errors.INVALID)
     end

@@ -32,9 +32,15 @@ local function exercise(failure, expected_status)
     local instance = adapter.new({ http = http_double, security = security_double, upload_lib = dependency_double })
     instance.handler()
     test.eq(status, expected_status)
-    local expected = { success = false, error = "Failed to generate presigned URL" }
-    expected.details = tostring(failure)
-    test.eq(encode(response), encode(expected))
+    if expected_status >= 500 then
+        test.is_false(response.success)
+        test.eq(response.error, "Failed to generate presigned URL")
+        test.is_nil(response.details)
+        test.is_nil((encode(response):find(tostring(failure), 1, true)))
+    else
+        local expected = { success = false, error = "Failed to generate presigned URL", details = tostring(failure) }
+        test.eq(encode(response), encode(expected))
+    end
 end
 
 return test.run_cases(function()

@@ -16,7 +16,7 @@ local function denied(message: string): any
     return envelope.fail(message, errors.PERMISSION_DENIED)
 end
 
-local function handle(request_dto)
+local function handle(request_dto: any): any
     if type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
     end

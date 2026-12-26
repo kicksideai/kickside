@@ -12,7 +12,7 @@ local M = {}
 
 -- mkdir each ancestor segment of a directory path (per-level; some fs backends do not
 -- create intermediate dirs). Idempotent — re-creating an existing dir is a no-op.
-function M.ensure_dir(storage, dir)
+function M.ensure_dir(storage: any, dir: string): (boolean?, error?)
     local acc = ""
     for seg in string.gmatch(dir, "[^/]+") do
         acc = (acc == "") and seg or (acc .. "/" .. seg)
@@ -27,13 +27,13 @@ function M.ensure_dir(storage, dir)
     return true, nil
 end
 
-function M.ensure_parent(storage, file_path)
+function M.ensure_parent(storage: any, file_path: string): (boolean?, error?)
     local dir = string.match(file_path, "^(.*)/[^/]*$")
     if dir and dir ~= "" then return M.ensure_dir(storage, dir) end
     return true, nil
 end
 
-function M.write_jsonl(storage, path, rows)
+function M.write_jsonl(storage: any, path: string, rows: { any }?): (boolean?, error?)
     local ok, parent_err = M.ensure_parent(storage, path)
     if parent_err or not ok then return nil, parent_err end
     local lines = {}
@@ -45,7 +45,7 @@ function M.write_jsonl(storage, path, rows)
     return storage:writefile(path, table.concat(lines, "\n"))
 end
 
-local function decode_row(line, path, line_number)
+local function decode_row(line: string, path: string, line_number: integer): (any?, error?)
     if not line:match("%S") then return nil, nil end
     local row, decode_err = json.decode(line)
     if decode_err or type(row) ~= "table" then
@@ -56,7 +56,7 @@ local function decode_row(line, path, line_number)
     return row, nil
 end
 
-function M.read_jsonl(storage, path)
+function M.read_jsonl(storage: any, path: string): ({ any }?, error?)
     local content, read_err = storage:readfile(path)
     if read_err or type(content) ~= "string" then
         return nil, read_err or errors.new({kind = errors.INTERNAL, message = "read " .. path .. ": expected bytes"})
@@ -79,14 +79,14 @@ end
 -- never O(n^2) concatenation; memory is bounded by the largest single line, never the
 -- file. A missing/empty part is zero rows; malformed rows and I/O or importer
 -- failures return (nil, err). Every opened handle closes before returning.
-function M.scan_jsonl(storage, path, fn)
+function M.scan_jsonl(storage: any, path: string, fn: (any) -> (any?, error?)): (boolean?, error?)
     local f, open_err = storage:open(path, "r")
     if open_err and errors.is(open_err, errors.NOT_FOUND) then return true, nil end
     if open_err or not f then
         return nil, open_err or errors.new({kind = errors.INTERNAL, message = "open " .. path .. ": no handle"})
     end
     local parts, line_number = {}, 0
-    local function emit(line)
+    local function emit(line: string): error?
         line_number = line_number + 1
         local row, decode_err = decode_row(line, path, line_number)
         if decode_err then return decode_err end
@@ -96,7 +96,7 @@ function M.scan_jsonl(storage, path, fn)
         end
         return nil
     end
-    local function emit_complete_lines()
+    local function emit_complete_lines(): error?
         local s = table.concat(parts)
         parts = {}
         local start = 1

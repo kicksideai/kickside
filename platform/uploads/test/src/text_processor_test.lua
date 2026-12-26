@@ -116,7 +116,8 @@ local function run(options: any): any
             test.it("process entry transports a native error for a rejected job input", function()
                 local output = process_job.main({payload = {}})
                 test.is_false(output.ok)
-                test.eq(output.error_native.kind, errors.INTERNAL)
+                test.eq(output.error_native.kind, errors.INVALID)
+                test.eq(output.error_native.retryable, false)
                 test.eq(output.error_native.message, "missing upload_id")
             end)
 

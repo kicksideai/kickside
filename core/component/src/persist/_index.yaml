@@ -15,6 +15,8 @@ entries:
 
   - name: secrets_migration
     kind: library.lua
+    meta:
+      private: true
     source: file://secrets_migration.lua
     modules: [sql, json]
     imports:
@@ -186,6 +188,8 @@ entries:
 
   - name: context_ops
     kind: library.lua
+    meta:
+      private: true
     source: file://context_ops.lua
     modules: [sql, time, json, security]
     imports:
@@ -206,6 +210,7 @@ entries:
   - name: adoption
     kind: library.lua
     meta:
+      private: true
       comment: Orphan adoption — an instance operator takes a component no principal holds access to, with an identity audit row.
     source: file://adoption.lua
     modules: [sql, json, uuid]
@@ -224,6 +229,7 @@ entries:
   - name: declaration_fence
     kind: library.lua
     meta:
+      private: true
       comment: The component declaration fence — owner, read and advance of the (component, automation) command fence (CONTRACTS §9, A16).
     source: file://declaration_fence.lua
     modules: [sql, time]
@@ -233,6 +239,7 @@ entries:
   - name: declaration_ops
     kind: library.lua
     meta:
+      private: true
       comment: Validated automation declaration commands — verification, tokens, the fenced declaration write, verified creations (design v5 §6.3).
     source: file://declaration_ops.lua
     modules: [json, security]
@@ -247,6 +254,7 @@ entries:
   - name: declared_create
     kind: library.lua
     meta:
+      private: true
       comment: The one privileged create path for a verified automation install command (design v4 §6.3).
     source: file://declared_create.lua
     imports:
@@ -260,6 +268,7 @@ entries:
   - name: lifecycle_rollback
     kind: library.lua
     meta:
+      private: true
       comment: The component lifecycle's single writer of the runtime-owned _rollback chain.
     source: file://lifecycle_rollback.lua
     imports:
@@ -275,12 +284,15 @@ entries:
   - name: audit_policy
     kind: library.lua
     meta:
+      private: true
       comment: Identity audit age window and per-row size limit.
     source: file://audit_policy.lua
     modules: [registry]
 
   - name: audit_retention
     kind: library.lua
+    meta:
+      private: true
     source: file://audit_retention.lua
     modules: [sql, time]
     imports:
@@ -301,6 +313,8 @@ entries:
 
   - name: delete_ops
     kind: library.lua
+    meta:
+      private: true
     source: file://delete_ops.lua
     modules: [sql, json]
     imports:
@@ -311,6 +325,7 @@ entries:
   - name: delete_custody
     kind: library.lua
     meta:
+      private: true
       comment: A component's delete admits, enrolls and awaits the placed custody children it owns; foreign children refuse it.
     source: file://delete_custody.lua
     modules: [sql]
@@ -324,6 +339,8 @@ entries:
 
   - name: placement_ops
     kind: library.lua
+    meta:
+      private: true
     source: file://placement_ops.lua
     modules: [sql, time, uuid, json, security, process]
     imports:

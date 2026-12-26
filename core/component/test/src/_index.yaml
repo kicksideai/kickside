@@ -3297,3 +3297,34 @@ entries:
     imports:
       test: wippy.test:test
       access_subjects: kickside.component.persist:access_subjects
+
+  - name: delete_custody_retryable_stub
+    kind: library.lua
+    source: file://delete_custody_retryable_stub.lua
+
+  - name: delete_custody_retryable_ops
+    kind: library.lua
+    source: file://delete_children_dependency.lua
+    imports: {fixture: 'app:delete_custody_retryable_stub'}
+
+  - name: delete_custody_retryable_subject
+    kind: library.lua
+    source: file://teardown_custody_source.lua
+    modules: [sql]
+    imports:
+      component_ops: app:delete_custody_retryable_ops
+      delete_admission: app:delete_custody_retryable_stub
+      job_listing: kickside.core.jobs.persist:listing
+      meta_service: kickside.component:meta_service
+      persisted_json: kickside.contract:persisted_json
+      error_envelope: kickside.contract:error_envelope
+
+  - name: delete_custody_retryable_test
+    kind: function.lua
+    meta: {type: test, suite: component_delete_custody_retryable}
+    source: file://delete_custody_retryable_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      stub: app:delete_custody_retryable_stub
+      delete_custody: app:delete_custody_retryable_subject

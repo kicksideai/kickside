@@ -21,23 +21,43 @@ local function new(dependencies: any?): any
     local log = deps.log or upload_log
     local contract = deps.contract or contract
 
-local function multipart_memory_bytes(): (number?, any?)
+local function write_error(res: any, err: any, fallback: string): ()
+    local status = http_errors.classify(err)
+    res:set_status(status)
+    if status >= 500 then
+        res:write_json(http_errors.response(err, { message = fallback }))
+        return
+    end
+    res:write_json({
+        success = false,
+        error = fallback,
+        details = tostring(err),
+    })
+end
+
+local function multipart_memory_bytes(): (number?, error?)
     local def, err = contract.get("kickside.settings:settings")
-    if errors.is(err, errors.NOT_FOUND) then return DEFAULT_MULTIPART_MEMORY_BYTES end
-    if err or not def then return nil, err or "Settings contract unavailable" end
+    if errors.is(err, errors.NOT_FOUND) then return DEFAULT_MULTIPART_MEMORY_BYTES, nil end
+    if err or not def then
+        return nil, err or (errors.new({ kind = errors.UNAVAILABLE, message = "Settings contract unavailable", retryable = true }) :: error)
+    end
     local inst, open_err = def:open()
-    if open_err or not inst then return nil, open_err or "Settings binding unavailable" end
+    if open_err or not inst then
+        return nil, open_err or (errors.new({ kind = errors.UNAVAILABLE, message = "Settings binding unavailable", retryable = true }) :: error)
+    end
     local response, read_err = inst:get_namespace({ namespace = "kickside.uploads" })
     if read_err then return nil, read_err end
     if not response or not response.success or not response.values then
-        return nil, response and response.error or "Invalid Uploads settings response"
+        return nil, (errors.new({ kind = errors.INTERNAL,
+            message = tostring(response and response.error or "Invalid Uploads settings response"),
+            retryable = false }) :: error)
     end
     local bytes = response.values.multipart_memory_bytes
-    if bytes == nil then return DEFAULT_MULTIPART_MEMORY_BYTES end
-    return bytes
+    if bytes == nil then return DEFAULT_MULTIPART_MEMORY_BYTES, nil end
+    return bytes, nil
 end
 
-local function form_value(values, key): string?
+local function form_value(values: any, key: string): string?
     if type(values) ~= "table" then
         return nil
     end
@@ -55,25 +75,20 @@ local function form_value(values, key): string?
 end
 
 -- Upload file handler
-local function handler()
+local function handler(): (any?, error?)
     local req, err = http.request()
     local res = http.response()
 
     if err then
         -- Handle request creation error
         if res then
-            res:set_status((http_errors.classify(err)))
-            res:write_json({
-                success = false,
-                error = "Failed to create request context",
-                details = err
-            })
+            write_error(res, err, "Failed to create request context")
         end
         return
     end
 
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
     end
 
     -- Set JSON content type for response
@@ -113,12 +128,7 @@ local function handler()
 
     local memory_bytes, settings_err = multipart_memory_bytes()
     if settings_err then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({
-            success = false,
-            error = "Failed to read upload settings",
-            details = tostring(settings_err)
-        })
+        write_error(res, settings_err, "Failed to read upload settings")
         return
     end
     local form, err = req:parse_multipart(memory_bytes)
@@ -163,12 +173,7 @@ local function handler()
     -- Get file stream
     local stream, err = file_part:stream()
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({
-            success = false,
-            error = "Failed to create file stream",
-            details = tostring(err)
-        })
+        write_error(res, err, "Failed to create file stream")
         return
     end
 
@@ -234,12 +239,7 @@ local function handler()
                 sqlite_code = sqlite_busy_or_locked and sqlite_code or nil,
             })
         end
-        res:set_status(status)
-        res:write_json({
-            success = false,
-            error = "Failed to upload file",
-            details = tostring(err)
-        })
+        write_error(res, err, "Failed to upload file")
         return
     end
 

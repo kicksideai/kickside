@@ -39,7 +39,7 @@ end
 -- the host stops) interrupts the attempt without judging the upload: the job
 -- retries it. Other errors keep their own retry decision.
 local function interruption(err: any): any
-    if type(err) ~= "userdata" or err:kind() ~= errors.UNAVAILABLE or err:retryable() then return err end
+    if type(err) ~= "userdata" or err:kind() ~= errors.UNAVAILABLE or err:retryable() == true then return err end
     return errors.new({ message = tostring(err), kind = errors.UNAVAILABLE, retryable = true })
 end
 
@@ -109,7 +109,7 @@ local function completion_output(upload: any): table
 end
 
 local function permanent(err: any): boolean
-    return type(err) == "userdata" and not err:retryable()
+    return type(err) == "userdata" and (err :: error):retryable() == false
 end
 
 -- Settle storage, callback jobs and the thread event in the same transaction.
@@ -216,7 +216,7 @@ local function run(input: any): (any, any?)
     local job = job_info(input)
     local upload_id = tostring(type(payload) == "table" and payload.upload_id or "")
     if upload_id == "" then
-        return nil, "missing upload_id"
+        return nil, errors.new({ message = "missing upload_id", kind = errors.INVALID, retryable = false })
     end
 
     local upload, err = upload_query_repo.get(upload_id)
@@ -226,7 +226,7 @@ local function run(input: any): (any, any?)
             return { skipped = true, cancelled = true, upload_id = upload_id }, nil
         end
         if type(err) == "userdata" and err:kind() == errors.UNAVAILABLE then return nil, interruption(err) end
-        return nil, "upload lookup failed: " .. tostring(err)
+        return nil, errors.new({ message = "upload lookup failed: " .. tostring(err), kind = errors.INTERNAL, retryable = true })
     end
 
     local running, running_err = ensure_running(job)
