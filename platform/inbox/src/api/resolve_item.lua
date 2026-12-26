@@ -58,9 +58,9 @@ local function handler()
             res:write_json({ success = false, code = (err :: any).code, message = (err :: any).message, error = (err :: any).message })
             return
         end
-        local status, message = http_errors.status(err, "failed to resolve inbox item")
+        local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({ success = false, error = message })
+        res:write_json({ success = false, error = status >= 500 and "failed to resolve inbox item" or tostring(err) })
         return
     end
 

@@ -47,9 +47,9 @@ local function handler()
         icon = body.icon,
     })
     if err then
-        local status, message = http_errors.status(err, "failed to refine skill")
+        local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({ success = false, error = message })
+        res:write_json({ success = false, error = status >= 500 and "failed to refine skill" or tostring(err) })
         return
     end
     res:set_status(http.STATUS.OK)

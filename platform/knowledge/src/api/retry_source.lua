@@ -26,9 +26,9 @@ local function handler()
 
     local queued, err = reingest.retry_failed_source(req:param("id") or "", body.node_id, body.failed_event_id)
     if err then
-        local status, message = http_errors.status(err, "failed to retry source")
+        local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({success = false, error = message})
+        res:write_json({success = false, error = status >= 500 and "failed to retry source" or tostring(err)})
         return
     end
     res:set_status(http.STATUS.ACCEPTED)

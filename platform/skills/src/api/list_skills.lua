@@ -31,9 +31,9 @@ local function handler()
         limit = parsed_limit,
     })
     if err then
-        local status, message = http_errors.status(err, "failed to list skills")
+        local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({ success = false, error = message })
+        res:write_json({ success = false, error = status >= 500 and "failed to list skills" or tostring(err) })
         return
     end
 
