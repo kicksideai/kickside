@@ -2355,12 +2355,13 @@ entries:
   - name: retention_sweeper_native_source
     kind: library.lua
     source: file://retention_sweeper_native_source.lua
-    modules: [sql, time]
+    modules: [sql, time, json, uuid]
     imports:
       clock: kickside.core.jobs:clock
       retention_policy: app:retention_sweeper_native_policy_adapter
       prune: app:retention_sweeper_native_prune_adapter
       receipt_purge: app:retention_sweeper_native_purge_adapter
+      lifecycle_log: kickside.core.threads.persist:lifecycle
 
   - name: retention_sweeper_native_test
     kind: function.lua

@@ -62,6 +62,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.core.migrations:25_encrypt_thread_freshness_key
         path: .meta.target_db
+      - entry: kickside.core.migrations:26_sqlite_auto_vacuum
+        path: .meta.target_db
       - entry: kickside.core.threads:freshness_db_access
         path: .policy.resources
       - entry: kickside.core:db_config

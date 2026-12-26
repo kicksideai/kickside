@@ -4,10 +4,13 @@
 
 local sql = require("sql")
 local time = require("time")
+local json = require("json")
+local uuid = require("uuid")
 local clock = require("clock")
 local prune = require("prune")
 local receipt_purge = require("receipt_purge")
 local retention_policy = require("retention_policy")
+local lifecycle_log = require("lifecycle_log")
 
 local sweeper = {}
 
@@ -43,6 +46,8 @@ local PROJECTION_SAMPLE = 4
 local PROJECTION_BATCH = 256
 local PROJECTION_RANGES = 16
 local PROJECTION_PENDING = 2
+local ORPHAN_LIFECYCLE_BATCH = 64
+local LIFECYCLE_CLASS_PREFIX = "lifecycle."
 
 local function response_failure(message: string, field: string): error
     return errors.new({message = message, kind = errors.INTERNAL, retryable = false,
@@ -255,14 +260,15 @@ local function load_event_threads(db: DB, dbtype: string, policy: table,
     -- Take the page before looking up heads or their protection floors.
     -- Cap the raw cursor rows before comparing sequences. The existing index
     -- orders thread and status but cannot seek on last_seq.
-    local statement = [[SELECT t.id,p.event_hot_retention_days,e.seq AS head_seq,e.created_at AS head_created_at,
+    local statement = [[SELECT t.id,t.thread_class,t.component_id,t.attrs,t.max_pruned_seq,t.event_count,
+        p.event_hot_retention_days,e.seq AS head_seq,e.created_at AS head_created_at,
         CASE WHEN e.seq IS NULL THEN 0
         WHEN EXISTS (SELECT 1 FROM kickside_retention_pin rp WHERE rp.thread_id=t.id AND rp.cursor_seq<e.seq) THEN 1
         ELSE (SELECT CASE WHEN MIN(last_seq)<e.seq THEN 1 WHEN COUNT(*)>]] .. tostring(PROJECTION_SAMPLE)
         .. " THEN " .. tostring(PROJECTION_PENDING) .. " ELSE 0 END FROM (SELECT pc.last_seq FROM " .. cursor_table
         .. [[ WHERE pc.thread_id=t.id AND pc.status IN ('active','paused') ORDER BY pc.status LIMIT ]]
         .. tostring(PROJECTION_SAMPLE + 1) .. ") sample) END AS head_blocked"
-        .. rotation_end .. "\nFROM (SELECT id,max_pruned_seq,deleting_at FROM kickside_thread"
+        .. rotation_end .. "\nFROM (SELECT id,thread_class,component_id,attrs,max_pruned_seq,event_count,deleting_at FROM kickside_thread"
         .. where .. " ORDER BY id LIMIT " .. tostring(EVENT_THREAD_PAGE) .. ") t\n" .. policy_join .. "\n" .. event_join
     if dbtype == sql.type.POSTGRES then
         -- The join already excluded positive infinity. A negative infinite timestamp is already eligible by age.
@@ -389,6 +395,80 @@ local function min_deadline(current: integer?, candidate: integer?): integer?
     return current == nil and candidate or math.min(current, candidate)
 end
 
+local function orphan_lifecycle_component_id(row: table): string?
+    if row.deleting_at ~= nil or row.component_id ~= "" then return nil end
+    local cls = row.thread_class
+    if type(cls) ~= "string" or string.sub(cls, 1, #LIFECYCLE_CLASS_PREFIX) ~= LIFECYCLE_CLASS_PREFIX then
+        return nil
+    end
+    local attrs = row.attrs
+    if type(attrs) == "string" then
+        local decoded, decode_err = json.decode(attrs)
+        if decode_err or type(decoded) ~= "table" then return nil end
+        attrs = decoded
+    end
+    if type(attrs) ~= "table" or (attrs :: any).lifecycle ~= true then return nil end
+    local cid = (attrs :: any).component_id
+    if type(cid) ~= "string" or cid == "" or not uuid.validate(cid) then return nil end
+    if lifecycle_log.thread_id(cid) ~= tostring(row.id or "") then return nil end
+    return cid
+end
+
+local ORPHAN_LIFECYCLE_DELETE_SQL = [[DELETE FROM kickside_thread
+    WHERE id=$1
+      AND component_id=''
+      AND deleting_at IS NULL
+      AND thread_class LIKE 'lifecycle.%'
+      AND max_pruned_seq>0
+      AND max_pruned_seq>=event_count
+      AND NOT EXISTS (SELECT 1 FROM kickside_components WHERE component_id=$2)
+      AND NOT EXISTS (SELECT 1 FROM kickside_event WHERE thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_retention_pin WHERE thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_projection WHERE thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_projection_cursor WHERE thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_thread_edge WHERE from_thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_thread_edge WHERE to_thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_job WHERE thread_id=$1)
+      AND NOT EXISTS (SELECT 1 FROM kickside_job WHERE owner_kind='thread' AND owner_id=$3)]]
+
+-- Reap one orphaned per-component lifecycle.* thread whose backing component
+-- row is already deleted, whose events have all expired and been pruned, and
+-- which has no pins, projections, cursors, edges, or jobs attached.
+local function reap_orphan_lifecycle_thread(db: DB, dbtype: string, thread_id: string, component_id: string): (boolean, error?)
+    local params = { thread_id, component_id, thread_id }
+    if dbtype == sql.type.POSTGRES then
+        local tx, begin_err = db:begin()
+        if begin_err or not tx then
+            return false, errors.wrap(begin_err or response_failure("orphan lifecycle reap tx missing", "orphan_reap.begin"),
+                "failed to begin orphan lifecycle thread reap")
+        end
+        local locked, lock_err = tx:query("SELECT id FROM kickside_thread WHERE id=$1 FOR UPDATE", { thread_id })
+        if lock_err then
+            tx:rollback()
+            return false, errors.wrap(lock_err, "failed to lock orphan lifecycle thread")
+        end
+        if type(locked) ~= "table" or #locked == 0 then
+            local _, rb_err = tx:rollback()
+            return false, rb_err
+        end
+        local res, del_err = tx:execute(ORPHAN_LIFECYCLE_DELETE_SQL, params)
+        if del_err then
+            tx:rollback()
+            return false, errors.wrap(del_err, "failed to delete orphan lifecycle thread")
+        end
+        local _, commit_err = tx:commit()
+        if commit_err then
+            return false, errors.wrap(commit_err, "failed to commit orphan lifecycle thread reap")
+        end
+        return type(res) == "table" and (tonumber((res :: any).rows_affected) or 0) > 0, nil
+    end
+    local res, del_err = db:execute(ORPHAN_LIFECYCLE_DELETE_SQL, params)
+    if del_err then
+        return false, errors.wrap(del_err, "failed to delete orphan lifecycle thread")
+    end
+    return type(res) == "table" and (tonumber((res :: any).rows_affected) or 0) > 0, nil
+end
+
 function sweeper.next_receipt_deadline_ms(db: DB): (integer?, error?)
     local policy, policy_err = load_policy()
     if policy_err then return nil, policy_err end
@@ -424,6 +504,7 @@ function sweeper.run(db: DB, traversal: EventTraversal?): (RunStats?, error?)
     if thread_err then return nil, thread_err end
     local page = threads :: { table }
     local visited = 0
+    local orphan_reaped = 0
     local page_deadline: integer? = nil
     local projection_budget: ProjectionBudget = {rows = PROJECTION_BATCH, ranges = PROJECTION_RANGES}
     for index, row in ipairs(page) do
@@ -452,6 +533,14 @@ function sweeper.run(db: DB, traversal: EventTraversal?): (RunStats?, error?)
         if prune_err then return nil, prune_err end
         agg.events = agg.events + (deleted :: integer)
         page_deadline = min_deadline(page_deadline, deadline)
+        if orphan_reaped < ORPHAN_LIFECYCLE_BATCH then
+            local orphan_cid = orphan_lifecycle_component_id(row)
+            if orphan_cid and ((row.head_seq == nil and (tonumber(row.max_pruned_seq) or 0) > 0) or (deleted :: integer) > 0) then
+                local reaped, reap_err = reap_orphan_lifecycle_thread(db, dbtype, tostring(row.id), orphan_cid)
+                if reap_err then return nil, reap_err end
+                if reaped then orphan_reaped = orphan_reaped + 1 end
+            end
+        end
         visited = index
         if agg.events >= budget then break end
     end
@@ -469,6 +558,7 @@ function sweeper.run(db: DB, traversal: EventTraversal?): (RunStats?, error?)
     agg.write_receipts = count :: integer
     agg.needs_continue = agg.events >= (policy :: table).batch_events
         or agg.write_receipts >= (policy :: table).batch_receipts
+        or orphan_reaped >= ORPHAN_LIFECYCLE_BATCH
     if traversal then
         local last_id = visited > 0 and tostring(page[visited].id) or after_id
         local rotation_end = end_id or (page[1] and page[1].end_thread_id)

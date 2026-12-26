@@ -355,3 +355,17 @@ entries:
       freshness_key_storage: kickside.core.threads:freshness_key_storage
     security:
       policies: [kickside.component:secrets_codec_access]
+
+  - name: 26_sqlite_auto_vacuum
+    kind: function.lua
+    meta:
+      type: migration
+      target_db: ""
+      comment: Enable SQLite incremental auto_vacuum on fresh/small databases so incremental_vacuum reclaims freelist pages.
+      depends_on:
+        - ns:wippy.migration
+      timestamp: "2026-12-26T00:00:26Z"
+    source: file://26_sqlite_auto_vacuum.lua
+    method: migrate
+    imports:
+      migration: wippy.migration:migration
