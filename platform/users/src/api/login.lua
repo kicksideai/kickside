@@ -36,11 +36,18 @@ local function respond_with_session(req, res, verified, handoff)
             kind, retryable = native:kind(), native:retryable()
         end
         local missing_group = kind ~= nil and errors.is(mint_err, errors.NOT_FOUND)
+        if not missing_group then
+            logger:error("session mint failed", {
+                user_id = verified.user_id,
+                handoff = handoff ~= nil,
+                error = tostring(mint_err or "Unknown error"),
+            })
+        end
         res:set_status(missing_group and http.STATUS.FORBIDDEN or http.STATUS.INTERNAL_ERROR)
         res:write_json({
             success = false,
             error = consts.ERROR.TOKEN_CREATION_FAILED,
-            details = tostring(mint_err or "Unknown error"),
+            details = missing_group and tostring(mint_err or "Unknown error") or nil,
             kind = kind,
             retryable = retryable,
         })
@@ -154,11 +161,11 @@ local function handler()
             return
         end
 
+        logger:error("user lookup failed during login", { error = tostring(err) })
         res:set_status(http.STATUS.INTERNAL_ERROR)
         res:write_json({
             success = false,
             error = "Authentication system error",
-            details = err
         })
         return
     end

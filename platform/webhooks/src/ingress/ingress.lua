@@ -9,9 +9,11 @@
 
 local hash = require("hash")
 local crypto = require("crypto")
+local logger = require("logger")
 local consts = require("webhook_consts")
 local validator = require("webhook_validator")
 
+local default_log = logger:named("kickside.webhooks.ingress")
 local M = {}
 
 type Map = { [string]: any }
@@ -21,7 +23,13 @@ type Deps = {
     validator: any?,
     hash: any?,
     crypto: any?,
+    log: any?,
 }
+
+local function log_of(deps: Deps?): any
+    if deps and deps.log then return deps.log end
+    return default_log
+end
 
 local function repo_of(deps: Deps?): any
     if deps and deps.repo then return deps.repo end
@@ -83,7 +91,8 @@ function M.process(webhook_id: any, secret: any, payload: any, deps: Deps?, idem
             end
             return 400, { success = false, error = tostring(aerr) }
         end
-        return 500, { success = false, error = tostring(aerr) }
+        log_of(deps):error("webhook ingress append failed", { webhook_id = webhook_id, error = tostring(aerr) })
+        return 500, { success = false, error = "webhook delivery failed" }
     end
 
     repo.touch_last_used(webhook_id)

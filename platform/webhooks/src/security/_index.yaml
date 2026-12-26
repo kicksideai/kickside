@@ -9,6 +9,8 @@ entries:
   - name: session
     kind: security.policy
     meta:
+      private: true
+      internal: true
       comment: Runtime scope for a synthesized webhook actor. Component access is the real gate.
     groups:
       - kickside.webhooks.security:session
@@ -22,7 +24,9 @@ entries:
   - name: session_deny_control_plane
     kind: security.policy
     meta:
-      comment: A webhook actor may never mutate the registry, administer security/access, or read/broadcast across tenants, regardless of scope breadth.
+      private: true
+      internal: true
+      comment: A webhook actor may never mutate the registry, administer security/access (component.adopt), create actors, hit private-IP HTTP targets, or read/broadcast across tenants, regardless of scope breadth.
     groups:
       - kickside.webhooks.security:session
     policy:
@@ -36,6 +40,9 @@ entries:
         - "list_all"
         - "view_all"
         - "realtime.broadcast"
+        - "component.adopt"
+        - "http_client.private_ip"
+        - "security.actor.create"
       effect: deny
 
   - name: endpoint_db_access
