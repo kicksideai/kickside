@@ -129,6 +129,7 @@ export const CHAT_APPEARANCE_CSS = `
   overflow: hidden;
 }
 .wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item {
+  position: relative;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -137,15 +138,25 @@ export const CHAT_APPEARANCE_CSS = `
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
+  padding-inline-end: 1.125rem;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item > svg,
-.wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item > .meta-icon {
+.wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item:not(:has(> svg:not(.meta-icon))) {
+  padding-inline-end: 0;
+}
+.wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item > svg.meta-icon {
   display: inline-block;
   vertical-align: -0.15em;
   margin-inline-end: 0.25rem;
+}
+.wippy-chat-host .chat-container--selected > .chat-meta-list > .chat-meta-list__item > svg:not(.meta-icon) {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
 }
 .wippy-chat-host .chat-container--selected .chat-message__system-content {
   display: block;
@@ -184,7 +195,8 @@ export const CHAT_APPEARANCE_CSS = `
   flex-shrink: 0;
 }
 .agent-menu .p-menu-item-link > .flex > span,
-.model-menu .p-menu-item-link > .flex > span {
+.model-menu .p-menu-item-link > .flex > span,
+.model-menu .p-menu-item-label {
   display: block;
   min-width: 0;
   flex: 1 1 auto;

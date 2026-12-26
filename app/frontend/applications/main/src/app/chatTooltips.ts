@@ -10,6 +10,7 @@ const TOOLTIP_SELECTORS = [
   '.agent-menu .p-menu-item-link > .flex > span',
   '.agent-menu .p-menu-item-link > .text-surface-400',
   '.model-menu .p-menu-item-link > .flex > span',
+  '.model-menu .p-menu-item-label',
   '.model-menu .p-menu-item-link > .text-surface-400',
 ].join(', ')
 
