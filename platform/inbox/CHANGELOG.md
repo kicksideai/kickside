@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.95](https://github.com/kicksideai/kickside/compare/inbox-v0.1.94...inbox-v0.1.95) (2026-12-26)
+
+
+### Bug Fixes
+
+* **inbox:** separate row button from selection checkbox for valid ARIA semantics ([#1593](https://github.com/kicksideai/kickside/issues/1593)) ([7fcc96e](https://github.com/kicksideai/kickside/commit/7fcc96e491d701824599c0f7f962d270e7f4c319))
+* **security:** mark encryption_key env entries private and redact remaining platform HTTP 5xx errors ([#1595](https://github.com/kicksideai/kickside/issues/1595)) ([0178323](https://github.com/kicksideai/kickside/commit/01783233518539675248febbfd9a8d75cb60b802))
+
 ## [0.1.94](https://github.com/kicksideai/kickside/compare/inbox-v0.1.93...inbox-v0.1.94) (2026-12-25)
 
 

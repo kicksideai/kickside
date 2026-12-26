@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.82](https://github.com/kicksideai/kickside/compare/core-v0.3.81...core-v0.3.82) (2026-12-26)
+
+
+### Bug Fixes
+
+* **core:** drain and coalesce burst wakeups in retention sweeper ([#1594](https://github.com/kicksideai/kickside/issues/1594)) ([129ade4](https://github.com/kicksideai/kickside/commit/129ade4d3f5aedd72b9a8316035681cfc21d058f))
+
 ## [0.3.81](https://github.com/kicksideai/kickside/compare/core-v0.3.80...core-v0.3.81) (2026-12-25)
 
 

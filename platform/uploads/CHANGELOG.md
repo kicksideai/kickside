@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.62](https://github.com/kicksideai/kickside/compare/uploads-v0.3.61...uploads-v0.3.62) (2026-12-26)
+
+
+### Bug Fixes
+
+* **component,uploads:** remove remaining bare :retryable() traps and harden uploads API error responses ([#1589](https://github.com/kicksideai/kickside/issues/1589)) ([b273442](https://github.com/kicksideai/kickside/commit/b273442a2a6f15fda80efd85fab91d42e8b47ee7))
+* **security:** mark encryption_key env entries private and redact remaining platform HTTP 5xx errors ([#1595](https://github.com/kicksideai/kickside/issues/1595)) ([0178323](https://github.com/kicksideai/kickside/commit/01783233518539675248febbfd9a8d75cb60b802))
+
 ## [0.3.61](https://github.com/kicksideai/kickside/compare/uploads-v0.3.60...uploads-v0.3.61) (2026-12-25)
 
 

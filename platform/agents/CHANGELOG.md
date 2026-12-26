@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.43](https://github.com/kicksideai/kickside/compare/agents-v0.2.42...agents-v0.2.43) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app,platform:** bind explicit host requirements and redact HTTP 5xx API errors ([#1590](https://github.com/kicksideai/kickside/issues/1590)) ([4d61d07](https://github.com/kicksideai/kickside/commit/4d61d07b55fd33e8ecafe710775cc14f265397e0))
+
 ## [0.2.42](https://github.com/kicksideai/kickside/compare/agents-v0.2.41...agents-v0.2.42) (2026-12-25)
 
 
