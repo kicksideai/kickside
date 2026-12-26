@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.63](https://github.com/kicksideai/kickside/compare/sessions-v0.1.62...sessions-v0.1.63) (2026-12-26)
+
+
+### Bug Fixes
+
+* **sessions:** cancel superseded approval-surface wait on rapid start or navigation ([#1613](https://github.com/kicksideai/kickside/issues/1613)) ([87b5ea1](https://github.com/kicksideai/kickside/commit/87b5ea1fb48b247edb2781b20791809127471852))
+
 ## [0.1.62](https://github.com/kicksideai/kickside/compare/sessions-v0.1.61...sessions-v0.1.62) (2026-12-26)
 
 
