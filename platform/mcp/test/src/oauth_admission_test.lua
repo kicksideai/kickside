@@ -142,6 +142,80 @@ local function define_tests()
             test.contains(err:message(), "query unavailable")
             test.contains(err:message(), "rollback unavailable")
         end)
+        test.it("retries PostgreSQL 40001 serialization conflicts during serializable admission", function()
+            local real_db = assert(sql.get("app:db"))
+            local client_id = marker .. "-retry-ok"
+            owned[#owned + 1] = client_id
+            local now = time.now():unix()
+            local attempts = 0
+            local admitted, err = quota.insert_limited({
+                begin = function(_, opts)
+                    attempts = attempts + 1
+                    if attempts < 3 then
+                        return {
+                            query = function()
+                                return nil, "pq: could not serialize access due to read/write dependencies among transactions (40001)"
+                            end,
+                            rollback = function() return true, nil end,
+                        }, nil
+                    end
+                    return real_db:begin(opts)
+                end,
+            }, "kickside_mcp_oauth_clients", {
+                client_id = client_id,
+                client_name = marker,
+                redirect_uris_json = json.encode({ redirect }),
+                created_at = now,
+                last_used_at = now,
+            }, { {
+                query = "SELECT COUNT(*) AS n FROM kickside_mcp_oauth_clients WHERE client_name=$1",
+                args = { marker },
+                maximum = 100,
+                message = "limit",
+                kind = errors.CONFLICT,
+                retryable = false,
+            } })
+            real_db:release()
+            test.is_true(admitted, tostring(err))
+            test.is_nil(err)
+            test.eq(attempts, 3)
+            local saved, read_err = repo.get_client(client_id)
+            test.is_nil(read_err)
+            test.not_nil(saved)
+        end)
+        test.it("stops retrying after max serialization attempts and skips retry for non-conflict errors", function()
+            local attempts = 0
+            local admitted, err = quota.insert_limited({
+                begin = function()
+                    attempts = attempts + 1
+                    return {
+                        query = function()
+                            return nil, "pq: could not serialize access due to concurrent update (40001)"
+                        end,
+                        rollback = function() return true, nil end,
+                    }, nil
+                end,
+            }, "kickside_mcp_credentials", { credential_id = "c2" }, { { query = "SELECT 0 AS n", args = {}, maximum = 100 } })
+            test.is_nil(admitted)
+            test.not_nil(err)
+            test.eq(err:kind(), errors.INTERNAL)
+            test.is_true(err:retryable())
+            test.eq(attempts, quota.MAX_SERIALIZATION_ATTEMPTS)
+
+            local non_conflict_attempts = 0
+            local ok2, err2 = quota.insert_limited({
+                begin = function()
+                    non_conflict_attempts = non_conflict_attempts + 1
+                    return {
+                        query = function() return nil, "syntax error near SELECT" end,
+                        rollback = function() return true, nil end,
+                    }, nil
+                end,
+            }, "kickside_mcp_credentials", { credential_id = "c3" }, { { query = "SELECT 0 AS n", args = {}, maximum = 100 } })
+            test.is_nil(ok2)
+            test.not_nil(err2)
+            test.eq(non_conflict_attempts, 1)
+        end)
         test.it("reports registration infrastructure failure as unavailable", function()
             state.reset({}, '{"redirect_uris":["https://client.example/callback"]}')
             unavailable.register()
