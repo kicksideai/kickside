@@ -58,11 +58,14 @@ entries:
     modules:
       - sql
       - time
+      - json
+      - uuid
     imports:
       clock: kickside.core.jobs:clock
       prune: kickside.core.retention:prune
       receipt_purge: kickside.core:write_receipt_purge
       retention_policy: kickside.core:policy_config
+      lifecycle_log: kickside.core.threads.persist:lifecycle
 
   - name: notifier
     kind: library.lua

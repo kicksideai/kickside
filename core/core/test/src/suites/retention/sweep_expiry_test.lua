@@ -10,6 +10,7 @@ local writer = require("threads_writer")
 local jobs = require("jobs")
 local claim = require("claim")
 local lifecycle = require("lifecycle")
+local lifecycle_log = require("lifecycle_log")
 local prune_scaffold = require("prune_scaffold")
 
 local FORMER_EVENT_ROWS = 100000
@@ -89,6 +90,52 @@ local function define_tests()
                 test.is_false(ran)
                 test.is_nil(invalid_err)
             end
+        end)
+
+        test.it("reaps orphaned lifecycle.* threads after component deletion and event expiry while keeping live or active ones", function()
+            local handle = db()
+            local orphan_cid = uuid.v7()
+            local live_cid = uuid.v7()
+            local fresh_orphan_cid = uuid.v7()
+
+            local orphan_tid, e1 = lifecycle_log.ensure(handle, orphan_cid, "test:orphan")
+            test.is_nil(e1, tostring(e1))
+            local live_tid, e2 = lifecycle_log.ensure(handle, live_cid, "test:live")
+            test.is_nil(e2, tostring(e2))
+            local fresh_tid, e3 = lifecycle_log.ensure(handle, fresh_orphan_cid, "test:fresh")
+            test.is_nil(e3, tostring(e3))
+
+            local _, comp_err = handle:execute("INSERT INTO kickside_components (component_id, impl_id) VALUES ($1, $2)",
+                { live_cid, "test:live" })
+            test.is_nil(comp_err, tostring(comp_err))
+
+            -- Aged events on orphan & live lifecycle threads; fresh event on fresh_orphan.
+            prune_scaffold.add_events(orphan_tid :: string, { 1, 2 }, 120)
+            prune_scaffold.add_events(live_tid :: string, { 1, 2 }, 120)
+            prune_scaffold.add_events(fresh_tid :: string, { 1 }, 0)
+
+            -- Run full rotation so all three threads are visited even if earlier tests populated kickside_thread.
+            local traversal = {}
+            for _ = 1, 16 do
+                local _, sweep_err = sweeper.run(handle, traversal)
+                test.is_nil(sweep_err, tostring(sweep_err))
+                if traversal.after_thread_id == nil then break end
+            end
+
+            local function thread_exists(tid: string): boolean
+                local rows, qerr = handle:query("SELECT id FROM kickside_thread WHERE id=$1", { tid })
+                test.is_nil(qerr, tostring(qerr))
+                return #(rows :: { any }) > 0
+            end
+
+            test.is_false(thread_exists(orphan_tid :: string), "orphaned expired lifecycle thread should be reaped")
+            test.is_true(thread_exists(live_tid :: string), "lifecycle thread with existing component must stay")
+            test.is_true(thread_exists(fresh_tid :: string), "lifecycle thread with unpruned fresh event must stay")
+
+            -- Cleanup test rows
+            handle:execute("DELETE FROM kickside_thread WHERE id IN ($1, $2)", { live_tid, fresh_tid })
+            handle:execute("DELETE FROM kickside_components WHERE component_id = $1", { live_cid })
+            handle:release()
         end)
     end)
 end

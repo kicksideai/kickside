@@ -29,6 +29,18 @@ entries:
       test: wippy.test:test
       migration_scratch: kickside.core.migration_tests:migration_scratch
 
+  - name: sqlite_auto_vacuum_migration_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_core }
+    source: file://sqlite_auto_vacuum_migration_test.lua
+    method: run
+    security:
+      actor: { id: "system:automation" }
+      policies: [app:test_scope_policy]
+    imports:
+      test: wippy.test:test
+      migration_scratch: kickside.core.migration_tests:migration_scratch
+
   - name: migration_scratch
     kind: library.lua
     source: file://migration_scratch.lua
