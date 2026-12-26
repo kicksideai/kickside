@@ -54,3 +54,10 @@ it('an answer and an inline document share one set of prose rules', () => {
   expect(scopes.length).toBeGreaterThan(0)
   for (const scope of scopes) expect(scope).toContain('.chat-message__body.data-body')
 })
+
+it('lifts translucent vitesse-light punctuation tokens to their opaque inks', () => {
+  expect(prose).toContain('span[style*="#b5695977" i]')
+  expect(prose).toContain('color: #b56959 !important;')
+  expect(prose).toContain('span[style*="#99841877" i]')
+  expect(prose).toContain('color: #998418 !important;')
+})

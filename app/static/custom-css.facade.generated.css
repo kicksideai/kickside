@@ -702,7 +702,15 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 }
 
 /* Syntax colours come from one light highlighting theme. Darkened, each reads on the light
-   code surface; inverted, on the dark one. The frame around the code is not filtered. */
+   code surface; inverted, on the dark one. The frame around the code is not filtered.
+   vitesse-light paints string and property-name quotes with 0x77 alpha, which composites back
+   towards the code surface and falls below 4.5:1; lift those two tokens to their opaque inks. */
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki span[style*="#b5695977" i] {
+  color: #b56959 !important;
+}
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki span[style*="#99841877" i] {
+  color: #998418 !important;
+}
 :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
   filter: brightness(.65);
 }
