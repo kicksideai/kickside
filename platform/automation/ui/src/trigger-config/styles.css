@@ -69,7 +69,7 @@
 }
 .kx-tc-check input:checked::before { transform: rotate(45deg) scale(1); }.kx-tc-check input:disabled { opacity: .55; cursor: not-allowed; }
 .kx-tc-check:has(input:disabled) { cursor: not-allowed; }
-.kx-tc-specific { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(112px, 140px) minmax(112px, 140px); gap: 8px; align-items: start; }
+.kx-tc-specific { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(104px, 1fr) minmax(116px, 1fr); gap: 8px; align-items: start; }
 .kx-tc-specific .kx-tc-sub { grid-column: 1 / -1; margin-top: 0; }
 
 /* The schedule/history choosers are PrimeVue Selects (facade --p-select-* tokens

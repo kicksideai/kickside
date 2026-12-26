@@ -83,9 +83,9 @@ onBeforeUnmount(() => { sequence += 1 })
 
 <template>
   <section aria-label="Execution account" class="kx-identity-editor">
-    <p v-if="busy && !stored" role="status">Loading run-as account…</p>
+    <p v-if="busy && !stored" role="status" class="kx-identity-status">Loading run-as account…</p>
     <template v-if="stored">
-      <dl>
+      <dl class="kx-identity-kv">
         <dt>Saved account</dt><dd aria-label="Saved account">{{ executorLabel }}</dd>
         <template v-if="stored.authorized_by">
           <dt>Authorized by</dt><dd aria-label="Authorized by">{{ authorizerLabel }}</dd>
@@ -93,13 +93,21 @@ onBeforeUnmount(() => { sequence += 1 })
       </dl>
       <WcMount tag="wc-run-as-picker" :attrs="{ root, value: selected?.id, disabled: busy || pending }" @change="choose"
         @error="report" />
-      <button type="button" class="p-button p-button-secondary" :disabled="!canSave" @click="save">Save run-as account</button>
+      <div class="kx-identity-actions">
+        <button
+          type="button"
+          class="p-button p-button-sm"
+          :class="canSave ? 'p-button-primary' : 'p-button-secondary p-button-outlined'"
+          :disabled="!canSave"
+          @click="save"
+        >Save run-as account</button>
+      </div>
     </template>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="saved" role="status">Run-as account saved</p>
-    <div v-if="pending" role="status">
-      Updating account…
-      <button type="button" class="p-button p-button-secondary" @click="read">Refresh account</button>
+    <p v-if="error" role="alert" class="kx-identity-error">{{ error }}</p>
+    <p v-if="saved" role="status" class="kx-identity-saved">Run-as account saved</p>
+    <div v-if="pending" role="status" class="kx-identity-pending">
+      <span>Updating account…</span>
+      <button type="button" class="p-button p-button-sm p-button-secondary p-button-outlined" @click="read">Refresh account</button>
     </div>
   </section>
 </template>
