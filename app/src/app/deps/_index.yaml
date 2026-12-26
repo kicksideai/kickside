@@ -222,6 +222,8 @@ entries:
             "th": ["align"],
             "td": ["align"]
           }
+      - name: tool_approval
+        value: '{"isolateAgentContent":"all"}'
       - name: login_path
         value: /login
       - name: login_redirect_param
