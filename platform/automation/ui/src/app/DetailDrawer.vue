@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
@@ -29,11 +29,15 @@ const props = withDefaults(defineProps<{
   automation?: Automation
   type?: AutomationType
   initialTab?: DrawerTab
+  tabNonce?: number
   busy?: boolean
+  modalOpen?: boolean
 }>(), {
   automation: () => ({ id: '' } as Automation),
   initialTab: 'overview',
+  tabNonce: 0,
   busy: false,
+  modalOpen: false,
 })
 const emit = defineEmits<{
   (e: 'close'): void
@@ -153,30 +157,21 @@ const canManageIdentity = computed(() =>
   && ((props.automation.access_level || 0) & 8) !== 0,
 )
 
-// Dirty-aware Save Changes wired through the public `submit-nonce` contract.
-const manageDirty = ref(false)
-const submitNonce = ref(0)
-const manageAttrs = computed<Record<string, unknown> | undefined>(() =>
-  submitNonce.value > 0 ? { 'submit-nonce': String(submitNonce.value) } : undefined,
-)
-
-function markManageDirty() {
-  if (!props.automation.deleting_at) manageDirty.value = true
-}
-
-function submitManageChanges() {
-  if (!manageDirty.value || !manageTag.value || props.automation.deleting_at) return
-  submitNonce.value += 1
-}
-
 function onManageChanged() {
-  manageDirty.value = false
   emit('changed')
 }
 
 function onManageClose() {
-  manageDirty.value = false
   tab.value = 'overview'
+}
+
+function onMenuSelect(method: string) {
+  if (props.automation.deleting_at) return
+  if (method === 'reconfigure') {
+    tab.value = 'config'
+    return
+  }
+  emit('action', method)
 }
 
 function openTarget() {
@@ -186,13 +181,26 @@ function openTarget() {
 const automationId = computed(() => props.automation.id)
 const identityAttrs = computed(() => ({ root: automationId.value }))
 
-// Keep tab synchronized only when switching rows or when the caller explicitly changes initialTab.
-watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab], [prevId, prevTab]) => {
-  if (nextId !== prevId || nextTab !== prevTab) {
-    tab.value = nextTab
-    manageDirty.value = false
-    submitNonce.value = 0
-  }
+// Keep tab synchronized when switching rows or when the caller explicitly requests a tab.
+watch(
+  () => [props.automation.id, props.initialTab, props.tabNonce] as const,
+  ([nextId, nextTab, nextNonce], [prevId, prevTab, prevNonce]) => {
+    if (nextId !== prevId || nextTab !== prevTab || nextNonce !== prevNonce) {
+      tab.value = nextTab
+    }
+  },
+)
+
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || props.modalOpen) return
+  emit('close')
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onWindowKeydown)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onWindowKeydown)
 })
 </script>
 
@@ -253,7 +261,7 @@ watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab]
         >
           <template #icon="{ class: iconClass }"><Icon :icon="paused ? 'tabler:player-play-filled' : 'tabler:player-pause'" aria-hidden="true" :class="iconClass" /></template>
         </Button>
-        <ActionMenu :items="actions" :name="name" :disabled="!!automation.deleting_at" @select="(m) => !automation.deleting_at && emit('action', m)" />
+        <ActionMenu :items="actions" :name="name" :disabled="!!automation.deleting_at" @select="onMenuSelect" />
       </div>
     </header>
 
@@ -352,14 +360,13 @@ watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab]
             <span class="kx-mod-card-title">{{ typeTitle }} Settings</span>
             <span class="kx-mod-card-source">{{ moduleBadge }}</span>
           </div>
-          <div class="kx-mod-card-inner" @input.capture="markManageDirty" @change.capture="markManageDirty">
+          <div class="kx-mod-card-inner">
             <WcMount
               v-if="manageTag && !automation.deleting_at"
               class="kx-manage-host"
               :tag="manageTag"
               :config="manageConfig"
               :meta="manageMeta"
-              :attrs="manageAttrs"
               @change="onManageChanged"
               @close="onManageClose"
             />
@@ -426,17 +433,6 @@ watch(() => [props.automation.id, props.initialTab] as const, ([nextId, nextTab]
       </Button>
       <div class="kx-drawer-foot-right">
         <Button type="button" severity="secondary" outlined size="small" label="Close" @click="emit('close')" />
-        <Button
-          v-if="tab === 'config' && manageTag && !automation.deleting_at"
-          type="button"
-          size="small"
-          data-testid="drawer-save"
-          :severity="manageDirty ? undefined : 'secondary'"
-          :outlined="!manageDirty"
-          :disabled="!manageDirty"
-          label="Save changes"
-          @click="submitManageChanges"
-        />
       </div>
     </footer>
   </aside>
