@@ -21,6 +21,8 @@ local function hand_off(pid: string, topic: string, change: table): error?
     return nil
 end
 
+local MAX_COALESCED_SCOPED = 32
+
 local CORE_ONLY_WAKES: { [string]: boolean } = {
     events_appended = true,
     projection_eligibility_changed = true,
@@ -29,6 +31,22 @@ local CORE_ONLY_WAKES: { [string]: boolean } = {
     thread_policy_changed = true,
     receipt_resolution = true,
 }
+
+local function scope_key(change: table, is_release: boolean): string?
+    local locator = change.owner_locator
+    if locator == nil then return nil end
+    if type(locator) == "table" then
+        local loc = locator :: table
+        local loc_kind = type(loc.kind) == "string" and loc.kind or ""
+        local loc_id = type(loc.id) == "string" and loc.id or ""
+        if loc_id == "" then return nil end
+        if is_release and loc_kind == "user" and type(change.job_id) == "string" and change.job_id ~= "" then
+            return "u\0" .. loc_id .. "\0" .. change.job_id
+        end
+        return "o\0" .. loc_kind .. "\0" .. loc_id .. "\0" .. tostring(change.kind)
+    end
+    return "s\0" .. tostring(locator) .. "\0" .. tostring(change.kind)
+end
 
 local function earliest(left: integer?, right: integer?): integer?
     if left == nil or right == nil then return left or right end
@@ -159,12 +177,16 @@ function M.on_wake(db: sql.DB, pid: string, change: table, traversal: table?): (
 end
 
 -- Unscoped changes are durable recovery hints. One full recovery covers them;
--- scoped owner requests keep their original context and order.
-local function requests(changes: table[]): ({ { change: table? } }?, boolean, error?)
+-- scoped owner requests deduplicate by owner and collapse bursts into one full
+-- recovery pass so high job throughput cannot multiply redundant owner sweeps.
+local function requests(changes: table[], is_release: boolean): ({ { change: table? } }?, boolean, error?)
     if #changes == 0 then
         return nil, false, (errors.new({ message = "retention wakes require changes", kind = errors.INVALID }) :: error)
     end
     local pending: { { change: table? } } = {}
+    local seen: { [string]: boolean } = {}
+    local scoped_count = 0
+    local collapsed = false
     local recovered = false
     local changed = false
     for _, change in ipairs(changes) do
@@ -172,8 +194,21 @@ local function requests(changes: table[]): ({ { change: table? } }?, boolean, er
             return nil, false, (errors.new({ message = "retention wake requires a change kind", kind = errors.INVALID }) :: error)
         end
         changed = changed or change.kind ~= "continue"
-        if change.owner_locator ~= nil then
-            pending[#pending + 1] = { change = change }
+        if collapsed then
+            -- Already collapsed to one full unscoped recovery pass; keep validating kinds.
+        elseif change.owner_locator ~= nil then
+            local key = scope_key(change, is_release)
+            if key == nil or not seen[key] then
+                if key ~= nil then seen[key] = true end
+                scoped_count = scoped_count + 1
+                if scoped_count > MAX_COALESCED_SCOPED then
+                    collapsed = true
+                    pending = { {} }
+                    recovered = true
+                else
+                    pending[#pending + 1] = { change = change }
+                end
+            end
         elseif not recovered then
             pending[#pending + 1] = {}
             recovered = true
@@ -194,7 +229,7 @@ local function merge(aggregate: PassResult?, result: PassResult): PassResult
 end
 
 function M.on_wakes(db: sql.DB, pid: string, changes: table[], traversal: table?): (PassResult?, error?)
-    local pending, changed, pending_err = requests(changes)
+    local pending, changed, pending_err = requests(changes, false)
     if pending_err or not pending then return nil, pending_err end
     if changed then note_change(traversal) end
     local aggregate: PassResult? = nil
@@ -209,7 +244,7 @@ end
 -- A released job can unblock an owner's cleanup. Event floors come from pins,
 -- projection cursors and policies, so the thread rotation keeps its place.
 function M.on_releases(db: sql.DB, pid: string, changes: table[]): (PassResult?, error?)
-    local pending, _, pending_err = requests(changes)
+    local pending, _, pending_err = requests(changes, true)
     if pending_err or not pending then return nil, pending_err end
     local aggregate: PassResult? = nil
     for _, request in ipairs(pending) do

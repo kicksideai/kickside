@@ -59,6 +59,26 @@ return {run = test.run_cases(function()
             test.eq(fixture.deadlines, 0)
             test.is_true(fixture.timer_retained)
         end)
+        test.it("drains and coalesces a 1200-message same-owner lease_released burst with zero leftover messages", function()
+            fixture.reset("burst_releases_same_owner", nil)
+            fixture.release_burst_remaining = 1200
+            local result, err = source.main()
+            test.is_nil(result)
+            test.is_nil(err)
+            test.eq(fixture.release_burst_remaining, 0)
+            test.eq(fixture.release_batches, 1)
+            test.eq(fixture.release_batch_sizes[1], 1)
+        end)
+        test.it("drains and collapses a 1200-message multi-owner lease_released burst with zero leftover messages", function()
+            fixture.reset("burst_releases_many_owners", nil)
+            fixture.release_burst_remaining = 1200
+            local result, err = source.main()
+            test.is_nil(result)
+            test.is_nil(err)
+            test.eq(fixture.release_burst_remaining, 0)
+            test.eq(fixture.release_batches, 1)
+            test.eq(fixture.release_batch_sizes[1], 1)
+        end)
         for _, case in ipairs(cases) do
             for _, kind in ipairs({errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID,
                 errors.PERMISSION_DENIED, errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED,

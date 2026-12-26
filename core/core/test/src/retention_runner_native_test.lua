@@ -83,6 +83,50 @@ return {run = test.run_cases(function()
             test.eq(fixture.sent_topic, "kickside.jobs.lease_released")
             test.eq(fixture.sent_change.kind, "continue")
         end)
+        test.it("deduplicates repeated lease_released wakes for the same owner locator", function()
+            fixture.reset("", nil, false, nil)
+            local burst: table[] = {}
+            for i = 1, 1000 do
+                burst[i] = {
+                    kind = "lease_released",
+                    job_id = "job-" .. tostring(i),
+                    owner_locator = { kind = "component", id = "shared-project" },
+                }
+            end
+            local result, err = runner.on_releases({} :: any, "retention-pid", burst)
+            test.is_nil(err)
+            test.is_true(result ~= nil)
+            test.eq(fixture.sweeps, 0)
+            test.eq(fixture.owners, 1)
+        end)
+        test.it("preserves distinct user upload job releases below the burst cap", function()
+            fixture.reset("", nil, false, nil)
+            local result, err = runner.on_releases({} :: any, "retention-pid", {
+                { kind = "lease_released", job_id = "upload-1", owner_locator = { kind = "user", id = "u1" } },
+                { kind = "lease_released", job_id = "upload-2", owner_locator = { kind = "user", id = "u1" } },
+                { kind = "lease_released", job_id = "upload-1", owner_locator = { kind = "user", id = "u1" } },
+            })
+            test.is_nil(err)
+            test.is_true(result ~= nil)
+            test.eq(fixture.sweeps, 0)
+            test.eq(fixture.owners, 2)
+        end)
+        test.it("collapses a 1000-owner release burst into one unscoped owner recovery pass", function()
+            fixture.reset("", nil, false, nil)
+            local burst: table[] = {}
+            for i = 1, 1000 do
+                burst[i] = {
+                    kind = "lease_released",
+                    job_id = "job-" .. tostring(i),
+                    owner_locator = { kind = "component", id = "owner-" .. tostring(i) },
+                }
+            end
+            local result, err = runner.on_releases({} :: any, "retention-pid", burst)
+            test.is_nil(err)
+            test.is_true(result ~= nil)
+            test.eq(fixture.sweeps, 0)
+            test.eq(fixture.owners, 1)
+        end)
         for _, case in ipairs({{name = "owner before Core", core = 9000, owner = 3000, expected = 3000},
             {name = "Core before owner", core = 3000, owner = 9000, expected = 3000},
             {name = "owner only", owner = 3000, expected = 3000},
