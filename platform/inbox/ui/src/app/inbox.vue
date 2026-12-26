@@ -704,12 +704,9 @@ onUnmounted(() => {
         <div
           v-for="item in hasSnapshot ? items : []"
           :key="item.id"
-          role="button"
-          tabindex="0"
           class="kx-item"
           :class="{ active: selectedId === item.id, unread: isUnread(item), selected: selectedSet.has(item.id) }"
           @click="selectItem(item.id)"
-          @keydown.enter.self="selectItem(item.id)"
         >
           <input
             type="checkbox"
@@ -720,30 +717,36 @@ onUnmounted(() => {
             @click.stop
             @change="toggleSelect(item.id)"
           />
-          <span class="kx-priority-dot" :class="[priorityClass(item.priority), { 'kx-read-dot': !isUnread(item) }]" />
-          <div class="kx-item-main">
-            <div class="kx-item-line">
-              <span class="kx-item-title" :class="{ pending: item.status === 'pending', unread: isUnread(item) }" :title="item.title">
-                {{ item.title }}
-              </span>
-              <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
+          <button
+            type="button"
+            class="kx-item-btn"
+            @click.stop="selectItem(item.id)"
+          >
+            <span class="kx-priority-dot" :class="[priorityClass(item.priority), { 'kx-read-dot': !isUnread(item) }]" />
+            <div class="kx-item-main">
+              <div class="kx-item-line">
+                <span class="kx-item-title" :class="{ pending: item.status === 'pending', unread: isUnread(item) }" :title="item.title">
+                  {{ item.title }}
+                </span>
+                <span class="kx-time" :title="absoluteTime(item.created_at)">{{ relativeTime(item.created_at) }}</span>
+              </div>
+              <span v-if="previews.get(item.id)" class="kx-preview" :title="previews.get(item.id)">{{ previews.get(item.id) }}</span>
+              <div v-if="item.status !== 'pending' || isArchived(item)" class="kx-item-badges">
+                <Tag
+                  v-if="item.status !== 'pending'"
+                  severity="secondary"
+                  :value="statusLabel(item)"
+                  class="kx-status kx-tag-sm"
+                />
+                <Tag
+                  v-if="isArchived(item)"
+                  severity="secondary"
+                  value="Archived"
+                  class="kx-status kx-tag-sm"
+                />
+              </div>
             </div>
-            <span v-if="previews.get(item.id)" class="kx-preview" :title="previews.get(item.id)">{{ previews.get(item.id) }}</span>
-            <div v-if="item.status !== 'pending' || isArchived(item)" class="kx-item-badges">
-              <Tag
-                v-if="item.status !== 'pending'"
-                severity="secondary"
-                :value="statusLabel(item)"
-                class="kx-status kx-tag-sm"
-              />
-              <Tag
-                v-if="isArchived(item)"
-                severity="secondary"
-                value="Archived"
-                class="kx-status kx-tag-sm"
-              />
-            </div>
-          </div>
+          </button>
         </div>
       </aside>
 

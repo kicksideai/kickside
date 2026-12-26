@@ -379,6 +379,15 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-item:hover { background: color-mix(in srgb, var(--p-text-color) 5%, transparent); }
 .kx-item.active { background: color-mix(in srgb, var(--p-primary-color) 8%, transparent); }
 .kx-item.selected { background: color-mix(in srgb, var(--p-primary-color) 12%, transparent); }
+.kx-item-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0;
+  text-align: left; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.kx-item-btn:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+  border-radius: 4px;
+}
 .kx-priority-dot {
   width: 8px; height: 8px; border-radius: 999px; flex: none;
   background: var(--p-primary-color);
