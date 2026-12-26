@@ -383,6 +383,43 @@ local function run()
             test.is_true(sst.output.item.is_read)
             test.eq(sst.output.item.read_at, 555)
         end)
+
+        test.it("orders equal-priority equal-timestamp items deterministically by id across state updates", function()
+            local actor = "inbox-tiebreak-" .. uuid.v4()
+            for i = 1, 8 do
+                local submitted, err = as_actor(actor):call(SUBMIT_TOOL, {
+                    item_type = "notice",
+                    title = "Delivery " .. tostring(i),
+                    content = "Body " .. tostring(i),
+                    priority = "normal",
+                })
+                test.is_nil(err, "submit failed: " .. tostring(err))
+                test.is_true(submitted.success)
+            end
+            catchup(actor)
+            local before, berr = as_actor(actor):call(LIST_TOOL, { status = "pending", limit = 50 })
+            test.is_nil(berr)
+            test.eq(#before.items, 8)
+            local order_before: { string } = {}
+            for i, it in ipairs(before.items) do order_before[i] = it.id end
+            for i = 2, #before.items do
+                local prev, curr = before.items[i - 1], before.items[i]
+                if prev.created_at == curr.created_at then
+                    test.is_true(prev.id > curr.id, "expected descending id tie-break")
+                end
+            end
+
+            -- Mark the last item read and verify the list order does not jump.
+            local _, uerr = as_actor(actor):call(UPDATE_TOOL, { action = "mark_read", id = order_before[8] })
+            test.is_nil(uerr)
+            catchup(actor)
+            local after, aerr = as_actor(actor):call(LIST_TOOL, { status = "pending", limit = 50 })
+            test.is_nil(aerr)
+            test.eq(#after.items, 8)
+            for i, it in ipairs(after.items) do
+                test.eq(it.id, order_before[i], "order must remain stable after marking item read")
+            end
+        end)
     end)
 end
 
