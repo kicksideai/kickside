@@ -216,6 +216,7 @@ entries:
     source: file://observe.lua
     modules: [registry, funcs, sql]
     imports:
+      deletion_progress: kickside.component:deletion_progress
       types: kickside.automation:types
       engine_support: kickside.automation.engine:support
       history_reader: kickside.automation.engine:history_reader

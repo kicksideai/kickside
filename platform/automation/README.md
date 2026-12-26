@@ -59,6 +59,17 @@ source, including how many are dependency-blocked or were previously attempted.
 Administrators also see a bounded sample of original ledger identities and
 named dependencies. These identities identify local ledger rows. A previously
 attempted delivery still requires provider reconciliation before replay.
+These automations do not run. `GET /api/v1/automations/health` and
+AutomationsRead `action=health` report them as an `awaiting_adoption` issue with
+their count and up to 20 of their IDs. A paused trigger and a finished one-time
+import are not reported. To run one again, export it and import the artifact as
+a new automation. The new automation starts from its declared backfill, so check
+the unresolved deliveries of the retained one first.
+
+Health reports a deletion whose job stopped as a `deletions_failed` issue with
+the same count and IDs. The `owner_delete` command of an automation in deletion
+has no retry time of its own; the deletion job runs it. Each module update
+resumes a deletion that stopped on a retired cleanup step.
 
 ## Storage and retention
 

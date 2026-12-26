@@ -260,14 +260,15 @@ end
 
 -- upgrade_rollback_tx(tx, token) applies the prepared upgrade under the
 -- component row lock, for a component whose declaration fence the named
--- automation holds.
+-- automation holds. A component created before declaration fences holds none;
+-- it is its own automation, so only that automation upgrades it.
 function M.upgrade_rollback_tx(tx: any, token: any): (any?, error?)
     local prepared = rollback_upgrades[token]
     if not prepared then return nil, failure("validated rollback upgrade token is required", errors.PERMISSION_DENIED) end
     rollback_upgrades[token] = nil
     local owner, owner_err = declaration_fence.owner(tx, prepared.component_id)
     if owner_err then return nil, owner_err end
-    if owner ~= prepared.automation_id then
+    if (owner or prepared.component_id) ~= prepared.automation_id then
         return nil, failure("component " .. prepared.component_id .. " is declared by another owner than automation "
             .. prepared.automation_id, errors.PERMISSION_DENIED, "access")
     end

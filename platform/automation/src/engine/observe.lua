@@ -4,6 +4,7 @@
 -- aggregates the caller's readable automations. Both require READ.
 
 local automation_types = require("types")
+local deletion_progress = require("deletion_progress")
 local support = require("engine_support")
 local errors = require("errors")
 local history = require("history_reader")
@@ -22,11 +23,53 @@ local MAX_PAGE_SIZE = 1000
 -- Readable automations are listed and aggregated in bounded chunks.
 local LIST_CHUNK = 500
 local AGGREGATE_CHUNK = 200
+-- An issue names this many of its automations beside their count.
+local ISSUE_SAMPLE = 20
 
 -- Before drives, poll/watch deliveries used the source version or deduplication
 -- key as their ledger identity. A ledger identity alone cannot authorize a resend.
 local LEGACY_PENDING = [[ WHERE owner_id=$1 AND source_port=$2 AND state IN ('retrying','dependency_blocked','parked')
       AND delivery_order=0 AND identity_key=CASE WHEN source_version<>'' THEN 'v:' || source_version ELSE 'd:' || dedup_key END]]
+
+-- pre_drive_storage(db) -> whether the database holds automations installed
+-- before drives, recorded by the predecessor's own migration.
+local function pre_drive_storage(db: any): (boolean, error?)
+    local marker, err = db:query([[SELECT 1 FROM _migrations
+        WHERE id='kickside.automation.migrations:08_trigger_delivery_identity']])
+    if err or not marker then
+        return false, support.automation_error("failed to read Automation migration history", errors.INTERNAL, err)
+    end
+    return #marker > 0, nil
+end
+
+-- pre_drive_trigger(context) -> the poll or watch trigger a pre-drive install
+-- stored, or nil.
+local function pre_drive_trigger(context: any): Map?
+    local trigger = type(context) == "table" and (context :: Map)._trigger or nil
+    if type(trigger) == "table" and trigger.v == 2 and (trigger.mode == "poll" or trigger.mode == "watch")
+        and type(trigger.spec) == "table" and type(trigger.spec.source) == "string" then
+        return trigger :: Map
+    end
+    return nil
+end
+
+-- awaits_adoption(context) -> whether a pre-drive trigger still has work to
+-- acquire. A paused trigger and a finished one-time import have none.
+local function awaits_adoption(context: any): boolean
+    local trigger = pre_drive_trigger(context)
+    if not trigger or trigger.phase == "paused" then return false end
+    local progress = (context :: Map)._trigger_progress
+    return type(progress) ~= "table" or (progress :: Map).phase ~= "completed"
+end
+
+-- deletion_stopped(row) -> whether the component's accepted deletion has no job
+-- left to finish it: the job ended without removing the component, or its
+-- retention window passed.
+local function deletion_stopped(row: any): boolean
+    if row.deleting_at == nil or row.deletion_job_id == nil then return false end
+    local job = row.deletion_job
+    return type(job) ~= "table" or job.status == "dead" or job.status == "cancelled"
+end
 
 local function legacy_status(db: any, owner: string, trigger: Map, limit: number, admin: boolean): (Map?, error?)
     local source = trigger.spec.source
@@ -300,10 +343,9 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local rows, next_key, list_err = drive.list(db, component_id, { after_key = o.page_token, limit = page_size })
             if list_err then return nil, list_err end
             if o.page_token == nil and #(rows or {}) == 0 then
-                local marker, err = db:query([[SELECT 1 FROM _migrations
-                    WHERE id='kickside.automation.migrations:08_trigger_delivery_identity']])
-                if err then return nil, automation_error("failed to read Automation migration history", errors.INTERNAL, err) end
-                historical = #marker > 0
+                local found, err = pre_drive_storage(db)
+                if err then return nil, err end
+                historical = found
             end
             local drives: { Map } = {}
             for _, row in ipairs(rows or {}) do
@@ -354,9 +396,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if historical then
             local context, context_err = component.get_context(component_id, component.ACCESS.READ)
             if context_err then return nil, context_err end
-            local trigger = type(context) == "table" and (context :: Map)._trigger or nil
-            if type(trigger) == "table" and trigger.v == 2 and (trigger.mode == "poll" or trigger.mode == "watch")
-                and type(trigger.spec) == "table" and type(trigger.spec.source) == "string" then
+            local trigger = pre_drive_trigger(context)
+            if trigger then
                 local _, admin_err = component.validate_access(component_id, component.ACCESS.ADMIN)
                 local retained, err = read_executor(function(db: any): (any?, any)
                     return legacy_status(db, component_id, trigger, page_size, admin_err == nil)
@@ -407,13 +448,15 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return out, nil
     end
 
-    -- The ids of every automation the caller can READ.
-    local function readable_ids(actor_id: string): ({ string }?, any)
+    -- readable(actor_id) -> { ids, failed_deletions }: every automation the
+    -- caller can READ, and those whose accepted deletion no job will finish.
+    local function readable(actor_id: string): (Map?, any)
         local impl_ids, impl_err = P.automation_binding_ids()
         if impl_err or not impl_ids then return nil, impl_err end
-        if #impl_ids == 0 then return {}, nil end
-        local component = dependencies.component :: automation_types.ComponentModule
         local ids: { string } = {}
+        local failed: { string } = {}
+        if #impl_ids == 0 then return { ids = ids, failed_deletions = failed }, nil end
+        local component = dependencies.component :: automation_types.ComponentModule
         local offset = 0
         while true do
             local rows, query_err = component.query({
@@ -427,13 +470,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
             })
             if query_err then return nil, query_err end
             local page = (rows or {}) :: { automation_types.ComponentRow }
+            local _, progress_err = deletion_progress.enrich(page)
+            if progress_err then return nil, progress_err end
             for _, row in ipairs(page) do
                 ids[#ids + 1] = tostring(row.component_id)
+                if deletion_stopped(row) then failed[#failed + 1] = tostring(row.component_id) end
             end
             if #page < LIST_CHUNK then break end
             offset = offset + LIST_CHUNK
         end
-        return ids, nil
+        return { ids = ids, failed_deletions = failed }, nil
     end
 
     local function overdue_cutoff(): (string?, any)
@@ -444,26 +490,58 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return cutoff:utc():format(time_mod.RFC3339), nil
     end
 
+    -- awaiting_adoption(ids) -> { count, automation_ids }: the automations among
+    -- ids, none of which holds a drive, whose pre-drive trigger still has work.
+    -- The caller establishes READ on every id; the contexts are read in chunks
+    -- through the trusted system read.
+    local function awaiting_adoption(ids: { string }): (Map?, any)
+        local out: Map = { count = 0, automation_ids = {} }
+        for first = 1, #ids, AGGREGATE_CHUNK do
+            local chunk: { string } = {}
+            for i = first, math.min(first + AGGREGATE_CHUNK - 1, #ids) do chunk[#chunk + 1] = ids[i] end
+            local rows, rows_err = (dependencies.component :: any).list_system({ component_ids = chunk,
+                include = { private_context = true }, order_by = { field = "component_id", direction = "ASC" } })
+            if rows_err or type(rows) ~= "table" then
+                return nil, automation_error("failed to read automations without drives", errors.INTERNAL, rows_err)
+            end
+            for _, row in ipairs(rows :: { Map }) do
+                if row.deleting_at == nil and awaits_adoption(row.private_context) then
+                    out.count = out.count + 1
+                    if #out.automation_ids < ISSUE_SAMPLE then
+                        out.automation_ids[#out.automation_ids + 1] = tostring(row.component_id)
+                    end
+                end
+            end
+        end
+        return out, nil
+    end
+
     -- health() -> { degraded_drives, uncertain_items, oldest_pending_command_ms?,
-    -- overdue_count } over the caller's readable
-    -- automations.
+    -- overdue_count, dead_items, awaiting_adoption, failed_deletions,
+    -- delivery_failures, issues, healthy } over the caller's readable automations.
     function M.health(): (Map?, error?)
         local actor = (dependencies.security :: any).actor()
         local actor_id = actor and actor:id() or nil
         if type(actor_id) ~= "string" or actor_id == "" then
             return nil, automation_error("an authenticated actor is required to read automation health", errors.PERMISSION_DENIED)
         end
-        local ids, ids_err = readable_ids(actor_id :: string)
-        if ids_err or not ids then return nil, ids_err end
+        local listed, listed_err = readable(actor_id :: string)
+        if listed_err or not listed then return nil, listed_err end
+        local ids = listed.ids :: { string }
+        local failed_deletions = listed.failed_deletions :: { string }
         local cutoff, cutoff_err = overdue_cutoff()
         if cutoff_err or not cutoff then return nil, cutoff_err end
 
         local drive = dependencies.drive :: any
         local command = dependencies.command :: any
-        local out: Map = { degraded_drives = 0, uncertain_items = 0, overdue_count = 0, dead_items = 0, delivery_failures = {} }
+        local out: Map = { degraded_drives = 0, uncertain_items = 0, overdue_count = 0, dead_items = 0, awaiting_adoption = 0,
+            failed_deletions = #failed_deletions, delivery_failures = {} }
+        local driveless: { string } = {}
         local oldest: string? = nil
         local oldest_overdue: string? = nil
         local _, read_err = read_executor(function(db: any): (any?, any)
+            local pre_drive, pre_drive_err = pre_drive_storage(db)
+            if pre_drive_err then return nil, pre_drive_err end
             for first = 1, #(ids :: { string }), AGGREGATE_CHUNK do
                 local chunk: { any } = {}
                 for i = first, math.min(first + AGGREGATE_CHUNK - 1, #(ids :: { string })) do chunk[#chunk + 1] = (ids :: { string })[i] end
@@ -483,6 +561,17 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 local overdue_at = row.oldest_overdue
                 if type(overdue_at) == "string" and overdue_at ~= "" and (oldest_overdue == nil or overdue_at < oldest_overdue) then
                     oldest_overdue = overdue_at
+                end
+
+                if pre_drive then
+                    local held, held_err = db:query("SELECT DISTINCT automation_id FROM " .. drive.TABLE
+                        .. " WHERE automation_id IN (" .. placeholders(1, #chunk) .. ")", chunk)
+                    if held_err then return nil, automation_error("failed to read automations with drives", errors.INTERNAL, held_err) end
+                    local with_drives: { [string]: boolean } = {}
+                    for _, held_row in ipairs(held :: { Map }) do with_drives[tostring(held_row.automation_id)] = true end
+                    for _, id in ipairs(chunk) do
+                        if not with_drives[id] then driveless[#driveless + 1] = id end
+                    end
                 end
 
                 local failures, failure_err = delivery_failures(db, chunk)
@@ -508,6 +597,9 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return true, nil
         end)
         if read_err then return nil, read_err end
+        local awaiting, awaiting_err = awaiting_adoption(driveless)
+        if awaiting_err or not awaiting then return nil, awaiting_err end
+        out.awaiting_adoption = awaiting.count
         if oldest then
             local time_mod = dependencies.time :: any
             local reserved_at, parse_err = time_mod.parse(time_mod.RFC3339, oldest)
@@ -539,6 +631,17 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if out.dead_items > 0 then
             issues[#issues + 1] = { code = "deliveries_failed", count = out.dead_items,
                 message = "automation deliveries failed permanently" }
+        end
+        if out.awaiting_adoption > 0 then
+            issues[#issues + 1] = { code = "awaiting_adoption", count = out.awaiting_adoption,
+                automation_ids = awaiting.automation_ids,
+                message = "automations from an earlier release do not run and have no drives;"
+                    .. " export each one, check its unresolved deliveries in its status, and import it as a new automation" }
+        end
+        if #failed_deletions > 0 then
+            issues[#issues + 1] = { code = "deletions_failed", count = #failed_deletions,
+                automation_ids = { table.unpack(failed_deletions, 1, math.min(#failed_deletions, ISSUE_SAMPLE)) },
+                message = "automation deletions stopped before they finished; delete each automation again" }
         end
         out.issues = issues
         out.healthy = #issues == 0

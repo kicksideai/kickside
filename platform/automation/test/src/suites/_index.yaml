@@ -332,6 +332,20 @@ entries:
     jobs: kickside.core.jobs:jobs
     round_harness: kickside.automation:round_harness
     deletion_worker: app:deletion_test_worker
+- name: pre_drive_health_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: kickside_automation_pre_drive_health
+    comment: Health over installed automations that hold a stored trigger of an earlier release and no drive.
+    timeout: 120s
+  source: file://pre_drive_health_test.lua
+  method: run
+  modules: [json, uuid, funcs, security]
+  imports:
+    test: wippy.test:test
+    round_harness: kickside.automation:round_harness
+    control_fixture: kickside.automation:control_fixture
 - name: rollback_upgrade_test
   kind: function.lua
   meta:

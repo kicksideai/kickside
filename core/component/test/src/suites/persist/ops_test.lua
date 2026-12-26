@@ -414,6 +414,23 @@ local run_cases = test.run_cases(function()
             d:release()
         end)
 
+        test.it("upgrades the rollback chain of a component without a declaration fence only for its own automation", function()
+            local d = db()
+            local id = seed(d, { _rollback = { { target = "retired:teardown", args = {} } } })
+            local function retire()
+                return {}, true
+            end
+            local _, other_err = component_command.upgrade_rollback({ component_id = id, automation_id = "automation-b" }, retire)
+            test.is_true(errors.is(other_err, errors.PERMISSION_DENIED), tostring(other_err))
+            test.eq(#context(d, id)._rollback, 1)
+
+            local upgraded, upgrade_err = component_command.upgrade_rollback({ component_id = id, automation_id = id }, retire)
+            test.is_nil(upgrade_err, tostring(upgrade_err))
+            test.is_true(upgraded.changes_made)
+            test.eq(#context(d, id)._rollback, 0)
+            d:release()
+        end)
+
         test.it("fences declaration generations and rejects a changed command", function()
             local d = db()
             local id = seed(d, { _portable_input = { source = "initial" }, other = 1 })
