@@ -67,6 +67,7 @@ M.OAUTH_LIMITS = {
 M.DEFAULTS = {
     FIND_LIMIT = 5,
     LIST_LIMIT = 50,
+    DESCRIBE_TOOL_MAX_IDS = 25,
 }
 
 -- MCP protocol constants.
@@ -86,19 +87,22 @@ M.PUBLIC_METHODS = {
 -- JSON Schema properties is an object, including for tools with no arguments.
 local function empty_props(): any return table.create(0, 1) end
 
+local TRAIT_FIELDS_SCHEMA = { type = "array", items = { type = "string", enum = { "description" } } }
+local TOOL_FIELDS_SCHEMA = { type = "array", items = { type = "string", enum = { "description", "active", "trait_ids" } } }
+
 M.META_TOOL_DEFS = {
     { name = "session_info", description = "Return the MCP identity, scope, active + allowed traits, and visible tools. Call this first after connecting.", inputSchema = { type = "object", properties = empty_props() } },
-    { name = "list_traits", description = "List allowed trait summaries in id order. Pass next_cursor as cursor for the next page; use describe_trait for a trait's tools and prompt.", inputSchema = { type = "object", properties = { limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
-    { name = "find_traits", description = "Search allowed trait summaries by task intent. Pass next_cursor as cursor for the next page; use describe_trait for a trait's tools and prompt.", inputSchema = { type = "object", properties = { query = { type = "string" }, tags = { type = "array", items = { type = "string" } }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
-    { name = "describe_trait", description = "Describe one trait: its tools, tags, and prompt.", inputSchema = { type = "object", properties = { id = { type = "string" } }, required = { "id" } } },
-    { name = "use_trait", description = "Activate one or more traits and return the tools that became available.", inputSchema = { type = "object", properties = { ids = { type = "array", items = { type = "string" } }, id = { type = "string" } } } },
+    { name = "list_traits", description = "List allowed trait summaries in id order. Pass next_cursor as cursor for the next page; pass fields=['description'] to include descriptions, or use describe_trait for tools and prompt.", inputSchema = { type = "object", properties = { limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" }, fields = TRAIT_FIELDS_SCHEMA } } },
+    { name = "find_traits", description = "Search allowed trait summaries by task intent or tool name. Pass next_cursor as cursor for the next page; pass fields=['description'] to include descriptions, or use describe_trait for tools and prompt.", inputSchema = { type = "object", properties = { query = { type = "string" }, tags = { type = "array", items = { type = "string" } }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" }, fields = TRAIT_FIELDS_SCHEMA } } },
+    { name = "describe_trait", description = "Describe one trait: its tool ids and public tool names, tags, and prompt.", inputSchema = { type = "object", properties = { id = { type = "string" } }, required = { "id" } } },
+    { name = "use_trait", description = "Activate one or more traits and return the tools and any trait prompts that became active.", inputSchema = { type = "object", properties = { ids = { type = "array", items = { type = "string" } }, id = { type = "string" } } } },
     { name = "drop_trait", description = "Deactivate one or more traits.", inputSchema = { type = "object", properties = { ids = { type = "array", items = { type = "string" } }, id = { type = "string" } } } },
-    { name = "set_traits", description = "Replace the active trait set. An empty array leaves only meta tools visible.", inputSchema = { type = "object", properties = { ids = { type = "array", items = { type = "string" } } } } },
-    { name = "reset_traits", description = "Reset active traits to this credential's default set.", inputSchema = { type = "object", properties = empty_props() } },
-    { name = "use_profile", description = "Activate this credential's persisted preferred startup traits. Only activates already-allowed traits.", inputSchema = { type = "object", properties = { dry_run = { type = "boolean" } } } },
-    { name = "list_tools", description = "List active (or, with available=true, every allowed) tool summaries in name order. Pass next_cursor as cursor for the next page; use describe_tool for schemas.", inputSchema = { type = "object", properties = { available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
-    { name = "find_tools", description = "Search active (or available) tool summaries by intent. Pass next_cursor as cursor for the next page; use describe_tool for schemas.", inputSchema = { type = "object", properties = { query = { type = "string" }, available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
-    { name = "describe_tool", description = "Return one active tool's full descriptor, including its input and output schemas. Set available=true for an allowed tool that is not active.", inputSchema = { type = "object", properties = { id = { type = "string" }, available = { type = "boolean" } }, required = { "id" } } },
+    { name = "set_traits", description = "Replace the active trait set and return active tools and any trait prompts. An empty array leaves only meta tools visible.", inputSchema = { type = "object", properties = { ids = { type = "array", items = { type = "string" } } } } },
+    { name = "reset_traits", description = "Reset active traits to this credential's default set and return active tools and any trait prompts.", inputSchema = { type = "object", properties = empty_props() } },
+    { name = "use_profile", description = "Activate this credential's persisted preferred startup traits and return active tools and any trait prompts. Only activates already-allowed traits.", inputSchema = { type = "object", properties = { dry_run = { type = "boolean" } } } },
+    { name = "list_tools", description = "List active (or, with available=true, every allowed) tool summaries in name order. Pass next_cursor as cursor for the next page; pass fields (description, active, trait_ids) for extra metadata or use describe_tool for schemas.", inputSchema = { type = "object", properties = { available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" }, fields = TOOL_FIELDS_SCHEMA } } },
+    { name = "find_tools", description = "Search active (or available) tool summaries by intent. Pass next_cursor as cursor for the next page; pass fields (description, active, trait_ids) for extra metadata or use describe_tool for schemas.", inputSchema = { type = "object", properties = { query = { type = "string" }, available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" }, fields = TOOL_FIELDS_SCHEMA } } },
+    { name = "describe_tool", description = "Return full descriptor(s) with input/output schemas, active state, and providing trait_ids for one tool (id) or up to 25 tools (ids). Set available=true to inspect inactive allowed tools.", inputSchema = { type = "object", properties = { id = { type = "string" }, ids = { type = "array", items = { type = "string" }, minItems = 1, maxItems = M.DEFAULTS.DESCRIBE_TOOL_MAX_IDS }, available = { type = "boolean" } } } },
     { name = "call_tool", description = "Call an active tool by its public name. Use when traits changed and the client has not refreshed native tool handles.", inputSchema = { type = "object", properties = { id = { type = "string" }, arguments = { type = "object" } }, required = { "id" } } },
 }
 
