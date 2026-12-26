@@ -31,7 +31,7 @@ entries:
     kind: library.lua
     meta: { comment: "Serializable per-owner active credential cap at mint." }
     source: file://credential_quota.lua
-    modules: [sql]
+    modules: [sql, time]
     imports:
       mcp_consts: kickside.mcp:consts
 
