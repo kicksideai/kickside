@@ -44,7 +44,7 @@ local function handler()
     local result, err = (svc :: any):list_children({ parent_id = parent_id })
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "list_children: " .. tostring(err) })
+        res:write_json({ success = false, error = "failed to list components" })
         return
     end
 

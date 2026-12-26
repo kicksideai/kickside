@@ -56,24 +56,24 @@ local function new(dependencies)
             end
         end
         local redirect_uri, redirect_err = callback_address.url(env)
-        if not redirect_uri then return failure(500, "Failed to build redirect URI: " .. tostring(redirect_err)) end
+        if not redirect_uri then return failure(500, "Failed to build redirect URI") end
         local discovery, err = contract.get("kickside.oauth.discovery:provider_discovery")
-        if err then return failure(500, "Discovery service not available: " .. tostring(err)) end
+        if err then return failure(500, "Discovery service not available") end
         local instance, open_err = discovery:with_actor(actor):with_scope(scope):open()
-        if open_err then return failure(500, "Failed to open discovery service: " .. tostring(open_err)) end
+        if open_err then return failure(500, "Failed to open discovery service") end
         local provider, provider_err = instance:get_provider_info({oauth_provider = provider_name})
         if provider_err or not provider or provider.success == false then
-            return failure(404, "Provider not found: " .. tostring(provider_err or (provider and provider.error) or provider_name))
+            return failure(404, "Provider not found: " .. tostring(provider_name))
         end
         local connector, connector_err = instance:get_connector_contract({oauth_provider = provider_name})
         if connector_err or not connector or connector.success == false then
-            return failure(500, "Failed to get connector contract: " .. tostring(connector_err or (connector and connector.error) or provider_name))
+            return failure(500, "Failed to get connector contract")
         end
         local definition, definition_err = contract.get("kickside.oauth:connector")
-        if definition_err then return failure(500, "OAuth contract not available: " .. tostring(definition_err)) end
+        if definition_err then return failure(500, "OAuth contract not available") end
         local oauth, oauth_err = definition:with_actor(actor):with_scope(scope)
             :with_context(connector.context_values):open(connector.implementation_id)
-        if oauth_err then return failure(500, "Failed to open OAuth implementation: " .. tostring(oauth_err)) end
+        if oauth_err then return failure(500, "Failed to open OAuth implementation") end
         local scopes, seen = {}, {}
         for _, group in ipairs({provider.default_scopes or {}, body.scopes}) do
             for _, value in ipairs(group) do
@@ -82,7 +82,7 @@ local function new(dependencies)
         end
         local result, init_err = oauth:init_oauth({redirect_uri = redirect_uri, scopes = scopes,
             provider_options = body.provider_options})
-        if init_err then return failure(500, "Failed to initialize OAuth flow: " .. tostring(init_err)) end
+        if init_err then return failure(500, "Failed to initialize OAuth flow") end
         if not result or not result.success then
             return failure(400, (result and result.error) or "OAuth initialization failed")
         end
@@ -92,7 +92,7 @@ local function new(dependencies)
                 connection_description = body.description or "", component_id = body.component_id,
                 oauth_data = result.storage_payload}, connector_info = connector,
         })
-        if not pid then return failure(500, "Failed to create OAuth session: " .. tostring(spawn_err or "Unknown spawn error")) end
+        if not pid then return failure(500, "Failed to create OAuth session") end
         local ready, ready_err = funcs.call("kickside.oauth.service:await_negotiator", {
             state_token = result.state_token, pid = tostring(pid),
         })

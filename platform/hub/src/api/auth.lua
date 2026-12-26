@@ -99,8 +99,9 @@ local function logout()
 
     local _, err = hub_auth.logout()
     if err then
+        logger:error("hub.auth.logout failed", { error = tostring(err) })
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "Failed to log out of Wippy Hub" })
         return
     end
 

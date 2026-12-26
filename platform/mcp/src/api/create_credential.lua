@@ -55,9 +55,10 @@ local function handler()
         context = body.context,
     })
     if not result then
-        res:set_status(type(err) == "userdata" and err:kind() == errors.UNAVAILABLE
-            and http.STATUS.INTERNAL_ERROR or http.STATUS.BAD_REQUEST)
-        res:write_json({ success = false, error = tostring(err) })
+        local status = type(err) == "userdata" and err:kind() == errors.UNAVAILABLE
+            and http.STATUS.INTERNAL_ERROR or http.STATUS.BAD_REQUEST
+        res:set_status(status)
+        res:write_json({ success = false, error = status >= 500 and "failed to create credential" or tostring(err) })
         return
     end
 

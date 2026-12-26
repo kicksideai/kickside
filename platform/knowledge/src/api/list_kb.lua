@@ -107,7 +107,7 @@ local function handler()
     if err or not result then
         local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(err or "failed to list knowledge bases") })
+        res:write_json({ success = false, error = status >= 500 and "failed to list knowledge bases" or tostring(err or "failed to list knowledge bases") })
         return
     end
     local components = result.components

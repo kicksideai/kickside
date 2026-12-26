@@ -27,8 +27,9 @@ local function handler()
 
     local result, err = funcs.call("kickside.skills:skill_delete", { skill_id = id })
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err) })
+        local status = http_errors.classify(err)
+        res:set_status(status)
+        res:write_json({ success = false, error = status >= 500 and "failed to delete skill" or tostring(err) })
         return
     end
     res:set_status(http.STATUS.OK)

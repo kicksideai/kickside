@@ -52,7 +52,7 @@ local function handler()
     if not info then
         res:set_content_type(http.CONTENT.JSON)
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to export transfer package" })
         return
     end
 

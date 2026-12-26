@@ -123,7 +123,7 @@ local function handler()
     local rows, err = q:all()
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to list inbox items" })
         return
     end
 

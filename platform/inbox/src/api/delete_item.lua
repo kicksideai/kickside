@@ -29,7 +29,7 @@ local function handler()
     if err then
         local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = status >= 500 and "failed to delete inbox item" or tostring(err) })
         return
     end
 

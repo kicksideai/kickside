@@ -111,7 +111,11 @@ return { run = test.run_cases(function()
                     api.handler()
                     test.eq(captured.status, row[2])
                     test.eq(captured.body.success, false)
-                    test.eq(captured.body.error, tostring(failure))
+                    if row[2] >= 500 then
+                        test.is_nil((tostring(captured.body.error):find("opaque failure", 1, true)))
+                    else
+                        test.eq(captured.body.error, tostring(failure))
+                    end
                 end)
             end
         end

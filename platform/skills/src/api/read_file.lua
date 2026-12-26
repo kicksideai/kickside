@@ -21,8 +21,9 @@ local function handler()
         version = req:query("version"), format = req:query("format"), max_bytes = max_bytes,
     })
     if rerr then
-        res:set_status((http_errors.classify(rerr)))
-        res:write_json({ success = false, error = tostring(rerr) })
+        local status = http_errors.classify(rerr)
+        res:set_status(status)
+        res:write_json({ success = false, error = status >= 500 and "failed to read skill file" or tostring(rerr) })
         return
     end
     res:set_status(http.STATUS.OK)
