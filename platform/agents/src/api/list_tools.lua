@@ -131,7 +131,7 @@ local function handler()
 
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = err })
+        res:write_json({ success = false, error = "failed to list tools" })
         return
     end
 

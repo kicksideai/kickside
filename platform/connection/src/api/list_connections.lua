@@ -190,14 +190,14 @@ local function handler()
     local page, lerr = list_connections(actor, scope, req:query("provider"), req:query("name"), limit :: number, offset :: number)
     if lerr then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = { message = tostring(lerr) } })
+        res:write_json({ success = false, error = { message = "failed to list connections" } })
         return
     end
 
     local _, progress_err = deletion_progress.enrich(page.connections)
     if progress_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({success = false, error = tostring(progress_err)})
+        res:write_json({ success = false, error = "failed to load connection status" })
         return
     end
     local out = {}

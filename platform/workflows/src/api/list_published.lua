@@ -12,7 +12,19 @@ local function new(dependencies: any): any
     local d = type(dependencies) == "table" and dependencies or {}
     local h, params, auth = d.http or http, d.http_params or http_params, d.security or security
     local catalog = d.catalog or published_catalog
-    local classify = (d.errors or http_errors).classify
+    local err_mod = d.errors or http_errors
+    local classify = err_mod.classify
+    local function write_err(res: any, err: any)
+        local status = classify(err)
+        res:set_status(status)
+        if type(err_mod.response) == "function" then
+            res:write_json(err_mod.response(err))
+        elseif status >= 500 then
+            res:write_json({ success = false, error = "Internal server error" })
+        else
+            res:write_json({ success = false, error = tostring(err) })
+        end
+    end
     local function handler()
     local req = h.request()
     local res = h.response()
@@ -29,8 +41,7 @@ local function new(dependencies: any): any
     if id ~= "" then
         local rows, err = catalog.catalog({ id = id, limit = 1 })
         if err then
-            res:set_status(classify(err))
-            res:write_json({ success = false, error = tostring(err) })
+            write_err(res, err)
             return
         end
         if not rows or not rows[1] then
@@ -48,8 +59,7 @@ local function new(dependencies: any): any
     if offset_err then params.bad_request(res, offset_err:message(), offset_err); return end
     local items, err, next_offset = catalog.bindable_items({limit = limit, offset = offset})
     if err then
-        res:set_status(classify(err))
-        res:write_json({ success = false, error = tostring(err) })
+        write_err(res, err)
         return
     end
     res:set_status(h.STATUS.OK)

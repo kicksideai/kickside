@@ -34,14 +34,23 @@ function M.handler()
     local id = tostring(req:param("id") or "")
     local access_err = repo.require_access(id, repo.ACCESS.WRITE :: number)
     if access_err then
-        res:set_status((http_errors.classify(access_err)))
-        res:write_json({ success = false, error = tostring(access_err) })
+        local status = http_errors.classify(access_err)
+        local message = status >= 500
+            and http_errors.response(access_err, { message = "failed to verify access" }).error
+            or tostring(access_err)
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     local restored, err = definitions_api.restore_version(id, req:param("n"), actor)
     if err or not restored then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err or "restore failed") })
+        local err_value = err or "restore failed"
+        local status = http_errors.classify(err_value)
+        local message = status >= 500
+            and http_errors.response(err_value, { message = "restore failed" }).error
+            or tostring(err_value)
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     res:set_status(http.STATUS.OK)

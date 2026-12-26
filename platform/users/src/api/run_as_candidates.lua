@@ -26,7 +26,10 @@ function M.handler()
         local status = errors.is(err, errors.INVALID) and http.STATUS.BAD_REQUEST
             or (errors.is(err, errors.PERMISSION_DENIED) and http.STATUS.FORBIDDEN or http.STATUS.INTERNAL_ERROR)
         res:set_status(status)
-        res:write_json({success = false, error = tostring(err)})
+        res:write_json({
+            success = false,
+            error = status >= 500 and "failed to list run-as candidates" or tostring(err),
+        })
         return
     end
     page.success = true

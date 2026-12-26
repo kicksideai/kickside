@@ -40,13 +40,13 @@ local function handler()
     local def, derr = contract.get(CONTRACT_ID)
     if derr or not def then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "profile contract: " .. tostring(derr) })
+        res:write_json({ success = false, error = "profile service unavailable" })
         return
     end
     local inst, oerr = def:with_actor(actor):with_scope(scope):open()
     if oerr or not inst then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "profile open: " .. tostring(oerr) })
+        res:write_json({ success = false, error = "profile service unavailable" })
         return
     end
 

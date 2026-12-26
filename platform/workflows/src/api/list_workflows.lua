@@ -66,7 +66,7 @@ local function handler()
     })
     if err then
         res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json(http_errors.response(err))
         return
     end
     local items: { Map } = {}

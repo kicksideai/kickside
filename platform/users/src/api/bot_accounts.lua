@@ -31,7 +31,7 @@ function M.create()
     if err then
         local status = http_errors.classify(err)
         res:set_status(status)
-        res:write_json(error_response.body(err))
+        res:write_json(error_response.body(err, status))
         return
     end
     res:set_status(http.STATUS.CREATED)

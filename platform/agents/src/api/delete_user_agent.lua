@@ -38,7 +38,9 @@ local function handler()
     local _, access_err = component.validate_access(component_id, component.ACCESS.DELETE)
     if access_err then
         local status = http_errors.classify(access_err)
-        local msg = tostring(access_err or "not found or access denied")
+        local msg = status >= 500
+            and http_errors.response(access_err, { message = "failed to verify access" }).error
+            or tostring(access_err or "not found or access denied")
         res:set_status(status)
         res:write_json({ success = false, error = msg })
         return
@@ -46,16 +48,26 @@ local function handler()
 
     local service, svc_err = component.get_service()
     if svc_err or not service then
-        res:set_status((http_errors.classify(svc_err)))
-        res:write_json({ success = false, error = "component service unavailable: " .. tostring(svc_err) })
+        local err_value = svc_err or "component service unavailable"
+        local status = http_errors.classify(err_value)
+        local msg = status >= 500
+            and http_errors.response(err_value, { message = "component service unavailable" }).error
+            or "component service unavailable: " .. tostring(err_value)
+        res:set_status(status)
+        res:write_json({ success = false, error = msg })
         return
     end
 
     -- Access verified above; a failure here is an internal fault, not a client error.
     local result, err = service:delete({ component_id = component_id })
     if not result or not result.success then
-        res:set_status((http_errors.classify(err or component_envelope.error_of(result, "delete"))))
-        res:write_json({ success = false, error = "delete failed: " .. tostring(err or (result and result.error) or "no result") })
+        local err_value = err or component_envelope.error_of(result, "delete")
+        local status = http_errors.classify(err_value)
+        local msg = status >= 500
+            and http_errors.response(err_value, { message = "delete failed" }).error
+            or "delete failed: " .. tostring(err_value or "no result")
+        res:set_status(status)
+        res:write_json({ success = false, error = msg })
         return
     end
 

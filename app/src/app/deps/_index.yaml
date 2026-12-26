@@ -7,6 +7,8 @@ entries:
     kind: ns.dependency
     component: kickside/agent-onboarding
     parameters:
+      - name: kickside.agent_onboarding:api_router
+        value: app:api
       - name: kickside.agent_onboarding:ui_server
         value: app:gateway
   # app.deps:agent

@@ -2,6 +2,7 @@
 -- Requires READ. Clients use this to catch up when a WS delta gap is detected.
 
 local http = require("http")
+local http_errors = require("http_errors")
 local security = require("security")
 local repo = require("workflow_repo")
 local workflow = require("workflow")
@@ -30,8 +31,8 @@ local function handler()
     local limit = math.max(1, math.min(500, tonumber(req:query("limit")) or 500))
     local events, err = workflow.events(id, from_seq, { limit = limit })
     if err then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:set_status((http_errors.classify(err)))
+        res:write_json(http_errors.response(err, { message = "failed to load workflow events" }))
         return
     end
     res:set_status(http.STATUS.OK)

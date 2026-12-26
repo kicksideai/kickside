@@ -4,6 +4,7 @@
 
 local http = require("http")
 local http_params = require("http_params")
+local http_errors = require("http_errors")
 local security = require("security")
 local block_catalog = require("block_catalog")
 
@@ -53,7 +54,7 @@ local function new(dependencies: any): any
     local catalog, err, invalid_blocks = catalog_source.catalog()
     if err then
         res:set_status(h.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = http_errors.response(err, { message = "failed to load block catalog" }).error })
         return
     end
     local id = tostring(req:query("id") or "")

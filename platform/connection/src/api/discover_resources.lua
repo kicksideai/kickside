@@ -40,17 +40,17 @@ local function handler()
 
     local instance, err = component.open(component_id, component.ACCESS.READ, conn_types.CONNECTION_CONTRACT)
     if err or not instance then
-        local status = http_errors.classify(err)
-        local msg = tostring(err or "cannot open connection")
+        local err_value = err or "cannot open connection"
+        local status = http_errors.classify(err_value)
         res:set_status(status)
-        res:write_json({ success = false, error = msg })
+        res:write_json(http_errors.response(err_value, { message = "cannot open connection" }))
         return
     end
 
     local result, disc_err = instance:discover_resources(discover_args)
     if disc_err then
         res:set_status((http_errors.classify(disc_err)))
-        res:write_json({ success = false, error = "discover failed: " .. tostring(disc_err) })
+        res:write_json(http_errors.response(disc_err, { message = "discover failed" }))
         return
     end
 

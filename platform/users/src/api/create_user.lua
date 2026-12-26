@@ -69,14 +69,15 @@ local function handler()
         groups, defaults_err = default_groups.resolve(consts.get_config().default_group_id)
         if defaults_err then
             res:set_status(http.STATUS.INTERNAL_ERROR)
-            res:write_json({ success = false, error = defaults_err })
+            res:write_json({ success = false, error = "failed to resolve default groups" })
             return
         end
     else
         local valid, validation_err, internal = group_validation.validate(groups)
         if not valid then
-            res:set_status(internal and http.STATUS.INTERNAL_ERROR or http.STATUS.BAD_REQUEST)
-            res:write_json(error_response.body(validation_err))
+            local status = internal and http.STATUS.INTERNAL_ERROR or http.STATUS.BAD_REQUEST
+            res:set_status(status)
+            res:write_json(error_response.body(validation_err, status))
             return
         end
     end

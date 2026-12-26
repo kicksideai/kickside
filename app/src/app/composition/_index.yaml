@@ -319,6 +319,8 @@ entries:
             value: app:db
           - name: kickside.crm:ui_server
             value: app:gateway
+          - name: kickside.crm.security:admin_security_scope
+            value: app.security:admin
           - name: kickside.crm:thread_event_retention_days
             value: 365
           - name: kickside.crm:write_origin_retention_days

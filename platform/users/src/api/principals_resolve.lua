@@ -18,9 +18,10 @@ local function handler()
 
     local result, resolve_err = directory.resolve({ refs = (body and body.refs) or {} })
     if resolve_err or not result then
-        local status = http_errors.classify(resolve_err)
+        local err_value = resolve_err or "principal resolve returns no result"
+        local status = http_errors.classify(err_value)
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(resolve_err or "principal resolve returns no result") })
+        res:write_json(http_errors.response(err_value, { message = "failed to resolve principals" }))
         return
     end
 

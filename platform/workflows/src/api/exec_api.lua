@@ -72,12 +72,18 @@ local function body(req: any): Map
 end
 
 function M.launch_error_body(err: any): Map
+    local status = M.error_status(err)
+    local message = status >= 500
+        and http_errors.response(err).error
+        or run_errors.error_message(err)
     local body: Map = {
         success = false,
-        error = run_errors.error_message(err),
+        error = message,
         code = run_errors.error_code(err),
     }
-    if type(err) == "table" and type((err :: Map).details) == "table" then body.details = (err :: Map).details end
+    if status < 500 and type(err) == "table" and type((err :: Map).details) == "table" then
+        body.details = (err :: Map).details
+    end
     return body
 end
 
@@ -193,7 +199,7 @@ function M.list_versions()
     local id = tostring(req:param("id") or "")
     if not guard(res, id, repo.ACCESS.READ :: number) then return end
     local rows, err = version_read.list(id)
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, versions = rows or {} })
 end
@@ -205,7 +211,7 @@ function M.get_version()
     local id = tostring(req:param("id") or "")
     if not guard(res, id, repo.ACCESS.READ :: number) then return end
     local v, err = version_read.get(id, tonumber(req:param("n")))
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     if not v then res:set_status(http.STATUS.NOT_FOUND); res:write_json({ success = false, error = "version not found" }); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, version = v })
@@ -273,7 +279,7 @@ function M.list_runs()
         offset = tonumber(req:query("offset")),
         status = req:query("status"),
     })
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, runs = rows or {}, next_offset = next_offset })
 end
@@ -286,7 +292,7 @@ function M.get_run()
     if not guard(res, id, repo.ACCESS.READ :: number) then return end
     local run_id = tostring(req:param("run_id") or "")
     local detail, err = M.run_detail_response(id, run_id)
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     if not detail then res:set_status(http.STATUS.NOT_FOUND); res:write_json({ success = false, error = "run not found" }); return end
     res:set_status(http.STATUS.OK)
     res:write_json(detail)
@@ -302,7 +308,7 @@ function M.run_node_data()
         limit = tonumber(req:query("limit")),
         offset = tonumber(req:query("offset")),
     })
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, data = rows or {}, next_offset = next_offset })
 end
@@ -316,7 +322,7 @@ function M.run_events()
     local timeline, err = runs_debug.run_timeline(id, tostring(req:param("run_id") or ""), {
         limit = tonumber(req:query("limit")), offset = tonumber(req:query("offset")),
     })
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     if not timeline then res:set_status(http.STATUS.NOT_FOUND); res:write_json({ success = false, error = "run not found" }); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, timeline = timeline })
@@ -329,7 +335,7 @@ function M.run_export()
     local id = tostring(req:param("id") or "")
     if not guard(res, id, repo.ACCESS.READ :: number) then return end
     local export, err = runs_debug.run_export(id, tostring(req:param("run_id") or ""))
-    if err then res:set_status((http_errors.classify(err))); res:write_json({ success = false, error = tostring(err) }); return end
+    if err then res:set_status((http_errors.classify(err))); res:write_json(http_errors.response(err)); return end
     if not export then res:set_status(http.STATUS.NOT_FOUND); res:write_json({ success = false, error = "run not found" }); return end
     res:set_status(http.STATUS.OK)
     res:write_json({ success = true, export = export })

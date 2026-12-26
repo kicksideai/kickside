@@ -5,6 +5,7 @@ local user_lifecycle_repo = require("user_lifecycle_repo")
 local lifecycle_report = require("lifecycle_report")
 local admin_guard = require("admin_guard")
 local error_response = require("error_response")
+local logger = require("logger"):named("delete_user")
 
 -- Deleting a user durably reports principal.deleted to the system lifecycle thread.
 -- The reaper invokes the users module's idempotent principal-cleanup handler to remove
@@ -39,7 +40,8 @@ function M.process(identifier: string?): (integer, any)
     -- new session from being minted in the window before lifecycle cleanup runs.
     local prepared, prepare_err = user_lifecycle_repo.prepare_delete(user_id)
     if not prepared then
-        return STATUS_INTERNAL_ERROR, { success = false, error = "principal deletion preparation failed: " .. tostring(prepare_err) }
+        logger:error("principal deletion preparation failed", { user_id = user_id, error = tostring(prepare_err) })
+        return STATUS_INTERNAL_ERROR, { success = false, error = "principal deletion preparation failed" }
     end
 
     if prepared.retained then
@@ -53,7 +55,8 @@ function M.process(identifier: string?): (integer, any)
     -- deliberately inactive and this request can be retried safely.
     local reported, report_err = lifecycle_report.principal_deleted(user_id)
     if not reported then
-        return STATUS_INTERNAL_ERROR, { success = false, error = "principal deletion report failed: " .. tostring(report_err) }
+        logger:error("principal deletion report failed", { user_id = user_id, error = tostring(report_err) })
+        return STATUS_INTERNAL_ERROR, { success = false, error = "principal deletion report failed" }
     end
 
     local result: { [string]: any } = {

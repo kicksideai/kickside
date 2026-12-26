@@ -54,7 +54,9 @@ local function exercise(operation, failure, status, stage)
     selected.new({ http = runtime, security = security, user_agents = instance }).handler()
     test.eq(captured.status, status)
     local message = tostring(failure)
-    if stage == "service" then message = "component service unavailable"
+    if status >= 500 then
+        message = operation == "create" and "creation failed" or "update failed"
+    elseif stage == "service" then message = "component service unavailable"
     elseif operation == "update" and stage == "context" then
         message = errors.is(failure, errors.PERMISSION_DENIED) and "agent not found or access denied"
             or "failed to read current agent context: " .. tostring(failure)
@@ -79,9 +81,16 @@ local function exercise_service(adapter, operation, failure, status, envelope)
     } })
     instance.handler()
     test.eq(captured.status, status)
-    local prefix = operation == "get" and "failed to read agent: "
-        or operation == "context" and "failed to read agent context: " or "delete failed: "
-    test.eq(encode(captured.body), encode({ success = false, error = prefix .. tostring(failure) }))
+    local expected_message
+    if status >= 500 then
+        expected_message = operation == "get" and "failed to read agent"
+            or operation == "context" and "failed to read agent context" or "delete failed"
+    else
+        local prefix = operation == "get" and "failed to read agent: "
+            or operation == "context" and "failed to read agent context: " or "delete failed: "
+        expected_message = prefix .. tostring(failure)
+    end
+    test.eq(encode(captured.body), encode({ success = false, error = expected_message }))
 end
 return test.run_cases(function()
     test.describe("Agents binding failures reach HTTP without side effects", function()

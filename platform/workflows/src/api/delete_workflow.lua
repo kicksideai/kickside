@@ -19,14 +19,14 @@ local function new(dependencies: any): any
         local access_err = workflows.require_access(id, workflows.ACCESS.DELETE)
         if access_err then
             res:set_status((http_errors.classify(access_err)))
-            res:write_json({ success = false, error = tostring(access_err) })
+            res:write_json(http_errors.response(access_err))
             return
         end
         local ok, err, receipt = workflows.delete(id)
         if not ok then
-            res:set_status((http_errors.classify(err)))
-            res:write_json({ success = false, error = tostring(err or "delete failed"),
-                kind = err and err:kind(), retryable = err and err:retryable(), details = err and err:details() })
+            local err_value = err or "delete failed"
+            res:set_status((http_errors.classify(err_value)))
+            res:write_json(http_errors.response(err_value, { message = "delete failed" }))
             return
         end
         local deletion = receipt :: { [string]: any }

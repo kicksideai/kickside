@@ -232,7 +232,7 @@ local function handler()
         local resolver, resolver_err = open_start_resolver(actor)
         if not resolver then
             res:set_status(http.STATUS.INTERNAL_ERROR)
-            res:write_json({ success = false, error = "Failed to open agent resolver: " .. tostring(resolver_err) })
+            res:write_json({ success = false, error = "failed to open agent resolver" })
             return
         end
         start_resolver = resolver
@@ -245,7 +245,7 @@ local function handler()
 
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = err })
+        res:write_json({ success = false, error = "failed to list agents" })
         return
     end
 

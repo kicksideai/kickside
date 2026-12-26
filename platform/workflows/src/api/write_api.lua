@@ -3,6 +3,7 @@
 -- broadcast the produced events to the workflow's realtime topic. All require WRITE.
 
 local http = require("http")
+local http_errors = require("http_errors")
 local json = require("json")
 local security = require("security")
 local repo = require("workflow_repo")
@@ -94,7 +95,7 @@ local function run(exec: (string, any, string) -> (any?, any?), needs_body: bool
     local broadcast_err = realtime.broadcast(id, response.events)
     if broadcast_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "workflow realtime broadcast: " .. tostring(broadcast_err) })
+        res:write_json(http_errors.response(broadcast_err, { message = "workflow realtime broadcast failed" }))
         return
     end
 
@@ -169,7 +170,7 @@ function M.set_labels()
     local broadcast_err = realtime.broadcast(id, response.events)
     if broadcast_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "workflow realtime broadcast: " .. tostring(broadcast_err) })
+        res:write_json(http_errors.response(broadcast_err, { message = "workflow realtime broadcast failed" }))
         return
     end
     res:set_status(http.STATUS.OK)

@@ -2,19 +2,13 @@ local consts = require("consts")
 
 local M = {}
 
-function M.body(err: any): { [string]: any }
-    if type(err) ~= "userdata" then
-        return { success = false, error = tostring(err) }
+local function public_details(details: any): { [string]: any }?
+    if type(details) ~= "table" then return nil end
+    local code = details.code
+    if type(code) == "string" and code ~= "" then
+        return { code = code }
     end
-    local details = err:details()
-    return {
-        success = false,
-        error = err:message(),
-        kind = err:kind(),
-        code = type(details) == "table" and details.code or nil,
-        retryable = err:retryable(),
-        details = details,
-    }
+    return nil
 end
 
 function M.status(err: any): integer
@@ -31,6 +25,36 @@ function M.status(err: any): integer
         end
     end
     return 500
+end
+
+function M.body(err: any, explicit_status: integer?): { [string]: any }
+    local status = explicit_status or M.status(err)
+    if type(err) ~= "userdata" then
+        if status >= 500 then
+            return { success = false, error = "Internal server error" }
+        end
+        return { success = false, error = tostring(err) }
+    end
+    local details = err:details()
+    if status >= 500 then
+        local safe_details = public_details(details)
+        return {
+            success = false,
+            error = "Internal server error",
+            kind = err:kind(),
+            code = safe_details and safe_details.code or nil,
+            retryable = err:retryable(),
+            details = safe_details,
+        }
+    end
+    return {
+        success = false,
+        error = err:message(),
+        kind = err:kind(),
+        code = type(details) == "table" and details.code or nil,
+        retryable = err:retryable(),
+        details = details,
+    }
 end
 
 return M

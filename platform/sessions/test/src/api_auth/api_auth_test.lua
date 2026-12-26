@@ -149,6 +149,38 @@ local function define_tests()
             test.eq(policy:evaluate(member, "access", "kickside.sessions.api:admin.endpoint"), "undefined")
             test.eq(policy:evaluate(member, "access", "wippy.session:other.endpoint"), "undefined")
         end)
+
+        test.it("redacts internal 5xx errors in favorite while preserving 4xx client errors", function()
+            local req = make_req({ session_id = "sess-alice", favorite = true }, nil)
+            local res, state = make_res()
+            local svc = favorite.new({
+                http = {
+                    STATUS = http.STATUS,
+                    CONTENT = http.CONTENT,
+                    request = function() return req end,
+                    response = function() return res end,
+                },
+                security = { actor = function() return make_actor("alice") end },
+                session_repo = {
+                    get = function()
+                        return nil, errors.new({
+                            kind = errors.INTERNAL,
+                            message = "pq: column sessions.secret_col does not exist",
+                            details = { code = "DB_READ", cause = "internal sql trace" },
+                        })
+                    end,
+                },
+                session_writer = { new = function() return nil, "unused" end },
+                upstream = { notify_external = function() return true end },
+            })
+            svc.handler()
+            test.eq(state.status, http.STATUS.INTERNAL_ERROR)
+            test.is_false(state.body.success)
+            test.eq(state.body.error, "Internal server error")
+            test.is_nil((tostring(state.body.error):find("secret_col", 1, true)))
+            test.eq(state.body.details.code, "DB_READ")
+            test.is_nil(state.body.details.cause)
+        end)
     end)
 end
 

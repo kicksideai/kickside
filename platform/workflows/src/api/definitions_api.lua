@@ -248,8 +248,13 @@ function M.export_handler()
     local id = tostring(req:param("id") or "")
     local source, export_err = M.export_flow(id)
     if export_err or not source then
-        res:set_status((http_errors.classify(export_err)))
-        res:write_json({ success = false, error = tostring(export_err or "export failed") })
+        local err_value = export_err or "export failed"
+        local status = http_errors.classify(err_value)
+        local message = status >= 500
+            and http_errors.response(err_value, { message = "export failed" }).error
+            or tostring(err_value)
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     res:set_status(http_mod.STATUS.OK)

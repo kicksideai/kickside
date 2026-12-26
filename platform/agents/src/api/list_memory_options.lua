@@ -100,7 +100,7 @@ local function handler()
     local payload, err = M.list_options(actor, scope)
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to list memory options" })
         return
     end
     res:set_status(http.STATUS.OK)

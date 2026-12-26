@@ -46,7 +46,17 @@ local function exercise(adapter, method, failure, status, access)
     local api = adapter.new(deps)
     api[method]()
     test.eq(captured.status, status)
-    local expected = { success = false, error = tostring(failure) }
+    local expected_error = tostring(failure)
+    if status >= 500 then
+        if method == "diff_versions" then
+            expected_error = status == 503 and "Service unavailable"
+                or status == 504 and "Request timed out"
+                or "Internal server error"
+        else
+            expected_error = access and "failed to verify access" or "restore failed"
+        end
+    end
+    local expected = { success = false, error = expected_error }
     if method == "diff_versions" then expected.code = "workflow_failed" end
     test.eq(encode(captured.body), encode(expected))
 end
@@ -99,7 +109,7 @@ return test.run_cases(function()
                 ACCESS = { READ = 1 }, require_access = function() return failure end,
             } }).export_handler()
             test.eq(captured.status, 503)
-            test.eq(encode(captured.body), encode({ success = false, error = "opaque" }))
+            test.eq(encode(captured.body), encode({ success = false, error = "export failed" }))
         end)
     end)
 end)
