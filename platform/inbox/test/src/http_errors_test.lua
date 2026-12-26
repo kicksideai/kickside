@@ -15,7 +15,11 @@ return { run = test.run_cases(function()
                     handler.subject.handler()
                     test.eq(context.status, case[2])
                     test.is_false(context.output.success)
-                    test.contains(context.output.error, "injected typed failure")
+                    if case[2] >= 500 then
+                        test.is_nil((tostring(context.output.error):find("injected typed failure", 1, true)))
+                    else
+                        test.contains(context.output.error, "injected typed failure")
+                    end
                 end)
             end
         end

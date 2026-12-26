@@ -78,10 +78,11 @@ local function handler()
     -- Get provider discovery service to get provider information
     local discovery_service, err = contract.get(DISCOVERY_SERVICE_CONTRACT)
     if err then
-        res:set_status((http_errors.classify(err)))
+        local status, message = http_errors.status(err, "Discovery service not available")
+        res:set_status(status)
         res:write_json({
             success = false,
-            error = "Discovery service not available: " .. err
+            error = status >= 500 and message or ("Discovery service not available: " .. message)
         })
         return
     end
@@ -89,10 +90,11 @@ local function handler()
     -- Open discovery service
     local discovery_instance, err = discovery_service:with_actor(actor):with_scope(scope):open()
     if err then
-        res:set_status((http_errors.classify(err)))
+        local status, message = http_errors.status(err, "Failed to open discovery service")
+        res:set_status(status)
         res:write_json({
             success = false,
-            error = "Failed to open discovery service: " .. err
+            error = status >= 500 and message or ("Failed to open discovery service: " .. message)
         })
         return
     end
