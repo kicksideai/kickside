@@ -60,6 +60,7 @@ const exportId = ref('')
 // The open unified manage drawer, keyed by row id so realtime state flows into it live.
 const drawerId = ref('')
 const drawerInitialTab = ref<DrawerTab>('overview')
+const drawerTabNonce = ref(0)
 
 // Compact Add button label on narrow phone widths without triggering PrimeVue icon-only mode.
 const compactHeader = ref(false)
@@ -219,6 +220,7 @@ function dispatchRecover(a: Automation) {
 // ─── Unified Right Manage Drawer ───────────────────────────────────────
 function openDrawer(a: Automation, initialTab: DrawerTab = 'overview') {
   drawerInitialTab.value = initialTab
+  drawerTabNonce.value += 1
   drawerId.value = a.id
   void fetchAutomations()
 }
@@ -637,7 +639,9 @@ const { acceptDeletion } = useComponentDeletion(automations, row => row.id, unde
       :automation="drawerAutomation"
       :type="drawerType"
       :initial-tab="drawerInitialTab"
+      :tab-nonce="drawerTabNonce"
       :busy="busyId === drawerAutomation.id"
+      :modal-open="!!confirmTarget || !!shareTarget || install.showInstall.value"
       @close="closeDrawer"
       @action="onDrawerAction"
       @recover="onDrawerRecover"

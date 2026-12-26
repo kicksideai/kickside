@@ -221,7 +221,7 @@ describe('Automations overhaul surface & unified manage drawer', () => {
     w.unmount()
   })
 
-  it('opens the unified manage drawer directly on Config from Inspect & Fix with dirty-aware Save changes', async () => {
+  it('opens the unified manage drawer directly on Config from Inspect & Fix without duplicate footer save controls', async () => {
     const w = mount(Automations)
     await flushPromises()
 
@@ -237,16 +237,24 @@ describe('Automations overhaul surface & unified manage drawer', () => {
     // Execution Identity card renders for ADMIN access_level.
     expect(w.find('[data-testid="drawer-execution-identity"]').exists()).toBe(true)
 
-    // Save changes starts disabled until a change/input occurs inside the mounted module card.
-    const saveBtn = w.get('[data-testid="drawer-save"]')
-    expect(saveBtn.attributes('disabled')).toBeDefined()
-    manageEl!.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
-    await flushPromises()
-    expect(saveBtn.attributes('disabled')).toBeUndefined()
+    // The drawer footer does not render a duplicate Save changes button alongside the module card's own Save button.
+    expect(w.find('[data-testid="drawer-save"]').exists()).toBe(false)
 
-    await saveBtn.trigger('click')
+    // Switching back to Overview and choosing Reconfigure from the drawer menu returns to Config reliably.
+    await w.get('[data-testid="drawer-tab-overview"]').trigger('click')
     await flushPromises()
-    expect(manageEl!.getAttribute('submit-nonce')).toBe('1')
+    expect(w.find('[data-testid="drawer-config"]').exists()).toBe(false)
+
+    await w.get('[data-testid="detail-drawer"] button[aria-label="More actions for HubSpot Deals to Revenue Pipeline"]').trigger('click')
+    await flushPromises()
+    await w.get('button[aria-label="Edit HubSpot Deals to Revenue Pipeline"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="drawer-config"]').exists()).toBe(true)
+
+    // Pressing Escape closes the drawer.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await flushPromises()
+    expect(w.find('[data-testid="detail-drawer"]').exists()).toBe(false)
 
     w.unmount()
   })

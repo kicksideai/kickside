@@ -1,28 +1,57 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import "@wippy-fe/theme/theme-config.css";
 @import '@kickside/ui-kit/kx-tokens.css';
 @import './trigger-config/styles.css';
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
 
-.task-form, .task-target { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.task-form, .task-target { display: flex; flex-direction: column; gap: 14px; min-width: 0; font-size: 13px; color: var(--p-text-color); }
 .task-form { padding: 2px; }
-.task-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-weight: 600; }
+.task-field {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  font-size: 12px; font-weight: 600; color: var(--p-text-muted-color);
+}
 .task-field input, .task-field select, .task-field textarea, .task-form .kx-tc-select {
-  box-sizing: border-box; width: 100%; min-width: 0; padding: 9px 10px; font: inherit;
+  box-sizing: border-box; width: 100%; min-width: 0;
+  font: inherit; font-size: 13px; font-weight: 400;
   color: var(--p-text-color); background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color); border-radius: 8px;
+  transition: border-color .15s, box-shadow .15s;
 }
-.task-field textarea { resize: vertical; font-weight: 400; }
-.task-check { display: flex; align-items: center; gap: 8px; }
+.task-field input, .task-field select, .task-form .kx-tc-select {
+  height: 36px; padding: 0 10px;
+}
+.task-field textarea {
+  padding: 8px 10px; line-height: 1.45; resize: vertical;
+}
+.task-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--p-text-color); }
 .task-check input { accent-color: var(--p-primary-color); }
-.task-hint { margin: 0 0 7px; color: var(--p-text-muted-color); font-size: 12px; }
-.task-error, .task-target [role='alert'] { color: var(--kx-ink-danger); }
-.task-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.task-actions button {
-  padding: 8px 14px; border: 1px solid var(--p-content-border-color); border-radius: 8px;
-  font: inherit; color: var(--p-text-color); background: var(--p-content-background); cursor: pointer;
+.task-hint { margin: 0 0 6px; color: var(--p-text-muted-color); font-size: 12px; }
+.task-error, .task-target [role='alert'] {
+  margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kx-ink-danger);
 }
-.task-actions button[type='submit'] { color: var(--p-primary-contrast-color); background: var(--p-primary-color); }
+.task-actions {
+  display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+  padding-top: 6px; border-top: 1px solid var(--p-content-border-color);
+}
+.task-actions button {
+  height: 32px; padding: 0 14px; border: 1px solid var(--p-content-border-color); border-radius: 8px;
+  font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--p-text-color); background: var(--p-content-background); cursor: pointer;
+  transition: background-color .12s, border-color .12s, opacity .12s;
+}
+.task-actions button:hover:not(:disabled) {
+  background: var(--kx-overlay-subtle); border-color: var(--kx-border-strong);
+}
+.task-actions button[type='submit'] {
+  color: var(--p-primary-contrast-color);
+  background: var(--p-primary-color);
+  border-color: var(--p-primary-color);
+}
+.task-actions button[type='submit']:hover:not(:disabled) {
+  background: var(--p-primary-hover-color, var(--p-primary-color));
+  border-color: var(--p-primary-hover-color, var(--p-primary-color));
+}
 .task-form :disabled { opacity: .6; cursor: default; }
 .task-form :is(input, select, textarea, button):focus-visible {
   outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
