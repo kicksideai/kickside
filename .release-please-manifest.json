@@ -5,7 +5,7 @@
   "core/execution": "0.2.15",
   "core/jobs": "0.1.117",
   "platform/agents": "0.2.44",
-  "platform/automation": "0.2.68",
+  "platform/automation": "0.2.69",
   "platform/blocks": "0.1.51",
   "platform/channel": "0.2.28",
   "platform/connection": "0.5.26",
@@ -36,5 +36,5 @@
   "platform/webhooks": "0.1.57",
   "platform/widgets": "0.1.87",
   "platform/workflows": "0.2.48",
-  "app": "0.2.117"
+  "app": "0.2.118"
 }

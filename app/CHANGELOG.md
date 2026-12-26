@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.118](https://github.com/kicksideai/kickside/compare/kickside-v0.2.117...kickside-v0.2.118) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app:** use /api/v1 prefix and sync auto-registered components on mount ([#1604](https://github.com/kicksideai/kickside/issues/1604)) ([e321876](https://github.com/kicksideai/kickside/commit/e321876b1cabd31e4e9d2a4d6bdbb94387f00036))
+
 ## [0.2.117](https://github.com/kicksideai/kickside/compare/kickside-v0.2.116...kickside-v0.2.117) (2026-12-26)
 
 
