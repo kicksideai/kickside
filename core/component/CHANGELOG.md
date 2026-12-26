@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.48](https://github.com/kicksideai/kickside/compare/component-v0.3.47...component-v0.3.48) (2026-12-26)
+
+
+### Bug Fixes
+
+* **component,uploads:** remove remaining bare :retryable() traps and harden uploads API error responses ([#1589](https://github.com/kicksideai/kickside/issues/1589)) ([b273442](https://github.com/kicksideai/kickside/commit/b273442a2a6f15fda80efd85fab91d42e8b47ee7))
+
 ## [0.3.47](https://github.com/kicksideai/kickside/compare/component-v0.3.46...component-v0.3.47) (2026-12-25)
 
 

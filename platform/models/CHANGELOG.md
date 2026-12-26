@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.117](https://github.com/kicksideai/kickside/compare/models-v0.1.116...models-v0.1.117) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** mark encryption_key env entries private and redact remaining platform HTTP 5xx errors ([#1595](https://github.com/kicksideai/kickside/issues/1595)) ([0178323](https://github.com/kicksideai/kickside/commit/01783233518539675248febbfd9a8d75cb60b802))
+
 ## [0.1.116](https://github.com/kicksideai/kickside/compare/models-v0.1.115...models-v0.1.116) (2026-12-25)
 
 

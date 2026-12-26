@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.59](https://github.com/kicksideai/kickside/compare/users-v0.2.58...users-v0.2.59) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app,platform:** bind explicit host requirements and redact HTTP 5xx API errors ([#1590](https://github.com/kicksideai/kickside/issues/1590)) ([4d61d07](https://github.com/kicksideai/kickside/commit/4d61d07b55fd33e8ecafe710775cc14f265397e0))
+* **security:** narrow member runtime policies, harden webhook session scope, and redact 5xx errors ([#1591](https://github.com/kicksideai/kickside/issues/1591)) ([89b1e46](https://github.com/kicksideai/kickside/commit/89b1e46905af10b65db0b494d607a0e3ece1362e))
+
 ## [0.2.58](https://github.com/kicksideai/kickside/compare/users-v0.2.57...users-v0.2.58) (2026-12-25)
 
 

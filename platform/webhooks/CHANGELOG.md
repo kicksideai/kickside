@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.57](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.56...webhooks-v0.1.57) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** narrow member runtime policies, harden webhook session scope, and redact 5xx errors ([#1591](https://github.com/kicksideai/kickside/issues/1591)) ([89b1e46](https://github.com/kicksideai/kickside/commit/89b1e46905af10b65db0b494d607a0e3ece1362e))
+
 ## [0.1.56](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.55...webhooks-v0.1.56) (2026-12-25)
 
 
