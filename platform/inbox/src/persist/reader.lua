@@ -85,7 +85,9 @@ end
 local function sort_priority_created(a: any, b: any): boolean
     local ra, rb = rank(a.priority), rank(b.priority)
     if ra ~= rb then return ra > rb end
-    return (tonumber(a.created_at) or 0) > (tonumber(b.created_at) or 0)
+    local ca, cb = tonumber(a.created_at) or 0, tonumber(b.created_at) or 0
+    if ca ~= cb then return ca > cb end
+    return tostring(a.id or "") > tostring(b.id or "")
 end
 
 -- Fluent in-memory query builder that mirrors the SQL-builder API shape.
