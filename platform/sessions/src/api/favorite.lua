@@ -55,8 +55,10 @@ local function handler()
     -- Ownership is enforced by the repo (returns nil for another user's session).
     local session, get_err = session_repo.get(session_id, actor:id())
     if get_err then
-        res:set_status((http_errors.classify(get_err)))
-        res:write_json(http_errors.response(get_err))
+        local status = http_errors.classify(get_err)
+        local message = status >= 500 and http_errors.response(get_err).error or tostring(get_err)
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     if not session then
@@ -71,8 +73,10 @@ local function handler()
     local writer, werr = session_writer.new(session_id)
     if werr or not writer then
         if werr then
-            res:set_status((http_errors.classify(werr)))
-            res:write_json(http_errors.response(werr))
+            local status = http_errors.classify(werr)
+            local message = status >= 500 and http_errors.response(werr).error or tostring(werr)
+            res:set_status(status)
+            res:write_json({ success = false, error = message })
         else
             res:set_status(http.STATUS.NOT_FOUND)
             res:write_json({ success = false, error = "session not found" })
@@ -87,8 +91,10 @@ local function handler()
 
     local _, uerr = writer:update_meta(updates)
     if uerr then
-        res:set_status((http_errors.classify(uerr)))
-        res:write_json(http_errors.response(uerr))
+        local status = http_errors.classify(uerr)
+        local message = status >= 500 and http_errors.response(uerr).error or tostring(uerr)
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
 
