@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.62](https://github.com/kicksideai/kickside/compare/sessions-v0.1.61...sessions-v0.1.62) (2026-12-26)
+
+
+### Bug Fixes
+
+* **sessions:** mount chat before sending first message so Host approval surface registers ([#1610](https://github.com/kicksideai/kickside/issues/1610)) ([baf4f63](https://github.com/kicksideai/kickside/commit/baf4f631f839aa68b4a46e76f5c5d5b8457d8a44))
+
 ## [0.1.61](https://github.com/kicksideai/kickside/compare/sessions-v0.1.60...sessions-v0.1.61) (2026-12-26)
 
 

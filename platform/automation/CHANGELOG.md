@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.70](https://github.com/kicksideai/kickside/compare/automation-v0.2.69...automation-v0.2.70) (2026-12-26)
+
+
+### Bug Fixes
+
+* **component,automation:** report and uninstall automations installed before drives ([#1606](https://github.com/kicksideai/kickside/issues/1606)) ([2d5a463](https://github.com/kicksideai/kickside/commit/2d5a463ba3a985cb7f25dfb8d6f27111b2a1363e))
+
 ## [0.2.69](https://github.com/kicksideai/kickside/compare/automation-v0.2.68...automation-v0.2.69) (2026-12-26)
 
 

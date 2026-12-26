@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.119](https://github.com/kicksideai/kickside/compare/kickside-v0.2.118...kickside-v0.2.119) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app:** keep long chat names on one line with tooltips and fix chat contrast ([#1607](https://github.com/kicksideai/kickside/issues/1607)) ([0426ecc](https://github.com/kicksideai/kickside/commit/0426eccf99077397d9f52f546159fe4643456cb1))
+
 ## [0.2.118](https://github.com/kicksideai/kickside/compare/kickside-v0.2.117...kickside-v0.2.118) (2026-12-26)
 
 

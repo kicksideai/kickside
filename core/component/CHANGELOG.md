@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.49](https://github.com/kicksideai/kickside/compare/component-v0.3.48...component-v0.3.49) (2026-12-26)
+
+
+### Bug Fixes
+
+* **component,automation:** report and uninstall automations installed before drives ([#1606](https://github.com/kicksideai/kickside/issues/1606)) ([2d5a463](https://github.com/kicksideai/kickside/commit/2d5a463ba3a985cb7f25dfb8d6f27111b2a1363e))
+
 ## [0.3.48](https://github.com/kicksideai/kickside/compare/component-v0.3.47...component-v0.3.48) (2026-12-26)
 
 
