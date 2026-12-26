@@ -57,7 +57,12 @@ it('an answer and an inline document share one set of prose rules', () => {
 
 it('lifts translucent vitesse-light punctuation tokens to their opaque inks', () => {
   expect(prose).toContain('span[style*="#b5695977" i]')
+  expect(prose).toContain('span[style*="rgba(181, 105, 89," i]')
   expect(prose).toContain('color: #b56959 !important;')
   expect(prose).toContain('span[style*="#99841877" i]')
+  expect(prose).toContain('span[style*="rgba(153, 132, 24," i]')
   expect(prose).toContain('color: #998418 !important;')
+  expect(prose).toContain('span[style*="#393a3490" i]')
+  expect(prose).toContain('span[style*="rgba(57, 58, 52," i]')
+  expect(prose).toContain('color: #393a34 !important;')
 })
