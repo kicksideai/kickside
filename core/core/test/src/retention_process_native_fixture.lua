@@ -9,6 +9,7 @@ function M.new(_size: integer): any return M.process_events end
 function M.reset(stage: string, source: any)
     M.stage, M.source = stage, source
     M.responses, M.wakes = {}, 0
+    M.release_batches, M.release_batch_sizes, M.release_burst_remaining = 0, {}, 0
     M.deadlines, M.deadlines_at_wake, M.timer_retained = 0, nil, false
     M.claims, M.registers, M.subscribes, M.acquisitions, M.recoveries = 0, 0, 0, 0, 0
     M.migrations, M.order = 0, ""
@@ -77,6 +78,24 @@ function M.select(cases: table): table
         end
         M.timer_retained = #cases == 5
     end
+    if M.stage == "burst_releases_same_owner" or M.stage == "burst_releases_many_owners" then
+        if M.release_burst_remaining > 0 then
+            local idx = 1201 - M.release_burst_remaining
+            M.release_burst_remaining = M.release_burst_remaining - 1
+            local owner_id = M.stage == "burst_releases_same_owner" and "shared-project" or ("owner-" .. tostring(idx))
+            local release_ch = cases.default and cases[2].channel or cases[4].channel
+            return {
+                channel = release_ch,
+                value = {
+                    kind = "lease_released",
+                    job_id = "job-" .. tostring(idx),
+                    owner_locator = { kind = "component", id = owner_id },
+                },
+                ok = true,
+            }
+        end
+        if cases.default then return { default = true } end
+    end
     return {channel = M.process_events,
         value = {kind = M.stage == "wake" and M.selects == 1 and "wake" or "cancel"}, ok = true}
 end
@@ -89,6 +108,16 @@ end
 function M.wakes_batch(db: any, pid: string, changes: table[], traversal: table?): (any, error?)
     assert(#changes == 1 and changes[1].owner_locator == "test:owner")
     return M.wake(db, pid, changes[1], traversal)
+end
+function M.releases_batch(_db: any, _pid: string, changes: table[]): (any, error?)
+    M.release_batches = M.release_batches + 1
+    M.release_batch_sizes[M.release_batches] = #changes
+    if M.stage == "burst_releases_many_owners" then
+        assert(#changes == 1 and changes[1].kind == "continue" and changes[1].owner_locator == nil)
+    elseif M.stage == "burst_releases_same_owner" then
+        assert(#changes == 1 and changes[1].kind == "lease_released")
+    end
+    return {}, nil
 end
 function M.deadline(_db: any, _pid: string, _traversal: table?): (any, error?)
     M.deadlines = M.deadlines + 1

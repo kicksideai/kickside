@@ -14,10 +14,69 @@ local notifier = require("notifier")
 local lease_release = require("lease_release")
 local migrations = require("migrations")
 
-local MAX_WAKE_BATCH = 100
+local MAX_WAKE_DRAIN = 10000
+local MAX_COALESCED_SCOPED = 32
 
 local REGISTRY_SOURCE = "registry"
 local REGISTRY_EVENT = "registry.commit"
+
+type WakeBucket = {
+    unscoped: table?,
+    scoped: table[],
+    seen: { [string]: boolean },
+    collapsed: boolean,
+    is_release: boolean,
+}
+
+local function new_bucket(is_release: boolean): WakeBucket
+    return { unscoped = nil, scoped = {}, seen = {}, collapsed = false, is_release = is_release }
+end
+
+local function scope_key(change: table, is_release: boolean): string?
+    local locator = change.owner_locator
+    if locator == nil then return nil end
+    if type(locator) == "table" then
+        local loc = locator :: table
+        local loc_kind = type(loc.kind) == "string" and loc.kind or ""
+        local loc_id = type(loc.id) == "string" and loc.id or ""
+        if loc_id == "" then return nil end
+        if is_release and loc_kind == "user" and type(change.job_id) == "string" and change.job_id ~= "" then
+            return "u\0" .. loc_id .. "\0" .. change.job_id
+        end
+        return "o\0" .. loc_kind .. "\0" .. loc_id .. "\0" .. tostring(change.kind)
+    end
+    return "s\0" .. tostring(locator) .. "\0" .. tostring(change.kind)
+end
+
+-- Coalesce wakes online while draining so a burst cannot leave unread messages
+-- in the mailbox or multiply into thousands of redundant owner passes.
+local function add_wake(bucket: WakeBucket, change: table): ()
+    if bucket.collapsed then return end
+    if change.owner_locator == nil then
+        if not bucket.unscoped then bucket.unscoped = change end
+        return
+    end
+    local key = scope_key(change, bucket.is_release)
+    if key ~= nil then
+        if bucket.seen[key] then return end
+        bucket.seen[key] = true
+    end
+    if #bucket.scoped >= MAX_COALESCED_SCOPED then
+        bucket.collapsed = true
+        bucket.scoped = {}
+        bucket.seen = {}
+        bucket.unscoped = { kind = bucket.is_release and "continue" or "owner_eligibility_changed" }
+        return
+    end
+    bucket.scoped[#bucket.scoped + 1] = change
+end
+
+local function flush_bucket(bucket: WakeBucket): table[]
+    local out: table[] = {}
+    if bucket.unscoped ~= nil then out[#out + 1] = bucket.unscoped end
+    for _, item in ipairs(bucket.scoped) do out[#out + 1] = item end
+    return out
+end
 
 local function unavailable(message: string, cause: error?): error
     if cause then return errors.wrap(cause, message) end
@@ -233,9 +292,10 @@ local function main(): (any?, error?)
             end
             local released: table[] = {}
             if selected.channel == changes or selected.channel == releases then
-                local pending: table[] = {}
-                table.insert(selected.channel == releases and released or pending, change)
-                for _ = 2, MAX_WAKE_BATCH do
+                local change_bucket = new_bucket(false)
+                local release_bucket = new_bucket(true)
+                add_wake(selected.channel == releases and release_bucket or change_bucket, change)
+                for _ = 2, MAX_WAKE_DRAIN do
                     local queued = channel.select({ changes:case_receive(), releases:case_receive(), default = true })
                     if queued.default then break end
                     if queued.ok == false then
@@ -243,9 +303,11 @@ local function main(): (any?, error?)
                         return nil, unavailable("Core retention process mailbox closed", nil)
                     end
                     local value = queued.value
-                    table.insert(queued.channel == releases and released or pending,
-                        type(value) == "table" and type(value.kind) == "string" and value or { kind = "process_event" })
+                    local item: table = type(value) == "table" and type(value.kind) == "string" and value or { kind = "process_event" }
+                    add_wake(queued.channel == releases and release_bucket or change_bucket, item)
                 end
+                local pending = flush_bucket(change_bucket)
+                released = flush_bucket(release_bucket)
                 if #pending > 0 then
                     next_pass, pass_err = runner.on_wakes(db :: sql.DB, pid, pending, traversal)
                 end
