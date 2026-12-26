@@ -30,7 +30,7 @@ local function handler()
     local rows, err = repo.list(actor:id())
     if not rows then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to list credentials" })
         return
     end
 

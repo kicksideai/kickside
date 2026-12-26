@@ -27,8 +27,9 @@ local function handler()
 
     local result, err = funcs.call("kickside.skills:skill_list_versions", { skill_id = id })
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err) })
+        local status, message = http_errors.status(err, "failed to list skill versions")
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     res:set_status(http.STATUS.OK)

@@ -31,7 +31,7 @@ local function handler()
     local entries, err = registry.find({ [".kind"] = "function.lua", ["meta.type"] = consts.TOOL_META_TYPE })
     if err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "registry.find: " .. tostring(err) })
+        res:write_json({ success = false, error = "failed to list tools" })
         return
     end
 

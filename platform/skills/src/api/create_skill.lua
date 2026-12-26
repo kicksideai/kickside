@@ -41,8 +41,9 @@ local function handler()
         icon = body.icon,
     })
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = tostring(err) })
+        local status, message = http_errors.status(err, "failed to create skill")
+        res:set_status(status)
+        res:write_json({ success = false, error = message })
         return
     end
     res:set_status(http.STATUS.OK)

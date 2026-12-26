@@ -105,9 +105,9 @@ local function handler()
         query = q or "", ids = want_ids, limit = limit, cursor = req:query("cursor"),
     })
     if err or not result then
-        local status = http_errors.classify(err)
+        local status, message = http_errors.status(err, "failed to list knowledge bases")
         res:set_status(status)
-        res:write_json({ success = false, error = tostring(err or "failed to list knowledge bases") })
+        res:write_json({ success = false, error = message })
         return
     end
     local components = result.components

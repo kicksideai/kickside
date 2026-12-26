@@ -76,8 +76,9 @@ local function handler()
     })
 
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({ success = false, error = "failed to generate upload token: " .. err })
+        local status, message = http_errors.status(err, "failed to generate upload token")
+        res:set_status(status)
+        res:write_json({ success = false, error = status >= 500 and message or ("failed to generate upload token: " .. message) })
         return
     end
 

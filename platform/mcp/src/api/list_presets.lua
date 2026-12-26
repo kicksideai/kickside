@@ -20,7 +20,7 @@ local function handler()
     local catalog, err = presets.list()
     if err or not catalog then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "preset discovery failed: " .. tostring(err or "catalog returned no result") })
+        res:write_json({ success = false, error = "preset discovery failed" })
         return
     end
     res:set_status(http.STATUS.OK)

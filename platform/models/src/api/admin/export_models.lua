@@ -11,7 +11,7 @@ local function handler()
     local doc, err = models_repo.export()
     if not doc then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = tostring(err) })
+        res:write_json({ success = false, error = "failed to export models" })
         return
     end
     res:set_status(http.STATUS.OK)

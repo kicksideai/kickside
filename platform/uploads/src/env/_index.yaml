@@ -37,5 +37,8 @@ entries:
 
   - name: encryption_key
     kind: env.variable
+    meta:
+      comment: Encryption key for upload storage credentials
+      private: true
     storage: kickside.uploads.env:key_storage
     default: ENCRYPTION_KEY
