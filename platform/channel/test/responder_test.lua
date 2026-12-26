@@ -247,7 +247,8 @@ local function define_tests()
             local result, err = responder.install(install_input())
 
             test.is_nil(result)
-            test.eq(type(err) == "string" and err:find("General Responder") ~= nil, true)
+            test.is_true(errors.is(err, errors.CONFLICT), "duplicate responder must return typed CONFLICT (409)")
+            test.is_true(tostring(err):find("General Responder", 1, true) ~= nil)
         end)
 
         test.it("allows a responder on a different channel of the same connection", function()

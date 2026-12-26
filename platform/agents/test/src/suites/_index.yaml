@@ -104,6 +104,9 @@ entries:
     suite: agents
   source: file://api/list_user_agents_test.lua
   method: run
+  modules:
+  - registry
+  - security
   imports:
     test: wippy.test:test
     list_user_agents: kickside.agents.api:list_user_agents

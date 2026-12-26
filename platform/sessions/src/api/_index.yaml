@@ -2,6 +2,17 @@ version: "1.0"
 namespace: kickside.sessions.api
 
 entries:
+  - name: start_token_key_access
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Allows start-token packing to read ENCRYPTION_KEY without exposing it to caller scopes.
+    policy:
+      resources: [ENCRYPTION_KEY]
+      actions: [env.get]
+      effect: allow
+
   - name: start_token
     kind: function.lua
     meta:
@@ -10,6 +21,8 @@ entries:
     modules: [http, security, logger]
     imports:
       start_tokens: wippy.session:start_tokens
+    security:
+      policies: [kickside.sessions.api:start_token_key_access]
     method: handler
     pool: { size: 4 }
 

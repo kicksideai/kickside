@@ -150,6 +150,22 @@ local function define_tests()
             test.eq(policy:evaluate(member, "access", "wippy.session:other.endpoint"), "undefined")
         end)
 
+        test.it("attaches service-only ENCRYPTION_KEY policy exclusively to start_token", function()
+            local policy = assert(security.policy("kickside.sessions.api:start_token_key_access"))
+            local member = assert(security.new_actor("sess-member", {}))
+            test.eq(policy:evaluate(member, "env.get", "ENCRYPTION_KEY"), "allow")
+            test.eq(policy:evaluate(member, "env.get", "OPENAI_API_KEY"), "undefined")
+            local entry, err = registry.get("kickside.sessions.api:start_token")
+            test.is_nil(err)
+            test.not_nil(entry)
+            local policies = entry.data and entry.data.security and entry.data.security.policies or {}
+            local attached = false
+            for _, p in ipairs(policies) do
+                if p == "kickside.sessions.api:start_token_key_access" then attached = true end
+            end
+            test.is_true(attached, "start_token must attach start_token_key_access so members can pack start tokens")
+        end)
+
         test.it("redacts internal 5xx errors in favorite while preserving 4xx client errors", function()
             local req = make_req({ session_id = "sess-alice", favorite = true }, nil)
             local res, state = make_res()

@@ -51,6 +51,24 @@ local function define_tests()
 
             test.eq(agent.status, "active")
         end)
+
+        test.it("attaches service-only ENCRYPTION_KEY policy exclusively to pack_start_token", function()
+            local registry = require("registry")
+            local security = require("security")
+            local policy = assert(security.policy("kickside.agents.api:start_token_key_access"))
+            local member = assert(security.new_actor("agent-member", {}))
+            test.eq(policy:evaluate(member, "env.get", "ENCRYPTION_KEY"), "allow")
+            test.eq(policy:evaluate(member, "env.get", "OPENAI_API_KEY"), "undefined")
+            local entry, err = registry.get("kickside.agents.api:pack_start_token")
+            test.is_nil(err)
+            test.not_nil(entry)
+            local policies = entry.data and entry.data.security and entry.data.security.policies or {}
+            local attached = false
+            for _, p in ipairs(policies) do
+                if p == "kickside.agents.api:start_token_key_access" then attached = true end
+            end
+            test.is_true(attached, "pack_start_token must attach start_token_key_access so members can list/start agents")
+        end)
     end)
 end
 
