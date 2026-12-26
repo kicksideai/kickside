@@ -188,6 +188,7 @@ class World {
 
     this.bus = {
       broadcast: vi.fn(),
+      send: vi.fn(),
       subscribe: vi.fn((handler: (event: BusEvent) => void) => {
         world.busHandlers.add(handler)
         return () => { world.busHandlers.delete(handler); world.unsubscribed++ }
@@ -1824,5 +1825,41 @@ describe('startup and teardown', () => {
 
     expect(world.updatePanel).not.toHaveBeenCalled()
     expect(world.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('first message waits for Host approval surface', () => {
+  it('mounts the session page before sending the first message once startup handshakes ack', async () => {
+    const { world } = start({ page: 'app', route: '/sessions' })
+    const sentMessages: Json[] = []
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: 's-first' } })
+      }
+      sentMessages.push(command)
+      return Promise.resolve({ topic: 'session:s-first:message:m-1', data: { type: 'received' } })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-1', token: 'tok-1', message: 'Hello marked tool' },
+    })
+    await world.flush()
+
+    expect(world.navigate).toHaveBeenCalledWith('/sessions/s-first')
+    expect(sentMessages).toHaveLength(0)
+
+    const listeners = [...(world.topics.get('session:s-first') ?? [])]
+    expect(listeners.length).toBe(1)
+    for (const handler of listeners) {
+      handler({ topic: 'session:s-first', data: { type: 'command_response', success: true } })
+      handler({ topic: 'session:s-first', data: { type: 'command_response', success: true } })
+    }
+    await world.flush()
+
+    expect(sentMessages).toEqual([
+      { type: 'session_message', session_id: 's-first', data: { text: 'Hello marked tool' } },
+    ])
   })
 })

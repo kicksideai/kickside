@@ -7,7 +7,7 @@ import { host as w, on as nt, api as Rt } from "@wippy-fe/proxy";
 import { d as Et, u as It } from "./useSessionsApi-BIuCYu5K.js";
 import Lt from "markdown-it";
 import { i as Ht } from "./hostRoute-BJSD5zt1.js";
-import { C as rt, d as ot, g as E, a as st, h as Vt, b as it } from "./chatStart-CUMN3V3C.js";
+import { C as rt, d as ot, g as E, a as st, h as Vt, b as it } from "./chatStart-Dv-rmfnJ.js";
 import { r as Bt } from "./hostIcons-CevQQneV.js";
 var Nt = `
     .p-textarea {
@@ -544,4 +544,4 @@ const Ne = {
 export {
   Ne as mountConfig
 };
-//# sourceMappingURL=chat_empty_state-mount-DOdiXI_Z.js.map
+//# sourceMappingURL=chat_empty_state-mount-DZVNhEGN.js.map

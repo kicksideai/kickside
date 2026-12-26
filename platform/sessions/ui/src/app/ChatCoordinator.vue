@@ -28,7 +28,7 @@ import {
   slotFor,
 } from './hostRoute.ts'
 import type { HostRoute, LayoutEvent, LayoutLike } from './hostRoute.ts'
-import { CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage } from './chatStart.ts'
+import { CHAT_START_PROBE, CHAT_START_REQUEST, CHAT_START_RESULT, CHAT_START_STATE, ConnectionLostError, closeStartedSession, exchangeStartToken, sendFirstMessage, watchApprovalSurface } from './chatStart.ts'
 import { hasChatAgent, offersChatTab } from './chatTabOffer.ts'
 import { useSessionsApi } from './useSessionsApi.ts'
 
@@ -103,6 +103,7 @@ let drawerObserver: MutationObserver | undefined
 let drawerDraft: ReturnType<typeof bindChatDraftComposer> | undefined
 
 const stops: Array<() => void> = []
+const lifecycleController = new AbortController()
 
 const browserRoute = () => window.location.pathname + window.location.search + window.location.hash
 let hostPath = browserRoute()
@@ -368,28 +369,29 @@ async function finishStart(start: PendingStart) {
     return
   }
   applyContext(start.context, sessionId)
-  if (start.screen?.firstMessage) {
-    const message = start.screen.firstMessage
-    const result = await sendFirstMessage(sessionId, message)
-    // A newer navigation may have taken ownership while delivery was pending.
-    // Keep the created session, which may now have a committed message.
-    if (pending !== start) return
+  const firstMessage = start.screen?.firstMessage
+  const surface = firstMessage ? watchApprovalSurface(sessionId, lifecycleController.signal) : null
+  setPending(null, 'finished')
+  if (start.fullPage) {
+    patchChat({ sessionId: start.previousSessionId || null, startRequest: null })
+    host?.navigate(sessionPath(sessionId))
+  } else {
+    patchChat({ sessionId, startRequest: null })
+    const current = readRoute(readLayout())
+    if (isBareSessions(current)) carryIn(sessionId, current)
+  }
+  if (firstMessage && surface) {
+    await surface.wait()
+    if (lifecycleController.signal.aborted) return
+    const result = await sendFirstMessage(sessionId, firstMessage)
+    if (lifecycleController.signal.aborted) return
     if (result === 'rejected') {
-      drafts.write(sessionId, message)
+      drafts.write(sessionId, firstMessage)
       host?.toast({ severity: 'error', summary: 'Could not send the first message', detail: 'The text is still in your draft.' })
     } else if (result === 'unconfirmed') {
       host?.toast({ severity: 'warn', summary: 'First message delivery is unconfirmed', detail: 'Check the chat history before sending it again.' })
     }
   }
-  setPending(null, 'finished')
-  if (start.fullPage) {
-    patchChat({ sessionId: start.previousSessionId || null, startRequest: null })
-    host?.navigate(sessionPath(sessionId))
-    return
-  }
-  patchChat({ sessionId, startRequest: null })
-  const current = readRoute(readLayout())
-  if (isBareSessions(current)) carryIn(sessionId, current)
 }
 
 function startChat(intent: ChatIntent, token: string, screen?: StartScreenRequest) {
@@ -643,6 +645,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  lifecycleController.abort()
   stops.forEach(stop => stop())
   stops.length = 0
   ready = false
