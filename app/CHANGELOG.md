@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.117](https://github.com/kicksideai/kickside/compare/kickside-v0.2.116...kickside-v0.2.117) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app:** sync auto-registered components after live module installs ([#1601](https://github.com/kicksideai/kickside/issues/1601)) ([42f8476](https://github.com/kicksideai/kickside/commit/42f84769f2a3b2886b6c115d94376670ec6c871f))
+
 ## [0.2.116](https://github.com/kicksideai/kickside/compare/kickside-v0.2.115...kickside-v0.2.116) (2026-12-26)
 
 
