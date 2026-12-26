@@ -8,6 +8,8 @@ export const CHAT_START_STATE = 'kickside:chat-start'
 export const CHAT_START_PROBE = 'kickside:chat-start-probe'
 
 export const WELCOME_WAIT_MS = 15_000
+export const SURFACE_READY_TIMEOUT_MS = 1_500
+export const SURFACE_SETTLE_MS = 150
 export const CONNECTION_LOST_MESSAGE = 'The connection to KickSide was lost. Reload the page to continue.'
 
 /** The Host socket is down and did not come back while a start was waiting for it. */
@@ -61,6 +63,69 @@ export async function exchangeStartToken(token: string, signal: AbortSignal): Pr
 
 export function closeStartedSession(sessionId: string) {
   ws.send({ type: 'session_close', session_id: sessionId })
+}
+
+/**
+ * Watch for the Host chat's startup handshakes (`attention_availability` and
+ * `tool_approval_surface`) after mounting a session so the first message is
+ * sent only once the server knows an approval surface is live on this socket.
+ */
+export function watchApprovalSurface(sessionId: string, signal?: AbortSignal): {
+  wait: () => Promise<void>
+  cancel: () => void
+} {
+  let settled = false
+  let responses = 0
+  let resolveWait!: () => void
+  let hardTimer: ReturnType<typeof setTimeout> | undefined
+  let settleTimer: ReturnType<typeof setTimeout> | undefined
+  let off: (() => void) | undefined
+
+  const finish = () => {
+    if (settled) return
+    settled = true
+    if (hardTimer !== undefined) clearTimeout(hardTimer)
+    if (settleTimer !== undefined) clearTimeout(settleTimer)
+    off?.()
+    signal?.removeEventListener('abort', finish)
+    resolveWait()
+  }
+
+  const promise = new Promise<void>((resolve) => {
+    resolveWait = resolve
+  })
+
+  if (signal?.aborted) {
+    finish()
+    return { wait: () => promise, cancel: finish }
+  }
+
+  off = on('session:' + sessionId, (message: unknown) => {
+    if (!message || typeof message !== 'object') return
+    const data = (message as { data?: unknown }).data
+    if (!data || typeof data !== 'object') return
+    const payload = data as { type?: unknown; success?: unknown }
+    if (payload.type !== 'command_response' || payload.success !== true) return
+    responses += 1
+    if (responses >= 2) {
+      finish()
+      return
+    }
+    if (settleTimer === undefined) {
+      settleTimer = setTimeout(finish, SURFACE_SETTLE_MS)
+    }
+  })
+  signal?.addEventListener('abort', finish, { once: true })
+
+  return {
+    wait: () => {
+      if (!settled && hardTimer === undefined) {
+        hardTimer = setTimeout(finish, SURFACE_READY_TIMEOUT_MS)
+      }
+      return promise
+    },
+    cancel: finish,
+  }
 }
 
 export async function sendFirstMessage(sessionId: string, message: string): Promise<'sent' | 'rejected' | 'unconfirmed'> {
