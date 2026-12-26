@@ -123,4 +123,15 @@ describe('waiting for the Host approval surface', () => {
     await waiting
     expect(mocks.listeners.size).toBe(0)
   })
+
+  it('unsubscribes, clears timers, and resolves when cancel() is called', async () => {
+    const surface = watchApprovalSurface('s-5')
+    const waiting = surface.wait()
+    expect(mocks.listeners.size).toBe(1)
+
+    surface.cancel()
+    await waiting
+    expect(mocks.listeners.size).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
