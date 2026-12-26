@@ -703,13 +703,18 @@ body { font-family: 'Inter', system-ui, sans-serif; }
 
 /* Syntax colours come from one light highlighting theme. Darkened, each reads on the light
    code surface; inverted, on the dark one. The frame around the code is not filtered.
-   vitesse-light paints string and property-name quotes with 0x77 alpha, which composites back
-   towards the code surface and falls below 4.5:1; lift those two tokens to their opaque inks. */
-:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki span[style*="#b5695977" i] {
+   vitesse-light paints string and property-name quotes (and markdown links) with alpha,
+   which composites back towards the code surface and falls below 4.5:1. Vue's patchStyle
+   writes inline styles via CSSOM (`el.style.cssText`), which normalizes 8-digit hex colors
+   to `rgba(r, g, b, a)` (or `rgb(r g b / a)`), so match both hex and normalized forms. */
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki :is(span[style*="#b5695977" i], span[style*="rgba(181, 105, 89," i], span[style*="rgb(181 105 89 /" i]) {
   color: #b56959 !important;
 }
-:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki span[style*="#99841877" i] {
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki :is(span[style*="#99841877" i], span[style*="rgba(153, 132, 24," i], span[style*="rgb(153 132 24 /" i]) {
   color: #998418 !important;
+}
+:is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki :is(span[style*="#393a3490" i], span[style*="rgba(57, 58, 52," i], span[style*="rgb(57 58 52 /" i]) {
+  color: #393a34 !important;
 }
 :is(.chat-message__body.data-body.data-body.data-body, .w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown.w-artifact-content__markdown) pre.shiki > code {
   filter: brightness(.65);
