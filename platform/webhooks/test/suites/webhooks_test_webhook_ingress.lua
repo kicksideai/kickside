@@ -360,7 +360,7 @@ local function define_tests()
             end
         end)
 
-        test.it("preserves a directory failure and appends no event", function()
+        test.it("redacts a directory failure and appends no event", function()
             local id, owner = uuid.v4(), "webhook-owner-" .. uuid.v4()
             seed_public_ingress(id, owner, "live-secret")
             local db, db_err = sql.get("app:db")
@@ -378,7 +378,9 @@ local function define_tests()
             test.is_nil(request_err)
             test.eq(response.status_code, 500)
             local body = assert(json.decode(response.body))
-            test.contains(body.error, "webhook_test_principals")
+            test.eq(body.error, "webhook delivery failed")
+            local leaked = tostring(body.error):find("webhook_test_principals", 1, true)
+            test.is_nil(leaked)
             test.eq(#event_rows(id), 0)
         end)
 
@@ -586,6 +588,64 @@ local function define_tests()
             local status, body = ingress.process("wh-1", "s3cr3t", { ok = true }, { repo = invalid_repo })
             test.eq(status, 400)
             test.is_false(body.success)
+        end)
+
+        test.it("redacts unexpected append errors on HTTP 500 and logs them server-side", function()
+            local rec = active_record("s3cr3t")
+            local failing_repo = make_repo(rec, {})
+            failing_repo.append_event = function()
+                return false, errors.new({
+                    kind = errors.INTERNAL,
+                    retryable = false,
+                    message = "relation pg_secret_webhook_table failed",
+                })
+            end
+            local logged = {}
+            local fake_log = {
+                error = function(_, msg, fields)
+                    logged[#logged + 1] = { msg = msg, fields = fields }
+                end,
+            }
+            local status, body = ingress.process("wh-1", "s3cr3t", { ok = true }, { repo = failing_repo, log = fake_log })
+            test.eq(status, 500)
+            test.is_false(body.success)
+            test.eq(body.error, "webhook delivery failed")
+            local leaked = tostring(body.error):find("pg_secret_webhook_table", 1, true)
+            test.is_nil(leaked)
+            test.eq(#logged, 1)
+            test.contains(tostring(logged[1].fields and logged[1].fields.error), "pg_secret_webhook_table")
+        end)
+
+        test.it("marks webhook session policies private/internal and denies privileged actions", function()
+            for _, policy_id in ipairs({
+                "kickside.webhooks.security:session",
+                "kickside.webhooks.security:session_deny_control_plane",
+            }) do
+                local entry, err = registry.get(policy_id)
+                test.is_nil(err, policy_id)
+                test.not_nil(entry, policy_id)
+                local meta = (entry :: any).meta or {}
+                test.is_true(meta.private, policy_id .. " private")
+                test.is_true(meta.internal, policy_id .. " internal")
+            end
+            local scope, scope_err = security_core.session_scope()
+            test.is_nil(scope_err)
+            test.not_nil(scope)
+            local actor = assert(security.new_actor("webhook-session-deny-test", {}))
+            for _, action in ipairs({
+                "component.adopt",
+                "registry.apply",
+                "registry.delete",
+                "security.admin",
+                "access.admin",
+                "list_all",
+                "view_all",
+                "realtime.broadcast",
+                "http_client.private_ip",
+                "security.actor.create",
+            }) do
+                test.eq(scope:evaluate(actor, action, "*", {}), "deny", action)
+            end
         end)
 
         test.it("fails closed when no webhook actor can be synthesized", function()

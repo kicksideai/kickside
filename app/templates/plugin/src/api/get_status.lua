@@ -2,8 +2,11 @@
 -- entries. Authn is enforced by the router (token_auth + endpoint_firewall);
 -- the actor check keeps direct invocations honest.
 local http = require("http")
+local logger = require("logger")
 local security = require("security")
 local repo = require("repo")
+
+local log = logger:named("acme.starter.api.get_status")
 
 local function handler()
     local res = http.response()
@@ -20,8 +23,9 @@ local function handler()
 
     local count, err = repo.count()
     if err then
+        log:error("failed to count log entries", { error = tostring(err) })
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "log entry count: " .. tostring(err) })
+        res:write_json({ success = false, error = "status unavailable" })
         return
     end
 

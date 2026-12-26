@@ -11,6 +11,7 @@ entries:
     method: handler
     modules:
       - http
+      - logger
       - security
     imports:
       repo: acme.starter.persist:repo
