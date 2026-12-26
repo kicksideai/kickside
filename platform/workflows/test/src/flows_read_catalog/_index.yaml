@@ -1,0 +1,61 @@
+version: '1.0'
+namespace: app
+entries:
+  - name: flows_read_catalog_fixture
+    kind: library.lua
+    source: file://fixture.lua
+
+  - name: flows_read_catalog_blocks_spy
+    kind: library.lua
+    source: file://blocks_spy.lua
+    imports:
+      fixture: app:flows_read_catalog_fixture
+
+  - name: flows_read_catalog_flows_spy
+    kind: library.lua
+    source: file://flows_spy.lua
+    imports:
+      fixture: app:flows_read_catalog_fixture
+
+  - name: flows_read_catalog_subject
+    kind: library.lua
+    source: file://flows_read.lua
+    modules: [security]
+    imports:
+      tool_result: kickside.contract:tool_result
+      flows_support: kickside.workflows.agent:flows_support
+      workflow_repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+      version_read: kickside.workflows.repo:version_read
+      definitions_api: kickside.workflows.api:definitions_api
+      types: kickside.workflows:types
+      block_catalog: app:flows_read_catalog_blocks_spy
+      published_catalog: app:flows_read_catalog_flows_spy
+      runs_read: kickside.workflows.runs:runs_read
+      runs_debug: kickside.workflows.runs:runs_debug
+      runs_completion: kickside.workflows.runs:runs_completion
+      exec_api: kickside.workflows.api:exec_api
+      run_state: kickside.workflows.runs:run_state
+
+  - name: flows_read_catalog_seam
+    kind: function.lua
+    meta: { comment: Actor-bound seam for flows_read catalog short-circuit spy tests. }
+    source: file://test.lua
+    method: seam
+    modules: [security, funcs]
+    imports:
+      test: wippy.test:test
+      fixture: app:flows_read_catalog_fixture
+      subject: app:flows_read_catalog_subject
+
+  - name: flows_read_catalog_shortcircuit_test
+    kind: function.lua
+    meta: { type: test, suite: workflows }
+    source: file://test.lua
+    method: run
+    modules: [security, funcs]
+    imports:
+      test: wippy.test:test
+      fixture: app:flows_read_catalog_fixture
+      subject: app:flows_read_catalog_subject
