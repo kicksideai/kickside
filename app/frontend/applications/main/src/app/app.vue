@@ -23,6 +23,7 @@ import ArtifactsGalleryPanel from './ArtifactsGalleryPanel.vue'
 import { useChatController, isKicksideChatOpenDetail, type KicksideChatOpenDetail } from './useChatController'
 import { HOST_CHAT_PANEL, isChatDrawerOpen } from './chatDrawer'
 import { provideHostReturn } from './hostReturn'
+import { createAutoRegisterSync } from './autoRegisterComponents'
 import { useShellBranding } from './useShellBranding'
 import { useShellAccount } from './useShellAccount'
 import { useSessionWorkspace } from './useSessionWorkspace'
@@ -48,11 +49,21 @@ useHostLinks(host, router)
 
 const chat = useChatController()
 const drafts = useInlineChatDrafts(host)
+const autoRegister = createAutoRegisterSync(api, instance)
 // The host retires this page behind Keeper or Git and brings it back. The surfaces
 // and System refresh their data on that return (hostReturn.ts), and when KickSide
 // answers again after it stopped.
+let hostWasHidden = false
 provideHostReturn(handler => {
-  const offVisibility = instance.on('@visibility', handler)
+  const offVisibility = instance.on('@visibility', (visible: boolean) => {
+    if (!visible) {
+      hostWasHidden = true
+    } else if (hostWasHidden) {
+      hostWasHidden = false
+      void autoRegister.sync()
+    }
+    handler(visible)
+  })
   const offConnection = watch(connectionLost, lost => handler(!lost))
   return () => { offVisibility?.(); offConnection() }
 })
@@ -102,6 +113,10 @@ const { schedule: scheduleRegistryRefresh, clear: clearRegistryRefreshTimers } =
   loadAccountItems()
 })
 
+const { schedule: scheduleAutoRegisterRefresh, clear: clearAutoRegisterRefreshTimers } = createRefreshLadder(() => {
+  void autoRegister.sync()
+})
+
 function refreshNavOnResume() {
   if (document.visibilityState === 'hidden') return
   const now = Date.now()
@@ -129,6 +144,7 @@ function eventName(msg: unknown): string {
 
 function refreshFromHubLifecycle() {
   scheduleRegistryRefresh()
+  scheduleAutoRegisterRefresh()
   window.dispatchEvent(new CustomEvent(REGISTRY_CHANGED_EVENT))
 }
 
@@ -297,7 +313,10 @@ const unsubHubChanged = instance.on('keeper.hub', (msg: unknown) => {
 
 // Events sent while the host's socket was down are lost, so its return refreshes
 // the shell as a change of the registry does.
-const unsubReconnect = instance.on('@reconnect', refreshShellRegistryState)
+const unsubReconnect = instance.on('@reconnect', () => {
+  refreshShellRegistryState()
+  scheduleAutoRegisterRefresh()
+})
 const stopWatchingConnection = watchConnection(api, reloadNav)
 
 // A path the host owns, such as a module page, opens through the host; the
@@ -339,16 +358,17 @@ onMounted(() => {
   window.addEventListener('focus', refreshNavOnResume)
   document.addEventListener('visibilitychange', refreshNavOnResume)
   window.addEventListener('kickside:nav-changed', refreshShellRegistryState)
-  window.addEventListener('kickside:modules-changed', scheduleRegistryRefresh)
+  window.addEventListener('kickside:modules-changed', refreshFromHubLifecycle)
   toneOverlay.start()
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onShellKeydown)
   clearRegistryRefreshTimers()
+  clearAutoRegisterRefreshTimers()
   window.removeEventListener('focus', refreshNavOnResume)
   document.removeEventListener('visibilitychange', refreshNavOnResume)
   window.removeEventListener('kickside:nav-changed', refreshShellRegistryState)
-  window.removeEventListener('kickside:modules-changed', scheduleRegistryRefresh)
+  window.removeEventListener('kickside:modules-changed', refreshFromHubLifecycle)
   toneOverlay.stop()
   drafts.dispose()
   unsubLayoutChange?.()
