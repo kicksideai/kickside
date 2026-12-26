@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.44](https://github.com/kicksideai/kickside/compare/agents-v0.2.43...agents-v0.2.44) (2026-12-26)
+
+
+### Bug Fixes
+
+* **agents,sessions,channel:** grant ENCRYPTION_KEY policy to start-token packers and return CONFLICT on duplicate channel responder ([#1598](https://github.com/kicksideai/kickside/issues/1598)) ([3483936](https://github.com/kicksideai/kickside/commit/3483936403f41c825acf3efad94c9adddef49a02))
+
 ## [0.2.43](https://github.com/kicksideai/kickside/compare/agents-v0.2.42...agents-v0.2.43) (2026-12-26)
 
 
