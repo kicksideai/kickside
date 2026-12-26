@@ -4,12 +4,12 @@ local http_errors = require("http_errors")
 local upload_lib = require("upload_lib")
 local upload_query_repo = require("upload_query_repo")
 
-local function retry_handler()
+local function retry_handler(): (any?, error?)
     local req = http.request()
     local res = http.response()
 
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
     end
 
     res:set_content_type(http.CONTENT.JSON)
@@ -30,7 +30,13 @@ local function retry_handler()
     end
 
     local upload, err = upload_query_repo.get(uuid)
-    if err or not upload or upload.actor_id ~= actor_id then
+    if err and not errors.is(err, errors.NOT_FOUND) then
+        local status = http_errors.classify(err)
+        res:set_status(status)
+        res:write_json(http_errors.response(err, { message = "Failed to read upload" }))
+        return
+    end
+    if not upload or upload.actor_id ~= actor_id then
         res:set_status(http.STATUS.NOT_FOUND)
         res:write_json({ success = false, error = "Upload not found" })
         return
@@ -38,8 +44,13 @@ local function retry_handler()
 
     local _, retry_err = upload_lib.retry_upload(uuid)
     if retry_err then
-        res:set_status((http_errors.classify(retry_err)))
-        res:write_json({ success = false, error = "Failed to retry upload" })
+        local status = http_errors.classify(retry_err)
+        res:set_status(status)
+        if status >= 500 then
+            res:write_json(http_errors.response(retry_err, { message = "Failed to retry upload" }))
+        else
+            res:write_json({ success = false, error = "Failed to retry upload" })
+        end
         return
     end
 

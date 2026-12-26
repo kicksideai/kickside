@@ -12,12 +12,12 @@ local envelope = require("envelope")
 -- runs through register_component_func, so there is one creation path and rollback lives
 -- in its transaction.
 
-local function meta_of(entry)
+local function meta_of(entry: any): table
     if type(entry) ~= "table" then return {} end
     return entry.meta or (entry.data and entry.data.meta) or {}
 end
 
-local function handle(req)
+local function handle(req: any): any
     if type(req) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
     end

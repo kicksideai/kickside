@@ -15,18 +15,18 @@ local secret_fields = require("secret_fields")
 
 local PORTABLE_CONTRACT = "kickside.contract:portable"
 
-local function meta_of(entry)
+local function meta_of(entry: any): table
     if type(entry) ~= "table" then return {} end
     return entry.meta or (entry.data and entry.data.meta) or {}
 end
 
-local function contracts_of(entry)
+local function contracts_of(entry: any): table
     if type(entry) ~= "table" then return {} end
     local data = entry.data or entry
     return data.contracts or {}
 end
 
-local function handle(req)
+local function handle(req: any): any
     if type(req) ~= "table" or type(req.component_id) ~= "string" or req.component_id == "" then
         return envelope.fail("component_id is required", errors.INVALID)
     end

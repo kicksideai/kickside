@@ -14,25 +14,30 @@ local function new(dependencies: any?): any
     local upload_lib = deps.upload_lib or upload_lib
 
 -- Generate presigned S3 upload URL handler
-local function handler()
+local function handler(): (any?, error?)
     local req, err = http.request()
     local res = http.response()
 
     if err then
         -- Handle request creation error
         if res then
-            res:set_status((http_errors.classify(err)))
-            res:write_json({
-                success = false,
-                error = "Failed to create request context",
-                details = err
-            })
+            local status = http_errors.classify(err)
+            res:set_status(status)
+            if status >= 500 then
+                res:write_json(http_errors.response(err, { message = "Failed to create request context" }))
+            else
+                res:write_json({
+                    success = false,
+                    error = "Failed to create request context",
+                    details = tostring(err),
+                })
+            end
         end
         return
     end
 
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
     end
 
     -- Set JSON content type for response
@@ -126,12 +131,17 @@ local function handler()
     )
 
     if err then
-        res:set_status((http_errors.classify(err)))
-        res:write_json({
-            success = false,
-            error = "Failed to generate presigned URL",
-            details = tostring(err)
-        })
+        local status = http_errors.classify(err)
+        res:set_status(status)
+        if status >= 500 then
+            res:write_json(http_errors.response(err, { message = "Failed to generate presigned URL" }))
+        else
+            res:write_json({
+                success = false,
+                error = "Failed to generate presigned URL",
+                details = tostring(err),
+            })
+        end
         return
     end
 

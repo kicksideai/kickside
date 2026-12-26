@@ -6,12 +6,12 @@ local resources = require("uploads_resources")
 
 local artifact_cleanup_repo = {}
 
-local function typed(kind: any, message: string): any
-    return errors.new({ message = message, kind = kind })
+local function typed(kind: any, message: string, retryable: boolean?): error
+    return (errors.new({ message = message, kind = kind, retryable = retryable }) :: error)
 end
 
 
-local function load_blob_by_id(db, blob_id)
+local function load_blob_by_id(db: any, blob_id: string): (any?, error?)
     local query = sql.builder.select(
             "blob_id", "checksum", "mime_type", "size", "storage_id",
             "storage_path", "metadata", "created_at", "updated_at"
@@ -21,13 +21,13 @@ local function load_blob_by_id(db, blob_id)
         :limit(1)
 
     local rows, err = query:run_with(db):query()
-    if err then return nil, "failed to load artifact blob: " .. err end
-    if #rows == 0 then return nil, typed(errors.NOT_FOUND, "artifact blob not found") end
+    if err then return nil, typed(errors.INTERNAL, "failed to load artifact blob: " .. tostring(err), true) end
+    if #rows == 0 then return nil, typed(errors.NOT_FOUND, "artifact blob not found", false) end
     local row = rows[1]
     local metadata, metadata_err = persisted_json.decode_table(row.metadata, "artifact.metadata", true)
     if metadata_err then return nil, metadata_err end
     row.metadata = metadata or {}
-    return row
+    return row, nil
 end
 
 -- Reclaim every blob in candidate_ids that no surviving artifact still references, and
@@ -41,7 +41,7 @@ end
 --
 -- Storage bytes are removed before the blob row. If byte removal fails, the row stays
 -- as a durable retry target for the next orphan collection pass.
-function artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
+function artifact_cleanup_repo.collect_orphan_blobs(db: any, candidate_ids: { any }?): (integer?, error?)
     local seen = {}
     local removed = 0
     for _, blob_id in ipairs(candidate_ids or {}) do
@@ -55,7 +55,7 @@ function artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
                 :run_with(db)
                 :query()
             if refs_err or type(refs) ~= "table" then
-                return nil, "failed to check artifact blob references: " .. tostring(refs_err or "no rows result")
+                return nil, typed(errors.INTERNAL, "failed to check artifact blob references: " .. tostring(refs_err or "no rows result"), true)
             end
             if #refs == 0 then
                 local blob, blob_err = load_blob_by_id(db, blob_id)
@@ -63,7 +63,7 @@ function artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
                 if not blob_err and blob then
                     local storage, storage_err = resources.get_storage(blob.storage_id, db)
                     if storage_err or not storage then
-                        return nil, "failed to get storage for orphan blob cleanup: " .. tostring(storage_err)
+                        return nil, typed(errors.UNAVAILABLE, "failed to get storage for orphan blob cleanup: " .. tostring(storage_err), true)
                     end
                     local _, remove_err = storage:remove(blob.storage_path :: string)
                     if remove_err ~= nil then
@@ -73,20 +73,20 @@ function artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
                         end
                     end
                     if remove_err ~= nil then
-                        return nil, "failed to remove orphan blob bytes: " .. tostring(remove_err)
+                        return nil, typed(errors.UNAVAILABLE, "failed to remove orphan blob bytes: " .. tostring(remove_err), true)
                     end
 
                     local _, delete_err = sql.builder.delete("kickside_upload_artifact_blobs")
                         :where("blob_id = ?", blob_id)
                         :run_with(db)
                         :exec()
-                    if delete_err then return nil, "failed to delete orphan artifact blob: " .. delete_err end
+                    if delete_err then return nil, typed(errors.INTERNAL, "failed to delete orphan artifact blob: " .. tostring(delete_err), true) end
                     removed = removed + 1
                 end
             end
         end
     end
-    return removed
+    return removed, nil
 end
 
 -- Delete an upload's artifacts and chunks, then reclaim any blob those artifacts held that
@@ -97,8 +97,8 @@ end
 -- rather than relying on the upload-row cascade. Order matters: gather the candidate
 -- blob_ids first, delete the artifacts (which drops the references), then collect the
 -- blobs that are now orphaned.
-function artifact_cleanup_repo.delete_for_upload(upload_id)
-    if not upload_id or upload_id == "" then return nil, "upload_id is required" end
+function artifact_cleanup_repo.delete_for_upload(upload_id: string?): ({ removed: integer? }?, error?)
+    if not upload_id or upload_id == "" then return nil, typed(errors.INVALID, "upload_id is required", false) end
     local db, err = resources.get_db()
     if err then return nil, err end
 
@@ -109,7 +109,7 @@ function artifact_cleanup_repo.delete_for_upload(upload_id)
         :query()
     if artifacts_err then
         db:release()
-        return nil, "failed to list artifacts for delete: " .. artifacts_err
+        return nil, typed(errors.INTERNAL, "failed to list artifacts for delete: " .. tostring(artifacts_err), true)
     end
 
     local candidate_ids = {}
@@ -125,7 +125,7 @@ function artifact_cleanup_repo.delete_for_upload(upload_id)
         :exec()
     if chunks_err then
         db:release()
-        return nil, "failed to delete upload chunks: " .. chunks_err
+        return nil, typed(errors.INTERNAL, "failed to delete upload chunks: " .. tostring(chunks_err), true)
     end
 
     local _, delete_err = sql.builder.delete("kickside_upload_artifacts")
@@ -134,13 +134,13 @@ function artifact_cleanup_repo.delete_for_upload(upload_id)
         :exec()
     if delete_err then
         db:release()
-        return nil, "failed to delete upload artifacts: " .. delete_err
+        return nil, typed(errors.INTERNAL, "failed to delete upload artifacts: " .. tostring(delete_err), true)
     end
 
     local removed, collect_err = artifact_cleanup_repo.collect_orphan_blobs(db, candidate_ids)
     db:release()
     if collect_err then return nil, collect_err end
-    return { removed = removed }
+    return { removed = removed }, nil
 end
 
 local function retention_error(message: string, kind: any): any

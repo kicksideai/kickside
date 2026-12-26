@@ -39,6 +39,7 @@ entries:
   - name: artifact_cleanup_repo
     kind: library.lua
     meta:
+      private: true
       comment: Repository for artifact blob orphan collection and per-upload artifact teardown.
     source: file://artifact_cleanup_repo.lua
     modules: [sql]
@@ -49,6 +50,7 @@ entries:
   - name: relocation_cleanup_repo
     kind: library.lua
     meta:
+      private: true
       comment: Persist superseded storage paths with relocation and retire them after successful reference-aware cleanup.
     source: file://relocation_cleanup_repo.lua
     modules: [json]
@@ -83,6 +85,7 @@ entries:
   - name: processing_intent_repo
     kind: library.lua
     meta:
+      private: true
       comment: Durable processing enqueue acknowledgement owned by uploads.
     source: file://processing_intent_repo.lua
     modules: [time, sql]
@@ -126,6 +129,7 @@ entries:
   - name: uploads_events
     kind: library.lua
     meta:
+      private: true
       comment: Upload lifecycle event vocabulary and foreground user-operation appends.
     source: file://events.lua
     modules: [logger]
@@ -165,6 +169,8 @@ entries:
 
   - name: read_model_retention
     kind: library.lua
+    meta:
+      private: true
     source: file://read_model_retention.lua
     modules:
     - sql
@@ -183,6 +189,8 @@ entries:
 
   - name: read_model_owner_delete
     kind: library.lua
+    meta:
+      private: true
     source: file://read_model_owner_delete.lua
     modules:
     - sql
@@ -228,6 +236,8 @@ entries:
 
   - name: token_unpack_read
     kind: function.lua
+    meta:
+      private: true
     source: file://upload_tokens.lua
     method: unpack_read_entry
     modules: [crypto, base64, json, env]

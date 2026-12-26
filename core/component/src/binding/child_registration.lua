@@ -4,7 +4,7 @@ local envelope = require("envelope")
 local registration = require("registration")
 local context_policy = require("context_policy")
 
-local function register(request, parent_custody: boolean, attachment: table?)
+local function register(request: any, parent_custody: boolean, attachment: table?): any
     -- Static invocation retains the ordinary register method's admission.
     local service, open_err = context_policy.get_component_service()
     if open_err then return envelope.from_error(open_err) end
@@ -17,11 +17,11 @@ local function register(request, parent_custody: boolean, attachment: table?)
     return registration.handle(request, parent_custody, attachment)
 end
 
-local function register_owned_child(request)
+local function register_owned_child(request: any): any
     return register(request, true, nil)
 end
 
-local function register_root_attachment(request, custodian_id: string, plugin_id: string)
+local function register_root_attachment(request: any, custodian_id: string, plugin_id: string): any
     return register(request, false, {custodian_id = custodian_id, plugin_id = plugin_id})
 end
 

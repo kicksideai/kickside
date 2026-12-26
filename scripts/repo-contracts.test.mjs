@@ -1523,19 +1523,8 @@ function findBareRetryableViolations(source) {
   return found
 }
 
-// Existing legacy sites tracked for follow-up cleanup; new code must always compare :retryable() explicitly.
-const LEGACY_BARE_RETRYABLE_FILES = new Set([
-  'core/component/src/persist/delete_custody.lua',
-  'core/core/src/lifecycle/boot.lua',
-  'core/core/src/lifecycle/reaper.lua',
-  'core/core/src/retention/service/owner_hooks.lua',
-  'core/jobs/src/persist/lifecycle_transition.lua',
-  'platform/oauth/src/refresh_worker.lua',
-  'platform/security/src/api/delegation.lua',
-  'platform/uploads/src/pipeline.lua',
-  'platform/uploads/src/retention.lua',
-  'platform/uploads/src/service/process_job.lua',
-])
+// All non-test Lua files in this repository must compare :retryable() explicitly.
+const LEGACY_BARE_RETRYABLE_FILES = new Set()
 
 function checkNoBareRetryableTruthiness(root, { allowLegacyFiles = LEGACY_BARE_RETRYABLE_FILES } = {}) {
   const errors = []

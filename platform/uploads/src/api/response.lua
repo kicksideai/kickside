@@ -5,7 +5,7 @@ local metadata_sanitizer = require("metadata_sanitizer")
 local upload_mime = require("upload_mime")
 
 -- Normalize old numeric timestamps and current RFC3339 strings for frontend use.
-local function format_date(timestamp)
+local function format_date(timestamp: any): string?
     if timestamp == nil then return nil end
     if type(timestamp) == "string" then
         if timestamp == "" then return nil end

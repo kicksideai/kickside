@@ -8,8 +8,23 @@ local original_read = require("original_read")
 local types = require("types")
 local upload_mime = require("upload_mime")
 
+local function write_error(res: any, err: any, fallback: string?): ()
+    local status = http_errors.classify(err)
+    res:set_status(status)
+    res:set_content_type(http.CONTENT.JSON)
+    if status >= 500 then
+        res:write_json(http_errors.response(err, fallback and { message = fallback } or nil))
+        return
+    end
+    res:write_json({ success = false, error = tostring(err) })
+end
+
+local function missing_http_context(): error
+    return (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
+end
+
 -- document is true when the browser can show the response as a page.
-local function send(res: any, upload: any, bearer: boolean, document: boolean)
+local function send(res: any, upload: any, bearer: boolean, document: boolean): (any?, any?)
     local storage = uploads_resources.get_storage(upload.storage_id :: string)
     if not storage or not storage:exists(upload.storage_path) then
         res:set_status(http.STATUS.NOT_FOUND)
@@ -54,11 +69,11 @@ local function send(res: any, upload: any, bearer: boolean, document: boolean)
 end
 
 -- Stream original bytes after verifying upload access or an authorized reference.
-local function raw_handler()
+local function raw_handler(): (any?, any?)
     local req = http.request()
     local res = http.response()
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, missing_http_context()
     end
 
     local uuid = req:param("uuid")
@@ -71,9 +86,7 @@ local function raw_handler()
 
     local upload, err = upload_query_repo.get(uuid)
     if err and not errors.is(err, errors.NOT_FOUND) then
-        res:set_status(http_errors.classify(err))
-        res:set_content_type(http.CONTENT.JSON)
-        res:write_json({success = false, error = tostring(err)})
+        write_error(res, err, "Failed to read upload")
         return
     end
     if not upload then
@@ -94,9 +107,13 @@ local function raw_handler()
         local _, access_err = original_read.authorize(upload :: types.UploadReadRef)
         if access_err then
             local details = access_err:details() or {}
-            res:set_status(details.code == "authentication_required" and http.STATUS.UNAUTHORIZED or http_errors.classify(access_err))
-            res:set_content_type(http.CONTENT.JSON)
-            res:write_json({success = false, error = tostring(access_err)})
+            if details.code == "authentication_required" then
+                res:set_status(http.STATUS.UNAUTHORIZED)
+                res:set_content_type(http.CONTENT.JSON)
+                res:write_json({ success = false, error = tostring(access_err) })
+                return
+            end
+            write_error(res, access_err)
             return
         end
     end
@@ -106,11 +123,11 @@ end
 
 -- Stream original bytes for a read token alone. This handler has no session:
 -- the token is checked before any lookup.
-local function token_raw_handler()
+local function token_raw_handler(): (any?, any?)
     local req = http.request()
     local res = http.response()
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, missing_http_context()
     end
 
     local uuid = req:param("uuid")

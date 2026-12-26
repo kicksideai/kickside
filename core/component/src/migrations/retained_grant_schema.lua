@@ -9,31 +9,31 @@ local indexes = {
     idx_kickside_component_access_subject_mask = "subject_type,subject_id,access_mask",
 }
 
-function M.query(tx, statement)
+function M.query(tx: any, statement: string): { any }
     local rows, err = tx:query(statement)
     if err then error(err) end
     return rows
 end
 
-function M.execute(tx, statement)
+function M.execute(tx: any, statement: string): ()
     local _, err = tx:execute(statement)
     if err then error(err) end
 end
 
-local function pg_key(tx)
+local function pg_key(tx: any): { any }
     return M.query(tx, [[SELECT con.conname AS name, string_agg(a.attname, ',' ORDER BY k.ord) AS cols
         FROM pg_constraint con CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS k(attnum,ord)
         JOIN pg_attribute a ON a.attrelid=con.conrelid AND a.attnum=k.attnum
         WHERE con.conrelid='kickside_component_access'::regclass AND con.contype='u' GROUP BY con.conname]])
 end
 
-local function sqlite_key(tx, table_name)
+local function sqlite_key(tx: any, table_name: string?): { any }
     return M.query(tx, [[SELECT i.name, (SELECT group_concat(name, ',') FROM
         (SELECT name FROM pragma_index_info(i.name) ORDER BY seqno)) AS cols
         FROM pragma_index_list(']] .. (table_name or ACCESS) .. [[') i WHERE i.origin='u']])
 end
 
-function M.shape(tx, pg)
+function M.shape(tx: any, pg: boolean): ({ typed: boolean, untyped: { string } }, boolean)
     local keys = pg and pg_key(tx) or sqlite_key(tx)
     local key = {typed = false, untyped = {}}
     for _, constraint in ipairs(keys) do
@@ -55,11 +55,11 @@ function M.shape(tx, pg)
     return key, not key.typed or default ~= nil
 end
 
-local function quote(name)
+local function quote(name: string): string
     return '"' .. name:gsub('"', '""') .. '"'
 end
 
-function M.postgres(tx, key, legacy)
+function M.postgres(tx: any, key: { typed: boolean, untyped: { string } }, legacy: boolean): ()
     if legacy then
         if #M.query(tx, [[SELECT 1 FROM pg_constraint WHERE contype='f'
             AND confrelid='kickside_component_access'::regclass LIMIT 1]]) > 0 then
@@ -83,7 +83,7 @@ function M.postgres(tx, key, legacy)
     end
 end
 
-function M.sqlite(tx, key, legacy)
+function M.sqlite(tx: any, key: { typed: boolean, untyped: { string } }, legacy: boolean): ()
     -- DROP TABLE may cascade into an extension table even with no explicit DELETE.
     if #M.query(tx, [[SELECT 1 FROM sqlite_schema s JOIN pragma_foreign_key_list(s.name) f
         WHERE s.type='table' AND f."table"='kickside_component_access' COLLATE NOCASE LIMIT 1]]) > 0 then

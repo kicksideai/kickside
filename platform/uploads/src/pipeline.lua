@@ -386,8 +386,8 @@ local function enqueue_upload_token(upload, token: string, success, error_msg, t
 end
 
 local function callback_error(current: CallbackError?, failure: CallbackError): CallbackError
-    if current == nil or (type(current) == "userdata" and not current:retryable()
-            and (type(failure) ~= "userdata" or failure:retryable())) then
+    if current == nil or (type(current) == "userdata" and (current :: error):retryable() == false
+            and (type(failure) ~= "userdata" or (failure :: error):retryable() ~= false)) then
         return failure
     end
     return current

@@ -6,7 +6,7 @@ local component_command = require("component_command")
 local committed_error = require("committed_error")
 local component_lifecycle = require("component_lifecycle")
 
-local function handle(request_dto)
+local function handle(request_dto: any): any
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
     end

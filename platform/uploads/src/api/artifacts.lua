@@ -14,12 +14,33 @@ local upload_mime = require("upload_mime")
 local binding_errors = require("binding_errors")
 local log = require("logger"):named("kickside.uploads.api.artifacts")
 
-local function json_error(res: any, status: any, message: string, details: any?)
+local function json_error(res: any, status: any, message: string, details: any?): ()
     res:set_status(status)
     res:set_content_type(http.CONTENT.JSON)
     local body: { [string]: any } = { success = false, error = message }
-    if details then body.details = tostring(details) end
+    if details ~= nil and (tonumber(status) or 500) < 500 then
+        body.details = tostring(details)
+    end
     res:write_json(body)
+end
+
+local function write_error(res: any, err: any, fallback: string?): ()
+    local status = http_errors.classify(err)
+    res:set_status(status)
+    res:set_content_type(http.CONTENT.JSON)
+    if status >= 500 then
+        res:write_json(http_errors.response(err, fallback and { message = fallback } or nil))
+        return
+    end
+    if fallback then
+        res:write_json({ success = false, error = fallback, details = tostring(err) })
+        return
+    end
+    res:write_json({ success = false, error = tostring(err) })
+end
+
+local function missing_http_context(): error
+    return (errors.new({ kind = errors.INTERNAL, message = "Failed to get HTTP context", retryable = false }) :: error)
 end
 
 local function require_owned_upload(req: any, res: any): (any?, string?)
@@ -43,7 +64,7 @@ local function require_owned_upload(req: any, res: any): (any?, string?)
 
     local upload, err = upload_query_repo.get(upload_id)
     if err and not errors.is(err, errors.NOT_FOUND) then
-        json_error(res, http_errors.classify(err), tostring(err))
+        write_error(res, err)
         return nil, "lookup_failed"
     end
     if not upload then
@@ -55,7 +76,7 @@ local function require_owned_upload(req: any, res: any): (any?, string?)
         if errors.is(access_err, errors.PERMISSION_DENIED) or errors.is(access_err, errors.NOT_FOUND) then
             json_error(res, http.STATUS.NOT_FOUND, "Upload not found")
         else
-            json_error(res, http_errors.classify(access_err), tostring(access_err))
+            write_error(res, access_err)
         end
         return nil, "forbidden"
     end
@@ -71,7 +92,7 @@ local function require_readable_upload(req: any, res: any, artifact_id: string?)
 
     local upload, err = upload_query_repo.get(upload_id)
     if err and not errors.is(err, errors.NOT_FOUND) then
-        json_error(res, http_errors.classify(err), tostring(err))
+        write_error(res, err)
         return nil, "lookup_failed"
     end
     if not upload then
@@ -101,7 +122,7 @@ local function require_readable_upload(req: any, res: any, artifact_id: string?)
         if errors.is(access_err, errors.PERMISSION_DENIED) or errors.is(access_err, errors.NOT_FOUND) then
             json_error(res, http.STATUS.NOT_FOUND, "Upload not found")
         else
-            json_error(res, http_errors.classify(access_err), tostring(access_err))
+            write_error(res, access_err)
         end
         return nil, "forbidden"
     end
@@ -172,11 +193,11 @@ end
 -- An upload can fan out into hundreds of extracted parts (page images), so the
 -- parts are paginated. The primary content artifact (the converted markdown) is
 -- returned separately and in full, since it is the panel's default view.
-local function artifacts_handler()
+local function artifacts_handler(): (any?, error?)
     local req = http.request()
     local res = http.response()
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, missing_http_context()
     end
     res:set_content_type(http.CONTENT.JSON)
 
@@ -189,13 +210,13 @@ local function artifacts_handler()
 
     local total, count_err = artifact_parts_repo.count_artifact_parts(upload.uuid)
     if count_err then
-        json_error(res, http.STATUS.INTERNAL_ERROR, "Failed to count artifacts", count_err)
+        write_error(res, count_err, "Failed to count artifacts")
         return
     end
 
     local parts, parts_err = artifact_parts_repo.list_artifact_parts(upload.uuid, limit, offset)
     if parts_err then
-        json_error(res, http.STATUS.INTERNAL_ERROR, "Failed to list artifacts", parts_err)
+        write_error(res, parts_err, "Failed to list artifacts")
         return
     end
 
@@ -203,12 +224,12 @@ local function artifacts_handler()
     for i, artifact in ipairs(parts or {}) do
         local description, part_err = upload_mime.describe(upload.mime_type, filename, artifact)
         if part_err then
-            json_error(res, http_errors.classify(part_err), "Failed to describe upload artifact", part_err)
+            write_error(res, part_err, "Failed to describe upload artifact")
             return
         end
         local public, delivery_err = public_artifact(upload_id, artifact, description)
         if delivery_err then
-            json_error(res, http_errors.classify(delivery_err), "Failed to obtain artifact delivery URL")
+            write_error(res, delivery_err, "Failed to obtain artifact delivery URL")
             return
         end
         public_artifacts[i] = public
@@ -217,14 +238,14 @@ local function artifacts_handler()
     local primary_public: { [string]: any }? = nil
     local primary, primary_err, description = artifact_parts_repo.get_primary_content_artifact(upload.uuid, { upload = upload, include_files = true })
     if primary_err and not errors.is(primary_err, errors.NOT_FOUND) then
-        json_error(res, http_errors.classify(primary_err), "Failed to get primary upload artifact", primary_err)
+        write_error(res, primary_err, "Failed to get primary upload artifact")
         return
     end
     if primary then
         local delivery_err
         primary_public, delivery_err = public_artifact(upload_id, primary, description)
         if delivery_err then
-            json_error(res, http_errors.classify(delivery_err), "Failed to obtain artifact delivery URL")
+            write_error(res, delivery_err, "Failed to obtain artifact delivery URL")
             return
         end
     end
@@ -234,7 +255,7 @@ local function artifacts_handler()
         local describe_err
         source, describe_err = upload_mime.describe(upload.mime_type, filename)
         if describe_err then
-            json_error(res, http_errors.classify(describe_err), "Failed to describe upload content", describe_err)
+            write_error(res, describe_err, "Failed to describe upload content")
             return
         end
     end
@@ -262,7 +283,7 @@ local function safe_filename(value: any): string
 end
 
 -- document is true when the browser can show the response as a page.
-local function send_artifact(res: any, upload: any, artifact_id: string, bearer: boolean, document: boolean)
+local function send_artifact(res: any, upload: any, artifact_id: string, bearer: boolean, document: boolean): ()
     local content, content_err, blob, artifact = artifact_content_repo.read_artifact_content(upload.uuid, artifact_id)
     if content_err or type(content) ~= "string" then
         local details = type(content_err) == "userdata" and (content_err :: error):details()
@@ -292,11 +313,11 @@ local function send_artifact(res: any, upload: any, artifact_id: string, bearer:
     res:write(content)
 end
 
-local function artifact_raw_handler()
+local function artifact_raw_handler(): (any?, error?)
     local req = http.request()
     local res = http.response()
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, missing_http_context()
     end
 
     local artifact_id = req:param("artifact_id")
@@ -312,11 +333,11 @@ end
 
 -- Serve artifact bytes for a read token alone. This handler has no session:
 -- the token is checked before any lookup.
-local function token_artifact_raw_handler()
+local function token_artifact_raw_handler(): (any?, error?)
     local req = http.request()
     local res = http.response()
     if not req or not res then
-        return nil, "Failed to get HTTP context"
+        return nil, missing_http_context()
     end
 
     local upload_id = req:param("uuid")

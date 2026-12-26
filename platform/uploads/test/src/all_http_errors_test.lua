@@ -65,7 +65,17 @@ local function exercise(adapter, message, failure, status, stream)
         generate_presigned_url = function() return nil, failure end,
     } }).handler()
     test.eq(captured.status, status)
-    test.eq(encode(captured.body), encode({ success = false, error = message, details = tostring(failure) }))
+    if status >= 500 then
+        local body_json = encode(captured.body)
+        test.is_false(captured.body.success)
+        test.eq(captured.body.error, message)
+        test.is_nil(captured.body.details)
+        if type(failure) == "string" or (type(failure) == "userdata" and failure:message() ~= message) then
+            test.is_nil(body_json:find(tostring(failure), 1, true), "5xx body leaked raw error: " .. body_json)
+        end
+    else
+        test.eq(encode(captured.body), encode({ success = false, error = message, details = tostring(failure) }))
+    end
     return warnings
 end
 return test.run_cases(function()
@@ -143,13 +153,15 @@ return test.run_cases(function()
             end
         end)
 
-        test.it("reports settings read errors before parsing multipart data", function()
+        test.it("reports settings read errors before parsing multipart data without leaking internal details", function()
             local runtime, security, captured = context('{}')
             local failure = errors.new({ kind = errors.UNAVAILABLE, message = "Settings cache unavailable" })
             create_api.new({ http = runtime, security = security,
                 contract = settings_contract(captured, nil, failure) }).handler()
-            test.eq(captured.status, 500)
-            test.eq(captured.body.details, tostring(failure))
+            test.eq(captured.status, 503)
+            test.eq(captured.body.error, "Failed to read upload settings")
+            test.is_nil(captured.body.details)
+            test.is_nil((encode(captured.body):find("Settings cache unavailable", 1, true)))
             test.is_nil(captured.memory_bytes)
         end)
 
@@ -167,6 +179,18 @@ return test.run_cases(function()
         test.it("keeps plain failures internal in all handlers", function()
             for _, row in ipairs({ { create_api, "Failed to upload file" }, { complete_api, "Failed to complete upload" },
                 { presign_api, "Failed to generate presigned URL" } }) do exercise(row[1], row[2], "not_found", 500) end
+        end)
+
+        test.it("returns structured internal errors when HTTP context is missing", function()
+            local empty_http = { request = function() return nil end, response = function() return nil end,
+                STATUS = http.STATUS, CONTENT = http.CONTENT }
+            for _, adapter in ipairs({ create_api, complete_api, presign_api }) do
+                local ok, err = adapter.new({ http = empty_http }).handler()
+                test.is_nil(ok)
+                test.eq(type(err), "userdata")
+                test.is_true(errors.is(err, errors.INTERNAL))
+                test.eq(err:retryable(), false)
+            end
         end)
     end)
 end)

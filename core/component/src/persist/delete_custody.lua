@@ -110,7 +110,7 @@ function M.validate(nodes: { table }, root_id: string, viewer_id: string?): erro
             local refusal = delete_admission.validate({ component_id = node.component_id, impl_id = node.impl_id })
             if refusal then
                 local kind = refusal:kind()
-                if refusal:retryable() or kind == errors.INTERNAL or kind == errors.UNAVAILABLE then return refusal end
+                if refusal:retryable() == true or kind == errors.INTERNAL or kind == errors.UNAVAILABLE then return refusal end
                 local child: table? = nil
                 local visible = viewer_id == nil
                 local db, open_err = sql.get(ops.db_id())

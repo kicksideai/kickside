@@ -169,6 +169,8 @@ entries:
 
   - name: retained_grant_schema
     kind: library.lua
+    meta:
+      private: true
     source: file://retained_grant_schema.lua
 
   - name: 18_retained_grants
