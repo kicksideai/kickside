@@ -61,6 +61,7 @@ describe('shell navigation after appearance saves', () => {
     surfaces.loaded.value = true
     const wrapper = mount(App, { attachTo: document.body })
     await flushPromises()
+    api.get.mockClear()
     const shell = wrapper.element
     for (const count of [1, 2]) {
       api.get.mockResolvedValueOnce({ data: {

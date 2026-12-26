@@ -355,6 +355,7 @@ onMounted(() => {
   fetchMe()
   loadAccountItems()
   applyBranding()
+  void autoRegister.sync()
   window.addEventListener('focus', refreshNavOnResume)
   document.addEventListener('visibilitychange', refreshNavOnResume)
   window.addEventListener('kickside:nav-changed', refreshShellRegistryState)

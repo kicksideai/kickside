@@ -48,7 +48,7 @@ export function createAutoRegisterSync(
   async function runOnce(): Promise<void> {
     let response: { data?: ComponentsListResponse } | undefined
     try {
-      response = await api.get('/views/components/list', {
+      response = await api.get('/api/v1/views/components/list', {
         params: { auto_register: true },
       })
     } catch {
