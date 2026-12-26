@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.83](https://github.com/kicksideai/kickside/compare/core-v0.3.82...core-v0.3.83) (2026-12-26)
+
+
+### Bug Fixes
+
+* **core:** enable SQLite incremental auto_vacuum via migration 26 and reap orphaned lifecycle.* threads ([#1608](https://github.com/kicksideai/kickside/issues/1608)) ([245e0e3](https://github.com/kicksideai/kickside/commit/245e0e3eb21b8785c4217ab7b2b4e7a024aecb68))
+
 ## [0.3.82](https://github.com/kicksideai/kickside/compare/core-v0.3.81...core-v0.3.82) (2026-12-26)
 
 
