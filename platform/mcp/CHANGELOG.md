@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.30](https://github.com/kicksideai/kickside/compare/mcp-v0.2.29...mcp-v0.2.30) (2026-12-26)
+
+
+### Bug Fixes
+
+* **mcp:** retry serializable admission on PostgreSQL 40001 conflicts ([#1596](https://github.com/kicksideai/kickside/issues/1596)) ([f74662a](https://github.com/kicksideai/kickside/commit/f74662a11cea311c8a727f6c2168bfd2eef8bcfe))
+
 ## [0.2.29](https://github.com/kicksideai/kickside/compare/mcp-v0.2.28...mcp-v0.2.29) (2026-12-26)
 
 
