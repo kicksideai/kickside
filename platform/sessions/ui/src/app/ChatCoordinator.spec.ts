@@ -1829,6 +1829,14 @@ describe('startup and teardown', () => {
 })
 
 describe('first message waits for Host approval surface', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('mounts the session page before sending the first message once startup handshakes ack', async () => {
     const { world } = start({ page: 'app', route: '/sessions' })
     const sentMessages: Json[] = []
@@ -1861,5 +1869,200 @@ describe('first message waits for Host approval surface', () => {
     expect(sentMessages).toEqual([
       { type: 'session_message', session_id: 's-first', data: { text: 'Hello marked tool' } },
     ])
+  })
+
+  it('cancels the first surface wait on a rapid second startChat and never sends to the superseded session', async () => {
+    const { world } = start({ page: 'app', route: '/sessions' })
+    const sentMessages: Json[] = []
+    let opens = 0
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        opens += 1
+        const id = opens === 1 ? 's-first' : 's-second'
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: id } })
+      }
+      sentMessages.push(command)
+      return Promise.resolve({ topic: `session:${command.session_id}:message:m-1`, data: { type: 'received' } })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-1', token: 'tok-1', message: 'First message' },
+    })
+    await world.flush()
+
+    expect(world.topics.get('session:s-first')?.size).toBe(1)
+    expect(sentMessages).toHaveLength(0)
+
+    // Rapid second start while s-first is still waiting for its approval surface.
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-2', token: 'tok-2', message: 'Second message' },
+    })
+    expect(world.topics.get('session:s-first')?.size).toBe(0)
+
+    await world.flush()
+    expect(world.topics.get('session:s-second')?.size).toBe(1)
+
+    for (const handler of [...(world.topics.get('session:s-second') ?? [])]) {
+      handler({ topic: 'session:s-second', data: { type: 'command_response', success: true } })
+      handler({ topic: 'session:s-second', data: { type: 'command_response', success: true } })
+    }
+    await vi.advanceTimersByTimeAsync(1_600)
+    await world.flush()
+
+    expect(sentMessages).toEqual([
+      { type: 'session_message', session_id: 's-second', data: { text: 'Second message' } },
+    ])
+    expect(world.topics.get('session:s-first')?.size).toBe(0)
+    expect(world.topics.get('session:s-second')?.size).toBe(0)
+    expect(world.host.toast).not.toHaveBeenCalled()
+  })
+
+  it('cancels the pending surface wait on openSession and does not send or toast on the new session', async () => {
+    const { world } = start({ page: 'app', route: '/sessions' })
+    const sentMessages: Json[] = []
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: 's-first' } })
+      }
+      sentMessages.push(command)
+      return Promise.resolve({ topic: 'error', data: { type: 'error' } })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-1', token: 'tok-1', message: 'Superseded message' },
+    })
+    await world.flush()
+
+    expect(world.topics.get('session:s-first')?.size).toBe(1)
+
+    world.openSession('s-existing')
+    expect(world.topics.get('session:s-first')?.size).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(1_600)
+    await world.flush()
+
+    expect(sentMessages).toHaveLength(0)
+    expect(world.host.toast).not.toHaveBeenCalled()
+    expect(world.navigate).toHaveBeenLastCalledWith('/sessions/s-existing')
+  })
+
+  it('keeps the surface wait when arriving at the started session, and cancels it when navigating away', async () => {
+    const { world } = start({ page: 'app', route: '/sessions' })
+    const sentMessages: Json[] = []
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: 's-first' } })
+      }
+      sentMessages.push(command)
+      return Promise.resolve({ topic: 'session:s-first:message:m-1', data: { type: 'received' } })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-1', token: 'tok-1', message: 'Hello route' },
+    })
+    await world.flush()
+
+    // Arriving at the started session itself keeps the watcher active.
+    world.go('/sessions/s-first')
+    await world.flush()
+    expect(world.topics.get('session:s-first')?.size).toBe(1)
+
+    // Navigating away cancels the watcher and prevents sending.
+    world.go('/agents')
+    expect(world.topics.get('session:s-first')?.size).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(1_600)
+    await world.flush()
+
+    expect(sentMessages).toHaveLength(0)
+    expect(world.host.toast).not.toHaveBeenCalled()
+  })
+
+  it('cancels a pending drawer surface wait when picking another session in the drawer selector', async () => {
+    const { world } = start({ route: '/keeper' })
+    const sentMessages: Json[] = []
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: 's-drawer' } })
+      }
+      sentMessages.push(command)
+      return Promise.resolve({ topic: 'session:s-drawer:message:m-1', data: { type: 'received' } })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'chat',
+      payload: { id: 'req-1', token: 'tok-1', message: 'Drawer hello' },
+    })
+    await world.flush()
+
+    expect(world.topics.get('session:s-drawer')?.size).toBe(1)
+
+    // The drawer announcing the newly mounted session itself keeps the watcher active.
+    world.pick('s-drawer')
+    expect(world.topics.get('session:s-drawer')?.size).toBe(1)
+
+    // Picking a different session cancels it immediately.
+    world.pick('s-other')
+    expect(world.topics.get('session:s-drawer')?.size).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(1_600)
+    await world.flush()
+
+    expect(sentMessages).toHaveLength(0)
+    expect(world.host.toast).not.toHaveBeenCalled()
+  })
+
+  it('suppresses rejected toast when superseded during sendFirstMessage, while preserving the draft', async () => {
+    const { world } = start({ page: 'app', route: '/sessions' })
+    let resolveSend!: (value: Json) => void
+    world.exchange.mockImplementation((command: Json) => {
+      if (command.type === 'session_open') {
+        return Promise.resolve({ topic: 'session.opened', data: { session_id: 's-first' } })
+      }
+      return new Promise<Json>((resolve) => { resolveSend = resolve })
+    })
+
+    world.emit({
+      channel: 'kickside:chat-start-request',
+      sourcePanelId: 'main',
+      payload: { id: 'req-1', token: 'tok-1', message: 'Draft me on reject' },
+    })
+    await world.flush()
+
+    for (const handler of [...(world.topics.get('session:s-first') ?? [])]) {
+      handler({ topic: 'session:s-first', data: { type: 'command_response', success: true } })
+      handler({ topic: 'session:s-first', data: { type: 'command_response', success: true } })
+    }
+    await world.flush()
+
+    // User switches to another session while sendFirstMessage is still awaiting a reply.
+    world.openSession('s-other')
+    resolveSend({ topic: 'error', data: { type: 'error' } })
+    await world.flush()
+
+    expect(world.host.toast).not.toHaveBeenCalled()
+
+    // Returning to s-first still finds the rejected text saved in its draft.
+    world.go('/sessions/s-first')
+    world.emit({
+      channel: 'kickside:chat-draft',
+      sourcePanelId: 'main',
+      payload: { kind: 'read', sessionId: 's-first', requestId: 42 },
+    })
+    await world.flush()
+
+    expect(world.bus.send).toHaveBeenCalledWith('main', 'kickside:chat-draft', {
+      requestId: 42,
+      draft: 'Draft me on reject',
+    })
   })
 })

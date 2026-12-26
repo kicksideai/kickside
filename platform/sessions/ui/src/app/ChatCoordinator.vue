@@ -92,6 +92,15 @@ interface PendingStart {
   seen: boolean
 }
 
+/** A started session waiting for its approval surface or first-message reply. */
+interface ActiveDelivery {
+  sessionId: string
+  fullPage: boolean
+  controller: AbortController
+  surface: ReturnType<typeof watchApprovalSurface>
+  seen: boolean
+}
+
 const host = useHost<typeof proxyHost>()
 const bus = useLayoutBus()
 const manager = host ? getLayoutManager(host) : null
@@ -118,6 +127,7 @@ let lastChatDrawer = false
 let lastArtifactDrawer = false
 let lastSyncKey = ''
 let pending: PendingStart | null = null
+let activeDelivery: ActiveDelivery | null = null
 /**
  * The session this coordinator's latest patch gave the panel, until the
  * snapshot shows it. A patch applies in a later task, so until then the
@@ -186,6 +196,9 @@ function patchChat(props: Record<string, unknown>) {
 function noteSnapshot(layout: LayoutLike) {
   const props = panelProps(layout, CHAT_PANEL_ID)
   if (pending && props.startRequest === pending.request && !text(props.sessionId)) pending.seen = true
+  if (activeDelivery && !activeDelivery.fullPage && text(props.sessionId) === activeDelivery.sessionId) {
+    activeDelivery.seen = true
+  }
   if (patchedSession !== null && text(props.sessionId) === patchedSession) patchedSession = null
 }
 
@@ -328,7 +341,31 @@ function setPending(next: PendingStart | null, result: 'finished' | 'failed' = '
   if (changed) announce()
 }
 
+function cancelDelivery() {
+  const delivery = activeDelivery
+  if (!delivery) return
+  activeDelivery = null
+  delivery.controller.abort()
+  delivery.surface.cancel()
+}
+
+function beginDelivery(sessionId: string, fullPage: boolean): ActiveDelivery {
+  cancelDelivery()
+  const controller = new AbortController()
+  const surface = watchApprovalSurface(sessionId, controller.signal)
+  const delivery: ActiveDelivery = {
+    sessionId,
+    fullPage,
+    controller,
+    surface,
+    seen: false,
+  }
+  activeDelivery = delivery
+  return delivery
+}
+
 function cancelPending(error?: string) {
+  cancelDelivery()
   const start = pending
   if (!start) return
   setPending(null, 'failed', error)
@@ -336,6 +373,7 @@ function cancelPending(error?: string) {
 }
 
 function openSession(intent: ChatIntent, sessionId: string) {
+  cancelDelivery()
   const layout = readLayout()
   const current = readRoute(layout)
   applyContext(intent.context, sessionId)
@@ -370,31 +408,43 @@ async function finishStart(start: PendingStart) {
   }
   applyContext(start.context, sessionId)
   const firstMessage = start.screen?.firstMessage
-  const surface = firstMessage ? watchApprovalSurface(sessionId, lifecycleController.signal) : null
-  setPending(null, 'finished')
-  if (start.fullPage) {
-    patchChat({ sessionId: start.previousSessionId || null, startRequest: null })
-    host?.navigate(sessionPath(sessionId))
-  } else {
-    patchChat({ sessionId, startRequest: null })
-    const current = readRoute(readLayout())
-    if (isBareSessions(current)) carryIn(sessionId, current)
-  }
-  if (firstMessage && surface) {
-    await surface.wait()
-    if (lifecycleController.signal.aborted) return
+  const delivery = firstMessage ? beginDelivery(sessionId, start.fullPage) : null
+  try {
+    setPending(null, 'finished')
+    if (start.fullPage) {
+      patchChat({ sessionId: start.previousSessionId || null, startRequest: null })
+      host?.navigate(sessionPath(sessionId))
+    } else {
+      patchChat({ sessionId, startRequest: null })
+      const current = readRoute(readLayout())
+      if (isBareSessions(current)) carryIn(sessionId, current)
+    }
+    if (!firstMessage || !delivery) return
+    const isSuperseded = () =>
+      lifecycleController.signal.aborted
+      || delivery.controller.signal.aborted
+      || activeDelivery !== delivery
+    await delivery.surface.wait()
+    if (isSuperseded()) return
     const result = await sendFirstMessage(sessionId, firstMessage)
     if (lifecycleController.signal.aborted) return
+    if (result === 'rejected') drafts.write(sessionId, firstMessage)
+    if (isSuperseded()) return
     if (result === 'rejected') {
-      drafts.write(sessionId, firstMessage)
       host?.toast({ severity: 'error', summary: 'Could not send the first message', detail: 'The text is still in your draft.' })
     } else if (result === 'unconfirmed') {
       host?.toast({ severity: 'warn', summary: 'First message delivery is unconfirmed', detail: 'Check the chat history before sending it again.' })
+    }
+  } finally {
+    if (delivery) {
+      delivery.surface.cancel()
+      if (activeDelivery === delivery) activeDelivery = null
     }
   }
 }
 
 function startChat(intent: ChatIntent, token: string, screen?: StartScreenRequest) {
+  cancelDelivery()
   const layout = readLayout()
   const current = readRoute(layout)
   const fullPage = isFullPage(intent, current)
@@ -501,6 +551,7 @@ function onLayoutEvent(event: LayoutEvent) {
   // one as a request would navigate to the page it is already showing.
   if (intent.intent === 'openSession' && sessionId) {
     if (event.sourcePanelId === CHAT_PANEL_ID) {
+      if (activeDelivery && activeDelivery.sessionId !== sessionId) cancelDelivery()
       // The drawer selector supersedes an in-flight start, including a layout
       // patch that has been queued but hasn't reached the panel.
       if (pending) {
@@ -532,6 +583,15 @@ function onNavigated(prev: HostRoute, next: HostRoute, layout: LayoutLike) {
   }
   const wasSessions = isSessionsPath(prev.path)
   const isSessions = isSessionsPath(next.path)
+  if (activeDelivery) {
+    const targetId = sessionIdFromPath(next.path)
+    if (activeDelivery.fullPage) {
+      if (targetId !== activeDelivery.sessionId) cancelDelivery()
+    } else if (isSessions && targetId !== activeDelivery.sessionId
+      && !(isBareSessions(next) && held === activeDelivery.sessionId)) {
+      cancelDelivery()
+    }
+  }
   if (isSessions && !wasSessions) {
     hide(layout)
     // Bare /sessions is a blank chat; a session held in the panel moves inline.
@@ -542,6 +602,7 @@ function onNavigated(prev: HostRoute, next: HostRoute, layout: LayoutLike) {
     const left = sessionIdFromPath(prev.path)
     if (left) {
       // The session left behind takes over; any late start result is closed.
+      if (activeDelivery && activeDelivery.sessionId !== left) cancelDelivery()
       setPending(null)
       patchChat({ sessionId: left, startRequest: null })
     }
@@ -558,6 +619,7 @@ function watchPanel(layout: LayoutLike) {
     // still has its own patch queued behind that clear.
     if (key === '|') {
       if (pending?.seen) setPending(null)
+      if (activeDelivery?.seen) cancelDelivery()
       carryInRequest = null
     }
     lastPropsKey = key
@@ -646,6 +708,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   lifecycleController.abort()
+  cancelDelivery()
   stops.forEach(stop => stop())
   stops.length = 0
   ready = false
