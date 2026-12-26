@@ -66,6 +66,11 @@ import are not reported. To run one again, export it and import the artifact as
 a new automation. The new automation starts from its declared backfill, so check
 the unresolved deliveries of the retained one first.
 
+Health reports a deletion whose job stopped as a `deletions_failed` issue with
+the same count and IDs. The `owner_delete` command of an automation in deletion
+has no retry time of its own; the deletion job runs it. Each module update
+resumes a deletion that stopped on a retired cleanup step.
+
 ## Storage and retention
 
 Delivery history records sink deliveries, the first failure or wait, and the final

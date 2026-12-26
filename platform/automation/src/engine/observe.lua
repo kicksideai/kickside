@@ -4,6 +4,7 @@
 -- aggregates the caller's readable automations. Both require READ.
 
 local automation_types = require("types")
+local deletion_progress = require("deletion_progress")
 local support = require("engine_support")
 local errors = require("errors")
 local history = require("history_reader")
@@ -22,8 +23,8 @@ local MAX_PAGE_SIZE = 1000
 -- Readable automations are listed and aggregated in bounded chunks.
 local LIST_CHUNK = 500
 local AGGREGATE_CHUNK = 200
--- Health names this many automations awaiting adoption beside their count.
-local AWAITING_SAMPLE = 20
+-- An issue names this many of its automations beside their count.
+local ISSUE_SAMPLE = 20
 
 -- Before drives, poll/watch deliveries used the source version or deduplication
 -- key as their ledger identity. A ledger identity alone cannot authorize a resend.
@@ -59,6 +60,15 @@ local function awaits_adoption(context: any): boolean
     if not trigger or trigger.phase == "paused" then return false end
     local progress = (context :: Map)._trigger_progress
     return type(progress) ~= "table" or (progress :: Map).phase ~= "completed"
+end
+
+-- deletion_stopped(row) -> whether the component's accepted deletion has no job
+-- left to finish it: the job ended without removing the component, or its
+-- retention window passed.
+local function deletion_stopped(row: any): boolean
+    if row.deleting_at == nil or row.deletion_job_id == nil then return false end
+    local job = row.deletion_job
+    return type(job) ~= "table" or job.status == "dead" or job.status == "cancelled"
 end
 
 local function legacy_status(db: any, owner: string, trigger: Map, limit: number, admin: boolean): (Map?, error?)
@@ -438,13 +448,15 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return out, nil
     end
 
-    -- The ids of every automation the caller can READ.
-    local function readable_ids(actor_id: string): ({ string }?, any)
+    -- readable(actor_id) -> { ids, failed_deletions }: every automation the
+    -- caller can READ, and those whose accepted deletion no job will finish.
+    local function readable(actor_id: string): (Map?, any)
         local impl_ids, impl_err = P.automation_binding_ids()
         if impl_err or not impl_ids then return nil, impl_err end
-        if #impl_ids == 0 then return {}, nil end
-        local component = dependencies.component :: automation_types.ComponentModule
         local ids: { string } = {}
+        local failed: { string } = {}
+        if #impl_ids == 0 then return { ids = ids, failed_deletions = failed }, nil end
+        local component = dependencies.component :: automation_types.ComponentModule
         local offset = 0
         while true do
             local rows, query_err = component.query({
@@ -458,13 +470,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
             })
             if query_err then return nil, query_err end
             local page = (rows or {}) :: { automation_types.ComponentRow }
+            local _, progress_err = deletion_progress.enrich(page)
+            if progress_err then return nil, progress_err end
             for _, row in ipairs(page) do
                 ids[#ids + 1] = tostring(row.component_id)
+                if deletion_stopped(row) then failed[#failed + 1] = tostring(row.component_id) end
             end
             if #page < LIST_CHUNK then break end
             offset = offset + LIST_CHUNK
         end
-        return ids, nil
+        return { ids = ids, failed_deletions = failed }, nil
     end
 
     local function overdue_cutoff(): (string?, any)
@@ -492,7 +507,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             for _, row in ipairs(rows :: { Map }) do
                 if row.deleting_at == nil and awaits_adoption(row.private_context) then
                     out.count = out.count + 1
-                    if #out.automation_ids < AWAITING_SAMPLE then
+                    if #out.automation_ids < ISSUE_SAMPLE then
                         out.automation_ids[#out.automation_ids + 1] = tostring(row.component_id)
                     end
                 end
@@ -502,23 +517,25 @@ function part.attach(M: any, dependencies: any, P: any): ()
     end
 
     -- health() -> { degraded_drives, uncertain_items, oldest_pending_command_ms?,
-    -- overdue_count, dead_items, awaiting_adoption, delivery_failures, issues,
-    -- healthy } over the caller's readable automations.
+    -- overdue_count, dead_items, awaiting_adoption, failed_deletions,
+    -- delivery_failures, issues, healthy } over the caller's readable automations.
     function M.health(): (Map?, error?)
         local actor = (dependencies.security :: any).actor()
         local actor_id = actor and actor:id() or nil
         if type(actor_id) ~= "string" or actor_id == "" then
             return nil, automation_error("an authenticated actor is required to read automation health", errors.PERMISSION_DENIED)
         end
-        local ids, ids_err = readable_ids(actor_id :: string)
-        if ids_err or not ids then return nil, ids_err end
+        local listed, listed_err = readable(actor_id :: string)
+        if listed_err or not listed then return nil, listed_err end
+        local ids = listed.ids :: { string }
+        local failed_deletions = listed.failed_deletions :: { string }
         local cutoff, cutoff_err = overdue_cutoff()
         if cutoff_err or not cutoff then return nil, cutoff_err end
 
         local drive = dependencies.drive :: any
         local command = dependencies.command :: any
         local out: Map = { degraded_drives = 0, uncertain_items = 0, overdue_count = 0, dead_items = 0, awaiting_adoption = 0,
-            delivery_failures = {} }
+            failed_deletions = #failed_deletions, delivery_failures = {} }
         local driveless: { string } = {}
         local oldest: string? = nil
         local oldest_overdue: string? = nil
@@ -620,6 +637,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 automation_ids = awaiting.automation_ids,
                 message = "automations from an earlier release do not run and have no drives;"
                     .. " export each one, check its unresolved deliveries in its status, and import it as a new automation" }
+        end
+        if #failed_deletions > 0 then
+            issues[#issues + 1] = { code = "deletions_failed", count = #failed_deletions,
+                automation_ids = { table.unpack(failed_deletions, 1, math.min(#failed_deletions, ISSUE_SAMPLE)) },
+                message = "automation deletions stopped before they finished; delete each automation again" }
         end
         out.issues = issues
         out.healthy = #issues == 0

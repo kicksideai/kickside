@@ -13,6 +13,7 @@ local deletion_worker = require("deletion_worker")
 type Map = { [string]: any }
 
 local MANAGE = "kickside.automation.agent:automations_manage"
+local READ = "kickside.automation.agent:automations_read"
 local KIND = "kickside.automation.agent.fixture:automation_type"
 local UPGRADE = "kickside.automation:rollback_upgrade"
 local TRIGGER_TEARDOWN = "kickside.automation.trigger:trigger_service_install_rollback"
@@ -162,6 +163,33 @@ local function assert_deleted(env: Map): ()
     for name, n in pairs(rows) do test.eq(n, 0, name .. " of the uninstalled automation") end
 end
 
+-- installed_before_drives(prefix) -> an automation in the state a release
+-- before drives and declaration fences left it: its stored trigger and that
+-- runtime's rollback chain, with no drive, command or fence row.
+local function installed_before_drives(prefix: string): Map
+    local env = installed(prefix)
+    local id = env.automation_id
+    local ctx = context(id)
+    ctx._trigger = { v = 2, mode = "poll", phase = "live", spec = { source = "fixture:records" } }
+    h.exec("UPDATE kickside_components SET private_context=$1, context_revision=context_revision+1 WHERE component_id=$2",
+        { json.encode(ctx), id })
+    store_legacy(id, { poll_teardown(id) })
+    for _, owned in ipairs({ "kickside_automation_drive", "kickside_automation_op", "kickside_automation_command" }) do
+        h.exec("DELETE FROM " .. owned .. " WHERE automation_id=$1", { id })
+    end
+    h.exec("DELETE FROM kickside_component_declaration_fence WHERE component_id=$1", { id })
+    return env
+end
+
+local function deletion_issue(env: Map): Map?
+    local report, err = env.caller:call(READ, { action = "health" })
+    test.is_nil(err, tostring(err))
+    for _, issue in ipairs((report :: Map).health.issues) do
+        if issue.code == "deletions_failed" then return issue :: Map end
+    end
+    return nil
+end
+
 local function define_tests()
     test.describe("automation stored rollback upgrade", function()
         for _, already_current in ipairs({false, true}) do
@@ -239,6 +267,37 @@ local function define_tests()
             test.eq(table.concat((entry :: Map).removed, ","), TRIGGER_TEARDOWN)
 
             uninstall(env)
+            assert_deleted(env)
+        end)
+
+        test.it("uninstalls an automation installed before drives", function()
+            local env = installed_before_drives("rollback_pre_drive")
+            local id = env.automation_id
+            local report = run_upgrade()
+            test.is_nil(entry_of(report.failed, id))
+            test.not_nil(entry_of(report.upgraded, id))
+            uninstall(env)
+            test.is_nil(deletion_issue(env), "a pending deletion is not a failure")
+            assert_deleted(env)
+        end)
+
+        test.it("reports a stopped deletion of an automation installed before drives and completes it on update", function()
+            local env = installed_before_drives("rollback_pre_drive_dead")
+            local id = env.automation_id
+            uninstall(env)
+            local _, fail_err = deletion_worker.run(id)
+            test.contains(tostring(fail_err), "no handler registered for target")
+            local pending = h.query("SELECT pending_kind FROM kickside_automation_command WHERE automation_id=$1", { id })[1]
+            test.eq(pending.pending_kind, "owner_delete")
+
+            local issue = deletion_issue(env)
+            test.not_nil(issue)
+            test.eq((issue :: Map).count, 1)
+            test.eq((issue :: Map).automation_ids[1], id)
+
+            local report = run_upgrade()
+            test.is_nil(entry_of(report.failed, id))
+            test.is_nil(deletion_issue(env), "the resumed deletion is not a failure")
             assert_deleted(env)
         end)
 
