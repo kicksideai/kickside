@@ -59,6 +59,12 @@ source, including how many are dependency-blocked or were previously attempted.
 Administrators also see a bounded sample of original ledger identities and
 named dependencies. These identities identify local ledger rows. A previously
 attempted delivery still requires provider reconciliation before replay.
+These automations do not run. `GET /api/v1/automations/health` and
+AutomationsRead `action=health` report them as an `awaiting_adoption` issue with
+their count and up to 20 of their IDs. A paused trigger and a finished one-time
+import are not reported. To run one again, export it and import the artifact as
+a new automation. The new automation starts from its declared backfill, so check
+the unresolved deliveries of the retained one first.
 
 ## Storage and retention
 

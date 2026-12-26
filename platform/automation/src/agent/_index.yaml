@@ -91,7 +91,7 @@ entries:
             "next_cursor": {"type": "string", "description": "list/types/catalog/health: pass as cursor for the next page; absent on the last page."},
             "health": {
               "type": "object",
-              "description": "health: aggregate counters over the caller's readable automations and one compact, paged delivery_failures page; pass next_cursor as cursor for the next page."
+              "description": "health: aggregate counters over the caller's readable automations, issues (code, count, message; awaiting_adoption also names up to 20 automation_ids that hold no drives and do not run), and one compact, paged delivery_failures page; pass next_cursor as cursor for the next page."
             }
           },
           "required": ["success"]
