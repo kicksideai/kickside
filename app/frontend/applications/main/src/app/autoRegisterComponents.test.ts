@@ -25,7 +25,7 @@ describe('createAutoRegisterSync', () => {
     const { sync } = createAutoRegisterSync(api, { loadByTagName }, { isDefined: tag => defined.has(tag) })
     await sync()
 
-    expect(api.get).toHaveBeenCalledExactlyOnceWith('/views/components/list', { params: { auto_register: true } })
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/api/v1/views/components/list', { params: { auto_register: true } })
     expect(loadByTagName).toHaveBeenCalledExactlyOnceWith('kickside-run-state')
   })
 
