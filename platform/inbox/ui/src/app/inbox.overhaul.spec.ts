@@ -199,8 +199,25 @@ describe('Inbox organization, unread/archive, filters, and bulk actions', () => 
     expect(view.get('.kx-sub').text()).toBe('2 pending · 1 unread')
     expect(view.find('[data-testid="inbox-tab-archived"]').exists()).toBe(true)
 
+    // Each list row keeps its selection checkbox as a sibling of a semantic <button>,
+    // so accessible button names start cleanly with item.title without nested interactive controls.
+    const rowButtons = view.findAll('aside .kx-item > button.kx-item-btn')
+    expect(rowButtons).toHaveLength(2)
+    expect(rowButtons[0].find('input[type="checkbox"]').exists()).toBe(false)
+    expect(rowButtons[0].text().trim().startsWith('Alpha alert')).toBe(true)
+    expect(rowButtons[0].text().trim().startsWith('Select ')).toBe(false)
+    expect(rowButtons[1].text().trim().startsWith('Beta note')).toBe(true)
+    expect(view.findAll('aside .kx-item[role="button"]')).toHaveLength(0)
+
+    // Clicking a row's selection checkbox does not select/open the item.
+    await view.get('[data-testid="inbox-select-b"]').trigger('click')
+    await flushPromises()
+    expect(mocks.post).not.toHaveBeenCalled()
+    await view.get('[data-testid="inbox-select-b"]').trigger('click')
+    await flushPromises()
+
     // Clicking unread item triggers auto-mark-read state POST.
-    await view.findAll('.kx-item')[0].trigger('click')
+    await rowButtons[0].trigger('click')
     await flushPromises()
     expect(mocks.post).toHaveBeenCalledWith('/api/v1/inbox/a/state', { read: true })
 
