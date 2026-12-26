@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.120](https://github.com/kicksideai/kickside/compare/kickside-v0.2.119...kickside-v0.2.120) (2026-12-26)
+
+
+### Bug Fixes
+
+* **app:** match CSSOM-normalized rgba() Shiki punctuation inks for WCAG contrast ([#1611](https://github.com/kicksideai/kickside/issues/1611)) ([deac83b](https://github.com/kicksideai/kickside/commit/deac83b9dd0dc1541bfc800ae0d740920da69f89))
+
 ## [0.2.119](https://github.com/kicksideai/kickside/compare/kickside-v0.2.118...kickside-v0.2.119) (2026-12-26)
 
 
