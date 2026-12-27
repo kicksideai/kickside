@@ -11,6 +11,7 @@ interface ModuleUninstallOptions {
   installedIsRoot: (dep?: InstalledRow | null) => boolean
   installedUninstallDisabledReason: (dep: InstalledRow) => string
   installedCanUninstall: (dep?: InstalledRow | null) => boolean
+  mutationsLocked?: Ref<boolean>
   refreshAll: () => Promise<void>
   refreshSelectedDetail: () => Promise<void>
   showToast: (kind: 'ok' | 'error', message: string) => void
@@ -59,7 +60,7 @@ function blockReason(block: HubUninstallBlock): string {
   return block.message
 }
 
-export function useModuleUninstall({ hub, selected, selectedInstalledDep, installedIsRoot, installedUninstallDisabledReason, installedCanUninstall, refreshAll, refreshSelectedDetail, showToast, notifyModulesChanged }: ModuleUninstallOptions) {
+export function useModuleUninstall({ hub, selected, selectedInstalledDep, installedIsRoot, installedUninstallDisabledReason, installedCanUninstall, mutationsLocked, refreshAll, refreshSelectedDetail, showToast, notifyModulesChanged }: ModuleUninstallOptions) {
 const uninstallDialogOpen = ref(false)
 const uninstallDep = ref<InstalledRow | null>(null)
 const uninstallPolicy = ref<MigrationUninstallPolicy>('block')
@@ -91,6 +92,7 @@ const uninstallBlockedReason = computed(() => {
 })
 const uninstallActionBlockedReason = computed(() => {
   if (!uninstallDep.value) return 'No module selected.'
+  if (mutationsLocked?.value) return 'Another module update or scan is in progress.'
   if (uninstallRunning.value) return 'Uninstall is running.'
   if (uninstallPreviewLoading.value) return 'Waiting for uninstall preview to finish.'
   if (uninstallRequiredBy.value.length > 0) {
@@ -101,7 +103,7 @@ const uninstallActionBlockedReason = computed(() => {
 })
 
 async function openUninstallDialog(dep: InstalledRow) {
-  if (!installedCanUninstall(dep)) return
+  if (!installedCanUninstall(dep) || mutationsLocked?.value) return
   uninstallDep.value = dep
   uninstallPolicy.value = 'block'
   uninstallCode.value = null

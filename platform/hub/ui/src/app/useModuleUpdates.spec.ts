@@ -394,4 +394,138 @@ describe('KS-58 update scan concurrency, live stage progress, and conflict handl
     expect(f.updates.updateAllError.value?.kind).toBe('warn')
     expect(f.updates.updateAllError.value?.message).toBe(CONFLICT_MESSAGE)
   })
+
+  it('tracks live step progress, determinate percent, reassurance, and refreshes after Update one', async () => {
+    vi.useFakeTimers()
+    const f = fixture()
+    const payload = { id: 'app.deps:independent', component: 'example/independent', version: '>=1.1.0',
+      migration_policy: 'up' as const, plan_id: 'abc123' }
+    f.hub.planInstall.mockResolvedValueOnce({ success: true, applicable: true, requirements: [], install_payload: payload })
+    let resolveInstall!: (v: { success: boolean }) => void
+    f.hub.install.mockImplementationOnce(() => new Promise(resolve => { resolveInstall = resolve }))
+
+    const running = f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(f.updates.updatingComponent.value).toBe('example/independent')
+    expect(f.updates.updateBusy.value).toBe(true)
+    expect(f.updates.updateOperationTitle.value).toBe('Updating example/independent → 1.1.0')
+    expect(f.updates.updateStage.value).toBe('Applying changeset…')
+    expect(hubEventListeners.length).toBe(1)
+
+    hubEventListeners[0]({ event: 'hub.install.step', data: { step: 'governance_apply', index: 2, total: 5, status: 'running' } })
+    expect(f.updates.updateStage.value).toBe('Applying changeset…')
+    expect(f.updates.updateStepCounter.value).toEqual({ index: 2, total: 5 })
+    expect(f.updates.updateProgressPercent.value).toBe(30)
+
+    hubEventListeners[0]({ event: 'hub.install.step', data: { step: 'migrations_up', index: 3, total: 5, status: 'running' } })
+    expect(f.updates.updateStage.value).toBe('Running migrations…')
+    expect(f.updates.updateStepCounter.value).toEqual({ index: 3, total: 5 })
+    expect(f.updates.updateProgressPercent.value).toBe(50)
+
+    vi.advanceTimersByTime(13_000)
+    expect(f.updates.updateElapsedSec.value).toBe(13)
+    expect(f.updates.updateReassurance.value).toContain('Keep this page open')
+
+    hubEventListeners[0]({ event: 'hub.install.step', data: { step: 'bootloaders_run', index: 4, total: 5, status: 'running' } })
+    expect(f.updates.updateStage.value).toBe('Running bootloaders…')
+    hubEventListeners[0]({ event: 'hub.install.step', data: { step: 'services_check', index: 5, total: 5, status: 'ok' } })
+    expect(f.updates.updateStage.value).toBe('Checking services…')
+    expect(f.updates.updateProgressPercent.value).toBe(96)
+
+    resolveInstall({ success: true })
+    expect(await running).toBe(true)
+
+    expect(f.updates.updatingComponent.value).toBeNull()
+    expect(f.updates.updateBusy.value).toBe(false)
+    expect(f.updates.updateStage.value).toBe('')
+    expect(f.updates.updateStepCounter.value).toBeNull()
+    expect(f.updates.updateProgressPercent.value).toBeNull()
+    expect(f.refreshAll).toHaveBeenCalledTimes(1)
+    expect(f.refreshSelectedDetail).toHaveBeenCalledTimes(1)
+    expect(f.showToast).toHaveBeenCalledWith('ok', 'Updated example/independent to 1.1.0')
+  })
+
+  it('handles Keeper install lock message "another Hub install is still running" and PLAN_OUTDATED cleanly', async () => {
+    const f1 = fixture(true)
+    f1.hub.install.mockRejectedValueOnce(new KeeperHubError('CONFLICT', 'another Hub install is still running', 409))
+    await f1.updates.updateAllAvailable()
+    expect(f1.updates.updateScan.value['example/alpha'].status).toBe('available')
+    expect(f1.updates.updateAllError.value).toEqual({ kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE })
+
+    const f2 = fixture()
+    const payload = { id: 'app.deps:independent', component: 'example/independent', version: '>=1.1.0', migration_policy: 'up' as const }
+    f2.hub.planInstall.mockResolvedValueOnce({ success: true, applicable: true, requirements: [], install_payload: payload })
+    f2.hub.install.mockRejectedValueOnce(new KeeperHubError('PLAN_OUTDATED', 'registry moved', 409))
+    expect(await f2.updates.updateInstalledDependency(f2.updates.availableUpdates.value[0])).toBe(false)
+    expect(f2.updates.updateScan.value['example/independent'].status).toBe('available')
+    expect(f2.updates.updateAllError.value?.kind).toBe('warn')
+    expect(f2.updates.updateAllError.value?.code).toBe('PLAN_OUTDATED')
+
+    // Planning-time PLAN_OUTDATED on Update one is also treated uniformly as retryable drift.
+    const f3 = fixture()
+    f3.hub.planInstall.mockRejectedValueOnce(new KeeperHubError('PLAN_OUTDATED', 'registry moved during plan', 409))
+    expect(await f3.updates.updateInstalledDependency(f3.updates.availableUpdates.value[0])).toBe(false)
+    expect(f3.updates.updateScan.value['example/independent'].status).toBe('available')
+    expect(f3.updates.updateAllError.value?.kind).toBe('warn')
+    expect(f3.updates.updateAllError.value?.code).toBe('PLAN_OUTDATED')
+  })
+
+  it('prevents Update one from starting mid-scan and uses resolved plan version in success toast', async () => {
+    const f = fixture()
+    const versionResolvers: Array<() => void> = []
+    ;(f.hub as any).listVersions = vi.fn(() => new Promise(resolve => {
+      versionResolvers.push(() => resolve({ items: [{ version: '1.1.0', is_latest: true }] }))
+    }))
+
+    const scanPromise = f.updates.scanInstalledUpdates()
+    expect(f.updates.updateScanLoading.value).toBe(true)
+    // Mutual exclusion: Update one cannot start while a scan is in flight.
+    expect(await f.updates.updateInstalledDependency({
+      id: 'app.deps:independent', namespace: 'app.deps', name: 'independent',
+      component: 'example/independent', version: '1.0.0', dependencyId: 'app.deps:independent',
+      is_root: true, used_by: [],
+    })).toBe(false)
+    expect(f.hub.planInstall).not.toHaveBeenCalled()
+
+    versionResolvers.forEach(r => r())
+    await scanPromise
+
+    // When a newer version resolves during planning (1.2.0 > scanned 1.1.0), toast & row report 1.2.0.
+    const payload = { id: 'app.deps:independent', component: 'example/independent', version: '>=1.1.0', migration_policy: 'up' as const }
+    f.hub.planInstall.mockResolvedValueOnce({
+      success: true, applicable: true, requirements: [],
+      graph: [{ module: 'example/independent', version: '1.2.0', direct: true }],
+      install_payload: payload,
+    })
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(true)
+    expect(f.updates.updateScan.value['example/independent'].currentVersion).toBe('1.2.0')
+    expect(f.showToast).toHaveBeenCalledWith('ok', 'Updated example/independent to 1.2.0')
+  })
+
+  it('uses indeterminate refresh progress and clears stepCounter after failed batch install', async () => {
+    const f = fixture(true)
+    let releaseRefresh!: () => void
+    f.refreshAll.mockImplementationOnce(() => new Promise<void>(resolve => { releaseRefresh = resolve }))
+    let rejectInstall!: (e: unknown) => void
+    f.hub.install.mockImplementationOnce(() => new Promise((_res, rej) => { rejectInstall = rej }))
+
+    const running = f.updates.updateAllAvailable()
+    await Promise.resolve()
+    await Promise.resolve()
+    hubEventListeners[0]({ event: 'hub.install.step', data: { operation_id: 'op-b1', step: 'migrations_up', index: 3, total: 5, status: 'running', dependencies: [{ component: 'example/alpha' }] } })
+    expect(f.updates.updateStepCounter.value).toEqual({ index: 3, total: 5 })
+
+    rejectInstall(new Error('migration failed'))
+    await Promise.resolve()
+    await Promise.resolve()
+    // Refresh after failure must NOT show 98% or stale Step 3/5!
+    expect(f.updates.updateStage.value).toBe('Refreshing module status…')
+    expect(f.updates.updateProgressPercent.value).toBeNull()
+    expect(f.updates.updateStepCounter.value).toBeNull()
+
+    releaseRefresh()
+    await running
+  })
 })

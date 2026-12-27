@@ -13,7 +13,7 @@ const {
   selectedModule, selectedIsPrivate, selectedCanUpdate, selectedUpdateDisabledReason,
   selectedCanUninstall, selectedUninstallBlockedReason, detailUpdate, detailUninstall, detailInstall,
   closeDetail, versionMeta, detailTab, detailReadme, detailLoading, detailVersions, envVars,
-  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked,
+  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked, updateBusy, updateScanLoading,
 } = props.page
 const selected = computed(() => props.page.selected.value!)
 </script>
@@ -42,20 +42,20 @@ const selected = computed(() => props.page.selected.value!)
             <p v-if="selected.description" class="d-hero-desc">{{ selected.description }}</p>
             <div class="d-hero-actions">
               <template v-if="selected.installed">
-                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailUpdate">
+                <Button v-if="selectedCanUpdate" size="small" severity="secondary" outlined :disabled="installsLocked || updateBusy || updateScanLoading" :title="installsLocked ? 'Modules are still installing' : updateBusy ? 'Another update is in progress' : updateScanLoading ? 'Update scan is in progress' : undefined" @click="detailUpdate">
                   <Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /> Update
                 </Button>
                 <Button v-else size="small" severity="secondary" outlined disabled :title="selectedUpdateDisabledReason || undefined">
                   <Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /> Update
                 </Button>
-                <Button v-if="selectedCanUninstall" size="small" severity="danger" text @click="detailUninstall">
+                <Button v-if="selectedCanUninstall" size="small" severity="danger" text :disabled="installsLocked || updateBusy || updateScanLoading" @click="detailUninstall">
                   <Icon icon="tabler:trash" class="km-i" aria-hidden="true" /> Uninstall
                 </Button>
                 <Button v-else-if="selectedUninstallBlockedReason" size="small" severity="danger" text disabled :title="selectedUninstallBlockedReason">
                   <Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /> Uninstall
                 </Button>
               </template>
-              <Button v-else size="small" :disabled="installsLocked" :title="installsLocked ? 'Modules are still installing' : undefined" @click="detailInstall">
+              <Button v-else size="small" :disabled="installsLocked || updateBusy || updateScanLoading" :title="installsLocked ? 'Modules are still installing' : updateBusy ? 'Another update is in progress' : updateScanLoading ? 'Update scan is in progress' : undefined" @click="detailInstall">
                 <Icon icon="tabler:download" class="km-i" aria-hidden="true" /> Install
               </Button>
               <a v-if="selectedModule?.repository" :href="String(selectedModule.repository)" target="_blank" rel="noopener" class="d-link" title="Repository" aria-label="Repository"><Icon icon="tabler:brand-github" class="km-i-sm" aria-hidden="true" /><span class="d-link-label">Repository</span></a>

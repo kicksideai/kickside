@@ -29,6 +29,12 @@ import { useInstallSecurityScan } from './useInstallSecurityScan.ts'
 import { requiredSetupDescriptors, runRequiredSetups } from './requiredSetup.ts'
 import { APP_COMPONENT, keeperFirstMessage, legacyKeeperForAppUpdate } from './app-update-prerequisite.ts'
 import { installPlanned, parameterList, planBlocker } from './installPlan.ts'
+import {
+  HubProgressCorrelator,
+  isPlanOutdatedError,
+  reassuranceMessage,
+  type HubStepCounter,
+} from './hubProgress.ts'
 
 export type SectionKey = 'overview' | 'modules' | 'requirements' | 'scan' | 'review'
 export type VersionMode = 'pin' | 'track'
@@ -54,29 +60,10 @@ export interface HubVersionItem {
   requirements?: { name?: string; description?: string; default?: HubParameterValue }[]
 }
 
-const PROGRESS_LABELS: Record<string, string> = {
-  'hub.install.started': 'Publishing changeset',
-  'hub.install.finished': 'Finalizing',
-  'hub.migrations.started': 'Running migrations',
-  'hub.migrations.finished': 'Migrations applied',
-  'hub.uninstall.started': 'Removing entries',
-}
-
 export const INSTALL_MIGRATION_OPTIONS = [
   { label: 'Run migrations (up)', value: 'up' as const },
   { label: 'Skip migrations (none)', value: 'none' as const },
 ]
-
-function eventName(msg: unknown): string {
-  if (!msg || typeof msg !== 'object') return ''
-  const roots = [msg, (msg as Record<string, unknown>).data, (msg as Record<string, unknown>).payload, (msg as Record<string, unknown>).detail]
-  for (const r of roots) {
-    if (r && typeof r === 'object' && typeof (r as Record<string, unknown>).event === 'string') {
-      return String((r as Record<string, unknown>).event)
-    }
-  }
-  return ''
-}
 
 export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close'): void; (e: 'changed'): void }) {
   const hub = keeperHub(api)
@@ -199,22 +186,35 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   const resultErrorDetails = ref<unknown>(null)
   const resultExecution = computed(() => executionSteps(result.value || resultErrorDetails.value))
   const progressPhase = ref('')
+  const progressStepCounter = ref<HubStepCounter | null>(null)
+  const progressPercent = ref<number | null>(null)
   const elapsedSec = ref(0)
+  const progressReassurance = computed(() =>
+    running.value ? reassuranceMessage(elapsedSec.value, 'install') : '')
   let elapsedTimer: ReturnType<typeof setInterval> | null = null
   let unsubProgress: (() => void) | null = null
+  const correlator = new HubProgressCorrelator()
   let planGen = 0
   let openGen = 0
   let installGen = 0
 
   function startProgress() {
+    stopProgress()
+    correlator.reset()
+    correlator.beginPhase(props.component ? [props.component] : [])
     progressPhase.value = ''
+    progressStepCounter.value = null
+    progressPercent.value = null
     elapsedSec.value = 0
     const startedAt = Date.now()
     elapsedTimer = setInterval(() => { elapsedSec.value = Math.floor((Date.now() - startedAt) / 1000) }, 250)
     try {
       const off = on('keeper.hub', (msg: unknown) => {
-        const label = PROGRESS_LABELS[eventName(msg)]
-        if (label) progressPhase.value = label
+        const update = correlator.accept(msg)
+        if (!update) return
+        if (update.label) progressPhase.value = update.label
+        if (update.stepCounter !== undefined) progressStepCounter.value = update.stepCounter
+        if (update.percent !== undefined) progressPercent.value = update.percent
       })
       unsubProgress = typeof off === 'function' ? off : null
     } catch { unsubProgress = null }
@@ -222,6 +222,9 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   function stopProgress() {
     if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null }
     if (unsubProgress) { try { unsubProgress() } catch { /* ignore */ } unsubProgress = null }
+    correlator.reset()
+    progressStepCounter.value = null
+    progressPercent.value = null
   }
 
   // A plan request carries intent only: the target, for an update the root's
@@ -265,9 +268,14 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
       }
       const res = await installPlanned(hub, planned, dryRun)
       if (!isCurrent()) return
-      if (!dryRun) await runRequiredSetups(hub, setupDescriptors.value, {
-        isCurrent, onPhase: phase => { progressPhase.value = phase },
-      })
+      if (!dryRun && setupDescriptors.value.length) {
+        correlator.pause()
+        progressStepCounter.value = null
+        progressPercent.value = null
+        await runRequiredSetups(hub, setupDescriptors.value, {
+          isCurrent, onPhase: phase => { progressPhase.value = phase },
+        })
+      }
       if (!isCurrent()) return
       result.value = res
       if (!dryRun) {
@@ -280,8 +288,11 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
       if (!isCurrent()) return
       logError('install:run', e)
       if (e instanceof KeeperHubError) { resultCode.value = e.code; resultErrorDetails.value = e.details }
-      resultError.value = errorMessage(e, dryRun ? 'preview failed' : 'install failed')
+      resultError.value = isPlanOutdatedError(e)
+        ? 'The workspace changed while planning. Refreshing the plan so you can retry.'
+        : errorMessage(e, dryRun ? 'preview failed' : 'install failed')
       showToast('error', resultError.value)
+      if (isPlanOutdatedError(e)) void refreshPlan()
     } finally {
       if (gen === installGen) {
         if (dryRun) dryRunning.value = false; else { running.value = false; stopProgress() }
@@ -531,7 +542,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     // scan
     scan, acknowledged, criticalConfirmed, softFindings, notes, scanIssueCount, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, runScanNow, skipScan,
     // execution
-    running, dryRunning, result, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, elapsedSec,
+    running, dryRunning, result, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, progressStepCounter, progressPercent, progressReassurance, elapsedSec,
     requirementStatusMessage, primaryDisabled, previewDisabled, primaryLabel, primaryAction, preview, refreshPlan,
     close,
   }

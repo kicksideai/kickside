@@ -13,7 +13,8 @@ import InstallDialog from './InstallDialog.vue'
 const hub = vi.hoisted(() => ({
   listVersions: vi.fn(), getReadme: vi.fn(), listDependencies: vi.fn(), planInstall: vi.fn(), install: vi.fn(), scan: vi.fn(),
 }))
-vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: {}, on: () => () => {}, loadByTagName: async () => {} }))
+const proxyOn = vi.hoisted(() => vi.fn((_topic: string, _cb: (msg: unknown) => void) => () => {}))
+vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: {}, on: proxyOn, loadByTagName: async () => {} }))
 vi.mock('../keeper-hub.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../keeper-hub.ts')>(), keeperHub: () => hub,
 }))
@@ -417,6 +418,46 @@ describe('install dialog submits the plan Keeper made', () => {
     const payload = await install(dialog)
     expect(payload.requirement_bindings).toEqual([])
     expect(dialog.result.value).toEqual({ success: true })
+    wrapper.unmount()
+  })
+
+  it('tracks live step progress events and auto-refreshes plan on PLAN_OUTDATED during update', async () => {
+    const hubHandlers: Array<(msg: unknown) => void> = []
+    proxyOn.mockImplementationOnce((_topic: string, cb: (msg: unknown) => void) => {
+      hubHandlers.push(cb)
+      return () => {
+        const idx = hubHandlers.indexOf(cb)
+        if (idx >= 0) hubHandlers.splice(idx, 1)
+      }
+    })
+
+    const { dialog, wrapper } = openDialog(keeperPlanner(DECLARED.filter(d => d.id !== SERVER)), { mode: 'update', currentId: 'app.deps:dash' })
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    dialog.skipScan()
+
+    let rejectInstall!: (e: unknown) => void
+    hub.install.mockImplementationOnce(() => new Promise((_res, rej) => { rejectInstall = rej }))
+
+    dialog.primaryAction()
+    await vi.waitFor(() => expect(dialog.running.value).toBe(true))
+
+    for (const cb of hubHandlers) cb({ event: 'hub.install.step', data: { step: 'bootloaders_run', index: 4, total: 5, status: 'running' } })
+    expect(dialog.progressPhase.value).toBe('Running bootloaders…')
+    expect(dialog.progressStepCounter.value).toEqual({ index: 4, total: 5 })
+    expect(dialog.progressPercent.value).toBe(70)
+
+    rejectInstall(new KeeperHubError('PLAN_OUTDATED', 'registry changed', 409))
+    await vi.waitFor(() => expect(dialog.running.value).toBe(false))
+    expect(dialog.resultCode.value).toBe('PLAN_OUTDATED')
+    expect(dialog.resultError.value).toContain('Refreshing the plan')
+    // Auto-refreshes the plan for 1-click retry
+    await vi.waitFor(() => expect(hub.planInstall).toHaveBeenCalledTimes(2))
+
+    // Preview (dry_run=true) also auto-refreshes when PLAN_OUTDATED is returned
+    await vi.waitFor(() => expect(dialog.planCurrent.value).toBe(true))
+    hub.install.mockRejectedValueOnce(new KeeperHubError('PLAN_OUTDATED', 'preview drift', 409))
+    dialog.preview()
+    await vi.waitFor(() => expect(hub.planInstall).toHaveBeenCalledTimes(3))
     wrapper.unmount()
   })
 })

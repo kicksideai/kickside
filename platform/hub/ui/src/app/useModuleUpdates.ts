@@ -7,32 +7,19 @@ import {
   APP_COMPONENT, KEEPER_COMPONENT, activateKeeperForAppUpdate, legacyKeeperForAppUpdate,
 } from './app-update-prerequisite.ts'
 import { installPlanned, planBlocker } from './installPlan.ts'
+import {
+  HubProgressCorrelator,
+  isOperationInProgressError,
+  isPlanOutdatedError,
+  reassuranceMessage,
+  scanProgressPercent,
+  type HubProgressMode,
+  type HubStepCounter,
+} from './hubProgress.ts'
 
 export const SCAN_CONCURRENCY = 6
 export const CONFLICT_MESSAGE = 'Another module update is already running on this workspace. Wait a moment and refresh before retrying.'
-
-const PROGRESS_LABELS: Record<string, string> = {
-  'hub.install.started': 'Applying changeset…',
-  'hub.install.finished': 'Finalizing changeset…',
-  'hub.migrations.started': 'Running migrations…',
-  'hub.migrations.finished': 'Migrations applied',
-}
-
-function eventName(msg: unknown): string {
-  if (!msg || typeof msg !== 'object') return ''
-  const roots = [msg, (msg as Record<string, unknown>).data, (msg as Record<string, unknown>).payload, (msg as Record<string, unknown>).detail]
-  for (const r of roots) {
-    if (r && typeof r === 'object' && typeof (r as Record<string, unknown>).event === 'string') {
-      return String((r as Record<string, unknown>).event)
-    }
-  }
-  return ''
-}
-
-function isOperationInProgressError(e: unknown): boolean {
-  const msg = errorMessage(e, '')
-  return /operation already in progress/i.test(msg)
-}
+export const PLAN_OUTDATED_MESSAGE = 'Workspace modules changed while planning this update. Click Update again to re-plan with the latest state.'
 
 interface ModuleUpdatesOptions {
   hub: ReturnType<typeof keeperHub>
@@ -51,34 +38,74 @@ export function useModuleUpdates({ hub, installed, installedError, installedCanU
   const updateScanLoading = ref(false)
   const scanProgress = ref<{ done: number; total: number } | null>(null)
   const updateStage = ref('')
+  const updateOperationTitle = ref('')
+  const updateStepCounter = ref<HubStepCounter | null>(null)
+  const updateProgressPercent = ref<number | null>(null)
+  const updateProgressMode = ref<HubProgressMode>('plan')
   const updateElapsedSec = ref(0)
   const updateAllRunning = ref(false)
+  const updatingComponent = ref<string | null>(null)
+  const updateBusy = computed(() => updateAllRunning.value || Boolean(updatingComponent.value))
   const updateAllError = ref<{ message: string; code?: string; kind?: 'warn' | 'err' } | null>(null)
   let updatingRoot = false
   let elapsedTimer: ReturnType<typeof setInterval> | null = null
   let unsubProgress: (() => void) | null = null
+  const correlator = new HubProgressCorrelator()
 
-  function startProgress(initialStage: string) {
+  function setProgressPhase(
+    mode: HubProgressMode,
+    stage: string,
+    opts?: { percent?: number | null; stepCounter?: HubStepCounter | null; components?: string[] },
+  ) {
+    updateProgressMode.value = mode
+    updateStage.value = stage
+    if (opts && 'percent' in opts) updateProgressPercent.value = opts.percent ?? null
+    if (opts && 'stepCounter' in opts) updateStepCounter.value = opts.stepCounter ?? null
+    if (mode === 'install' && opts?.components) {
+      correlator.beginPhase(opts.components)
+    } else if (mode !== 'install') {
+      correlator.pause()
+    }
+  }
+
+  function startProgress(
+    initialStage: string,
+    opts?: { mode?: HubProgressMode; title?: string; percent?: number | null; listenEvents?: boolean },
+  ) {
     stopProgress()
+    correlator.reset()
+    updateProgressMode.value = opts?.mode ?? 'plan'
+    updateOperationTitle.value = opts?.title ?? ''
     updateStage.value = initialStage
+    updateStepCounter.value = null
+    updateProgressPercent.value = opts?.percent ?? null
     updateElapsedSec.value = 0
     const startedAt = Date.now()
     elapsedTimer = setInterval(() => {
       updateElapsedSec.value = Math.floor((Date.now() - startedAt) / 1000)
     }, 250)
-    try {
-      const off = on('keeper.hub', (msg: unknown) => {
-        const label = PROGRESS_LABELS[eventName(msg)]
-        if (label) updateStage.value = label
-      })
-      unsubProgress = typeof off === 'function' ? off : null
-    } catch { unsubProgress = null }
+    if (opts?.listenEvents !== false) {
+      try {
+        const off = on('keeper.hub', (msg: unknown) => {
+          const update = correlator.accept(msg)
+          if (!update) return
+          if (update.label) updateStage.value = update.label
+          if (update.stepCounter !== undefined) updateStepCounter.value = update.stepCounter
+          if (update.percent !== undefined) updateProgressPercent.value = update.percent
+        })
+        unsubProgress = typeof off === 'function' ? off : null
+      } catch { unsubProgress = null }
+    }
   }
 
   function stopProgress() {
     if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null }
     if (unsubProgress) { try { unsubProgress() } catch { /* ignore */ } unsubProgress = null }
+    correlator.reset()
     updateStage.value = ''
+    updateOperationTitle.value = ''
+    updateStepCounter.value = null
+    updateProgressPercent.value = null
     updateElapsedSec.value = 0
   }
 
@@ -91,6 +118,11 @@ export function useModuleUpdates({ hub, installed, installedError, installedCanU
       return `Scanning ${scanProgress.value.done} / ${scanProgress.value.total}…`
     }
     return updateStage.value
+  })
+
+  const updateReassurance = computed(() => {
+    if (!updateScanLoading.value && !updateBusy.value) return ''
+    return reassuranceMessage(updateElapsedSec.value, updateProgressMode.value)
   })
 
   const availableUpdates = computed(() => installed.value.filter(dep => {
@@ -185,13 +217,16 @@ function updateStatusBusy(dep: InstalledRow): boolean {
 }
 
 async function scanInstalledUpdates() {
-  if (!hub || updateScanLoading.value) return
+  if (!hub || updateScanLoading.value || updateAllRunning.value || updatingRoot) return
   const targets = installed.value.filter(dep => installedCanUpdate(dep) && installedIsRoot(dep))
   updateScanLoading.value = true
   installedError.value = null
   updateAllError.value = null
   scanProgress.value = { done: 0, total: targets.length }
-  startProgress(targets.length ? `Scanning 0 / ${targets.length}…` : 'Scanning updates…')
+  startProgress(
+    targets.length ? `Scanning 0 / ${targets.length}…` : 'Scanning updates…',
+    { mode: 'scan', title: 'Checking for updates', percent: targets.length ? 0 : null, listenEvents: false },
+  )
   const next: Record<string, UpdateInfo> = {}
   let found = 0
   let failed = 0
@@ -222,6 +257,7 @@ async function scanInstalledUpdates() {
       updateScan.value = { ...next }
       scanProgress.value = { done, total: targets.length }
       updateStage.value = `Scanning ${done} / ${targets.length}…`
+      updateProgressPercent.value = scanProgressPercent(done, targets.length)
     }
   }
 
@@ -237,29 +273,23 @@ async function scanInstalledUpdates() {
 }
 
 // Plan one installed root's update to `version`. Marks the row planning while
-// the planner runs and records why it cannot proceed; the caller decides what
-// a refusal means for the rest of its batch.
+// the planner runs and records why it cannot proceed; planning exceptions
+// propagate to the caller so conflict and drift handling stay uniform.
 async function planRootUpdate(dep: InstalledRow, version: string): Promise<HubInstallPlan | null> {
   const component = dep.component
   setUpdateInfo(component, { status: 'planning', message: undefined })
-  try {
-    const plan = await hub!.planInstall({ id: dep.dependencyId, component, version, migration_policy: 'up' })
-    const message = planBlocker(plan)
-    if (message) {
-      setUpdateInfo(component, { status: 'blocked', message })
-      return null
-    }
-    return plan
-  } catch (e: unknown) {
-    if (isOperationInProgressError(e)) {
-      setUpdateInfo(component, { status: 'available', message: undefined })
-      updateAllError.value = { kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE }
-      return null
-    }
-    const message = errorMessage(e, 'update plan failed')
-    setUpdateInfo(component, { status: 'failed', message })
+  const plan = await hub!.planInstall({ id: dep.dependencyId, component, version, migration_policy: 'up' })
+  const message = planBlocker(plan)
+  if (message) {
+    setUpdateInfo(component, { status: 'blocked', message })
     return null
   }
+  return plan
+}
+
+function plannedVersionFor(plan: HubInstallPlan, component: string, fallback: string): string {
+  const node = plan.graph?.find(row => row.module === component)
+  return node?.version || fallback
 }
 
 async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>) {
@@ -275,12 +305,22 @@ async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyK
 }
 
 async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
-  if (!hub || !dep.component || updateAllRunning.value || updatingRoot) return false
+  if (!hub || !dep.component || updateScanLoading.value || updateAllRunning.value || updatingRoot) return false
   updatingRoot = true
+  updatingComponent.value = dep.component
+  updateAllError.value = null
   let keeperUpdated = false
+  let moduleUpdated = false
+  let phase: 'plan' | 'install' = 'plan'
+  startProgress(`Planning update for ${dep.component}…`, {
+    mode: 'plan',
+    title: `Updating ${dep.component}`,
+    percent: null,
+  })
   try {
     let info = updateInfoForDep(dep)
     if (!info) {
+      setProgressPhase('scan', `Checking latest version for ${dep.component}…`, { percent: null, stepCounter: null })
       const currentVersion = resolvedDependencyVersion(dep)
       const versions = await hub.listVersions(dep.component)
       const latestVersion = latestVersionFrom(versions.items)
@@ -294,13 +334,22 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     }
     if (!info.latestVersion || !isNewerVersion(info.latestVersion, resolvedDependencyVersion(dep))) return true
 
+    updateOperationTitle.value = `Updating ${dep.component} → ${info.latestVersion}`
     const version = trackingConstraint(info.latestVersion)
     const legacy = dep.component === APP_COMPONENT ? await legacyKeeperForAppUpdate(hub) : null
+    phase = 'plan'
+    setProgressPhase('plan', `Planning update for ${dep.component}…`, { percent: null, stepCounter: null })
     let planned = await planRootUpdate(dep, version)
     if (!planned) return false
     if (legacy) {
+      phase = 'install'
+      setProgressPhase('install', 'Updating Keeper prerequisite…', {
+        percent: null, stepCounter: null, components: [KEEPER_COMPONENT],
+      })
       await stageKeeper(legacy)
       keeperUpdated = true
+      phase = 'plan'
+      setProgressPhase('plan', `Re-planning ${dep.component}…`, { percent: null, stepCounter: null })
       planned = await planRootUpdate(dep, version)
       if (!planned) {
         const message = updateInfoForDep(dep)?.message || 'KickSide update paused'
@@ -309,31 +358,59 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
       }
     }
 
+    const targetVersion = plannedVersionFor(planned, dep.component, info.latestVersion)
+    updateOperationTitle.value = `Updating ${dep.component} → ${targetVersion}`
     setUpdateInfo(dep.component, { status: 'updating' })
+    phase = 'install'
+    setProgressPhase('install', 'Applying changeset…', {
+      percent: null, stepCounter: null, components: [dep.component],
+    })
     await installPlanned(hub, planned)
+    moduleUpdated = true
     setUpdateInfo(dep.component, {
       status: 'updated',
-      currentVersion: info.latestVersion,
-      latestVersion: info.latestVersion,
+      currentVersion: targetVersion,
+      latestVersion: targetVersion,
     })
-    if (!keeperUpdated) notifyModulesChanged()
+    showToast('ok', `Updated ${dep.component} to ${targetVersion}`)
     return true
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
       setUpdateInfo(dep.component, { status: 'available', message: undefined })
       updateAllError.value = { kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE }
+      showToast('error', CONFLICT_MESSAGE)
       return false
     }
-    const message = errorMessage(e, 'update failed')
-    setUpdateInfo(dep.component, { status: 'failed', message: keeperUpdated ? `Keeper was updated. ${message}` : message })
+    if (isPlanOutdatedError(e)) {
+      setUpdateInfo(dep.component, { status: 'available', message: undefined })
+      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message: PLAN_OUTDATED_MESSAGE }
+      showToast('error', PLAN_OUTDATED_MESSAGE)
+      return false
+    }
+    const message = errorMessage(e, phase === 'plan' ? 'update plan failed' : 'update failed')
+    const display = keeperUpdated ? `Keeper was updated. ${message}` : message
+    setUpdateInfo(dep.component, { status: 'failed', message: display })
+    updateAllError.value = {
+      kind: 'err',
+      message: `Could not ${phase} ${dep.component}. ${display}`,
+      code: e instanceof KeeperHubError ? e.code : undefined,
+    }
+    showToast('error', display)
     return false
   } finally {
     try {
-      if (keeperUpdated) {
+      correlator.pause()
+      if (moduleUpdated || keeperUpdated) {
+        setProgressPhase('plan', 'Refreshing module status…', {
+          percent: moduleUpdated ? 98 : null,
+          stepCounter: null,
+        })
         notifyModulesChanged()
         await refreshUpdateStatus()
       }
     } finally {
+      stopProgress()
+      updatingComponent.value = null
       updatingRoot = false
     }
   }
@@ -385,33 +462,41 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
 }
 
 async function updateAllAvailable() {
-  if (updateAllRunning.value || updatingRoot || availableUpdates.value.length === 0) return
+  if (updateScanLoading.value || updateAllRunning.value || updatingRoot || availableUpdates.value.length === 0) return
   updateAllRunning.value = true
   updateAllError.value = null
   let pending = [...availableUpdates.value]
   let keeperUpdated = false
   let batchUpdated = false
   let phase: 'plan' | 'install' = 'plan'
-  startProgress(`Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`)
+  startProgress(`Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`, {
+    mode: 'plan',
+    title: `Updating ${pending.length} module${pending.length === 1 ? '' : 's'}`,
+    percent: null,
+  })
   try {
     const legacy = pending.some(dep => dep.component === APP_COMPONENT) ? await legacyKeeperForAppUpdate(hub!) : null
     let plan = await planAvailableUpdates(pending, false)
     if (!plan) return
     if (legacy) {
       phase = 'install'
-      updateStage.value = 'Updating Keeper prerequisite…'
+      setProgressPhase('install', 'Updating Keeper prerequisite…', {
+        percent: null, stepCounter: null, components: [KEEPER_COMPONENT],
+      })
       await stageKeeper(legacy)
       keeperUpdated = true
       pending = pending.filter(dep => dep.component !== KEEPER_COMPONENT)
       phase = 'plan'
-      updateStage.value = `Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`
+      setProgressPhase('plan', `Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`, { percent: null, stepCounter: null })
       plan = await planAvailableUpdates(pending, true)
       if (!plan) return
     }
     const count = pending.length + (keeperUpdated ? 1 : 0)
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updating' })
     phase = 'install'
-    updateStage.value = 'Applying changeset…'
+    setProgressPhase('install', 'Applying changeset…', {
+      percent: null, stepCounter: null, components: pending.map(dep => dep.component),
+    })
     await installPlanned(hub!, plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
@@ -421,6 +506,12 @@ async function updateAllAvailable() {
       for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
       updateAllError.value = { kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE }
       showToast('error', CONFLICT_MESSAGE)
+      return
+    }
+    if (isPlanOutdatedError(e)) {
+      for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
+      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message: PLAN_OUTDATED_MESSAGE }
+      showToast('error', PLAN_OUTDATED_MESSAGE)
       return
     }
     const error = errorMessage(e, 'update failed')
@@ -434,7 +525,11 @@ async function updateAllAvailable() {
     showToast('error', message)
   } finally {
     try {
-      updateStage.value = 'Refreshing module status…'
+      correlator.pause()
+      setProgressPhase('plan', 'Refreshing module status…', {
+        percent: batchUpdated ? 98 : null,
+        stepCounter: null,
+      })
       if (keeperUpdated || batchUpdated) notifyModulesChanged()
       await refreshUpdateStatus()
     } finally {
@@ -446,8 +541,9 @@ async function updateAllAvailable() {
 
 
   return {
-    updateScan, updateScanLoading, scanProgress, updateStage, updateElapsedSec, updateProgressLabel,
-    updateAllRunning, updateAllError, availableUpdates,
+    updateScan, updateScanLoading, scanProgress, updateStage, updateOperationTitle,
+    updateStepCounter, updateProgressPercent, updateReassurance, updateElapsedSec, updateProgressLabel,
+    updateAllRunning, updatingComponent, updateBusy, updateAllError, availableUpdates,
     updateInfoForDep, updateStatusLabel, updateStatusIcon, updateStatusBusy,
     scanInstalledUpdates, updateInstalledDependency, updateAllAvailable,
   }
