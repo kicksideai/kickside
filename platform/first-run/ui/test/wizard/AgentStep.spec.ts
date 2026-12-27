@@ -81,4 +81,29 @@ describe('AgentStep local address guidance', () => {
       headers: { Authorization: 'Bearer token-1' },
     })
   })
+
+  it('keeps clipboard confirmation scoped per client tab and resets it when switching tabs', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const wrapper = await issueWithUrl('https://workspace.example/keeper-mcp/')
+    const vsCodeTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('VS Code'))!
+    const cursorTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('Cursor'))!
+
+    await vsCodeTab.trigger('click')
+    await flushPromises()
+    const vsCodeCopyBtn = wrapper.get('.fr-section-head button')
+    await vsCodeCopyBtn.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(vsCodeCopyBtn.text()).toContain('Copied')
+
+    await cursorTab.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.fr-section-head button').text()).toContain('Copy')
+    expect(wrapper.get('.fr-section-head button').text()).not.toContain('Copied')
+  })
 })

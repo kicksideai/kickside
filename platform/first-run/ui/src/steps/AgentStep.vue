@@ -118,7 +118,7 @@ async function copy(text: string, what: string) {
             class="kx-btn"
             :class="client === option.id ? 'kx-btn-soft' : 'kx-btn-ghost'"
             :aria-selected="client === option.id"
-            @click="client = option.id"
+            @click="client = option.id; copied = ''"
           >{{ option.label }}</button>
         </div>
         <template v-if="client === 'claude-code'">
@@ -133,8 +133,8 @@ async function copy(text: string, what: string) {
         <template v-else-if="client === 'vs-code'">
           <div class="fr-section-head">
             <span class="fr-field-label">Paste into .vscode/mcp.json in your workspace, or your VS Code user mcp.json</span>
-            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(vsCodeConfig, 'config')">
-              <Icon :icon="copied === 'config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'config' ? 'Copied' : 'Copy' }}
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(vsCodeConfig, 'vscode-config')">
+              <Icon :icon="copied === 'vscode-config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'vscode-config' ? 'Copied' : 'Copy' }}
             </button>
           </div>
           <pre class="fr-code">{{ vsCodeConfig }}</pre>
@@ -142,8 +142,8 @@ async function copy(text: string, what: string) {
         <template v-else>
           <div class="fr-section-head">
             <span class="fr-field-label">{{ client === 'cursor' ? 'Paste into ~/.cursor/mcp.json, or .cursor/mcp.json in a project' : 'Client configuration (the mcpServers format)' }}</span>
-            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, 'config')">
-              <Icon :icon="copied === 'config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'config' ? 'Copied' : 'Copy' }}
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, `${client}-config`)">
+              <Icon :icon="copied === `${client}-config` ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === `${client}-config` ? 'Copied' : 'Copy' }}
             </button>
           </div>
           <pre class="fr-code">{{ clientConfig }}</pre>

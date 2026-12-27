@@ -16,6 +16,7 @@ local SYSTEM_ONBOARDING = "kickside.ui:system_onboarding"
 local REQUIREMENT_RESOLVER = "kickside.hub.instruments:requirement_resolver"
 local REQUIREMENT_RESOLUTION_ENDPOINT = "kickside.hub.instruments:requirement_resolution.endpoint"
 local DOCUMENTATION = "app:documentation"
+local DOCUMENTATION_READER = "app:documentation.reader"
 local DOCUMENTATION_HOME = "app:documentation.home"
 local NON_DOCUMENTATION_ENTRY = "app:gateway"
 local DEFINITION = "app:definition"
@@ -266,6 +267,8 @@ local function define_tests()
             test.eq(decision(USER_SCOPE, "registry.get", DEFINITION), "allow")
             test.eq(decision(USER_SCOPE, "registry.get", DOCUMENTATION), "allow")
             test.eq(decision(USER_SCOPE, "registry.find", DOCUMENTATION), "allow")
+            test.eq(decision(USER_SCOPE, "registry.get", DOCUMENTATION_READER), "allow")
+            test.eq(decision(USER_SCOPE, "registry.find", DOCUMENTATION_READER), "allow")
             test.eq(decision(USER_SCOPE, "registry.get", DOCUMENTATION_HOME), "allow")
             test.eq(decision(USER_SCOPE, "registry.find", DOCUMENTATION_HOME), "allow")
             test.eq(decision(USER_SCOPE, "registry.get", NON_DOCUMENTATION_ENTRY), "undefined")

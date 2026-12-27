@@ -107,10 +107,20 @@ local function define_tests()
             test.not_nil(trait.description)
             test.eq(trait.tool_ids[1], "app:dummy_tool")
 
-            -- Canonical registry ID works identically to alias for describe_tool and call_tool
+            -- Canonical registry ID works identically to alias for describe_tool (active and available) and call_tool
             local by_rid, by_rid_err = meta_tools.handle("describe_tool", { id = "app:dummy_tool" }, principal, nil)
             test.is_nil(by_rid_err)
             test.eq(by_rid.tool.name, "dummy")
+
+            -- Inactive tool from allowed trait is rejected without available=true and resolves by canonical ID with available=true
+            local inactive_denied, inactive_err = meta_tools.handle("describe_tool", { id = "app.wildcard:echo" }, principal, nil)
+            test.is_nil(inactive_denied)
+            test.not_nil(inactive_err)
+            test.eq(inactive_err:kind(), errors.PERMISSION_DENIED)
+
+            local avail_by_rid, avail_by_rid_err = meta_tools.handle("describe_tool", { id = "app.wildcard:echo", available = true }, principal, nil)
+            test.is_nil(avail_by_rid_err)
+            test.eq(avail_by_rid.tool.name, "wild_echo")
 
             local invoked: { string } = {}
             local function invoker(tid: string, _args: any, _path: any): (any, any, boolean)
@@ -126,9 +136,42 @@ local function define_tests()
             test.eq(r_rid.called, "app:dummy_tool")
             test.eq(#invoked, 2)
 
-            local r_denied, err_denied = meta_tools.handle("call_tool", { id = "app:not_granted_tool", arguments = {} }, principal, invoker)
-            test.is_nil(r_denied)
-            test.not_nil(err_denied)
+            -- Existing registered tool outside the principal's active catalog must be denied without invoking
+            for _, ungranted_id in ipairs({ "app:probe_tool", "probe_component" }) do
+                local r_ungranted, err_ungranted = meta_tools.handle("call_tool", { id = ungranted_id, arguments = {} }, principal, invoker)
+                test.is_nil(r_ungranted)
+                test.not_nil(err_ungranted)
+                test.eq(err_ungranted:kind(), errors.PERMISSION_DENIED)
+            end
+            test.eq(#invoked, 2)
+
+            -- Unknown nonexistent tool ID must also be denied without invoking
+            local r_missing, err_missing = meta_tools.handle("call_tool", { id = "app:not_granted_tool", arguments = {} }, principal, invoker)
+            test.is_nil(r_missing)
+            test.not_nil(err_missing)
+            test.eq(err_missing:kind(), errors.PERMISSION_DENIED)
+            test.eq(#invoked, 2)
+
+            -- Available-catalog alias collision returns deterministic CONFLICT and canonical ID still disambiguates
+            local dup_principal = {
+                active_trait_ids = {},
+                allowed_tool_ids = { ["app:dup_tool_a"] = true, ["app:dup_tool_b"] = true },
+                allowed_trait_ids = {},
+                restrict_traits = true,
+            }
+            local dup_res, dup_err = meta_tools.handle("describe_tool", { id = "dup_alias", available = true }, dup_principal, nil)
+            test.is_nil(dup_res)
+            test.not_nil(dup_err)
+            test.eq(dup_err:kind(), errors.CONFLICT)
+            test.eq(dup_err:details().code, "TOOL_NAME_COLLISION")
+            test.eq(dup_err:details().name, "dup_alias")
+            test.eq(dup_err:details().tool_ids[1], "app:dup_tool_a")
+            test.eq(dup_err:details().tool_ids[2], "app:dup_tool_b")
+
+            local dup_by_id, dup_by_id_err = meta_tools.handle("describe_tool", { id = "app:dup_tool_a", available = true }, dup_principal, nil)
+            test.is_nil(dup_by_id_err)
+            test.eq(dup_by_id.tool.name, "dup_alias")
+            test.contains(dup_by_id.tool.description, "First fixture")
         end)
     end)
 end

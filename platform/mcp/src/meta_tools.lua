@@ -102,41 +102,58 @@ local function tool_summary(descriptor: any): any
     return { name = (descriptor :: any).name }
 end
 
-local function tool_catalog(principal: any, available: boolean): ({ any }?, { [string]: any }?, any?)
+local function tool_catalog(principal: any, available: boolean): ({ any }?, { [string]: any }?, { [string]: { { id: string, descriptor: any } } }?, any?)
     local descriptors: { any } = {}
     local by_id: { [string]: any } = {}
+    local by_name: { [string]: { { id: string, descriptor: any } } } = {}
+    local function index_tool(rid: string, descriptor: any)
+        descriptors[#descriptors + 1] = descriptor
+        by_id[rid] = descriptor
+        local dname = (descriptor :: any).name
+        if type(dname) == "string" and dname ~= "" then
+            local bucket = by_name[dname]
+            if not bucket then
+                bucket = {}
+                by_name[dname] = bucket
+            end
+            bucket[#bucket + 1] = { id = rid, descriptor = descriptor }
+        end
+    end
     if available then
         local ids: { [string]: boolean } = {}
         local direct, direct_err = surface.direct_tool_ids(principal)
-        if direct_err then return nil, nil, direct_err end
+        if direct_err then return nil, nil, nil, direct_err end
         for _, id in ipairs(direct) do ids[id] = true end
         local allowed, allowed_err = allowed_trait_list(principal)
-        if allowed_err then return nil, nil, allowed_err end
+        if allowed_err then return nil, nil, nil, allowed_err end
         for _, t in ipairs(allowed) do
             for _, tid in ipairs((t :: any).tool_ids :: { string }) do ids[tid] = true end
         end
+        local sorted_ids: { string } = {}
         for id, ok in pairs(ids) do
-            if ok then
-                local descriptor, err = surface.descriptor_for(id)
-                if err then return nil, nil, err end
-                if descriptor then
-                    descriptors[#descriptors + 1] = descriptor
-                    by_id[id] = descriptor
-                end
+            if ok then sorted_ids[#sorted_ids + 1] = id end
+        end
+        table.sort(sorted_ids)
+        for _, id in ipairs(sorted_ids) do
+            local descriptor, err = surface.descriptor_for(id)
+            if err then return nil, nil, nil, err end
+            if descriptor then
+                index_tool(id, descriptor)
             end
         end
     else
         local built, name_to_id, err = surface.build(principal)
-        if err then return nil, nil, err end
-        descriptors = built :: { any }
-        for _, descriptor in ipairs(descriptors) do
+        if err then return nil, nil, nil, err end
+        for _, descriptor in ipairs(built :: { any }) do
             local rid = (name_to_id :: { [string]: string })[(descriptor :: any).name]
             if type(rid) == "string" and rid ~= "" then
-                by_id[rid] = descriptor
+                index_tool(rid, descriptor)
+            else
+                descriptors[#descriptors + 1] = descriptor
             end
         end
     end
-    return descriptors, by_id, nil
+    return descriptors, by_id, by_name, nil
 end
 
 -- The dispatcher supplies call_tool's invoker and wraps the returned value for
@@ -271,18 +288,27 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
 
     if name == "list_tools" or name == "find_tools" or name == "describe_tool" then
         local available = (args :: any).available == true
-        local descriptors, by_id, catalog_err = tool_catalog(principal, available)
+        local descriptors, by_id, by_name, catalog_err = tool_catalog(principal, available)
         if catalog_err then return nil, catalog_err end
         if name == "describe_tool" then
             local id = (args :: any).id
             if type(id) ~= "string" or id == "" then
                 return nil, errors.new({ kind = errors.INVALID, message = "describe_tool requires an id" })
             end
-            for _, descriptor in ipairs(descriptors :: { any }) do
-                if (descriptor :: any).name == id then return { tool = descriptor }, nil end
-            end
             local by_registry_id = (by_id :: { [string]: any })[id]
             if by_registry_id ~= nil then return { tool = by_registry_id }, nil end
+            local matches = (by_name :: { [string]: { { id: string, descriptor: any } } })[id]
+            if matches ~= nil then
+                if #matches == 1 then
+                    return { tool = matches[1].descriptor }, nil
+                end
+                local colliding_ids: { string } = {}
+                for _, item in ipairs(matches) do colliding_ids[#colliding_ids + 1] = item.id end
+                table.sort(colliding_ids)
+                return nil, errors.new({ kind = errors.CONFLICT,
+                    message = "MCP tool name collision: " .. id, retryable = false,
+                    details = { code = "TOOL_NAME_COLLISION", name = id, tool_ids = colliding_ids } })
+            end
             return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "unknown or unavailable tool: " .. id })
         end
         if name == "find_tools" then
