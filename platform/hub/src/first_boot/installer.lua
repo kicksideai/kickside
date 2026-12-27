@@ -549,7 +549,7 @@ end
 local function start_install(deps: Dependencies, state: Run, item: Item): unknown?
     local plan_started = step_started(item, "plan")
     local request = item.request or {}
-    local preview, plan_err = deps.plan({ component = item.component, run_migrations = true,
+    local preview, plan_err = deps.plan({ component = item.component, migration_policy = "up",
         version = request.version, parameters = request.parameters })
     step_finished(item, "plan", plan_started, plan_err)
     if not preview then

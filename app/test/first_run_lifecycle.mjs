@@ -187,7 +187,6 @@ class Deployment {
     assert.equal(before.version, '0.2.91', JSON.stringify(before))
     const plan = await this.request(`${DEPENDENCIES}/plan`, {
       dependencies: [{ component: APP, version: `=${this.args.target}` }],
-      run_migrations: true,
       migration_policy: 'up',
     }, { timeout: 90 })
     assert.ok(plan.applicable, JSON.stringify(plan))

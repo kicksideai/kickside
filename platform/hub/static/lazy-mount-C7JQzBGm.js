@@ -5540,7 +5540,6 @@ const Mi = `Update Keeper to ${$o} or newer first, then retry the KickSide updat
 async function fr(e, t, n) {
   const s = t.root, i = Pn(n) ? `>=${Ai(n)}` : cr, l = await e.planBatchInstall({
     dependencies: [{ id: s.id, component: at, version: i, parameters: Un(s.parameters) }],
-    run_migrations: !0,
     migration_policy: "up"
   }), f = l.plans?.[0], b = f && Et(f);
   if (b) throw new Error(`Keeper: ${b}`);
@@ -5770,7 +5769,6 @@ function vr({ hub: e, installed: t, installedError: n, installedCanUpdate: s, in
         component: te.component,
         version: le(z(te).latestVersion)
       })),
-      run_migrations: !0,
       migration_policy: "up"
     }), ae = /* @__PURE__ */ new Map();
     for (const te of J.plans) {
@@ -10546,4 +10544,4 @@ const su = { class: "km-2p-head-icon" }, au = { class: "km-2p-head-text" }, lu =
 export {
   ah as mountConfig
 };
-//# sourceMappingURL=lazy-mount-VjXZa6u1.js.map
+//# sourceMappingURL=lazy-mount-C7JQzBGm.js.map

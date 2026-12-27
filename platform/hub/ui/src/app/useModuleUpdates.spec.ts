@@ -33,7 +33,7 @@ function fixture(withCycle = false) {
   for (const row of rows) row.dependencyId = row.id
   const payload = { dependencies: rows.map(row => ({ id: row.id, component: row.component,
     version: '>=1.1.0', parameters: [{ name: 'storage', value: 'app:storage' }] })),
-    run_migrations: true, migration_policy: 'up' as const }
+    migration_policy: 'up' as const }
   const plan = { success: true, applicable: true,
     plans: rows.map(row => ({ dependency: row, applicable: true })), install_payload: payload }
   const hub = { planBatchInstall: vi.fn().mockResolvedValue(plan),
@@ -59,7 +59,7 @@ describe('Update all status refresh', () => {
     await f.updates.updateAllAvailable()
     expect(f.hub.planBatchInstall).toHaveBeenCalledTimes(1)
     expect(f.hub.planBatchInstall).toHaveBeenCalledWith({ dependencies: f.payload.dependencies.map(
-      ({ parameters: _parameters, ...dependency }) => dependency), run_migrations: true, migration_policy: 'up' })
+      ({ parameters: _parameters, ...dependency }) => dependency), migration_policy: 'up' })
     expect(f.hub.planInstall).not.toHaveBeenCalled()
     expect(f.hub.install).toHaveBeenCalledTimes(1)
     expect(f.hub.install.mock.calls[0][0]).toBe(f.payload)
@@ -193,7 +193,7 @@ function appFixture(version: string, offerKeeper = false) {
     modules: [{ name: keeper.component, version }, { name: app.component, version: app.version }],
   }
   const payload = { dependencies: [{ id: keeper.id, component: keeper.component,
-    version: '>=0.5.116', parameters: keeper.parameters }], run_migrations: true, migration_policy: 'up' as const }
+    version: '>=0.5.116', parameters: keeper.parameters }], migration_policy: 'up' as const }
   const appPayload = { component: app.component, version: '>=0.2.47', parameters: [{ name: 'title', value: 'Local title' }] }
   const appPlan = { success: true, applicable: true, dependency: app, install_payload: appPayload }
   const events: string[] = []

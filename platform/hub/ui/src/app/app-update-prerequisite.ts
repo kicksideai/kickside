@@ -70,7 +70,6 @@ export async function activateKeeperForAppUpdate(
   const version = keeperIsReady(requestedVersion) ? `>=${releaseVersion(requestedVersion)}` : KEEPER_FLOOR
   const plan = await hub.planBatchInstall({
     dependencies: [{ id: root.id, component: KEEPER_COMPONENT, version, parameters: parameterList(root.parameters) }],
-    run_migrations: true,
     migration_policy: 'up',
   })
   const keeperPlan = plan.plans?.[0]

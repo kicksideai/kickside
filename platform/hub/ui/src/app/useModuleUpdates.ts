@@ -356,7 +356,6 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
       component: dep.component,
       version: trackingConstraint(updateInfoForDep(dep)!.latestVersion),
     })),
-    run_migrations: true,
     migration_policy: 'up',
   })
   const blockers = new Map<string, string>()

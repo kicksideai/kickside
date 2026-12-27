@@ -47,7 +47,7 @@ local function keeper_plan(fixture: table, args: table): installer.Plan
     end
     if plan.install_payload == nil then
         plan.install_payload = { component = args.component,
-            migration_policy = args.run_migrations == false and "none" or "up" }
+            migration_policy = args.migration_policy or "up" }
     end
     return plan :: installer.Plan
 end
@@ -119,12 +119,12 @@ local function define_tests()
             local component = "kickside/first-run"
             local open, present = true, false
             local calls = 0
-            local payload = {component = component, run_migrations = true}
+            local payload = {component = component, migration_policy = "up"}
             local function needed() return open and not present end
             local function plan(args)
                 calls = calls + 1
                 test.eq(args.component, component)
-                test.eq(args.run_migrations, true)
+                test.eq(args.migration_policy, "up")
                 return {applicable = true, install_payload = payload}
             end
             local function install(args)

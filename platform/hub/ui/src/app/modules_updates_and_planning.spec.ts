@@ -170,8 +170,8 @@ describe('modules.vue (mounted)', () => {
               missing_requirements: refuse && index === 1 ? ['required-setting'] : [],
             })),
             install_payload: {
-              dependencies: components.map(component => ({ component, version: '>=1.1.0', run_migrations: true })),
-              run_migrations: true, migration_policy: 'up',
+              dependencies: components.map(component => ({ component, version: '>=1.1.0', migration_policy: 'up' })),
+              migration_policy: 'up',
             },
           }
         }
@@ -199,8 +199,8 @@ describe('modules.vue (mounted)', () => {
     await flushPromises()
     expect(installs()).toHaveLength(1)
     expect(installs()[0][1]).toEqual({
-      dependencies: components.map(component => ({ component, version: '>=1.1.0', run_migrations: true })),
-      run_migrations: true, migration_policy: 'up',
+      dependencies: components.map(component => ({ component, version: '>=1.1.0', migration_policy: 'up' })),
+      migration_policy: 'up',
     })
     expect(w.html()).not.toContain('inst-update planning')
     expect(w.html()).not.toContain('inst-update updating')
@@ -234,13 +234,13 @@ describe('modules.vue (mounted)', () => {
             dependencies: [
               { id: 'dep1', component: 'kickside/core', version: '>=0.1.5' },
               { id: 'dep2', component: 'chestor/workspace', version: '>=0.1.1' },
-            ], run_migrations: true, migration_policy: 'up',
+            ], migration_policy: 'up',
           })
           return { success: true, applicable: true,
             plans: body.dependencies.map((dependency: any) => ({ dependency, applicable: true })),
             install_payload: {
-              dependencies: body.dependencies.map((dependency: any) => ({ ...dependency, run_migrations: true })),
-              run_migrations: true, migration_policy: 'up',
+              dependencies: body.dependencies.map((dependency: any) => ({ ...dependency, migration_policy: 'up' })),
+              migration_policy: 'up',
             },
           }
         }
@@ -271,12 +271,11 @@ describe('modules.vue (mounted)', () => {
     await flushPromises()
     const installCall = (api.post as any).mock.calls.find((c: any[]) => c[0] === '/api/v1/keeper/hub/dependencies/install')
     expect(installCall?.[1]).toMatchObject({
-      run_migrations: true,
       migration_policy: 'up',
     })
     expect(installCall?.[1].dependencies).toEqual([
-      { id: 'dep1', component: 'kickside/core', version: '>=0.1.5', run_migrations: true },
-      { id: 'dep2', component: 'chestor/workspace', version: '>=0.1.1', run_migrations: true },
+      { id: 'dep1', component: 'kickside/core', version: '>=0.1.5', migration_policy: 'up' },
+      { id: 'dep2', component: 'chestor/workspace', version: '>=0.1.1', migration_policy: 'up' },
     ])
     expect(navChanged).toHaveBeenCalled()
     window.removeEventListener('kickside:nav-changed', navChanged)
