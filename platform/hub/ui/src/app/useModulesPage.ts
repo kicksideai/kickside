@@ -86,9 +86,21 @@ export function useModulesPage() {
     selectedUpdateDisabledReason, selectedCanUninstall, selectedIsPrivate,
     openDetail, closeDetail, refreshSelectedDetail,
   } = details
+  const updateState = useModuleUpdates({
+    hub, installed, installedError, installedCanUpdate, installedIsRoot, showToast, notifyModulesChanged,
+    refreshAll, refreshSelectedDetail,
+  })
+  const {
+    updateScan, updateScanLoading, scanProgress, updateStage, updateOperationTitle,
+    updateStepCounter, updateProgressPercent, updateReassurance, updateElapsedSec, updateProgressLabel,
+    updateAllRunning, updatingComponent, updateBusy, updateAllError, availableUpdates, updateInfoForDep,
+    updateStatusLabel, updateStatusIcon, updateStatusBusy, scanInstalledUpdates,
+    updateInstalledDependency, updateAllAvailable,
+  } = updateState
+  const mutationsLocked = computed(() => installsLocked.value || updateBusy.value || updateScanLoading.value)
   const uninstallState = useModuleUninstall({
     hub, selected, selectedInstalledDep, installedIsRoot, installedUninstallDisabledReason,
-    installedCanUninstall, refreshAll, refreshSelectedDetail, showToast, notifyModulesChanged,
+    installedCanUninstall, mutationsLocked, refreshAll, refreshSelectedDetail, showToast, notifyModulesChanged,
   })
   const {
     uninstallDialogOpen, uninstallDep, uninstallPolicy, uninstallRunning, uninstallPreviewLoading,
@@ -96,16 +108,6 @@ export function useModulesPage() {
     uninstallPhase, uninstallElapsedSec, selectedUninstallBlockedReason, uninstallBlockedReason,
     uninstallActionBlockedReason, openUninstallDialog, previewUninstall, runUninstall,
   } = uninstallState
-  const updateState = useModuleUpdates({
-    hub, installed, installedError, installedCanUpdate, installedIsRoot, showToast, notifyModulesChanged,
-    refreshAll, refreshSelectedDetail,
-  })
-  const {
-    updateScan, updateScanLoading, scanProgress, updateStage, updateElapsedSec, updateProgressLabel,
-    updateAllRunning, updateAllError, availableUpdates, updateInfoForDep,
-    updateStatusLabel, updateStatusIcon, updateStatusBusy, scanInstalledUpdates,
-    updateInstalledDependency, updateAllAvailable,
-  } = updateState
 
   const installedComponents = computed(() => {
     const set = new Set<string>()
@@ -233,7 +235,7 @@ export function useModulesPage() {
   }
 
   function detailInstall() {
-    if (!selected.value) return
+    if (!selected.value || mutationsLocked.value) return
     openInstallDialog({
       full_name: selected.value.component,
       latest_version: selected.value.version,
@@ -242,11 +244,13 @@ export function useModulesPage() {
   }
 
   function detailUpdate() {
+    if (mutationsLocked.value) return
     const dep = selected.value && installedDepFor(selected.value.component)
     if (dep && installedCanUpdate(dep)) openUpdateDialog(dep)
   }
 
   function detailUninstall() {
+    if (mutationsLocked.value) return
     const dep = selected.value && installedDepFor(selected.value.component)
     if (dep && installedCanUninstall(dep)) openUninstallDialog(dep)
   }
@@ -297,6 +301,7 @@ export function useModulesPage() {
   }
 
   function openInstallDialog(m: HubModuleListItem) {
+    if (mutationsLocked.value) return
     const component = moduleComponent(m)
     installTarget.value = {
       mode: 'install',
@@ -309,7 +314,7 @@ export function useModulesPage() {
   }
 
   function openUpdateDialog(dep: InstalledRow) {
-    if (!installedCanUpdate(dep)) return
+    if (!installedCanUpdate(dep) || mutationsLocked.value) return
     installTarget.value = {
       mode: 'update',
       component: dep.component,
@@ -397,9 +402,15 @@ export function useModulesPage() {
     updateScanLoading,
     scanProgress,
     updateStage,
+    updateOperationTitle,
+    updateStepCounter,
+    updateProgressPercent,
+    updateReassurance,
     updateElapsedSec,
     updateProgressLabel,
     updateAllRunning,
+    updatingComponent,
+    updateBusy,
     updateAllError,
     availableUpdates,
     installedLoading,

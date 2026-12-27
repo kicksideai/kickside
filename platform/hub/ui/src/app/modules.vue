@@ -25,8 +25,9 @@ const {
   hubConnected, hubError, hubTokenExpired, hubTokenActionLabel, showTokenPanel,
   selected, openDetail,
   installed, installedFilter, installedKindFilter, installedTotal,
-  updateScanLoading, scanProgress, updateStage, updateElapsedSec, updateProgressLabel,
-  updateAllRunning, updateAllError, availableUpdates,
+  updateScanLoading, scanProgress, updateStage, updateOperationTitle,
+  updateStepCounter, updateProgressPercent, updateReassurance, updateElapsedSec, updateProgressLabel,
+  updateAllRunning, updatingComponent, updateBusy, updateAllError, availableUpdates,
   installedLoading, installedError, installedOpen, catalog, catalogLoading, catalogError,
   browseFilter, sortBy, availableItems, featured, sortedItems, visibleInstalled,
   catalogItemFor, installedAccent, installedIcon, installedIsRoot, installedIsPrivate, installedRole,
@@ -57,7 +58,7 @@ const menuAt = ref<{ x: number; y: number } | null>(null)
 const menuItems = computed<KxMenuItem[]>(() => [
   { label: 'Refresh', action: () => { void refreshAll() }, disabled: installedLoading.value || catalogLoading.value },
   ...(offersUpdateAll.value
-    ? [{ label: 'Scan updates again', action: () => { void scanInstalledUpdates() }, disabled: updateScanLoading.value || updateAllRunning.value || installedLoading.value }]
+    ? [{ label: 'Scan updates again', action: () => { void scanInstalledUpdates() }, disabled: updateScanLoading.value || updateBusy.value || installedLoading.value }]
     : []),
   { label: hubTokenActionLabel.value, action: openTokenPanel },
 ])
@@ -114,10 +115,10 @@ function openTokenPanel() {
             />
             <div class="km-actions">
               <span class="km-actions-note">{{ availableUpdates.length ? `${availableUpdates.length} update${availableUpdates.length === 1 ? '' : 's'} available` : `${installedTotal} installed` }}</span>
-              <Button v-if="offersUpdateAll" size="small" :disabled="installsLocked || updateAllRunning || updateScanLoading" @click="updateAllAvailable">
+              <Button v-if="offersUpdateAll" size="small" :disabled="installsLocked || updateBusy || updateScanLoading" @click="updateAllAvailable">
                 <Icon :icon="updateAllRunning ? 'tabler:loader-2' : 'tabler:download'" :class="['km-i', updateAllRunning && 'spin']" aria-hidden="true" /> Update all
               </Button>
-              <Button v-else size="small" :disabled="updateScanLoading || installedLoading || installedTotal === 0" @click="scanInstalledUpdates">
+              <Button v-else size="small" :disabled="updateScanLoading || updateBusy || installedLoading || installedTotal === 0" @click="scanInstalledUpdates">
                 <Icon :icon="updateScanLoading ? 'tabler:loader-2' : 'tabler:refresh-dot'" :class="['km-i', updateScanLoading && 'spin']" aria-hidden="true" /> {{ updateScanLoading && scanProgress ? `Scanning ${scanProgress.done} / ${scanProgress.total}…` : 'Scan updates' }}
               </Button>
               <span ref="moreEl" class="km-more">
@@ -126,6 +127,22 @@ function openTokenPanel() {
                 </Button>
               </span>
             </div>
+          </div>
+
+          <div v-if="(updateScanLoading || updateBusy) && updateProgressLabel" class="km-msg km-msg-info km-progress-card inst-progress">
+            <div class="km-progress-head">
+              <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" />
+              <div class="km-progress-live" role="status" aria-live="polite">
+                <span v-if="updateOperationTitle" class="km-progress-title">{{ updateOperationTitle }}</span>
+                <span class="km-progress-stage">{{ updateProgressLabel }}</span>
+                <span v-if="updateStepCounter" class="hub-tag kx-tag-sm km-progress-step">Step {{ updateStepCounter.index }}/{{ updateStepCounter.total }}</span>
+              </div>
+              <span v-if="updateElapsedSec > 0" class="km-elapsed" aria-hidden="true">{{ updateElapsedSec }}s</span>
+            </div>
+            <div class="km-progress-track" role="progressbar" :aria-label="updateProgressLabel" :aria-valuenow="updateProgressPercent ?? undefined" aria-valuemin="0" aria-valuemax="100">
+              <div class="km-progress-fill" :class="{ indeterminate: updateProgressPercent === null }" :style="updateProgressPercent !== null ? { width: `${updateProgressPercent}%` } : undefined" />
+            </div>
+            <div v-if="updateReassurance" class="km-progress-hint" role="status" aria-live="polite">{{ updateReassurance }}</div>
           </div>
 
           <div v-if="updateAllError" :class="['km-msg', updateAllError.kind === 'warn' ? 'km-msg-warn' : 'km-msg-err']" role="alert">
@@ -201,11 +218,6 @@ function openTokenPanel() {
           </button>
 
           <template v-if="installedOpen">
-            <div v-if="(updateScanLoading || updateAllRunning) && updateProgressLabel" class="km-msg km-msg-info inst-progress" role="status" aria-live="polite">
-              <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" />
-              <span>{{ updateProgressLabel }}</span>
-              <span v-if="updateElapsedSec > 0" class="km-elapsed">{{ updateElapsedSec }}s</span>
-            </div>
             <div v-if="installedError" class="km-msg km-msg-err km-mb">{{ installedError }}</div>
 
             <div v-if="installed.length > 0" class="inst-toolbar">
@@ -261,15 +273,15 @@ function openTokenPanel() {
                     <button
                       v-if="updateInfoForDep(dep)?.status === 'available' || updateStatusBusy(dep)"
                       class="km-icon-btn"
-                      :disabled="installsLocked || updateStatusBusy(dep) || updateAllRunning"
+                      :disabled="installsLocked || updateStatusBusy(dep) || updateBusy || updateScanLoading"
                       :aria-label="`Update ${dep.component}`"
                       @click.stop="updateInstalledDependency(dep)"
                     >
                       <Icon :icon="updateStatusIcon(dep)" :class="['km-i', updateStatusBusy(dep) && 'spin']" aria-hidden="true" />
                     </button>
-                    <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="installsLocked || updateAllRunning" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
+                    <button v-else-if="installedCanUpdate(dep)" class="km-icon-btn" :disabled="installsLocked || updateBusy || updateScanLoading" :aria-label="`Open update planner for ${dep.component}`" @click.stop="openUpdateDialog(dep)"><Icon icon="tabler:refresh-dot" class="km-i" aria-hidden="true" /></button>
                     <button v-else class="km-icon-btn" disabled :title="installedUpdateDisabledReason(dep)" :aria-label="`Cannot update ${dep.component}: ${installedUpdateDisabledReason(dep)}`"><Icon icon="tabler:refresh-off" class="km-i" aria-hidden="true" /></button>
-                    <button v-if="installedCanUninstall(dep)" class="km-icon-btn km-danger" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
+                    <button v-if="installedCanUninstall(dep)" class="km-icon-btn km-danger" :disabled="installsLocked || updateBusy || updateScanLoading" :aria-label="`Uninstall ${dep.component}`" @click.stop="openUninstallDialog(dep)"><Icon icon="tabler:trash" class="km-i" aria-hidden="true" /></button>
                     <button v-else class="km-icon-btn" disabled :title="installedUninstallDisabledReason(dep)" :aria-label="`Cannot uninstall ${dep.component}: ${installedUninstallDisabledReason(dep)}`"><Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /></button>
                   </div>
                   <Icon icon="tabler:chevron-right" class="km-i km-chev" aria-hidden="true" />

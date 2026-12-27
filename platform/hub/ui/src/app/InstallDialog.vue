@@ -200,6 +200,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
           <!-- ─────────── Modules ─────────── -->
           <section v-show="c.activeSection.value === 'modules'" class="km-sec">
             <template v-if="c.planLoading.value">
+              <div class="km-loading" role="status"><Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" /> Planning {{ props.mode === 'update' ? 'update' : 'install' }} — resolving dependencies and migrations…</div>
               <div class="km-skel km-skel-line" style="width: 40%" />
               <div class="km-skel km-skel-card" v-for="i in 4" :key="i" />
             </template>
@@ -500,9 +501,18 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
 
       <template #footer>
         <div v-if="c.running.value" class="km-running km-2p-progress">
-          <Icon icon="tabler:loader-2" class="km-i spin km-accent" aria-hidden="true" />
-          <span class="km-grow km-running-label">{{ progressPhaseLabel }}</span>
-          <span class="km-dim">{{ c.elapsedSec.value }}s</span>
+          <div class="km-progress-head">
+            <Icon icon="tabler:loader-2" class="km-i spin km-accent" aria-hidden="true" />
+            <div class="km-progress-live km-grow" role="status" aria-live="polite">
+              <span class="km-running-label">{{ progressPhaseLabel }}</span>
+              <span v-if="c.progressStepCounter.value" class="hub-tag kx-tag-sm km-progress-step">Step {{ c.progressStepCounter.value.index }}/{{ c.progressStepCounter.value.total }}</span>
+            </div>
+            <span class="km-dim km-elapsed" aria-hidden="true">{{ c.elapsedSec.value }}s</span>
+          </div>
+          <div class="km-progress-track" role="progressbar" :aria-label="progressPhaseLabel" :aria-valuenow="c.progressPercent.value ?? undefined" aria-valuemin="0" aria-valuemax="100">
+            <div class="km-progress-fill" :class="{ indeterminate: c.progressPercent.value === null }" :style="c.progressPercent.value !== null ? { width: `${c.progressPercent.value}%` } : undefined" />
+          </div>
+          <div v-if="c.progressReassurance.value" class="km-progress-hint" role="status" aria-live="polite">{{ c.progressReassurance.value }}</div>
         </div>
         <template v-else>
           <span v-if="c.blockingSection.value === 'requirements'" class="km-foot-note"><Icon icon="tabler:alert-triangle" class="km-i-sm" aria-hidden="true" /> {{ c.requirementStatusMessage.value }}</span>

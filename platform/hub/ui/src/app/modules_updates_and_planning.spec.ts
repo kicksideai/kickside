@@ -444,18 +444,106 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('shows live top-level progress card and progressbar for Update one even when Installed is collapsed', async () => {
+    const proxy = await import('@wippy-fe/proxy')
+    const hubHandlers: Array<(msg: unknown) => void> = []
+    ;(proxy.on as any).mockImplementation((_topic: string, cb: (msg: unknown) => void) => {
+      hubHandlers.push(cb)
+      return () => {
+        const idx = hubHandlers.indexOf(cb)
+        if (idx >= 0) hubHandlers.splice(idx, 1)
+      }
+    })
 
+    const installDeferred = deferred<any>()
+    const api = makeApi({
+      __get: (url: string, config?: any) => {
+        if (url === '/api/v1/keeper/hub/versions' && config?.params?.module === 'kickside/core') {
+          return { success: true, items: [{ version: '0.1.5', is_latest: true }] }
+        }
+        return undefined
+      },
+      __post: (url: string) => {
+        if (url === '/api/v1/keeper/hub/dependencies/plan') {
+          return {
+            success: true, applicable: true, requirements: [],
+            install_payload: { id: 'dep1', component: 'kickside/core', version: '>=0.1.5', migration_policy: 'up', plan_id: 'p1' },
+          }
+        }
+        if (url === '/api/v1/keeper/hub/dependencies/install') {
+          return installDeferred.promise
+        }
+        return undefined
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.findAll('button').find(b => b.text().includes('Scan updates'))!.trigger('click')
+    await flushPromises()
 
+    // Click inline Update one button for kickside/core
+    const updateOneBtn = w.find('button[aria-label="Update kickside/core"]')
+    expect(updateOneBtn.exists()).toBe(true)
+    await updateOneBtn.trigger('click')
+    await flushPromises()
 
+    // Collapse the Installed section — progress card MUST stay visible near the top toolbar!
+    const collapseBtn = w.find('.km-collapse-head')
+    await collapseBtn.trigger('click')
+    await flushPromises()
 
+    expect(w.find('.km-progress-card').exists()).toBe(true)
+    expect(w.find('[role="progressbar"]').exists()).toBe(true)
+    expect(w.text()).toContain('Updating kickside/core → 0.1.5')
 
+    // Emit live Keeper step progress and advance elapsed timer past 12s reassurance threshold
+    for (const cb of hubHandlers) cb({ event: 'hub.install.step', data: { step: 'migrations_up', index: 3, total: 5, status: 'running' } })
+    vi.advanceTimersByTime(13_000)
+    await flushPromises()
 
+    expect(w.text()).toContain('Running migrations…')
+    expect(w.text()).toContain('Step 3/5')
+    expect(w.text()).toContain('13s')
+    expect(w.text()).toContain('Keep this page open')
+    expect(w.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('50')
+    // Top action button (Scan updates / Update all) is disabled while Update one is running
+    const topActionBtn = w.findAll('button').find(b => b.text().includes('Update all') || b.text().includes('Scan updates'))!
+    expect(topActionBtn).toBeTruthy()
+    expect(topActionBtn.attributes('disabled')).toBeDefined()
 
+    installDeferred.resolve({ success: true })
+    await flushPromises()
+    expect(w.find('.km-progress-card').exists()).toBe(false)
+    w.unmount()
+  })
 
+  it('disables inline update and uninstall buttons while Scan updates is in flight', async () => {
+    const versionDeferred = deferred<any>()
+    const api = makeApi({
+      __get: (url: string, config?: any) => {
+        if (url === '/api/v1/keeper/hub/versions' && config?.params?.module === 'kickside/core') {
+          return versionDeferred.promise
+        }
+        return undefined
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
 
+    await w.findAll('button').find(b => b.text().includes('Scan updates'))!.trigger('click')
+    await flushPromises()
 
+    expect(w.find('.km-progress-card').exists()).toBe(true)
+    expect(w.find('button[aria-label="Open update planner for kickside/core"]').attributes('disabled')).toBeDefined()
+    expect(w.find('button[aria-label="Uninstall kickside/core"]').attributes('disabled')).toBeDefined()
 
-
-
-
+    versionDeferred.resolve({ success: true, items: [{ version: '0.1.5', is_latest: true }] })
+    await flushPromises()
+    expect(w.find('.km-progress-card').exists()).toBe(false)
+    expect(w.find('button[aria-label="Update kickside/core"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('button[aria-label="Uninstall kickside/core"]').attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
 })
