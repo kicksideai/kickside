@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.59](https://github.com/kicksideai/kickside/compare/oauth-v0.1.58...oauth-v0.1.59) (2026-12-27)
+
+
+### Bug Fixes
+
+* **oauth:** bound callback lookup retries and cap concurrent retry-miss slots ([#1617](https://github.com/kicksideai/kickside/issues/1617)) ([eb481af](https://github.com/kicksideai/kickside/commit/eb481afab1ee07e64c27f7180569db9e8c57a788))
+
 ## [0.1.58](https://github.com/kicksideai/kickside/compare/oauth-v0.1.57...oauth-v0.1.58) (2026-12-27)
 
 
