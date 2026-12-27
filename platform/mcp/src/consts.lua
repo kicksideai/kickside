@@ -73,6 +73,7 @@ M.DEFAULTS = {
 M.PROTOCOL = {
     VERSION = "2025-03-26",
     SERVER_NAME = "kickside",
+    INSTRUCTIONS = "KickSide MCP server. Start with session_info to inspect your identity, scope, and active capabilities. Discover public capability packs with list_traits or find_traits (for example, 'documentation' or 'knowledge'), activate them with use_trait, and inspect or invoke active tools via list_tools, describe_tool, and call_tool.",
 }
 
 -- JSON-RPC methods that need no bearer (handshake + liveness).

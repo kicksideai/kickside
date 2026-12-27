@@ -106,6 +106,29 @@ local function define_tests()
             test.is_nil(trait_err)
             test.not_nil(trait.description)
             test.eq(trait.tool_ids[1], "app:dummy_tool")
+
+            -- Canonical registry ID works identically to alias for describe_tool and call_tool
+            local by_rid, by_rid_err = meta_tools.handle("describe_tool", { id = "app:dummy_tool" }, principal, nil)
+            test.is_nil(by_rid_err)
+            test.eq(by_rid.tool.name, "dummy")
+
+            local invoked: { string } = {}
+            local function invoker(tid: string, _args: any, _path: any): (any, any, boolean)
+                invoked[#invoked + 1] = tid
+                return { called = tid }, nil, false
+            end
+            local r_alias, err_alias = meta_tools.handle("call_tool", { id = "dummy", arguments = {} }, principal, invoker)
+            test.is_nil(err_alias)
+            test.eq(r_alias.called, "app:dummy_tool")
+
+            local r_rid, err_rid = meta_tools.handle("call_tool", { id = "app:dummy_tool", arguments = {} }, principal, invoker)
+            test.is_nil(err_rid)
+            test.eq(r_rid.called, "app:dummy_tool")
+            test.eq(#invoked, 2)
+
+            local r_denied, err_denied = meta_tools.handle("call_tool", { id = "app:not_granted_tool", arguments = {} }, principal, invoker)
+            test.is_nil(r_denied)
+            test.not_nil(err_denied)
         end)
     end)
 end

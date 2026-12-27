@@ -39,7 +39,7 @@ const filtered = computed(() => {
 const createFlow = useMcpCredentialCreate({ credentials: creds, reload: () => load() })
 const {
   createOpen, saving, formError, minted, form, whitelist, crumbs,
-  children, browsing, serverMcpUrl, browserOrigin, mcpUrl, snippet, claudeCodeCmd,
+  children, browsing, serverMcpUrl, browserOrigin, mcpUrl, snippet, vsCodeSnippet, claudeCodeCmd,
   traitPickerValue,
   openCreate, closeCreate, browse, crumbTo, crumbRoot, openFolder, currentFolder,
   inWhitelist, atRoot, scopeActive, scopeLabel, addScope, toggleWhitelist,
@@ -328,6 +328,12 @@ useHostVisibilityRefresh(async () => {
           <div class="kx-field">
             <span class="kx-field-lbl">Claude Code <span class="kx-field-hint-inline">— one command</span></span>
             <div class="kx-snip"><pre>{{ claudeCodeCmd }}</pre><Button type="button" severity="secondary" outlined size="small" title="Copy command" aria-label="Copy command" @click="copy(claudeCodeCmd, 'command')">
+              <template #icon="{ class: iconClass }"><Icon icon="tabler:copy" :class="iconClass" aria-hidden="true" /></template>
+            </Button></div>
+          </div>
+          <div class="kx-field">
+            <span class="kx-field-lbl">VS Code <span class="kx-field-hint-inline">— .vscode/mcp.json</span></span>
+            <div class="kx-snip"><pre>{{ vsCodeSnippet }}</pre><Button type="button" severity="secondary" outlined size="small" title="Copy VS Code config" aria-label="Copy VS Code config" @click="copy(vsCodeSnippet, 'VS Code config')">
               <template #icon="{ class: iconClass }"><Icon icon="tabler:copy" :class="iconClass" aria-hidden="true" /></template>
             </Button></div>
           </div>

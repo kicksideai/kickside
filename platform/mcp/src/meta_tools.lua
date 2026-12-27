@@ -102,31 +102,41 @@ local function tool_summary(descriptor: any): any
     return { name = (descriptor :: any).name }
 end
 
-local function tool_catalog(principal: any, available: boolean): ({ any }?, any?)
+local function tool_catalog(principal: any, available: boolean): ({ any }?, { [string]: any }?, any?)
     local descriptors: { any } = {}
+    local by_id: { [string]: any } = {}
     if available then
         local ids: { [string]: boolean } = {}
         local direct, direct_err = surface.direct_tool_ids(principal)
-        if direct_err then return nil, direct_err end
+        if direct_err then return nil, nil, direct_err end
         for _, id in ipairs(direct) do ids[id] = true end
         local allowed, allowed_err = allowed_trait_list(principal)
-        if allowed_err then return nil, allowed_err end
+        if allowed_err then return nil, nil, allowed_err end
         for _, t in ipairs(allowed) do
             for _, tid in ipairs((t :: any).tool_ids :: { string }) do ids[tid] = true end
         end
         for id, ok in pairs(ids) do
             if ok then
                 local descriptor, err = surface.descriptor_for(id)
-                if err then return nil, err end
-                if descriptor then descriptors[#descriptors + 1] = descriptor end
+                if err then return nil, nil, err end
+                if descriptor then
+                    descriptors[#descriptors + 1] = descriptor
+                    by_id[id] = descriptor
+                end
             end
         end
     else
-        local built, _names, err = surface.build(principal)
-        if err then return nil, err end
+        local built, name_to_id, err = surface.build(principal)
+        if err then return nil, nil, err end
         descriptors = built :: { any }
+        for _, descriptor in ipairs(descriptors) do
+            local rid = (name_to_id :: { [string]: string })[(descriptor :: any).name]
+            if type(rid) == "string" and rid ~= "" then
+                by_id[rid] = descriptor
+            end
+        end
     end
-    return descriptors
+    return descriptors, by_id, nil
 end
 
 -- The dispatcher supplies call_tool's invoker and wraps the returned value for
@@ -261,7 +271,7 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
 
     if name == "list_tools" or name == "find_tools" or name == "describe_tool" then
         local available = (args :: any).available == true
-        local descriptors, catalog_err = tool_catalog(principal, available)
+        local descriptors, by_id, catalog_err = tool_catalog(principal, available)
         if catalog_err then return nil, catalog_err end
         if name == "describe_tool" then
             local id = (args :: any).id
@@ -271,6 +281,8 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
             for _, descriptor in ipairs(descriptors :: { any }) do
                 if (descriptor :: any).name == id then return { tool = descriptor }, nil end
             end
+            local by_registry_id = (by_id :: { [string]: any })[id]
+            if by_registry_id ~= nil then return { tool = by_registry_id }, nil end
             return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "unknown or unavailable tool: " .. id })
         end
         if name == "find_tools" then
@@ -296,6 +308,14 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
         local _, name_to_id, err = surface.build(principal)
         if err then return nil, err end
         local tool_id = (name_to_id :: { [string]: string })[inner]
+        if type(tool_id) ~= "string" or tool_id == "" then
+            for _, rid in pairs(name_to_id :: { [string]: string }) do
+                if rid == inner then
+                    tool_id = rid
+                    break
+                end
+            end
+        end
         if type(tool_id) ~= "string" or tool_id == "" then
             return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "tool not active: " .. inner })
         end

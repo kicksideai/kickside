@@ -65,4 +65,20 @@ describe('AgentStep local address guidance', () => {
     const wrapper = await issueWithUrl(url)
     expect(wrapper.text()).not.toContain('call from the internet')
   })
+
+  it('offers a VS Code tab with .vscode/mcp.json servers schema and accurate Keeper token guidance', async () => {
+    const wrapper = await issueWithUrl('https://workspace.example/keeper-mcp/')
+    const vsCodeTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('VS Code'))
+    expect(vsCodeTab).toBeDefined()
+    await vsCodeTab!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('.vscode/mcp.json')
+    expect(wrapper.text()).not.toContain('Revoke it in MCP, in the sidebar')
+    const parsed = JSON.parse(wrapper.get('pre.fr-code').text())
+    expect(parsed.servers.kickside).toEqual({
+      type: 'http',
+      url: 'https://workspace.example/keeper-mcp/',
+      headers: { Authorization: 'Bearer token-1' },
+    })
+  })
 })

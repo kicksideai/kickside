@@ -38,6 +38,17 @@ export function useMcpCredentialCreate({ credentials, reload }: McpCredentialCre
   const snippet = computed(() => minted.value
     ? JSON.stringify({ type: 'streamable-http', url: mcpUrl.value, headers: { Authorization: `Bearer ${minted.value.token}` } }, null, 2)
     : '')
+  const vsCodeSnippet = computed(() => minted.value
+    ? JSON.stringify({
+      servers: {
+        kickside: {
+          type: 'http',
+          url: mcpUrl.value,
+          headers: { Authorization: `Bearer ${minted.value.token}` },
+        },
+      },
+    }, null, 2)
+    : '')
   const claudeCodeCmd = computed(() => minted.value
     ? `claude mcp add --transport http kickside ${mcpUrl.value} --header "Authorization: Bearer ${minted.value.token}"`
     : '')
@@ -128,7 +139,7 @@ export function useMcpCredentialCreate({ credentials, reload }: McpCredentialCre
 
   return {
     createOpen, saving, formError, minted, form, whitelist, crumbs,
-    children, browsing, serverMcpUrl, browserOrigin, mcpUrl, snippet, claudeCodeCmd,
+    children, browsing, serverMcpUrl, browserOrigin, mcpUrl, snippet, vsCodeSnippet, claudeCodeCmd,
     traitPickerValue,
     openCreate, closeCreate, browse, crumbTo, crumbRoot, openFolder, currentFolder,
     inWhitelist, atRoot, scopeActive, scopeLabel, addScope, toggleWhitelist,
