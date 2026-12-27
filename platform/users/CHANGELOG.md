@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.61](https://github.com/kicksideai/kickside/compare/users-v0.2.60...users-v0.2.61) (2026-12-27)
+
+
+### Bug Fixes
+
+* **users:** parse Go SQLite time.Time auth-token timestamps with O(log N) cursor retention ([#1622](https://github.com/kicksideai/kickside/issues/1622)) ([2fef18d](https://github.com/kicksideai/kickside/commit/2fef18d545bc59d6150b9659066c61723bc35b2b))
+
 ## [0.2.60](https://github.com/kicksideai/kickside/compare/users-v0.2.59...users-v0.2.60) (2026-12-27)
 
 
