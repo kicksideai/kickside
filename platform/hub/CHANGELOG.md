@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.102](https://github.com/kicksideai/kickside/compare/hub-v0.1.101...hub-v0.1.102) (2026-12-27)
+
+
+### Features
+
+* **hub:** add unified step-by-step update progress UX for Scan, Update all, Update one, and InstallDialog ([#1625](https://github.com/kicksideai/kickside/issues/1625)) ([d7ad988](https://github.com/kicksideai/kickside/commit/d7ad98815715d8f73de77a4a97130bc28671c3a7))
+
 ## [0.1.101](https://github.com/kicksideai/kickside/compare/hub-v0.1.100...hub-v0.1.101) (2026-12-26)
 
 
