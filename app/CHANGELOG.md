@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.121](https://github.com/kicksideai/kickside/compare/kickside-v0.2.120...kickside-v0.2.121) (2026-12-27)
+
+
+### Features
+
+* **mcp,first-run,docs:** VS Code MCP setup, public documentation trait, initialize instructions, and call_tool ID/alias parity ([#1620](https://github.com/kicksideai/kickside/issues/1620)) ([2a1e7b0](https://github.com/kicksideai/kickside/commit/2a1e7b0e6a1ff8372b24a37fb574e42562bf5fe1))
+
 ## [0.2.120](https://github.com/kicksideai/kickside/compare/kickside-v0.2.119...kickside-v0.2.120) (2026-12-26)
 
 

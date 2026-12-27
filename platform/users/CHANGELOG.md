@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.60](https://github.com/kicksideai/kickside/compare/users-v0.2.59...users-v0.2.60) (2026-12-27)
+
+
+### Bug Fixes
+
+* **retention:** SQLite WAL checkpoint, Users retention owner, and policy-driven MCP retention ([#1619](https://github.com/kicksideai/kickside/issues/1619)) ([d7ccb5e](https://github.com/kicksideai/kickside/commit/d7ccb5edb720037b60fb9938f0dc0e6ec6d674c9))
+
 ## [0.2.59](https://github.com/kicksideai/kickside/compare/users-v0.2.58...users-v0.2.59) (2026-12-26)
 
 
