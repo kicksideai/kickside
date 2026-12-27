@@ -90,6 +90,55 @@ local function define_tests()
             test.is_nil(cleanup_err)
             db:release()
         end)
+
+        test.it("keeps client renewal and idle-client GC aligned across shorter and longer retention windows", function()
+            local mid, mid_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/mid" } })
+            local older, older_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/older" } })
+            test.is_nil(mid_err)
+            test.is_nil(older_err)
+            local now = time.now():unix()
+            local db, db_err = sql.get("app:db")
+            test.is_nil(db_err)
+            if db == nil then error("database unavailable") end
+            -- mid is 45 days old; older is 120 days old
+            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
+                { now - 45 * 86400, mid.client_id }))
+            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
+                { now - 120 * 86400, older.client_id }))
+            db:release()
+
+            -- Under a shorter 30-day window, 45-day-old client cannot renew and is pruned by GC.
+            local denied_short, err_short = oauth_repo.get_client(mid.client_id, 30 * 86400)
+            test.is_nil(denied_short)
+            test.not_nil(err_short)
+            local pruned_short, prune_short_err = oauth_repo.prune_idle_clients(50, 30 * 86400)
+            test.is_nil(prune_short_err, tostring(prune_short_err))
+            test.is_true((pruned_short :: integer) >= 1)
+
+            -- Re-insert 120-day-old client and test longer 180-day window: GC preserves it and renewal succeeds.
+            local long_client, long_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/long" } })
+            test.is_nil(long_err)
+            db, db_err = sql.get("app:db")
+            test.is_nil(db_err)
+            if db == nil then error("database unavailable") end
+            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
+                { now - 120 * 86400, long_client.client_id }))
+            db:release()
+
+            local pruned_long, prune_long_err = oauth_repo.prune_idle_clients(50, 180 * 86400)
+            test.is_nil(prune_long_err, tostring(prune_long_err))
+            test.eq(pruned_long, 0)
+            local renewed_long, renew_long_err = oauth_repo.get_client(long_client.client_id, 180 * 86400)
+            test.is_nil(renew_long_err, tostring(renew_long_err))
+            test.not_nil(renewed_long)
+
+            db, db_err = sql.get("app:db")
+            test.is_nil(db_err)
+            if db == nil then error("database unavailable") end
+            assert(db:execute("DELETE FROM kickside_mcp_oauth_clients WHERE client_id IN ($1,$2,$3)",
+                { mid.client_id, older.client_id, long_client.client_id }))
+            db:release()
+        end)
     end)
 end
 

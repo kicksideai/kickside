@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
--- Validated MCP retention policy with backwards-compatible defaults when
--- kickside.mcp:policy is absent in isolated tests.
+-- Validated MCP retention policy loaded strictly from kickside.mcp:policy.
 local registry = require("registry")
 local time = require("time")
 
@@ -9,6 +8,8 @@ M.ENTRY = "kickside.mcp:policy"
 M.DEFAULT_IDLE_CLIENT_SECONDS = 90 * 86400
 M.DEFAULT_RETIRED_CREDENTIAL_SECONDS = 30 * 86400
 M.DEFAULT_BATCH = 500
+M.MIN_BATCH = 2
+M.MAX_BATCH = 500
 
 local MAX_DAYS = 365
 
@@ -42,20 +43,19 @@ end
 
 local function parse_batch(raw: any, field: string, default_batch: integer): (integer?, error?)
     if raw == nil then return default_batch, nil end
-    if type(raw) ~= "number" or raw ~= math.floor(raw) or raw < 1 or raw > 500 then
-        return nil, invalid(field .. " must be an integer in [1,500]")
+    if type(raw) ~= "number" or raw ~= math.floor(raw) or raw < M.MIN_BATCH or raw > M.MAX_BATCH then
+        return nil, invalid(field .. " must be an integer in [" .. tostring(M.MIN_BATCH) .. "," .. tostring(M.MAX_BATCH) .. "]")
     end
     return math.floor(raw) :: integer, nil
 end
 
 function M.resolve(meta: any): (table?, error?)
-    local retention = type(meta) == "table" and meta.retention or nil
+    if type(meta) ~= "table" then
+        return nil, invalid("meta must be an object")
+    end
+    local retention = meta.retention
     if retention == nil then
-        return {
-            idle_client_seconds = M.DEFAULT_IDLE_CLIENT_SECONDS,
-            retired_credential_seconds = M.DEFAULT_RETIRED_CREDENTIAL_SECONDS,
-            batch = M.DEFAULT_BATCH,
-        }, nil
+        return nil, invalid("retention configuration is required")
     end
     if type(retention) ~= "table" then
         return nil, invalid("retention must be an object")
@@ -78,9 +78,6 @@ end
 function M.policy(): (table?, error?)
     local entry, get_err = registry.get(M.ENTRY)
     if get_err then
-        if type(get_err) == "userdata" and errors.is(get_err, errors.NOT_FOUND) then
-            return M.resolve(nil)
-        end
         return nil, (errors.new({ message = M.ENTRY .. " unavailable: " .. tostring(get_err),
             kind = errors.UNAVAILABLE, retryable = true }) :: error)
     end

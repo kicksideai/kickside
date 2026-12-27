@@ -311,16 +311,15 @@ entries:
         methods:
           get_status: kickside.core.threads:thread_status
 
-  - name: pin_tombstone_and_wal_test
+  - name: wal_checkpoint_test
     kind: function.lua
     meta: {type: test, suite: kickside_core}
-    source: file://pin_tombstone_and_wal_test.lua
+    source: file://wal_checkpoint_test.lua
     method: run
-    modules: [sql, time, uuid]
+    modules: [sql]
     imports:
       test: wippy.test:test
       sweeper: kickside.core.retention:sweeper
-      prune_scaffold: app:prune_scaffold
 
   - name: inherited_retention_descriptor
     kind: registry.entry

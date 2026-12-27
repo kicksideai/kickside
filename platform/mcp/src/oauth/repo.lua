@@ -13,6 +13,7 @@ local mcp_types = require("mcp_types")
 local persisted_json = require("persisted_json")
 local quota = require("credential_quota")
 local limits = require("mcp_consts").OAUTH_LIMITS
+local retention_policy = require("mcp_retention_policy")
 
 local M = {}
 local CLIENT_IDLE_SECONDS = 90 * 86400
@@ -129,17 +130,30 @@ function M.register_client(args: any): (any?, any?)
     }, nil
 end
 
-function M.get_client(client_id: string): (any?, any?)
+function M.get_client(client_id: string, idle_seconds: integer?): (any?, any?)
     if type(client_id) ~= "string" or client_id == "" then return nil, "client_id is required" end
+    local window = CLIENT_IDLE_SECONDS
+    if idle_seconds ~= nil then
+        if type(idle_seconds) ~= "number" or idle_seconds ~= math.floor(idle_seconds) or idle_seconds < 1 or idle_seconds > 365 * 86400 then
+            return nil, "OAuth client idle window must be in [1,31536000]"
+        end
+        window = math.floor(idle_seconds)
+    else
+        local settings, policy_err = retention_policy.policy()
+        if policy_err or not settings then
+            return nil, tostring(policy_err or "MCP retention policy unavailable")
+        end
+        window = settings.idle_client_seconds :: integer
+    end
     local db, db_err = db_open()
     if not db then return nil, db_err end
-    -- Renew only a client still within its idle lifetime. This write serializes
-    -- with the retention DELETE, so a stale registration cannot be resurrected.
+    -- Renew only a client still within its configured idle lifetime. This write
+    -- serializes with the retention DELETE, so a stale registration cannot be resurrected.
     local ts = now_unix()
     local renewed, renew_err = sql.builder.update(M.TABLES.CLIENTS)
         :set("last_used_at", ts)
         :where("client_id = ?", client_id)
-        :where("last_used_at > ?", ts - CLIENT_IDLE_SECONDS)
+        :where("last_used_at > ?", ts - window)
         :run_with(db):exec()
     if renew_err then db:release(); return nil, tostring(renew_err) end
     if not renewed or tonumber(renewed.rows_affected) ~= 1 then

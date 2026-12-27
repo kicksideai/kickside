@@ -118,44 +118,4 @@ function M.flush(upload: any): (any?, error?)
     return upload, nil
 end
 
--- Drain any pending relocation cleanup intents left behind after a crash
--- between committing the new storage locations and removing superseded files.
--- Resilient to poison-pill rows: per-row flush errors are recorded while
--- remaining rows continue to drain, and needs_continue is only true when
--- actual flushes made progress on a full page.
-function M.prune_pending(limit: integer): (integer?, error?, any?)
-    if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 500 then
-        return nil, errors.new({message = "relocation cleanup limit must be in [1,500]",
-            kind = errors.INVALID, retryable = false}), nil
-    end
-    local db, db_err = resources.get_db()
-    if db_err or not db then return nil, db_err or unavailable("Upload cleanup database unavailable"), nil end
-    local rows, read_err = db:query([[SELECT uuid, metadata FROM kickside_uploads
-        WHERE CAST(metadata AS TEXT) LIKE $1 ORDER BY uuid LIMIT $2]], { '%"' .. KEY .. '"%', limit })
-    db:release()
-    if read_err or type(rows) ~= "table" then
-        return nil, read_err or unavailable("Relocation cleanup scan failed"), nil
-    end
-    local flushed = 0
-    local failed = 0
-    local first_err: error? = nil
-    for _, row in ipairs(rows) do
-        local metadata, decode_err = persisted_json.decode_table(row.metadata, "kickside_uploads.metadata")
-        if not decode_err and type(metadata) == "table" and metadata[KEY] ~= nil then
-            local _, flush_err = M.flush({ uuid = tostring(row.uuid), metadata = metadata })
-            if flush_err then
-                failed = failed + 1
-                first_err = first_err or flush_err
-            else
-                flushed = flushed + 1
-            end
-        end
-    end
-    return flushed, nil, {
-        needs_continue = flushed > 0 and #rows >= limit,
-        failed = failed,
-        first_error = first_err,
-    }
-end
-
 return M

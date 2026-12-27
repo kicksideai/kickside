@@ -42,11 +42,10 @@ entries:
       private: true
       comment: Repository for artifact blob orphan collection and per-upload artifact teardown.
     source: file://artifact_cleanup_repo.lua
-    modules: [sql, time]
+    modules: [sql]
     imports:
       persisted_json: kickside.contract:persisted_json
       uploads_resources: kickside.uploads.binding:uploads_resources
-      storage_catalog: kickside.uploads.binding:storage_catalog
 
   - name: relocation_cleanup_repo
     kind: library.lua

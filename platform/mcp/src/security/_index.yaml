@@ -104,6 +104,19 @@ entries:
         - db.get
       effect: allow
 
+  - name: retention_policy_read
+    kind: security.policy
+    meta:
+      private: true
+      internal: true
+      comment: Narrow read-only grant to read the MCP retention policy registry entry.
+    policy:
+      resources:
+        - kickside.mcp:policy
+      actions:
+        - registry.get
+      effect: allow
+
   # After resolving a bearer token, the dispatcher rebuilds the credential owner's
   # actor -- the owner's live claims and group memberships from
   # kickside.contract:scope_resolver -- to run tools as them. Minting that actor needs

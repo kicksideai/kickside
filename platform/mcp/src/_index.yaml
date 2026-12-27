@@ -50,7 +50,9 @@ entries:
     method: run
     security:
       actor: { id: system:kickside.mcp.retention }
-      policies: [kickside.mcp.security:endpoint_db_access]
+      policies:
+        - kickside.mcp.security:endpoint_db_access
+        - kickside.mcp.security:retention_policy_read
     imports:
       mcp_oauth_repo: kickside.mcp.oauth:repo
       mcp_repo: kickside.mcp.persist:repo

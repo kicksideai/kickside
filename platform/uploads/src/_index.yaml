@@ -29,7 +29,6 @@ entries:
       uploads_retention_policy: kickside.uploads:retention_policy
       upload_read_model_retention: kickside.uploads.persist:read_model_retention
       artifact_cleanup_repo: kickside.uploads.persist:artifact_cleanup_repo
-      relocation_cleanup_repo: kickside.uploads.persist:relocation_cleanup_repo
       processing_hooks: kickside.uploads.binding:processing_hooks_default
 
   - name: retention_policy

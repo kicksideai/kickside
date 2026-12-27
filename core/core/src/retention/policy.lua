@@ -65,30 +65,18 @@ function M.resolve(meta: any): (table?, error?)
     local receipts_ms, receipts_err = duration_ms(retention.receipts_orphan,
         "retention.receipts_orphan", 36500)
     if receipts_err then return nil, receipts_err end
-    local pin_tombstones_window = retention.pin_tombstones
-    if pin_tombstones_window == nil then pin_tombstones_window = "30d" end
-    local pin_tombstones_ms, pin_tombstones_err = duration_ms(pin_tombstones_window,
-        "retention.pin_tombstones", 36500)
-    if pin_tombstones_err then return nil, pin_tombstones_err end
     local batch_events, events_batch_err = positive_integer(sweep.batch_events, "sweep.batch_events", 5000)
     if events_batch_err then return nil, events_batch_err end
     local batch_receipts, receipts_batch_err = positive_integer(sweep.batch_receipts,
         "sweep.batch_receipts", 500)
     if receipts_batch_err then return nil, receipts_batch_err end
-    local batch_pin_tombstones_raw = sweep.batch_pin_tombstones
-    if batch_pin_tombstones_raw == nil then batch_pin_tombstones_raw = 500 end
-    local batch_pin_tombstones, pin_tombstones_batch_err = positive_integer(batch_pin_tombstones_raw,
-        "sweep.batch_pin_tombstones", 500)
-    if pin_tombstones_batch_err then return nil, pin_tombstones_batch_err end
     local row_bytes, row_bytes_err = max_row_bytes(meta)
     if row_bytes_err then return nil, row_bytes_err end
     return {
         events_ms = events_ms :: integer,
         receipts_orphan_ms = receipts_ms :: integer,
-        pin_tombstones_ms = pin_tombstones_ms :: integer,
         batch_events = batch_events :: integer,
         batch_receipts = batch_receipts :: integer,
-        batch_pin_tombstones = batch_pin_tombstones :: integer,
         max_row_bytes = row_bytes :: integer,
     }, nil
 end

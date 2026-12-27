@@ -92,12 +92,10 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
                 traversal.owner_deadline_ms = earliest(traversal.owner_deadline_ms, owner_deadline)
             end
         end
-        local tombstones_deleted = tonumber(s.pin_tombstones) or 0
-        if s.events > 0 or s.write_receipts > 0 or tombstones_deleted > 0 or (owner_rows :: integer) > 0 then
+        if s.events > 0 or s.write_receipts > 0 or (owner_rows :: integer) > 0 then
             logger:info("Core retention pass complete", {
                 events_deleted = s.events,
                 write_receipts_deleted = s.write_receipts,
-                pin_tombstones_deleted = tombstones_deleted,
                 owner_rows_deleted = owner_rows,
             })
             local _, vac_err = sweeper.reclaim_sqlite_pages(db)
@@ -106,11 +104,10 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
             end
         end
         s.needs_continue = s.needs_continue or (owners :: table).needs_continue == true
-    elseif s.events > 0 or s.write_receipts > 0 or (tonumber(s.pin_tombstones) or 0) > 0 then
+    elseif s.events > 0 or s.write_receipts > 0 then
         logger:info("Core retention pass complete", {
             events_deleted = s.events,
             write_receipts_deleted = s.write_receipts,
-            pin_tombstones_deleted = tonumber(s.pin_tombstones) or 0,
             owner_rows_deleted = 0,
         })
         local _, vac_err = sweeper.reclaim_sqlite_pages(db)
@@ -133,11 +130,6 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
         if receipt_deadline ~= nil then
             deadline_ms = deadline_ms == nil and receipt_deadline or math.min(deadline_ms, receipt_deadline)
         end
-        local tomb_deadline, tomb_err = sweeper.next_pin_tombstone_deadline_ms(db)
-        if tomb_err then return nil, tomb_err end
-        if tomb_deadline ~= nil then
-            deadline_ms = deadline_ms == nil and tomb_deadline or math.min(deadline_ms, tomb_deadline)
-        end
     end
     if owner_deadline ~= nil then
         deadline_ms = deadline_ms == nil and owner_deadline or math.min(deadline_ms, owner_deadline)
@@ -154,17 +146,6 @@ local function perform(db: sql.DB, pid: string, change: table?, traversal: table
         local err = sweep_err or invalid_response("retention sweep returned no result", "sweeper.run")
         logger:error("retention sweep failed: " .. tostring(err))
         return nil, err
-    end
-    local tomb_deleted, tomb_more, tomb_err = sweeper.prune_pin_tombstones(db)
-    if tomb_err then
-        logger:error("retention pin tombstone sweep failed: " .. tostring(tomb_err))
-        return nil, tomb_err
-    end
-    if (tonumber(tomb_deleted) or 0) > 0 then
-        (stats :: table).pin_tombstones = tonumber(tomb_deleted)
-    end
-    if tomb_more then
-        (stats :: table).needs_continue = true
     end
     local run_owner_hooks = should_run_owners(change, traversal, mid_rotation, owners_pending)
     local result, err = run_owners(db, stats, change, traversal, run_owner_hooks)
@@ -240,7 +221,6 @@ local function merge(aggregate: PassResult?, result: PassResult): PassResult
     if aggregate == nil then return result end
     aggregate.stats.events = aggregate.stats.events + result.stats.events
     aggregate.stats.write_receipts = aggregate.stats.write_receipts + result.stats.write_receipts
-    aggregate.stats.pin_tombstones = (tonumber(aggregate.stats.pin_tombstones) or 0) + (tonumber(result.stats.pin_tombstones) or 0)
     aggregate.stats.needs_continue = aggregate.stats.needs_continue or result.stats.needs_continue
     aggregate.deadline_ms = result.deadline_ms
     for _, failure in ipairs(result.owner_failures) do aggregate.owner_failures[#aggregate.owner_failures + 1] = failure end

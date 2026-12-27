@@ -56,6 +56,7 @@ entries:
       persisted_json: kickside.contract:persisted_json
       credential_quota: kickside.mcp.persist:credential_quota
       mcp_consts: kickside.mcp:consts
+      mcp_retention_policy: kickside.mcp:retention_policy
 
   - name: consent_page
     kind: library.lua
@@ -229,6 +230,8 @@ entries:
       mcp_http_headers: kickside.mcp:http_headers
       credential_policy: kickside.mcp.persist:credential_policy
       mcp_consts: kickside.mcp:consts
+    security:
+      policies: [kickside.mcp.security:retention_policy_read]
 
   - name: context.endpoint
     kind: http.endpoint
@@ -252,7 +255,9 @@ entries:
       mcp_consts: kickside.mcp:consts
 
     security:
-      policies: [kickside.mcp.security:credential_eligibility_call]
+      policies:
+        - kickside.mcp.security:credential_eligibility_call
+        - kickside.mcp.security:retention_policy_read
 
   - name: consent.endpoint
     kind: http.endpoint

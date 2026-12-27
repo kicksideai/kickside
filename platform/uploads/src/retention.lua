@@ -4,7 +4,6 @@ local contract = require("contract")
 local policy = require("uploads_retention_policy")
 local read_model_module = require("upload_read_model_retention")
 local artifact_cleanup = require("artifact_cleanup_repo")
-local relocation_cleanup = require("relocation_cleanup_repo")
 local processing_hooks = require("processing_hooks")
 local upload_query_repo = require("upload_query_repo")
 local resources = require("uploads_resources")
@@ -16,8 +15,6 @@ local persisted_json = require("persisted_json")
 
 local M = {}
 local PROCESS_JOB = "kickside.uploads.service:process_job_proc"
-local MIN_ORPHAN_STORAGE_GRACE_SECONDS = 86400
-local orphan_storage_cursor: string? = nil
 
 local function missing(what: string): error
     return (errors.new({ message = "uploads retention " .. what .. " returned no result",
@@ -110,19 +107,6 @@ function M.run(input: table?): any
     local incomplete, incomplete_err, incomplete_progress =
         read_model.prune_incomplete(incomplete_cutoff, settings.batch_incomplete_upload)
     if incomplete_err or incomplete == nil then return { success = false, error = incomplete_err or missing("incomplete prune") } end
-    local relocations, relocation_err, relocation_progress = relocation_cleanup.prune_pending(settings.batch_orphan_blob)
-    if relocation_err or relocations == nil then
-        return { success = false, error = relocation_err or missing("relocation cleanup") }
-    end
-    local orphan_grace_seconds = math.max(math.floor(settings.orphan_blob_ms / 1000), MIN_ORPHAN_STORAGE_GRACE_SECONDS)
-    local orphan_storage_cutoff_unix = math.floor(time.now():utc():unix()) - orphan_grace_seconds
-    local orphan_files, orphan_files_err, orphan_files_progress =
-        artifact_cleanup.reconcile_orphan_storage(orphan_storage_cutoff_unix, settings.batch_orphan_blob,
-            { cursor = orphan_storage_cursor })
-    if orphan_files_err or orphan_files == nil then
-        return { success = false, error = orphan_files_err or missing("orphan storage reconcile") }
-    end
-    orphan_storage_cursor = orphan_files_progress and orphan_files_progress.next_cursor or nil
     if recovery_err then return { success = false, error = recovery_err } end
     local next_at, next_err = read_model.next_deleted_at(cutoff)
     if next_err then return { success = false, error = next_err } end
@@ -140,13 +124,10 @@ function M.run(input: table?): any
         local inc_deadline = math.floor(created_at:unix_nano() / 1000000) + settings.incomplete_upload_ms
         deadline = deadline == nil and inc_deadline or math.min(deadline, inc_deadline)
     end
-    return { success = true, deleted = (count :: integer) + (incomplete :: integer) + (blobs :: integer) + (orphan_files :: integer),
-        blobs_deleted = blobs, placements_deleted = placements, incomplete_deleted = incomplete,
-        relocations_flushed = relocations, orphan_files_deleted = orphan_files, blocked = blocked,
+    return { success = true, deleted = (count :: integer) + (incomplete :: integer),
+        blobs_deleted = blobs, placements_deleted = placements, incomplete_deleted = incomplete, blocked = blocked,
         deadline_ms = deadline, cursor = next_cursor, needs_continue = next_cursor ~= nil or model_progress.needs_continue
-            or blob_progress.needs_continue or incomplete_progress.needs_continue
-            or (relocation_progress and relocation_progress.needs_continue == true)
-            or (orphan_files_progress and orphan_files_progress.needs_continue == true) }
+            or blob_progress.needs_continue or incomplete_progress.needs_continue }
 end
 
 return M
