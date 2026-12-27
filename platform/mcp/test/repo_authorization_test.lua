@@ -496,6 +496,38 @@ local function define_tests()
             test.contains(no.result.content[1].text, "not available to this credential: not_a_tool")
         end)
 
+        test.it("discovers and activates a public trait over JSON-RPC, then invokes its tool by canonical registry id", function()
+            seed(consts.STATUS.ACTIVE, nil)
+            local found, st1 = rpc("tools/call", { name = "find_traits", arguments = { query = "wildcard" } }, raw_token)
+            test.eq(st1, 200)
+            test.is_false((found :: any).result.isError == true)
+            local found_payload, f_err = json.decode((found :: any).result.content[1].text :: string)
+            test.is_nil(f_err)
+            test.eq((found_payload :: any).traits[1].id, "app:trait_wildcard")
+
+            local used, st2 = rpc("tools/call", { name = "use_trait", arguments = { id = "app:trait_wildcard" } }, raw_token)
+            test.eq(st2, 200)
+            test.is_false((used :: any).result.isError == true)
+            local used_payload, u_err = json.decode((used :: any).result.content[1].text :: string)
+            test.is_nil(u_err)
+            local saw_echo = false
+            for _, tname in ipairs((used_payload :: any).visible_tools or {}) do
+                if tname == "wild_echo" then saw_echo = true end
+            end
+            test.is_true(saw_echo)
+
+            local called, st3 = rpc("tools/call", {
+                name = "call_tool",
+                arguments = { id = "app.wildcard:echo", arguments = { payload = "via-canonical-id" } },
+            }, raw_token)
+            test.eq(st3, 200)
+            test.is_false((called :: any).result.isError == true)
+            local called_decoded, derr = json.decode((called :: any).result.content[1].text :: string)
+            test.is_nil(derr)
+            test.is_true((called_decoded :: any).ok == true)
+            test.eq((called_decoded :: any).echoed.payload, "via-canonical-id")
+        end)
+
         test.it("MCP invoke fails closed when actor or scope binding is missing", function()
             test.is_nil(mcp_security._execution_identity)
             test.is_nil(mcp_security._repo)

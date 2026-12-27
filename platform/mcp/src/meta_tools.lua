@@ -320,9 +320,20 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
             end
             descriptors = matched
         end
+        -- keyset.page requires unique keys; deduplicate by tool name so available=true
+        -- catalogs with colliding aliases paginate deterministically without skipping.
+        local unique_descriptors: { any } = {}
+        local seen_names: { [string]: boolean } = {}
+        for _, d in ipairs(descriptors :: { any }) do
+            local dname = (d :: any).name
+            if type(dname) == "string" and not seen_names[dname] then
+                seen_names[dname] = true
+                unique_descriptors[#unique_descriptors + 1] = d
+            end
+        end
         local limit, cursor, page_err = keyset.args(args)
         if page_err then return nil, page_err end
-        local page, next_cursor = keyset.page(descriptors, keyset.field("name"), limit :: integer, cursor)
+        local page, next_cursor = keyset.page(unique_descriptors, keyset.field("name"), limit :: integer, cursor)
         local summaries: { any } = {}
         for _, descriptor in ipairs(page) do summaries[#summaries + 1] = tool_summary(descriptor) end
         return { tools = summaries, next_cursor = next_cursor }, nil

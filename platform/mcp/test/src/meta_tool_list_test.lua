@@ -152,10 +152,11 @@ local function define_tests()
             test.eq(err_missing:kind(), errors.PERMISSION_DENIED)
             test.eq(#invoked, 2)
 
-            -- Available-catalog alias collision returns deterministic CONFLICT and canonical ID still disambiguates
+            -- Available-catalog alias collision returns deterministic CONFLICT, canonical ID disambiguates,
+            -- and list_tools/find_tools paginate deterministically without skipping entries.
             local dup_principal = {
                 active_trait_ids = {},
-                allowed_tool_ids = { ["app:dup_tool_a"] = true, ["app:dup_tool_b"] = true },
+                allowed_tool_ids = { ["app:dup_tool_a"] = true, ["app:dup_tool_b"] = true, ["app:dummy_tool"] = true },
                 allowed_trait_ids = {},
                 restrict_traits = true,
             }
@@ -172,6 +173,23 @@ local function define_tests()
             test.is_nil(dup_by_id_err)
             test.eq(dup_by_id.tool.name, "dup_alias")
             test.contains(dup_by_id.tool.description, "First fixture")
+
+            local p1, p1_err = meta_tools.handle("list_tools", { available = true, limit = 1 }, dup_principal, nil)
+            test.is_nil(p1_err)
+            test.eq(#p1.tools, 1)
+            test.eq(p1.tools[1].name, "dummy")
+            test.eq(p1.next_cursor, "dummy")
+            local p2, p2_err = meta_tools.handle("list_tools", { available = true, limit = 1, cursor = p1.next_cursor }, dup_principal, nil)
+            test.is_nil(p2_err)
+            test.eq(#p2.tools, 1)
+            test.eq(p2.tools[1].name, "dup_alias")
+            test.is_nil(p2.next_cursor)
+
+            -- find_tools matches second colliding fixture's description and deduplicates cleanly
+            local f_second, f_second_err = meta_tools.handle("find_tools", { available = true, query = "Second fixture" }, dup_principal, nil)
+            test.is_nil(f_second_err)
+            test.eq(#f_second.tools, 1)
+            test.eq(f_second.tools[1].name, "dup_alias")
         end)
     end)
 end

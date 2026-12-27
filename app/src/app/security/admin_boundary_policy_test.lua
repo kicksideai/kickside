@@ -1,6 +1,7 @@
 local test = require("test")
 local security = require("security")
 local funcs = require("funcs")
+local execution_identity = require("execution_identity")
 local projection = require("scope_projection")
 
 local USER_SCOPE = "app.security:members"
@@ -275,6 +276,22 @@ local function define_tests()
             test.eq(decision(USER_SCOPE, "registry.find", NON_DOCUMENTATION_ENTRY), "undefined")
             test.eq(decision(USER_SCOPE, "funcs.call", DOCUMENTATION), "allow")
             test.eq(decision(USER_SCOPE, "funcs.call", DEFINITION), "undefined")
+
+            -- Exercise actual registry trait discovery and tool resolution under USER_SCOPE
+            local scope = assert(execution_identity.scope_from_groups(
+                { "app.security:user", USER_SCOPE },
+                { "app.security:documentation_trait_probe_call" }
+            ))
+            local actor = security.new_actor("docs-trait-discovery-test", {})
+            local probe, probe_err = funcs.new():with_actor(actor):with_scope(scope):call(
+                "app.security:documentation_trait_probe")
+            test.is_nil(probe_err, tostring(probe_err))
+            test.is_true(probe.discovered)
+            test.is_true(probe.trait_public)
+            test.eq(probe.tool_id, DOCUMENTATION)
+            test.eq(probe.tool_type, "tool")
+            test.is_true(probe.tool_public)
+            test.eq(probe.tool_alias, "read_kickside_documentation")
         end)
     end)
 end
