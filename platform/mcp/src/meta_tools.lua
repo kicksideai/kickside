@@ -344,14 +344,16 @@ function M.handle(name: string, args: any, principal: any, invoke_fn: any): (any
         if type(inner) ~= "string" or inner == "" then return nil, errors.new({ kind = errors.INVALID, message = "call_tool requires an id" }) end
         local _, name_to_id, err = surface.build(principal)
         if err then return nil, err end
-        local tool_id = (name_to_id :: { [string]: string })[inner]
-        if type(tool_id) ~= "string" or tool_id == "" then
-            for _, rid in pairs(name_to_id :: { [string]: string }) do
-                if rid == inner then
-                    tool_id = rid
-                    break
-                end
+        -- Resolve canonical registry IDs before aliases to match describe_tool.
+        local tool_id: string? = nil
+        for _, rid in pairs(name_to_id :: { [string]: string }) do
+            if rid == inner then
+                tool_id = rid
+                break
             end
+        end
+        if tool_id == nil then
+            tool_id = (name_to_id :: { [string]: string })[inner]
         end
         if type(tool_id) ~= "string" or tool_id == "" then
             return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "tool not active: " .. inner })

@@ -190,6 +190,26 @@ local function define_tests()
             test.is_nil(f_second_err)
             test.eq(#f_second.tools, 1)
             test.eq(f_second.tools[1].name, "dup_alias")
+
+            -- Canonical registry ID takes precedence over another tool's alias in both describe_tool and call_tool
+            local shadow_principal = {
+                active_trait_ids = {},
+                allowed_tool_ids = { ["app:dummy_tool"] = true, ["app:shadow_alias_tool"] = true },
+                allowed_trait_ids = {},
+                restrict_traits = true,
+            }
+            local shadow_desc, shadow_desc_err = meta_tools.handle("describe_tool", { id = "app:dummy_tool" }, shadow_principal, nil)
+            test.is_nil(shadow_desc_err)
+            test.eq(shadow_desc.tool.name, "dummy")
+            local shadow_called: { string } = {}
+            local shadow_res, shadow_call_err = meta_tools.handle("call_tool", { id = "app:dummy_tool", arguments = {} }, shadow_principal,
+                function(tid: string): (any, any, boolean)
+                    shadow_called[#shadow_called + 1] = tid
+                    return { called = tid }, nil, false
+                end)
+            test.is_nil(shadow_call_err)
+            test.eq(shadow_res.called, "app:dummy_tool")
+            test.eq(shadow_called[1], "app:dummy_tool")
         end)
     end)
 end

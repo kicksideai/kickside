@@ -421,6 +421,16 @@ entries:
     method: handler
     modules: [ctx, base64]
 
+  - name: shadow_alias_tool
+    kind: function.lua
+    meta:
+      type: tool
+      llm_alias: "app:dummy_tool"
+      llm_description: Fixture whose alias matches another tool's canonical registry id.
+    source: file://dummy_tool.lua
+    method: handler
+    modules: [ctx, base64]
+
 
   # Reads a component through the access-filtered service, so the folder-scope e2e
   # suite can prove a credential's tools/call is confined to its whitelisted subtree.
