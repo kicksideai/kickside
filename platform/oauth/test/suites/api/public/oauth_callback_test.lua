@@ -281,9 +281,96 @@ local function define_tests()
             test.eq(payload, response)
             test.eq(3, lookups)
             test.eq(2, #sleeps)
-            test.eq("25ms", sleeps[1])
-            test.eq("50ms", sleeps[2])
+            test.eq("50ms", sleeps[1])
+            test.eq("100ms", sleeps[2])
             test.eq("pid-replicated", sent_pid)
+        end)
+
+        test.it("retries NOT_FOUND with retryable=false (matching process.registry.lookup) and succeeds within 6 lookups", function()
+            local response_ch = fake_channel("response")
+            local timeout_ch = fake_channel("timeout")
+            local payload = { success = true }
+            local lookups = 0
+            local sleeps: { string } = {}
+            local runtime = {
+                lookup = function(_name: string): (any?, any?)
+                    lookups = lookups + 1
+                    if lookups < 6 then
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "not replicated yet", retryable = false })
+                    end
+                    return "pid-attempt-6", nil
+                end,
+                sleep = function(duration: string)
+                    table.insert(sleeps, duration)
+                end,
+                listen = function(_topic: string): any
+                    return response_ch
+                end,
+                send = function(pid: string, _topic: string, _payload: CallbackMessage): any
+                    test.eq("pid-attempt-6", pid)
+                    return true
+                end,
+                unlisten = function(_ch: any) end,
+                after = function(_duration: string): any
+                    return timeout_ch
+                end,
+                select = function(_cases: { any }): any
+                    return { channel = response_ch, value = payload }
+                end,
+            }
+
+            local response, err = callback_waiter.deliver("state-raft-catchup", { code = "code", state = "state-raft-catchup" }, runtime)
+            test.is_nil(err)
+            test.eq(payload, response)
+            test.eq(6, lookups)
+            test.eq(5, #sleeps)
+            test.eq("50ms", sleeps[1])
+            test.eq("100ms", sleeps[2])
+            test.eq("200ms", sleeps[3])
+            test.eq("350ms", sleeps[4])
+            test.eq("450ms", sleeps[5])
+        end)
+
+        test.it("caps default lookup amplification at 6 lookups and 1150ms without leaking secrets", function()
+            local lookups = 0
+            local sleeps: { string } = {}
+            local secret_state = "secret-state-token-999"
+            local secret_code = "secret-auth-code-888"
+            local runtime = {
+                lookup = function(_name: string): (any?, any?)
+                    lookups = lookups + 1
+                    return nil, errors.new({ kind = errors.NOT_FOUND, message = "missing " .. secret_state, retryable = false })
+                end,
+                sleep = function(duration: string)
+                    table.insert(sleeps, duration)
+                end,
+                listen = function(_topic: string): any
+                    error("must not listen without a negotiator")
+                end,
+                send = function(_pid: string, _topic: string, _payload: CallbackMessage): any
+                    error("must not send without a negotiator")
+                end,
+                unlisten = function(_ch: any) end,
+                after = function(_duration: string): any
+                    error("must not start timeout without a negotiator")
+                end,
+                select = function(_cases: { any }): any
+                    error("must not select without a negotiator")
+                end,
+            }
+
+            local response, err = callback_waiter.deliver(secret_state, { code = secret_code, state = secret_state }, runtime)
+            test.is_nil(response)
+            test.eq("session_not_found", err)
+            test.eq(6, lookups)
+            test.eq(5, #sleeps)
+            test.eq("50ms", sleeps[1])
+            test.eq("100ms", sleeps[2])
+            test.eq("200ms", sleeps[3])
+            test.eq("350ms", sleeps[4])
+            test.eq("450ms", sleeps[5])
+            test.is_nil((tostring(err):find(secret_state, 1, true)))
+            test.is_nil((tostring(err):find(secret_code, 1, true)))
         end)
 
         test.it("retries transient UNAVAILABLE lookup errors and delivers when recovered", function()
@@ -431,6 +518,172 @@ local function define_tests()
             test.is_nil(response)
             test.eq("communication_failed", err)
             test.eq(1, lookups)
+
+            -- Explicit retryable=false on non-NOT_FOUND errors (even UNAVAILABLE) must also fail fast
+            lookups = 0
+            runtime.lookup = function(_name: string): (any?, any?)
+                lookups = lookups + 1
+                return nil, errors.new({ kind = errors.UNAVAILABLE, message = "permanent outage secret-token", retryable = false })
+            end
+            local response2, err2 = callback_waiter.deliver("state-unavail-final", { code = "secret-code", state = "state-unavail-final" }, runtime)
+            test.is_nil(response2)
+            test.eq("communication_failed", err2)
+            test.eq(1, lookups)
+            test.is_nil((tostring(err2):find("secret-token", 1, true)))
+            test.is_nil((tostring(err2):find("secret-code", 1, true)))
+        end)
+
+        test.it("fails fast on saturated bogus misses while keeping legitimate hits immediate and releasing slots on every exit", function()
+            local acquirer = callback_waiter.new_retry_slot_acquirer(
+                callback_waiter.RETRY_SLOTS_STORE_ID,
+                callback_waiter.MAX_RETRY_SLOTS,
+                5
+            )
+            local held_releases: { () -> () } = {}
+            local function cleanup_slots()
+                for _, rel in ipairs(held_releases) do
+                    rel()
+                end
+                held_releases = {}
+            end
+
+            local ok, test_err = pcall(function()
+                -- Saturate all MAX_RETRY_SLOTS (simulating concurrent bogus-state probes sleeping in retry loop)
+                for _ = 1, callback_waiter.MAX_RETRY_SLOTS do
+                    local rel = acquirer()
+                    test.not_nil(rel, "expected to acquire retry slot up to MAX_RETRY_SLOTS")
+                    table.insert(held_releases, rel :: () -> ())
+                end
+                test.is_nil(acquirer(), "retry slots should now be saturated")
+
+                -- Additional bogus miss must fail fast immediately: 1 lookup, 0 sleeps
+                local bogus_lookups = 0
+                local bogus_rt = {
+                    lookup = function(_name: string): (any?, any?)
+                        bogus_lookups = bogus_lookups + 1
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "bogus", retryable = false })
+                    end,
+                    sleep = function(_duration: string)
+                        error("must not sleep when retry-miss concurrency cap is saturated")
+                    end,
+                    acquire_retry_slot = acquirer,
+                    listen = function(_topic: string): any error("must not listen") end,
+                    send = function(_pid: string, _topic: string, _payload: CallbackMessage): any error("must not send") end,
+                    unlisten = function(_ch: any) end,
+                    after = function(_duration: string): any error("must not timeout") end,
+                    select = function(_cases: { any }): any error("must not select") end,
+                }
+                local res_bogus, err_bogus = callback_waiter.deliver("bogus-flood-state", { code = "c", state = "bogus-flood-state" }, bogus_rt)
+                test.is_nil(res_bogus)
+                test.eq("session_not_found", err_bogus)
+                test.eq(1, bogus_lookups)
+
+                -- Legitimate immediate hit MUST still succeed with 0 sleeps and without touching retry slots
+                local response_ch = fake_channel("response")
+                local timeout_ch = fake_channel("timeout")
+                local hit_lookups = 0
+                local hit_rt = {
+                    lookup = function(_name: string): (any?, any?)
+                        hit_lookups = hit_lookups + 1
+                        return "pid-legit-hit", nil
+                    end,
+                    sleep = function(_duration: string)
+                        error("must not sleep on legitimate hit")
+                    end,
+                    acquire_retry_slot = function(): (() -> ())?
+                        error("must not touch retry slots on immediate hit")
+                    end,
+                    listen = function(_topic: string): any return response_ch end,
+                    send = function(_pid: string, _topic: string, _payload: CallbackMessage): any return true end,
+                    unlisten = function(_ch: any) end,
+                    after = function(_duration: string): any return timeout_ch end,
+                    select = function(_cases: { any }): any return { channel = response_ch, value = { success = true } } end,
+                }
+                local res_hit, err_hit = callback_waiter.deliver("legit-hit-state", { code = "c", state = "legit-hit-state" }, hit_rt)
+                test.is_nil(err_hit)
+                test.eq(true, res_hit.success)
+                test.eq(1, hit_lookups)
+
+                -- Release one slot: a Raft-lagged legitimate callback now retries, succeeds, and releases its slot
+                local released_one = table.remove(held_releases)
+                if released_one then released_one() end
+
+                local lagged_lookups = 0
+                local lagged_sleeps: { string } = {}
+                local lagged_rt = {
+                    lookup = function(_name: string): (any?, any?)
+                        lagged_lookups = lagged_lookups + 1
+                        if lagged_lookups == 1 then
+                            return nil, errors.new({ kind = errors.NOT_FOUND, message = "replicating", retryable = false })
+                        end
+                        return "pid-legit-lagged", nil
+                    end,
+                    sleep = function(duration: string)
+                        table.insert(lagged_sleeps, duration)
+                    end,
+                    acquire_retry_slot = acquirer,
+                    listen = function(_topic: string): any return response_ch end,
+                    send = function(_pid: string, _topic: string, _payload: CallbackMessage): any return true end,
+                    unlisten = function(_ch: any) end,
+                    after = function(_duration: string): any return timeout_ch end,
+                    select = function(_cases: { any }): any return { channel = response_ch, value = { success = true } } end,
+                }
+                local res_lagged, err_lagged = callback_waiter.deliver("legit-lagged-state", { code = "c", state = "legit-lagged-state" }, lagged_rt)
+                test.is_nil(err_lagged)
+                test.eq(true, res_lagged.success)
+                test.eq(2, lagged_lookups)
+                test.eq(1, #lagged_sleeps)
+
+                -- Verify the slot was released after exhaustion too
+                local exhaust_lookups = 0
+                local exhaust_rt = {
+                    lookup = function(_name: string): (any?, any?)
+                        exhaust_lookups = exhaust_lookups + 1
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "gone", retryable = false })
+                    end,
+                    sleep = function(_duration: string) end,
+                    acquire_retry_slot = acquirer,
+                    listen = function(_topic: string): any error("must not listen") end,
+                    send = function(_pid: string, _topic: string, _payload: CallbackMessage): any error("must not send") end,
+                    unlisten = function(_ch: any) end,
+                    after = function(_duration: string): any error("must not timeout") end,
+                    select = function(_cases: { any }): any error("must not select") end,
+                }
+                local res_ex, err_ex = callback_waiter.deliver("exhaust-state", { code = "c", state = "exhaust-state" }, exhaust_rt)
+                test.is_nil(res_ex)
+                test.eq("session_not_found", err_ex)
+                test.eq(6, exhaust_lookups)
+
+                -- Verify slot is ALSO released if an error is raised inside retry sleep/lookup
+                local panic_rt = {
+                    lookup = function(_name: string): (any?, any?)
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "miss", retryable = false })
+                    end,
+                    sleep = function(_duration: string)
+                        error("simulated sleep failure")
+                    end,
+                    acquire_retry_slot = acquirer,
+                    listen = function(_topic: string): any error("must not listen") end,
+                    send = function(_pid: string, _topic: string, _payload: CallbackMessage): any error("must not send") end,
+                    unlisten = function(_ch: any) end,
+                    after = function(_duration: string): any error("must not timeout") end,
+                    select = function(_cases: { any }): any error("must not select") end,
+                }
+                local panic_ok = pcall(function()
+                    callback_waiter.deliver("panic-state", { code = "c", state = "panic-state" }, panic_rt)
+                end)
+                test.is_false(panic_ok)
+
+                -- Slot must still be free after both exhaustion and panic!
+                local verify_rel = acquirer()
+                test.not_nil(verify_rel, "retry slot leaked after exhaustion or error")
+                if verify_rel then verify_rel() end
+            end)
+
+            cleanup_slots()
+            if not ok then
+                error(test_err)
+            end
         end)
 
         test.it("bounds lookup retries by wall-clock deadline when lookups are slow", function()
