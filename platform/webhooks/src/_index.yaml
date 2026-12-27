@@ -127,6 +127,17 @@ entries:
       base_path: kickside-webhooks
       entry_point: detail.js
       icon: tabler:webhook
+      props:
+        type: object
+        properties:
+          value:
+            type: string
+            default: ""
+            description: "Selected webhook: a JSON object string {thread_id} or a bare id."
+          config:
+            type: string
+            default: ""
+            description: "Alias of value used by the data-flow config form."
 
   - name: tab.webhooks
     kind: registry.entry

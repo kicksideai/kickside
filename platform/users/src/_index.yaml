@@ -811,6 +811,12 @@ entries:
       base_path: kickside-users
       entry_point: share.js
       auto_register: false
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Share target: { resource_id, access_url, share_url, title }"
 
   # Single-value directory picker. Owned beside /principals/search|resolve so every
   # consumer (workflow config, sharing, future assignment surfaces) uses one principal
@@ -869,6 +875,12 @@ entries:
       base_path: kickside-users
       entry_point: profile.js
       auto_register: false
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Optional: { readonly } to force the read-only view."
 
   # Module-owned System tab: installing this module adds the Users tab to the
   # System page; uninstalling removes it. The host discovers it at /settings/tabs.

@@ -89,21 +89,20 @@ export function useKnowledgeCatalog({ detail }: KnowledgeCatalogOptions) {
     }
   }
 
-  async function loadModels() {
-    try {
-      const { data } = await api.get('/api/v1/knowledge/models')
-      models.value = data?.success ? (data.models || []) as EmbeddingModel[] : []
-    } catch {
-      models.value = []
-    }
-  }
-
   async function loadEngines() {
     try {
       const { data } = await api.get('/api/v1/knowledge/engines')
-      engines.value = data?.success ? (data.engines || []) as Engine[] : []
-    } catch {
+      if (!data?.success) {
+        const msg = data?.error || 'could not load knowledge engines'
+        if (isEngineMissing(msg)) { engines.value = []; return }
+        throw new Error(msg)
+      }
+      engines.value = (data.engines || []) as Engine[]
+    } catch (e) {
       engines.value = []
+      const status = (e as { response?: { status?: number } } | null)?.response?.status
+      const msg = errMsg(e, 'could not load knowledge engines')
+      if (status !== 404 && !isEngineMissing(msg)) error.value = msg
     }
   }
 
@@ -310,7 +309,7 @@ export function useKnowledgeCatalog({ detail }: KnowledgeCatalogOptions) {
 
   return {
     loading, error, catalogError, catalogLoaded, notice, kbs, query, filtered, models, engines, dialogLoadError,
-    load, loadModels, loadEngines, engineFor, loadDialogCatalog,
+    load, loadEngines, engineFor, loadDialogCatalog,
     detailUnsub, applyComponentMetaEvent, clearComponentSubscriptions,
   }
 }

@@ -36,9 +36,10 @@ export async function fetchSkills(): Promise<Skill[]> {
 // meta + icon stay live.
 export async function fetchSkill(id: string, version?: number): Promise<Skill> {
   try {
+    const encoded = encodeURIComponent(id)
     const url = version != null
-      ? `/api/v1/skills/${id}?version=${version}`
-      : `/api/v1/skills/${id}`
+      ? `/api/v1/skills/${encoded}?version=${version}`
+      : `/api/v1/skills/${encoded}`
     const { data } = await api.get(url)
     if (!data?.success || !data.skill) throw new Error(data?.error || 'failed to load skill')
     return data.skill as Skill
@@ -50,7 +51,7 @@ export async function fetchSkill(id: string, version?: number): Promise<Skill> {
 // Fetch a skill's version history (newest first).
 export async function fetchVersions(id: string): Promise<SkillVersion[]> {
   try {
-    const { data } = await api.get(`/api/v1/skills/${id}/versions`)
+    const { data } = await api.get(`/api/v1/skills/${encodeURIComponent(id)}/versions`)
     if (!data?.success) throw new Error(data?.error || 'failed to load versions')
     return (data.versions || []) as SkillVersion[]
   } catch (e) {

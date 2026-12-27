@@ -1,21 +1,111 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch, type WatchStopHandle } from 'vue'
+import { routerKey } from 'vue-router'
 import { Icon } from '@iconify/vue'
+import { AXIOS_INSTANCE, HOST_API } from '../constants'
+import type { NavItem } from '../composables/useSurfaces'
+import { normalizePath } from '../router/path'
 
 const message = defineModel<string>({ required: true })
 const modelReady = ref<boolean | null>(null)
+const navItems = ref<NavItem[]>([])
+const settingsTabs = ref<Set<string>>(new Set())
 
-const QUICK_LINKS = [
-  { label: 'Models', detail: 'Connect an AI provider', href: '/system/models', icon: 'tabler:sparkles' },
-  { label: 'Modules', detail: 'Docs, wikis, dashboards & boards', href: '/system/modules', icon: 'tabler:packages' },
-  { label: 'Apps', detail: 'Connect Slack, GitHub & CRM', href: '/connections', icon: 'tabler:plug-connected' },
-  { label: 'Appearance', detail: 'Name, logo & layout', href: '/system/appearance', icon: 'tabler:palette' },
+const injectedApi = inject(AXIOS_INSTANCE, null)
+const injectedHost = inject(HOST_API, null)
+const router = inject(routerKey, null)
+
+interface QuickLink {
+  label: string
+  detail: string
+  href: string
+  icon: string
+  settingsTab?: string
+  navPath?: string
+}
+
+const QUICK_LINKS: QuickLink[] = [
+  { label: 'Models', detail: 'Connect an AI provider', href: '/system/models', icon: 'tabler:sparkles', settingsTab: 'models' },
+  { label: 'Modules', detail: 'Docs, wikis, dashboards & boards', href: '/system/modules', icon: 'tabler:packages', settingsTab: 'modules' },
+  { label: 'Apps', detail: 'Connect Slack, GitHub & CRM', href: '/connections', icon: 'tabler:plug-connected', navPath: '/connections' },
+  { label: 'Appearance', detail: 'Name, logo & layout', href: '/system/appearance', icon: 'tabler:palette', settingsTab: 'appearance' },
 ]
 
-onMounted(async () => {
+function hasNavPath(path: string): boolean {
+  const target = normalizePath(path)
+  return navItems.value.some(item => normalizePath(item.path || '/') === target)
+}
+
+const hasSystem = computed(() => hasNavPath('/system'))
+const canConnectModel = computed(() => hasSystem.value && settingsTabs.value.has('models'))
+const visibleLinks = computed(() =>
+  QUICK_LINKS.filter(link => {
+    if (link.settingsTab) return hasSystem.value && settingsTabs.value.has(link.settingsTab)
+    if (link.navPath) return hasNavPath(link.navPath)
+    return true
+  }),
+)
+
+function navigate(event: MouseEvent, href: string) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (router) {
+    void router.push(href)
+  } else if (injectedHost) {
+    injectedHost.navigate(href)
+  }
+}
+
+let tabsSeq = 0
+let stopNavSync: WatchStopHandle | null = null
+let active = true
+
+async function loadSettingsTabs() {
+  const seq = ++tabsSeq
+  if (!hasSystem.value) {
+    settingsTabs.value = new Set()
+    return
+  }
   try {
-    const proxy = await import('@wippy-fe/proxy')
-    const res = await proxy.api.get<{ success?: boolean; classes?: { models?: unknown[] }[] }>('/api/v1/models/classes')
+    const client = injectedApi ?? (await import('@wippy-fe/proxy')).api
+    const res = await client.get<{ success?: boolean; tabs?: { key?: string }[] }>('/api/v1/settings/tabs')
+    if (!active || seq !== tabsSeq) return
+    if (res?.data?.success && Array.isArray(res.data.tabs)) {
+      settingsTabs.value = new Set(res.data.tabs.map(tab => String(tab.key || '')).filter(Boolean))
+    } else {
+      settingsTabs.value = new Set()
+    }
+  } catch {
+    if (active && seq === tabsSeq) settingsTabs.value = new Set()
+  }
+}
+
+watch(hasSystem, () => { void loadSettingsTabs() }, { immediate: true })
+
+onBeforeUnmount(() => {
+  active = false
+  stopNavSync?.()
+  stopNavSync = null
+})
+
+onMounted(async () => {
+  if (injectedApi) {
+    try {
+      const { useSurfaces } = await import('../composables/useSurfaces')
+      if (!active) return
+      const surfaces = useSurfaces(injectedApi)
+      stopNavSync = watch(() => surfaces.navItems.value, (items) => {
+        navItems.value = items
+      }, { immediate: true })
+      if (!surfaces.loaded.value) void surfaces.loadNav()
+    } catch {
+      // Keep shortcuts hidden when surface state is unavailable.
+    }
+  }
+  try {
+    const client = injectedApi ?? (await import('@wippy-fe/proxy')).api
+    const res = await client.get<{ success?: boolean; classes?: { models?: unknown[] }[] }>('/api/v1/models/classes')
+    if (!active) return
     if (res?.data?.success && Array.isArray(res.data.classes)) {
       modelReady.value = res.data.classes.some(c => Array.isArray(c.models) && c.models.length > 0)
     }
@@ -35,7 +125,7 @@ onMounted(async () => {
         <strong>Connect an AI model to start chatting</strong>
         <span>Add an OpenAI, Anthropic, Google, or local provider key to activate chat and agents.</span>
       </div>
-      <a class="kx-chat-empty__cta" href="/system/models">Connect model</a>
+      <a v-if="canConnectModel" class="kx-chat-empty__cta" href="/system/models" @click="navigate($event, '/system/models')">Connect model</a>
     </div>
 
     <textarea
@@ -46,8 +136,14 @@ onMounted(async () => {
       rows="3"
     />
 
-    <nav class="kx-chat-empty__links" aria-label="Workspace shortcuts">
-      <a v-for="link in QUICK_LINKS" :key="link.href" class="kx-chat-empty__link" :href="link.href">
+    <nav v-if="visibleLinks.length" class="kx-chat-empty__links" aria-label="Workspace shortcuts">
+      <a
+        v-for="link in visibleLinks"
+        :key="link.href"
+        class="kx-chat-empty__link"
+        :href="link.href"
+        @click="navigate($event, link.href)"
+      >
         <Icon :icon="link.icon" aria-hidden="true" />
         <span class="kx-chat-empty__link-text">
           <strong>{{ link.label }}</strong>

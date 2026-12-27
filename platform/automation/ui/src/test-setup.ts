@@ -32,7 +32,13 @@ function useHostVisibilityRefresh(task: () => unknown) {
   watch(visible, (next: boolean, previous: boolean) => { if (previous === false && next === true) task() })
   return visible
 }
+class MockWippyVueElement extends HTMLElement {
+  connectedCallback() {}
+}
 vi.mock("@wippy-fe/webcomponent-vue", () => ({
+  WippyVueElement: MockWippyVueElement,
+  define: vi.fn(),
+  lazyVueConfig: vi.fn(() => ({})),
   useProps: () => ({ value: (globalThis as any).__props__ }),
   useEvents: () => (...args: unknown[]) => (globalThis as any).__emit__(...args),
   useHostVisibilityRefresh,

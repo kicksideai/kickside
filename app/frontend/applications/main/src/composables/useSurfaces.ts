@@ -257,8 +257,8 @@ function loadErrorMessage(): string {
   return 'Navigation unavailable.'
 }
 
-export function useSurfaces() {
-  const api = useApi()
+export function useSurfaces(apiClient?: ReturnType<typeof useApi>) {
+  const api = apiClient ?? useApi()
 
   async function loadNav(force = false): Promise<void> {
     if ((loaded.value && !force) || loading.value) return

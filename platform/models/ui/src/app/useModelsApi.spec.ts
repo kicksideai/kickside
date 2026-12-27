@@ -24,4 +24,17 @@ describe('provider connection diagnostics', () => {
     expect(store.error.value).toBe(message)
     expect(api.get).toHaveBeenCalledWith('/api/v1/models/admin')
   })
+
+  it('surfaces 5xx errors from loadClasses instead of silently collapsing to empty', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/api/v1/models/classes') {
+        throw { response: { status: 500, data: { error: 'class catalog failed' } } }
+      }
+      return { data: { success: true, ready: true } } as any
+    })
+    const store = useModelsApi()
+    await store.loadClasses()
+    expect(store.classes.value).toEqual([])
+    expect(store.error.value).toBe('class catalog failed')
+  })
 })

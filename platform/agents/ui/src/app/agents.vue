@@ -36,6 +36,7 @@ interface Model { name: string; title?: string; provider?: string }
 
 const loading = ref(false)
 const error = ref('')
+const optionsError = ref('')
 const agents = ref<Agent[]>([])
 const query = ref('')
 
@@ -82,17 +83,43 @@ async function load() {
   }
 }
 
+function isOptionalUnavailable(e: unknown): boolean {
+  return (e as { response?: { status?: number } } | null)?.response?.status === 404
+}
+
 // Option lists for the editor. Each endpoint degrades to an empty list when the
-// owning module is not installed in this host (knowledge/models are optional),
-// so the form simply hides the controls it can't populate.
+// owning module is not installed in this host (404), while 5xx/network failures
+// surface an error instead of silently collapsing to empty.
 async function loadOptions() {
-  try { const { data } = await api.get('/api/v1/agents/traits'); traits.value = data?.success ? (data.traits || []) : [] } catch { traits.value = [] }
-  try { tools.value = await loadToolCatalog() } catch { tools.value = [] }
+  optionsError.value = ''
+  const failures: string[] = []
+  try {
+    const { data } = await api.get('/api/v1/agents/traits')
+    if (data?.success === false && data?.error) throw new Error(String(data.error))
+    traits.value = data?.success ? (data.traits || []) : []
+  } catch (e) {
+    traits.value = []
+    if (!isOptionalUnavailable(e)) failures.push(errMsg(e, 'could not load capabilities'))
+  }
+  try {
+    tools.value = await loadToolCatalog()
+  } catch (e) {
+    tools.value = []
+    if (!isOptionalUnavailable(e)) failures.push(errMsg(e, 'could not load tools'))
+  }
   // no-cache: model discovery reflects the live registry, and a stale cached
   // response (or an SPA-fallback HTML body cached while the route was warming)
   // would leave the picker empty.
   // capability=generate: chat/tool-use models only — embedding models are not selectable for an agent.
-  try { const { data } = await api.get('/api/v1/models/list?capability=generate', { headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } }); models.value = data?.success ? (data.models || []) : [] } catch { models.value = [] }
+  try {
+    const { data } = await api.get('/api/v1/models/list?capability=generate', { headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } })
+    if (data?.success === false && data?.error) throw new Error(String(data.error))
+    models.value = data?.success ? (data.models || []) : []
+  } catch (e) {
+    models.value = []
+    if (!isOptionalUnavailable(e)) failures.push(errMsg(e, 'could not load models'))
+  }
+  if (failures.length) optionsError.value = failures[0]
 }
 
 // ── chat ──
@@ -150,7 +177,7 @@ async function askRemove(a: Agent) {
   if (!ok) return
   error.value = ''
   try {
-    const { data } = await api.delete(`/api/v1/user-agents/${a.id}`)
+    const { data } = await api.delete(`/api/v1/user-agents/${encodeURIComponent(a.id)}`)
     if (!data?.success) throw new Error(data?.error || 'delete failed')
     acceptDeletion(a.id, data)
     await load()
@@ -221,6 +248,7 @@ const {acceptDeletion} = useComponentDeletion(agents, row => row.id, undefined, 
     </header>
 
     <div v-if="error" class="kx-err">{{ error }}</div>
+    <div v-if="optionsError && !error" class="kx-err" role="alert" data-testid="agent-options-error">{{ optionsError }}</div>
     <div v-if="linkError" class="kx-err" role="alert" data-testid="agent-link-error">{{ linkError }}</div>
 
 

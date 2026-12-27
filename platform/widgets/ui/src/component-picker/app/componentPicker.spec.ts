@@ -334,3 +334,35 @@ describe('ComponentPicker implementation scope', () => {
     wrapper.unmount()
   })
 })
+
+describe('ComponentPicker load failure state', () => {
+  it('shows an inline error with Retry instead of empty-state copy when listing fails, and recovers on retry', async () => {
+    const emit = vi.fn()
+    const events = vi.spyOn(wcVue, 'useEvents').mockReturnValue(emit)
+    let threadCalls = 0
+    const request = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url.startsWith('/api/v1/threads')) {
+        threadCalls++
+        if (threadCalls === 1) throw new Error('catalog unreachable')
+        return { data: { items: [{ id: 'w-1', label: 'Recovered hook', icon: 'tabler:webhook' }] } } as never
+      }
+      return { data: {} } as never
+    })
+
+    const w = mountWith({ meta: JSON.stringify({ thread_class: 'kickside.webhooks', title: 'Webhook' }) })
+    await w.get('.cp').trigger('click')
+    await flushPromises()
+
+    expect(w.get('[data-test="cp-load-err"]').text()).toContain('catalog unreachable')
+    expect(w.text()).not.toContain('available yet')
+    expect(emit).toHaveBeenCalledWith('error', expect.objectContaining({ message: 'failed to list options' }))
+
+    await w.get('[data-test="cp-retry"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="cp-load-err"]').exists()).toBe(false)
+    expect(w.get('.cp-row .cp-label').text()).toBe('Recovered hook')
+    w.unmount()
+    request.mockRestore()
+    events.mockRestore()
+  })
+})

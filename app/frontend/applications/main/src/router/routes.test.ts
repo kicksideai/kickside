@@ -15,9 +15,11 @@ describe('app routes', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
-  it('keeps other module surfaces on the catch-all route', async () => {
+  it('keeps module surfaces including /connections and /inbox on the catch-all route', async () => {
     const router = createRouter({ history: createMemoryHistory(), routes })
-    await router.push('/setupx')
-    expect(router.currentRoute.value.name).toBe('surface')
+    for (const path of ['/setupx', '/connections', '/inbox']) {
+      await router.push(path)
+      expect(router.currentRoute.value.name).toBe('surface')
+    }
   })
 })

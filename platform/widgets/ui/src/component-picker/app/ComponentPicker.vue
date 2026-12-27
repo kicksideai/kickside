@@ -183,6 +183,7 @@ const emptyText = computed(() => pickNoun.value
 const items = ref<Item[]>([])
 const loaded = ref(false)
 const loading = ref(false)
+const loadError = ref('')
 const open = ref(false)
 const creating = ref(false)
 const selectedId = ref('')
@@ -218,6 +219,7 @@ async function resolveCreateView() {
 async function load() {
   if (loading.value) return
   loading.value = true
+  loadError.value = ''
   try {
     const [path, query = ''] = source.value.split('?')
     const params = new URLSearchParams(query)
@@ -281,8 +283,10 @@ async function load() {
     }
     items.value = out
     loaded.value = true
+    loadError.value = ''
     emit('load', undefined)
   } catch (e) {
+    loadError.value = e instanceof Error && e.message ? e.message : 'Could not load options.'
     emit('error', { message: 'failed to list options', error: e })
   } finally {
     loading.value = false
@@ -433,6 +437,7 @@ watch(() => [props.value?.value, props.value?.config, props.value?.schema], () =
 
 watch(() => [props.value?.threadClass, props.value?.implId, props.value?.meta, props.value?.source, props.value?.schema], () => {
   loaded.value = false
+  loadError.value = ''
   items.value = []
   resolvedCreateView.value = null
   confirmDeleteId.value = ''
@@ -462,6 +467,13 @@ const {acceptDeletion} = useComponentDeletion(items, row => row.id, undefined, i
   <AnchoredPanel v-model:open="open" :anchor="ctrl" :min-width="260" :max-height="320">
     <div class="cp-pop">
     <div v-if="loading && !items.length" class="cp-state"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading…</div>
+    <div v-else-if="loadError && !items.length" class="cp-state cp-state--stack" role="alert" data-test="cp-load-err">
+      <span class="cp-err-text">{{ loadError }}</span>
+      <button type="button" class="cp-retry-btn" data-test="cp-retry" @click.stop="load">
+        <Icon icon="tabler:refresh" aria-hidden="true" />
+        <span>Retry</span>
+      </button>
+    </div>
     <div v-else-if="creating" class="cp-create"><WcMount :tag="createTag" @created="onCreated" @close="closeCreate" /></div>
     <div v-else-if="!items.length" class="cp-state cp-state--stack">
       <span>{{ emptyText }}</span>
@@ -471,6 +483,7 @@ const {acceptDeletion} = useComponentDeletion(items, row => row.id, undefined, i
       </button>
     </div>
     <template v-else>
+      <div v-if="loadError" class="cp-del-err" role="alert" data-test="cp-load-err">{{ loadError }}</div>
       <div class="cp-list">
         <div
           v-for="item in items"

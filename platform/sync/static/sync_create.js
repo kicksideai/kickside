@@ -1,111 +1,110 @@
-import { u as P, a as I, W as A, P as M } from "./wc-runtime-B0OetHdg.js";
-import { computed as v, watch as h, defineComponent as N, ref as c, onMounted as T, openBlock as f, createElementBlock as m, withModifiers as x, toDisplayString as O, createCommentVNode as V, createVNode as R, unref as j } from "vue";
-import { loadByTagName as _, api as B, define as F } from "@wippy-fe/proxy";
-import { u as L, e as k, _ as U } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-DsXuXC8-.js";
-import { s as z } from "./styles-Ca1j8J0d.js";
-function d(r) {
-  if (r == null || r === "") return {};
-  const t = typeof r == "string" ? JSON.parse(r) : r;
+import { u as w, a as I, W as A, P } from "./wc-runtime-B0OetHdg.js";
+import { computed as k, watch as h, defineComponent as M, ref as c, onMounted as N, openBlock as f, createElementBlock as m, withModifiers as T, toDisplayString as x, createCommentVNode as O, createVNode as V, unref as R } from "vue";
+import { loadByTagName as y, api as j, define as B } from "@wippy-fe/proxy";
+import { u as F, e as _, _ as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-D9-wgI1K.js";
+import { s as U } from "./styles-CIABWNhC.js";
+function d(n) {
+  if (n == null || n === "") return {};
+  const t = typeof n == "string" ? JSON.parse(n) : n;
   if (!t || typeof t != "object" || Array.isArray(t)) throw new Error("Install input must be an object.");
   return t;
 }
-function G(r) {
-  return v(() => {
-    const t = r.value;
+function z(n) {
+  return k(() => {
+    const t = n.value;
     return t ? (typeof t.parentId == "string" ? t.parentId : "").trim() : "";
   });
 }
-function H(r, t, s) {
+function G(n, t, o) {
   h(
-    () => r.value?.submitNonce,
-    (n, l) => {
-      n == null || n === "" || n === l || s?.value || t();
+    () => n.value?.submitNonce,
+    (r, l) => {
+      r == null || r === "" || r === l || o?.value || t();
     }
   );
 }
-const K = {
+const H = {
   key: 0,
   class: "kx-2p-r-note"
-}, W = {
+}, K = {
   key: 0,
   class: "kx-alert",
   role: "alert"
-}, D = "kickside.sync:sync", J = "wc-schema-form", Y = "kickside-transform-assist", $ = /* @__PURE__ */ N({
+}, W = "kickside.sync:sync", D = "wc-schema-form", J = "kickside-transform-assist", Y = /* @__PURE__ */ M({
   __name: "SyncCreate",
-  setup(r) {
-    const t = P(), s = I(), n = L({ managed: !1 }), l = c(!0), u = c(!1);
-    h(u, (o) => s("submit-state", { saving: o }));
-    const a = c(""), p = c(""), g = c(!1);
-    H(t, y, u);
-    const E = v(() => t.value.typeId || D), S = G(t), b = v(() => t.value.generationPolicy);
-    async function y() {
+  setup(n) {
+    const t = w(), o = I(), r = F({ managed: !1 }), l = c(!0), u = c(!1);
+    h(u, (s) => o("submit-state", { saving: s }));
+    const a = c(""), p = c(""), v = c(!1);
+    G(t, g, u);
+    const E = k(() => t.value.typeId || W), S = z(t);
+    async function g() {
       if (l.value || u.value) return;
       if (p.value) {
-        s("automation-installed", { success: !1, error: p.value });
+        o("automation-installed", { success: !1, error: p.value });
         return;
       }
-      const o = n.validationError.value;
-      if (o) {
-        a.value = o, s("automation-installed", { success: !1, error: o });
+      const s = r.validationError.value;
+      if (s) {
+        a.value = s, o("automation-installed", { success: !1, error: s });
         return;
       }
       u.value = !0, a.value = "";
       try {
-        const { data: e } = await B.post(
+        const { data: e } = await j.post(
           "/api/v1/automations",
-          { type: E.value, parent_id: S.value || void 0, input: n.currentInput() }
+          { type: E.value, parent_id: S.value || void 0, input: r.currentInput() }
         );
         if (!e?.success) {
           const i = typeof e?.error == "string" ? e.error : e?.error?.message;
           throw new Error(i || "install failed");
         }
-        s("automation-installed", { success: !0, id: e.id }), s("created", { id: e.id });
+        o("automation-installed", { success: !0, id: e.id }), o("created", { id: e.id });
       } catch (e) {
-        const i = k(e, "install failed");
-        a.value = i, s("automation-installed", { success: !1, error: i });
+        const i = _(e, "install failed");
+        a.value = i, o("automation-installed", { success: !1, error: i });
       } finally {
         u.value = !1;
       }
     }
-    return T(async () => {
+    return N(async () => {
       try {
         await Promise.all([
-          _(J, { timeoutMs: 8e3 }),
-          _(Y, { timeoutMs: 8e3 })
+          y(D, { timeoutMs: 8e3 }),
+          y(J, { timeoutMs: 8e3 })
         ]);
-        const o = await n.loadCatalog();
-        if (o) throw new Error(o);
+        const s = await r.loadCatalog();
+        if (s) throw new Error(s);
         const e = d(t.value.input);
-        if (typeof e.title == "string" && (n.title.value = e.title), e.trigger !== void 0) {
+        if (typeof e.title == "string" && (r.title.value = e.title), e.trigger !== void 0) {
           const i = d(e.trigger);
-          if (!n.sources.value.some((w) => w.id === i.source))
+          if (!r.sources.value.some((b) => b.id === i.source))
             throw new Error("The selected source is unavailable.");
-          n.triggerSeed.value = i;
+          r.triggerSeed.value = i;
         }
         if (typeof e.sink_port == "string") {
-          if (!n.sinks.value.some((i) => i.id === e.sink_port))
+          if (!r.sinks.value.some((i) => i.id === e.sink_port))
             throw new Error("The selected destination is unavailable.");
-          n.sinkId.value = e.sink_port, n.sinkConfig.value = d(e.sink_config), g.value = !0;
+          r.sinkId.value = e.sink_port, r.sinkConfig.value = d(e.sink_config), v.value = !0;
         }
-      } catch (o) {
-        p.value = k(o, "Unable to initialize the sync form."), a.value = p.value;
+      } catch (s) {
+        p.value = _(s, "Unable to initialize the sync form."), a.value = p.value;
       } finally {
         l.value = !1;
       }
-    }), (o, e) => l.value ? (f(), m("div", K, "Loading catalog…")) : (f(), m("form", {
+    }), (s, e) => l.value ? (f(), m("div", H, "Loading catalog…")) : (f(), m("form", {
       key: 1,
       class: "kx-flow",
-      onSubmit: x(y, ["prevent"])
+      onSubmit: T(g, ["prevent"])
     }, [
-      a.value ? (f(), m("p", W, O(a.value), 1)) : V("", !0),
-      R(U, {
-        form: j(n),
-        "generation-policy": b.value,
-        "destination-locked": g.value
-      }, null, 8, ["form", "generation-policy", "destination-locked"])
+      a.value ? (f(), m("p", K, x(a.value), 1)) : O("", !0),
+      V(L, {
+        form: R(r),
+        "destination-locked": v.value
+      }, null, 8, ["form", "destination-locked"])
     ], 32));
   }
-}), q = {
+}), $ = {
   type: "object",
   properties: {
     input: { type: "string" },
@@ -119,20 +118,20 @@ const K = {
 class C extends A {
   static get wippyConfig() {
     return {
-      propsSchema: q,
+      propsSchema: $,
       hostCssKeys: ["themeConfigUrl", "primeVueCssUrl"],
-      inlineCss: z
+      inlineCss: U
     };
   }
   static get vueConfig() {
-    return { rootComponent: $, plugins: [M] };
+    return { rootComponent: Y, plugins: [P] };
   }
 }
-async function ne() {
+async function te() {
   return C;
 }
-F(import.meta.url, C);
+B(import.meta.url, C);
 export {
-  ne as webComponent
+  te as webComponent
 };
 //# sourceMappingURL=sync_create.js.map

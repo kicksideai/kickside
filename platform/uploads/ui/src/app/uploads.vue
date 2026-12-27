@@ -295,7 +295,7 @@ async function doRemove(u: Upload) {
   delete deleteErrors.value[u.uuid]
   let failure: unknown
   try {
-    const response = await api.delete(`/api/v1/uploads/${u.uuid}`)
+    const response = await api.delete(`/api/v1/uploads/${encodeURIComponent(u.uuid)}`)
     if (response.data.success) {
       if (preview.value?.uuid === u.uuid) closePreview()
       // The page may now be short a row; clamp if we deleted the last item on it.
@@ -316,7 +316,7 @@ async function retryUpload(u: Upload) {
   retrying.value = true
   retryError.value = null
   try {
-    const response = await api.post(`/api/v1/uploads/${u.uuid}/retry`)
+    const response = await api.post(`/api/v1/uploads/${encodeURIComponent(u.uuid)}/retry`)
     if (!response.data.success) throw { response }
     if (read === previewRead) closePreview()
     await fetchUploads()

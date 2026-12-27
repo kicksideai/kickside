@@ -210,4 +210,17 @@ describe('kickside-transform-assist builder', () => {
     await flushPromises()
     expect(byTest(w, 'error').text()).toContain('model unavailable')
   })
+
+  it('clears the pending validation timer on unmount', async () => {
+    const { api } = await import('@wippy-fe/proxy') as any
+    api.post.mockClear()
+    const w = mountReady()
+    await pick(w, 'expr')
+    await byTest(w, 'expr-editor').setValue('{ key: payload.id }')
+    w.unmount()
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
+    const validateCalls = api.post.mock.calls.filter((c: any[]) => String(c[0]).includes('transform/validate'))
+    expect(validateCalls).toHaveLength(0)
+  })
 })

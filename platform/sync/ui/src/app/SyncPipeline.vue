@@ -11,7 +11,6 @@ import { LOCKED_HINT, type SyncForm } from './useSyncForm'
 const props = defineProps<{
   form: SyncForm
   destinationLocked?: boolean
-  generationPolicy?: string | Record<string, unknown>
 }>()
 const f = props.form
 </script>
@@ -43,7 +42,6 @@ const f = props.form
       :input-shape="f.assistInputShape.value"
       :hint="f.assistHint.value"
       :value="f.assistValue.value"
-      :generation-policy="props.generationPolicy"
       @transform-confirmed="f.onAssistConfirmed"
     />
 

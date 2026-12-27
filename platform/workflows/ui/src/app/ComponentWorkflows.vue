@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { loadByTagName } from '@wippy-fe/proxy'
 import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
@@ -12,17 +12,29 @@ const automationsHost = ref<HTMLElement | null>(null)
 const loading = ref(true)
 const error = ref('')
 let automationsEl: HTMLElement | null = null
+let mountSeq = 0
 
-function componentId(): string {
-  return String(props.value?.componentInstanceId || props.value?.['component-instance-id'] || '').trim()
-}
+const componentId = computed(() =>
+  String(props.value?.componentInstanceId || props.value?.['component-instance-id'] || '').trim(),
+)
+
 function onNavigate(event: Event) {
   const detail = (event as CustomEvent<{ route?: string }>).detail
   if (detail?.route) emit('navigate', { route: detail.route })
 }
-async function mountSurface(host: HTMLElement | null, tag: string, attrs: Record<string, string>): Promise<HTMLElement | null> {
+
+function teardownSurface() {
+  if (automationsEl) {
+    automationsEl.removeEventListener('navigate', onNavigate)
+    automationsEl.remove()
+    automationsEl = null
+  }
+}
+
+async function mountSurface(host: HTMLElement | null, tag: string, attrs: Record<string, string>, seq: number): Promise<HTMLElement | null> {
   if (!host) return null
   await loadByTagName(tag, { timeoutMs: 8000 })
+  if (seq !== mountSeq) return null
   const el = document.createElement(tag)
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value)
   el.addEventListener('navigate', onNavigate)
@@ -30,31 +42,36 @@ async function mountSurface(host: HTMLElement | null, tag: string, attrs: Record
   host.replaceChildren(el)
   return el
 }
-async function load() {
-  const id = componentId()
-  if (!id) { error.value = 'Component is required.'; loading.value = false; return }
+
+async function syncSurface() {
+  const seq = ++mountSeq
+  const id = componentId.value
+  error.value = ''
+  if (!id) {
+    teardownSurface()
+    loading.value = false
+    error.value = 'Component is required.'
+    return
+  }
   loading.value = false
   await nextTick()
-  await mountActive()
-}
-async function mountActive() {
-  const id = componentId()
-  if (!id || loading.value) return
+  if (seq !== mountSeq) return
+  teardownSurface()
   try {
-    await nextTick()
-    if (!automationsEl) {
-      automationsEl = await mountSurface(automationsHost.value, 'kickside-automation-manager', {
-        'component-id': id,
-        mode: 'component',
-      })
-    }
+    automationsEl = await mountSurface(automationsHost.value, 'kickside-automation-manager', {
+      'component-id': id,
+      mode: 'component',
+    }, seq)
   } catch {
-    error.value = 'Workflow controls could not load. Try refreshing this page.'
+    if (seq === mountSeq) error.value = 'Workflow controls could not load. Try refreshing this page.'
   }
 }
-onMounted(load)
+
+watch(componentId, () => { void syncSurface() })
+onMounted(() => { void syncSurface() })
 onBeforeUnmount(() => {
-  automationsEl?.removeEventListener('navigate', onNavigate)
+  mountSeq++
+  teardownSurface()
 })
 </script>
 

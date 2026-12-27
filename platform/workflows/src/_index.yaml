@@ -285,6 +285,17 @@ entries:
       announced: true
       auto_register: true
       icon: tabler:route
+      props:
+        type: object
+        properties:
+          route:
+            type: string
+            default: ""
+            description: "Empty or '/' shows the Workflow list; '/{id}' opens that Workflow on the canvas."
+          mode:
+            type: string
+            default: ""
+            description: "'preview' renders the compact glance card for the workspace preview panel; anything else is the full builder."
 
   - name: workflow_setup_view
     kind: registry.entry

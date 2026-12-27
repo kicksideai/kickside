@@ -5,8 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncManage from './SyncManage.vue'
 import type { SyncForm } from './useSyncForm'
 
-const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))
-vi.mock('@wippy-fe/proxy', () => ({ api: { get, post, put }, loadByTagName: async () => undefined }))
+const { get, post, put, loadByTagName } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  loadByTagName: vi.fn(async () => undefined),
+}))
+vi.mock('@wippy-fe/proxy', () => ({ api: { get, post, put }, loadByTagName }))
 vi.mock('@wippy-fe/webcomponent-vue', async () => {
   const { ref } = await import('vue')
   return { useProps: () => ref({ config: { id: 'fixture-sync' } }), useEvents: () => vi.fn() }
@@ -62,6 +67,7 @@ async function openEditor(rule?: { narrows_when?: boolean; narrows_on_change?: b
 describe('Data Sync source scope edits', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    loadByTagName.mockResolvedValue(undefined)
     post.mockResolvedValue({ data: { success: true, samples: [] } })
     put.mockResolvedValue({ data: { success: true } })
   })
@@ -84,6 +90,15 @@ describe('Data Sync source scope edits', () => {
     const wrapper = await openEditor()
     expect(wrapper.find('[data-test="scope-confirmation"]').exists()).toBe(false)
     expect(put.mock.calls[0][1].input).not.toHaveProperty('confirm_scope_narrowing')
+    wrapper.unmount()
+  })
+
+  it('surfaces loadByTagName failure instead of swallowing it', async () => {
+    loadByTagName.mockRejectedValueOnce(new Error('transform assist bundle failed'))
+    const wrapper = mount(SyncManage)
+    await flushPromises()
+    expect(wrapper.get('[data-test="manage-error"]').text()).toContain('transform assist bundle failed')
+    expect(wrapper.find('form').exists()).toBe(false)
     wrapper.unmount()
   })
 })

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api } from '@wippy-fe/proxy'
 import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
+import { errMsg } from '@kickside/ui-kit/errMsg'
 import WcMount from '@widgets/app/WcMount.vue'
 import AnchoredPanel from '@widgets/app/AnchoredPanel.vue'
 import type { Trait } from './agent-form.types.ts'
@@ -19,6 +20,7 @@ interface Events { change: AgentTraitPickerValue }
 const props = useProps<Props>()
 const emit = useEvents<Events>()
 const traits = ref<Trait[]>([])
+const loadError = ref('')
 const traitTools = computed(() => new Map(traits.value.map(trait => [trait.id, resolveTraitTools(trait, [])])))
 const selected = ref(normalizeValue(props.value.value))
 const { isTraitOpen, toggleTraitOpen } = useOpenedTraits(() => selected.value.traits)
@@ -158,13 +160,17 @@ function traitLabel(trait: Trait) {
 
 async function loadTraits() {
   const sequence = ++traitLoadSequence
+  loadError.value = ''
   try {
     const { data } = await api.get('/api/v1/agents/traits')
-    if (sequence === traitLoadSequence) {
-      traits.value = data?.success === true && Array.isArray(data.traits) ? data.traits as Trait[] : []
-    }
-  } catch {
-    if (sequence === traitLoadSequence) traits.value = []
+    if (sequence !== traitLoadSequence) return
+    if (data?.success === false) throw new Error(data.error || 'Could not load capabilities.')
+    traits.value = data?.success === true && Array.isArray(data.traits) ? data.traits as Trait[] : []
+  } catch (e) {
+    if (sequence !== traitLoadSequence) return
+    traits.value = []
+    const status = (e as { response?: { status?: number } } | null)?.response?.status
+    if (status !== 404) loadError.value = errMsg(e, 'Could not load capabilities.')
   }
 }
 
@@ -220,10 +226,13 @@ onMounted(() => { void loadTraits() })
               <span v-for="badge in badgesOf(trait)" :key="badge.key" class="kx-trait-badge" :class="`kx-badge-${badge.key}`">{{ badge.label }}</span>
             </span>
           </button>
-          <div v-if="!addableTraits.length" class="kx-trait-empty">No matching capabilities.</div>
+          <div v-if="!addableTraits.length && !loadError" class="kx-trait-empty">No matching capabilities.</div>
+          <div v-else-if="loadError" class="kx-err" role="alert">{{ loadError }}</div>
         </div>
       </AnchoredPanel>
     </div>
+
+    <p v-if="loadError" class="kx-err" role="alert" data-testid="agent-trait-picker-error">{{ loadError }}</p>
 
     <ul v-if="activeTraits.length" class="kx-trait-list">
       <li v-for="trait in activeTraits" :key="trait.id" :data-trait-id="trait.id" class="kx-trait-row-wrap">

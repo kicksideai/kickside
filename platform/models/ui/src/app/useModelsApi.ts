@@ -79,9 +79,15 @@ export function useModelsApi() {
     const seq = ++classesLoadSeq
     try {
       const { data } = await api.get('/api/v1/models/classes')
-      if (seq === classesLoadSeq) classes.value = data.classes ?? []
-    } catch {
-      if (seq === classesLoadSeq) classes.value = []
+      if (seq !== classesLoadSeq) return
+      if (data?.success === false) throw new Error(data.error || 'failed to load model classes')
+      classes.value = data.classes ?? []
+    } catch (e) {
+      if (seq === classesLoadSeq) {
+        classes.value = []
+        const status = (e as { response?: { status?: number } } | null)?.response?.status
+        if (status !== 404) error.value = messageOf(e, 'failed to load model classes')
+      }
     }
     // A class assignment changes what class:fast resolves to.
     await loadReadiness()

@@ -20,7 +20,7 @@ class r extends o {
     };
   }
   static get vueConfig() {
-    return p(() => import("./AgentTraitPicker-BQOxUVnR.js").then((a) => ({ rootComponent: a.default, plugins: [e] })), { surface: "compact", loading: "Loading capability picker…", failed: "Could not load the capability picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return p(() => import("./AgentTraitPicker-C6f_f6td.js").then((a) => ({ rootComponent: a.default, plugins: [e] })), { surface: "compact", loading: "Loading capability picker…", failed: "Could not load the capability picker. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function v() {

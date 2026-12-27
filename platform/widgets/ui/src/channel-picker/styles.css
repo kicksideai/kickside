@@ -39,6 +39,15 @@
   transition: height .2s ease, max-height .2s ease;
 }
 .cp-state { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 18px; font-size: 12.5px; color: var(--p-text-muted-color); }
+.cp-state--stack { align-items: flex-start; flex-direction: column; gap: 8px; }
+.cp-branch-err { padding: 8px 10px 8px calc(10px + var(--cp-depth, 0px)); }
+.cp-err-text { color: var(--kx-ink-danger); font-size: 12.5px; line-height: 1.4; }
+.cp-retry-btn {
+  appearance: none; border: 1px solid var(--p-content-border-color); background: var(--p-content-background);
+  color: var(--p-text-color); border-radius: 8px; padding: 6px 10px;
+  font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.cp-retry-btn:hover { border-color: var(--p-primary-color); }
 .cp-tree { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 
 .cp-row {

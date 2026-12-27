@@ -55,6 +55,40 @@ beforeEach(() => {
 })
 
 describe('uploads.vue interactions', () => {
+  it('percent-encodes upload uuid on delete and retry requests', async () => {
+    const { api } = await import('@wippy-fe/proxy') as any
+    const id = 'ns:id/a?b#c'
+    const encoded = 'ns%3Aid%2Fa%3Fb%23c'
+    ;(globalThis as any).__api__['/uploads/list'] = {
+      success: true,
+      component_id: 'uploads-u1',
+      uploads: [
+        { uuid: id, filename: 'broken.pdf', status: 'error', size: 12, mime_type: 'application/pdf', raw_url: '/api/v1/uploads/raw' },
+      ],
+    }
+    api.delete.mockClear()
+    api.post.mockClear()
+    const w = mount(Uploads)
+    await flushPromises()
+
+    await w.get(`[data-testid="uploads-row-delete"][data-upload-id="${id}"]`).trigger('click')
+    await flushPromises()
+    expect(api.delete).toHaveBeenCalledWith(`/api/v1/uploads/${encoded}`)
+
+    // Open preview and click Retry on the failed upload
+    await w.get(`[data-testid="uploads-row-preview"][data-upload-id="${id}"]`).trigger('click')
+    await flushPromises()
+    const retryBtn = w.findAll('button').find(b => /retry/i.test(b.text()))
+    if (retryBtn) {
+      await retryBtn.trigger('click')
+      await flushPromises()
+      expect(api.post).toHaveBeenCalledWith(`/api/v1/uploads/${encoded}/retry`)
+    }
+    api.delete.mockClear()
+    api.post.mockClear()
+    w.unmount()
+  })
+
   it('uses PrimeVue for the header and empty-state upload actions', async () => {
     const pickerClick = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
     const populated = mount(Uploads)

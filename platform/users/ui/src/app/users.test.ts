@@ -176,3 +176,30 @@ it('gives a cut account name and e-mail their full text as a tooltip', async () 
   expect(view.get('.ku-name').attributes('title')).toBe('Riley Chen')
   expect(view.get('.ku-email').attributes('title')).toBe('riley@example.test')
 })
+
+it('percent-encodes user ids on PUT and DELETE requests', async () => {
+  const encodedUser = { ...user, user_id: 'ns:id/a?b#c', full_name: 'Encoded User' }
+  vi.mocked(api.get).mockImplementation(async (url: string) => ({
+    data: url.endsWith('/assignable-scopes')
+      ? { success: true, scopes: [] }
+      : { success: true, users: [encodedUser] },
+  }) as Awaited<ReturnType<typeof api.get>>)
+  vi.mocked(api.put).mockResolvedValueOnce({ data: { success: true } } as Awaited<ReturnType<typeof api.put>>)
+  vi.mocked(api.delete).mockResolvedValueOnce({ data: { success: true } } as Awaited<ReturnType<typeof api.delete>>)
+  vi.mocked(host.confirm).mockResolvedValue(true)
+
+  const view = wrapper = mount(Users, { global: { plugins: [PrimeVue] } })
+  await flushPromises()
+
+  await view.get('button[aria-label="Edit Encoded User"]').trigger('click')
+  await flushPromises()
+  const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
+    .find(button => /^save/i.test(button.textContent?.trim() ?? ''))!
+  save.click()
+  await flushPromises()
+  expect(api.put).toHaveBeenCalledWith('/api/v1/users/ns%3Aid%2Fa%3Fb%23c', expect.any(Object))
+
+  await view.get('button[aria-label="Delete Encoded User"]').trigger('click')
+  await flushPromises()
+  expect(api.delete).toHaveBeenCalledWith('/api/v1/users/ns%3Aid%2Fa%3Fb%23c')
+})

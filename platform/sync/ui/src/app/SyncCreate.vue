@@ -29,7 +29,6 @@ const props = useProps<{
   typeId?: string
   parentId?: string
   submitNonce?: string
-  generationPolicy?: string | Record<string, unknown>
 }>()
 // `automation-installed` drives the automations page; `created`/`close` are the
 // workspace popup contract (close it + re-list, or dismiss).
@@ -56,7 +55,6 @@ useSubmitNonce(props, submit, saving)
 const typeId = computed(() => props.value.typeId || CANONICAL_TYPE)
 // useProps exposes host attributes camelCased (parent-id -> parentId).
 const parentId = useParentId(props)
-const generationPolicy = computed(() => props.value.generationPolicy)
 
 async function submit() {
   if (loading.value || saving.value) return
@@ -126,6 +124,6 @@ onMounted(async () => {
 
   <form v-else class="kx-flow" @submit.prevent="submit">
     <p v-if="error" class="kx-alert" role="alert">{{ error }}</p>
-    <SyncPipeline :form="form" :generation-policy="generationPolicy" :destination-locked="destinationLocked" />
+    <SyncPipeline :form="form" :destination-locked="destinationLocked" />
   </form>
 </template>
