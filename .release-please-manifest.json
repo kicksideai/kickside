@@ -17,7 +17,7 @@
   "platform/knowledge": "0.1.130",
   "platform/mcp": "0.2.30",
   "platform/models": "0.1.117",
-  "platform/oauth": "0.1.58",
+  "platform/oauth": "0.1.59",
   "platform/realtime": "0.1.34",
   "core/realtime-dispatch": "0.1.1",
   "platform/renderers": "0.1.52",
