@@ -94,9 +94,11 @@ local function define_tests()
         end)
 
         test.it("enforces strict retention policy validation and keeps client renewal and owner GC aligned with configured registry policy", function()
-            -- Strict policy validation: reject missing fields, unknown keys, batch < 2, and fractional durations.
+            -- Strict policy validation: reject nil meta, missing fields, unknown keys, batch < 2, and fractional durations.
+            local nil_resolved, nil_err = retention_policy.resolve(nil)
+            test.is_nil(nil_resolved)
+            test.not_nil(nil_err)
             for _, bad_meta in ipairs({
-                nil,
                 {},
                 { retention = false },
                 { retention = {} },

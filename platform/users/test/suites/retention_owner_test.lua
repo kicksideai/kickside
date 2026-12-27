@@ -177,10 +177,35 @@ local function define_tests()
                 db = open_db()
                 local bad_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { tok_bad_ts }))
                 test.eq(tonumber(bad_rows[1].n), 1, "malformed timestamp row must NOT be deleted")
+                assert(db:execute("DELETE FROM kickside_user_sessions WHERE token_key=$1", { tok_bad_ts }))
+
+                -- Keyset pagination past >500 future-dated orphans still reaches and deletes expired tail orphan
+                local future_iso = now:add(2 * time.HOUR):format(time.RFC3339)
+                local past_iso = now:add(-2 * time.HOUR):format(time.RFC3339)
+                local tail_key = ":zz-orphan-tail-" .. uuid.v4()
+                local tx = assert(db:begin())
+                for i = 1, 505 do
+                    local k = string.format(":aa-orphan-%04d-%s", i, user_id)
+                    assert(tx:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                        VALUES ($1,$2,1,$3,$4)]], { k, user_id, now_iso, future_iso }))
+                end
+                assert(tx:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                    VALUES ($1,$2,1,$3,$4)]], { tail_key, user_id, now_iso, past_iso }))
+                assert(tx:commit())
+                db:release()
+                db = nil :: any
+
+                local page_res, page_err = funcs.new():call("kickside.users:retention", {})
+                test.is_nil(page_err, tostring(page_err))
+                test.is_true(page_res.success, tostring(page_res.error))
+                test.eq(tonumber(page_res.sessions_deleted), 1, "expired orphan beyond 500 future-dated orphans must be pruned")
+                db = open_db()
+                local tail_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { tail_key }))
+                test.eq(tonumber(tail_rows[1].n), 0, "tail expired orphan must be deleted")
             end)
 
             if db == nil then db = open_db() end
-            db:execute("DELETE FROM kickside_user_sessions WHERE token_key IN ($1,$2,$3)", { tok_future_tz, tok_past_tz, tok_bad_ts })
+            db:execute("DELETE FROM kickside_user_sessions WHERE user_id=$1", { user_id })
             db:execute("DELETE FROM app_users WHERE user_id=$1", { user_id })
             db:release()
             if not ok then error(failure) end

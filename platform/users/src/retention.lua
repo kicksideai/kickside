@@ -83,11 +83,13 @@ local function prune_expired_sessions(
     local tok_deleted: integer = 0
     local tok_deadline_ms: integer? = nil
     if dbtype == sql.type.POSTGRES then
+        -- Use one consistent UTC cutoff (to_timestamp($1) AT TIME ZONE 'UTC') across
+        -- both DELETE and next-deadline SELECT so no token expiring between them is missed.
         local tok_res, tok_err = db:execute([[DELETE FROM kickside_user_auth_tokens WHERE token_key IN (
             SELECT token_key FROM kickside_user_auth_tokens
-            WHERE expires_at IS NOT NULL AND expires_at <= (NOW() AT TIME ZONE 'UTC')
-            ORDER BY expires_at, token_key LIMIT $1
-        ) AND expires_at IS NOT NULL AND expires_at <= (NOW() AT TIME ZONE 'UTC')]], { limit })
+            WHERE expires_at IS NOT NULL AND expires_at <= (to_timestamp($1) AT TIME ZONE 'UTC')
+            ORDER BY expires_at, token_key LIMIT $2
+        ) AND expires_at IS NOT NULL AND expires_at <= (to_timestamp($1) AT TIME ZONE 'UTC')]], { now_unix, limit })
         if tok_err then
             return nil, false, nil, errors.wrap(tok_err, "failed to prune expired user auth tokens")
         end
@@ -97,8 +99,8 @@ local function prune_expired_sessions(
 
         local tok_next, tok_next_err = db:query([[SELECT CEIL(EXTRACT(EPOCH FROM expires_at) * 1000.0)::bigint AS exp_ms
             FROM kickside_user_auth_tokens
-            WHERE expires_at IS NOT NULL AND expires_at > (NOW() AT TIME ZONE 'UTC')
-            ORDER BY expires_at, token_key LIMIT 1]])
+            WHERE expires_at IS NOT NULL AND expires_at > (to_timestamp($1) AT TIME ZONE 'UTC')
+            ORDER BY expires_at, token_key LIMIT 1]], { now_unix })
         if tok_next_err or type(tok_next) ~= "table" then
             return nil, false, nil, errors.wrap(tok_next_err or "no rows", "failed to read next user auth token deadline")
         end
@@ -139,40 +141,63 @@ local function prune_expired_sessions(
         end
     end
 
-    -- Inspect orphaned session rows (no surviving parent auth token) and parse
-    -- each RFC3339 timestamp explicitly before deleting or scheduling.
-    local orphan_rows, orphan_err = db:query([[SELECT s.token_key, s.expires_at
-        FROM kickside_user_sessions s
-        WHERE s.expires_at IS NOT NULL AND s.expires_at <> ''
-          AND NOT EXISTS (SELECT 1 FROM kickside_user_auth_tokens t WHERE t.token_key = s.token_key)
-        ORDER BY s.token_key LIMIT $1]], { limit })
-    if orphan_err or type(orphan_rows) ~= "table" then
-        return nil, false, nil, errors.wrap(orphan_err or "no rows", "failed to inspect orphaned user sessions")
-    end
-
+    -- Walk orphaned session rows (no surviving parent auth token) with keyset
+    -- pagination so future-dated orphans in early pages never starve expired rows
+    -- in later pages. Parse every RFC3339 timestamp explicitly before deleting or scheduling.
     local sess_deleted: integer = 0
+    local sess_more = false
     local sess_deadline_ms: integer? = nil
-    for _, row in ipairs(orphan_rows :: { table }) do
-        local exp_ms, parse_err = parse_rfc3339_ms(row.expires_at, "orphaned user session")
-        if parse_err then return nil, false, nil, parse_err end
-        if (exp_ms :: integer) <= now_ms then
-            local del_res, del_err = db:execute([[DELETE FROM kickside_user_sessions
-                WHERE token_key = $1 AND expires_at = $2
-                  AND NOT EXISTS (SELECT 1 FROM kickside_user_auth_tokens t WHERE t.token_key = kickside_user_sessions.token_key)]],
-                { row.token_key, row.expires_at })
-            if del_err then
-                return nil, false, nil, errors.wrap(del_err, "failed to prune expired orphaned user session")
-            end
-            local cnt, cnt_err = affected_count(del_res, "orphaned user session prune")
-            if cnt_err then return nil, false, nil, cnt_err end
-            sess_deleted = sess_deleted + (cnt :: integer)
+    local after_key: string? = nil
+    while true do
+        local orphan_rows: any
+        local orphan_err: any
+        if after_key == nil then
+            orphan_rows, orphan_err = db:query([[SELECT s.token_key, s.expires_at
+                FROM kickside_user_sessions s
+                WHERE s.expires_at IS NOT NULL AND s.expires_at <> ''
+                  AND NOT EXISTS (SELECT 1 FROM kickside_user_auth_tokens t WHERE t.token_key = s.token_key)
+                ORDER BY s.token_key LIMIT $1]], { limit })
         else
-            sess_deadline_ms = min_deadline(sess_deadline_ms, exp_ms)
+            orphan_rows, orphan_err = db:query([[SELECT s.token_key, s.expires_at
+                FROM kickside_user_sessions s
+                WHERE s.token_key > $1
+                  AND s.expires_at IS NOT NULL AND s.expires_at <> ''
+                  AND NOT EXISTS (SELECT 1 FROM kickside_user_auth_tokens t WHERE t.token_key = s.token_key)
+                ORDER BY s.token_key LIMIT $2]], { after_key, limit })
         end
+        if orphan_err or type(orphan_rows) ~= "table" then
+            return nil, false, nil, errors.wrap(orphan_err or "no rows", "failed to inspect orphaned user sessions")
+        end
+        local page = orphan_rows :: { table }
+        if #page == 0 then break end
+        for _, row in ipairs(page) do
+            after_key = tostring(row.token_key)
+            local exp_ms, parse_err = parse_rfc3339_ms(row.expires_at, "orphaned user session")
+            if parse_err then return nil, false, nil, parse_err end
+            if (exp_ms :: integer) <= now_ms then
+                if sess_deleted >= limit then
+                    sess_more = true
+                    break
+                end
+                local del_res, del_err = db:execute([[DELETE FROM kickside_user_sessions
+                    WHERE token_key = $1 AND expires_at = $2
+                      AND NOT EXISTS (SELECT 1 FROM kickside_user_auth_tokens t WHERE t.token_key = kickside_user_sessions.token_key)]],
+                    { row.token_key, row.expires_at })
+                if del_err then
+                    return nil, false, nil, errors.wrap(del_err, "failed to prune expired orphaned user session")
+                end
+                local cnt, cnt_err = affected_count(del_res, "orphaned user session prune")
+                if cnt_err then return nil, false, nil, cnt_err end
+                sess_deleted = sess_deleted + (cnt :: integer)
+            else
+                sess_deadline_ms = min_deadline(sess_deadline_ms, exp_ms)
+            end
+        end
+        if sess_more or #page < limit then break end
     end
 
     local total = tok_deleted + sess_deleted
-    return total :: integer, (tok_deleted >= limit or sess_deleted >= limit),
+    return total :: integer, (tok_deleted >= limit or sess_more or sess_deleted >= limit),
         min_deadline(tok_deadline_ms, sess_deadline_ms), nil
 end
 
