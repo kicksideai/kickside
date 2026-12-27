@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.58](https://github.com/kicksideai/kickside/compare/oauth-v0.1.57...oauth-v0.1.58) (2026-12-27)
+
+
+### Bug Fixes
+
+* **oauth:** retry negotiator registry lookup during Raft replication in callback_waiter ([#1615](https://github.com/kicksideai/kickside/issues/1615)) ([549be55](https://github.com/kicksideai/kickside/commit/549be55d4070a0927c874cef76ba0650fc2864ca))
+
 ## [0.1.57](https://github.com/kicksideai/kickside/compare/oauth-v0.1.56...oauth-v0.1.57) (2026-12-26)
 
 
