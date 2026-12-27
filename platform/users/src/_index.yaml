@@ -2,6 +2,13 @@ version: "1.0"
 namespace: kickside.users
 
 entries:
+  - name: retention_core
+    kind: library.lua
+    meta:
+      comment: Bounded, cursor-resumable retention logic for handoff nonces, auth tokens, and orphaned sessions.
+    source: file://retention_core.lua
+    modules: [sql, time, logger, json]
+
   - name: retention
     kind: function.lua
     meta:
@@ -9,7 +16,7 @@ entries:
       comment: Reclaim expired handoff nonces and expired user session index rows on the core retention tick.
     source: file://retention.lua
     method: run
-    modules: [sql, time]
+    modules: [sql, time, logger, json]
     security:
       actor: { id: system:kickside.users.retention }
       policies:
@@ -17,6 +24,7 @@ entries:
         - kickside.users.security:login_env_read
     imports:
       user_repo_support: kickside.users.persist:user_repo_support
+      retention_core: kickside.users:retention_core
 
   - name: bot_accounts
     kind: library.lua
