@@ -83,13 +83,13 @@ local function prune_expired_sessions(
     local tok_deleted: integer = 0
     local tok_deadline_ms: integer? = nil
     if dbtype == sql.type.POSTGRES then
-        -- Use one consistent UTC cutoff (to_timestamp($1) AT TIME ZONE 'UTC') across
-        -- both DELETE and next-deadline SELECT so no token expiring between them is missed.
+        -- Use one consistent millisecond-precision UTC cutoff across both DELETE
+        -- and next-deadline SELECT so mid-second expiries never produce an elapsed deadline.
         local tok_res, tok_err = db:execute([[DELETE FROM kickside_user_auth_tokens WHERE token_key IN (
             SELECT token_key FROM kickside_user_auth_tokens
-            WHERE expires_at IS NOT NULL AND expires_at <= (to_timestamp($1) AT TIME ZONE 'UTC')
+            WHERE expires_at IS NOT NULL AND expires_at <= (to_timestamp($1 / 1000.0) AT TIME ZONE 'UTC')
             ORDER BY expires_at, token_key LIMIT $2
-        ) AND expires_at IS NOT NULL AND expires_at <= (to_timestamp($1) AT TIME ZONE 'UTC')]], { now_unix, limit })
+        ) AND expires_at IS NOT NULL AND expires_at <= (to_timestamp($1 / 1000.0) AT TIME ZONE 'UTC')]], { now_ms, limit })
         if tok_err then
             return nil, false, nil, errors.wrap(tok_err, "failed to prune expired user auth tokens")
         end
@@ -99,8 +99,8 @@ local function prune_expired_sessions(
 
         local tok_next, tok_next_err = db:query([[SELECT CEIL(EXTRACT(EPOCH FROM expires_at) * 1000.0)::bigint AS exp_ms
             FROM kickside_user_auth_tokens
-            WHERE expires_at IS NOT NULL AND expires_at > (to_timestamp($1) AT TIME ZONE 'UTC')
-            ORDER BY expires_at, token_key LIMIT 1]], { now_unix })
+            WHERE expires_at IS NOT NULL AND expires_at > (to_timestamp($1 / 1000.0) AT TIME ZONE 'UTC')
+            ORDER BY expires_at, token_key LIMIT 1]], { now_ms })
         if tok_next_err or type(tok_next) ~= "table" then
             return nil, false, nil, errors.wrap(tok_next_err or "no rows", "failed to read next user auth token deadline")
         end

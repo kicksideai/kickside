@@ -140,17 +140,24 @@ local function define_tests()
             local tok_bad_ts = ":orphan-bad-ts-" .. uuid.v4()
 
             local ok, failure = pcall(function()
-                assert(db:execute([[INSERT INTO app_users (user_id, email, full_name, password_hash, status, auth_generation, created_at, updated_at)
-                    VALUES ($1,$2,'TZ User','hash-placeholder','active',1,$3,$3)]], { user_id, email, now_iso }))
-                -- Insert orphan sessions without parent auth_tokens (SQLite has no FK; on PG skip if FK blocks)
-                local _, fk_err = db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                    VALUES ($1,$2,1,$3,$4)]], { tok_future_tz, user_id, now_iso, future_minus5 })
-                if fk_err then
-                    -- PostgreSQL enforces FK so orphaned sessions cannot exist without a parent token.
+                local dialect = tostring(db:type())
+                if dialect ~= sql.type.SQLITE then
+                    -- PostgreSQL enforces the foreign key unconditionally, so legacy
+                    -- pre-FK orphaned sessions only occur on SQLite deployments.
                     return
                 end
-                assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                    VALUES ($1,$2,1,$3,$4)]], { tok_past_tz, user_id, now_iso, past_plus5 }))
+                assert(db:execute([[INSERT INTO app_users (user_id, email, full_name, password_hash, status, auth_generation, created_at, updated_at)
+                    VALUES ($1,$2,'TZ User','hash-placeholder','active',1,$3,$3)]], { user_id, email, now_iso }))
+                -- Seed legacy pre-FK orphaned session rows on SQLite by toggling foreign_keys off ONLY for the seed INSERTs.
+                assert(db:execute("PRAGMA foreign_keys = OFF"))
+                local seed_ok, seed_err = pcall(function()
+                    assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                        VALUES ($1,$2,1,$3,$4)]], { tok_future_tz, user_id, now_iso, future_minus5 }))
+                    assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                        VALUES ($1,$2,1,$3,$4)]], { tok_past_tz, user_id, now_iso, past_plus5 }))
+                end)
+                assert(db:execute("PRAGMA foreign_keys = ON"))
+                if not seed_ok then error(seed_err) end
                 db:release()
                 db = nil :: any
 
@@ -166,8 +173,13 @@ local function define_tests()
                 test.eq(tonumber(past_rows[1].n), 0, "UTC-past +05:00 orphan must be deleted")
 
                 -- Malformed timestamp must fail explicitly instead of silently deleting
-                assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                    VALUES ($1,$2,1,$3,'0000-bad')]], { tok_bad_ts, user_id, now_iso }))
+                assert(db:execute("PRAGMA foreign_keys = OFF"))
+                local bad_seed_ok, bad_seed_err = pcall(function()
+                    assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                        VALUES ($1,$2,1,$3,'0000-bad')]], { tok_bad_ts, user_id, now_iso }))
+                end)
+                assert(db:execute("PRAGMA foreign_keys = ON"))
+                if not bad_seed_ok then error(bad_seed_err) end
                 db:release()
                 db = nil :: any
 
@@ -183,15 +195,20 @@ local function define_tests()
                 local future_iso = now:add(2 * time.HOUR):format(time.RFC3339)
                 local past_iso = now:add(-2 * time.HOUR):format(time.RFC3339)
                 local tail_key = ":zz-orphan-tail-" .. uuid.v4()
-                local tx = assert(db:begin())
-                for i = 1, 505 do
-                    local k = string.format(":aa-orphan-%04d-%s", i, user_id)
+                assert(db:execute("PRAGMA foreign_keys = OFF"))
+                local bulk_ok, bulk_err = pcall(function()
+                    local tx = assert(db:begin())
+                    for i = 1, 505 do
+                        local k = string.format(":aa-orphan-%04d-%s", i, user_id)
+                        assert(tx:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                            VALUES ($1,$2,1,$3,$4)]], { k, user_id, now_iso, future_iso }))
+                    end
                     assert(tx:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                        VALUES ($1,$2,1,$3,$4)]], { k, user_id, now_iso, future_iso }))
-                end
-                assert(tx:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                    VALUES ($1,$2,1,$3,$4)]], { tail_key, user_id, now_iso, past_iso }))
-                assert(tx:commit())
+                        VALUES ($1,$2,1,$3,$4)]], { tail_key, user_id, now_iso, past_iso }))
+                    assert(tx:commit())
+                end)
+                assert(db:execute("PRAGMA foreign_keys = ON"))
+                if not bulk_ok then error(bulk_err) end
                 db:release()
                 db = nil :: any
 
