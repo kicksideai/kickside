@@ -150,10 +150,6 @@ local function decode_cursor(raw: any): table?
     return parsed :: table
 end
 
-local function encode_cursor(state: table): string
-    return json.encode(state)
-end
-
 -- Encode a SQLite numeric expires_at value into JSON-safe cursor fields (preserving +/-Inf).
 local function encode_num_cursor_val(raw_exp: any): (any, string?)
     if type(raw_exp) == "number" then
@@ -976,7 +972,7 @@ function M.run_in(db: any, input: table?): any
                 sessions_deleted = 0,
                 malformed_count = 0,
                 needs_continue = true,
-                cursor = encode_cursor({ p = "nonces", dl = nonce_deadline }),
+                cursor = json.encode({ p = "nonces", dl = nonce_deadline }),
                 deadline_ms = nonce_deadline,
             }
         end
@@ -1110,7 +1106,7 @@ function M.run_in(db: any, input: table?): any
     local needs_continue = next_cursor ~= nil
     local encoded_cursor: string? = nil
     if needs_continue and next_cursor ~= nil then
-        encoded_cursor = encode_cursor(next_cursor)
+        encoded_cursor = json.encode(next_cursor)
     end
     local total_sessions = tok_deleted + sess_deleted
     return {
