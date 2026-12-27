@@ -124,6 +124,67 @@ local function define_tests()
             assert(check_db:execute("DELETE FROM app_users WHERE user_id=$1", { user_id }))
             check_db:release()
         end)
+
+        test.it("parses RFC3339 timezone offsets on orphaned sessions instead of lexicographic comparison and rejects malformed timestamps", function()
+            local db = open_db()
+            local now = time.now():utc()
+            local now_iso = now:format(time.RFC3339)
+            local user_id = "ret-tz-user-" .. uuid.v4()
+            local email = user_id .. "@example.test"
+            -- Format a timestamp that is +3h in UTC but uses -05:00 (so its wall-clock hour is 2h EARLIER than UTC)
+            local future_minus5 = now:add(-2 * time.HOUR):format("2006-01-02T15:04:05") .. "-05:00"
+            -- Format a timestamp that is -3h in UTC but uses +05:00 (so its wall-clock hour is 2h LATER than UTC)
+            local past_plus5 = now:add(2 * time.HOUR):format("2006-01-02T15:04:05") .. "+05:00"
+            local tok_future_tz = ":orphan-fut-tz-" .. uuid.v4()
+            local tok_past_tz = ":orphan-past-tz-" .. uuid.v4()
+            local tok_bad_ts = ":orphan-bad-ts-" .. uuid.v4()
+
+            local ok, failure = pcall(function()
+                assert(db:execute([[INSERT INTO app_users (user_id, email, full_name, password_hash, status, auth_generation, created_at, updated_at)
+                    VALUES ($1,$2,'TZ User','hash-placeholder','active',1,$3,$3)]], { user_id, email, now_iso }))
+                -- Insert orphan sessions without parent auth_tokens (SQLite has no FK; on PG skip if FK blocks)
+                local _, fk_err = db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                    VALUES ($1,$2,1,$3,$4)]], { tok_future_tz, user_id, now_iso, future_minus5 })
+                if fk_err then
+                    -- PostgreSQL enforces FK so orphaned sessions cannot exist without a parent token.
+                    return
+                end
+                assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                    VALUES ($1,$2,1,$3,$4)]], { tok_past_tz, user_id, now_iso, past_plus5 }))
+                db:release()
+                db = nil :: any
+
+                local res, call_err = funcs.new():call("kickside.users:retention", {})
+                test.is_nil(call_err, tostring(call_err))
+                test.is_true(res.success, tostring(res.error))
+                test.eq(tonumber(res.sessions_deleted), 1, "only UTC-past +05:00 orphan must be deleted")
+
+                db = open_db()
+                local fut_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { tok_future_tz }))
+                local past_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { tok_past_tz }))
+                test.eq(tonumber(fut_rows[1].n), 1, "UTC-future -05:00 orphan must be preserved")
+                test.eq(tonumber(past_rows[1].n), 0, "UTC-past +05:00 orphan must be deleted")
+
+                -- Malformed timestamp must fail explicitly instead of silently deleting
+                assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                    VALUES ($1,$2,1,$3,'0000-bad')]], { tok_bad_ts, user_id, now_iso }))
+                db:release()
+                db = nil :: any
+
+                local bad_res, bad_call_err = funcs.new():call("kickside.users:retention", {})
+                test.is_nil(bad_call_err, tostring(bad_call_err))
+                test.is_false(bad_res.success, "malformed orphan timestamp must fail explicitly")
+                db = open_db()
+                local bad_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { tok_bad_ts }))
+                test.eq(tonumber(bad_rows[1].n), 1, "malformed timestamp row must NOT be deleted")
+            end)
+
+            if db == nil then db = open_db() end
+            db:execute("DELETE FROM kickside_user_sessions WHERE token_key IN ($1,$2,$3)", { tok_future_tz, tok_past_tz, tok_bad_ts })
+            db:execute("DELETE FROM app_users WHERE user_id=$1", { user_id })
+            db:release()
+            if not ok then error(failure) end
+        end)
     end)
 end
 

@@ -1,7 +1,9 @@
 local test = require("test")
 local sql = require("sql")
 local time = require("time")
+local registry = require("registry")
 local oauth_repo = require("mcp_oauth_repo")
+local retention_policy = require("mcp_retention_policy")
 local owner_hooks = require("owner_hooks")
 
 local function count(db, hash)
@@ -91,53 +93,103 @@ local function define_tests()
             db:release()
         end)
 
-        test.it("keeps client renewal and idle-client GC aligned across shorter and longer retention windows", function()
-            local mid, mid_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/mid" } })
-            local older, older_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/older" } })
-            test.is_nil(mid_err)
-            test.is_nil(older_err)
-            local now = time.now():unix()
-            local db, db_err = sql.get("app:db")
-            test.is_nil(db_err)
-            if db == nil then error("database unavailable") end
-            -- mid is 45 days old; older is 120 days old
-            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
-                { now - 45 * 86400, mid.client_id }))
-            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
-                { now - 120 * 86400, older.client_id }))
-            db:release()
+        test.it("enforces strict retention policy validation and keeps client renewal and owner GC aligned with configured registry policy", function()
+            -- Strict policy validation: reject missing fields, unknown keys, batch < 2, and fractional durations.
+            for _, bad_meta in ipairs({
+                nil,
+                {},
+                { retention = false },
+                { retention = {} },
+                { retention = { idle_client = "30d", retired_credential = "30d" } },
+                { retention = { idle_client = "30d", retired_credential = "30d", batch = 1 } },
+                { retention = { idle_client = "30d", retired_credential = "30d", batch = 50, unknown_key = true } },
+                { retention = { idle_client = "1.5s", retired_credential = "30d", batch = 50 } },
+                { retention = { idle_client = "500ms", retired_credential = "30d", batch = 50 } },
+            }) do
+                local resolved, err = retention_policy.resolve(bad_meta)
+                test.is_nil(resolved)
+                test.not_nil(err)
+            end
 
-            -- Under a shorter 30-day window, 45-day-old client cannot renew and is pruned by GC.
-            local denied_short, err_short = oauth_repo.get_client(mid.client_id, 30 * 86400)
-            test.is_nil(denied_short)
-            test.not_nil(err_short)
-            local pruned_short, prune_short_err = oauth_repo.prune_idle_clients(50, 30 * 86400)
-            test.is_nil(prune_short_err, tostring(prune_short_err))
-            test.is_true((pruned_short :: integer) >= 1)
+            local baseline = assert(registry.current_version())
+            local entry = assert(registry.get(retention_policy.ENTRY))
+            local function apply_policy(idle_client: string, retired_credential: string, batch: integer)
+                local snap = assert(registry.snapshot())
+                local changes = snap:changes()
+                changes:update({
+                    id = entry.id,
+                    kind = entry.kind,
+                    meta = {
+                        comment = entry.meta and entry.meta.comment or "",
+                        retention = {
+                            idle_client = idle_client,
+                            retired_credential = retired_credential,
+                            batch = batch,
+                        },
+                    },
+                    data = entry.data,
+                })
+                local _, apply_err = changes:apply()
+                test.is_nil(apply_err, tostring(apply_err))
+            end
 
-            -- Re-insert 120-day-old client and test longer 180-day window: GC preserves it and renewal succeeds.
-            local long_client, long_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/long" } })
-            test.is_nil(long_err)
-            db, db_err = sql.get("app:db")
-            test.is_nil(db_err)
-            if db == nil then error("database unavailable") end
-            assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
-                { now - 120 * 86400, long_client.client_id }))
-            db:release()
+            local created_ids: { string } = {}
+            local ok, failure = pcall(function()
+                local now = time.now():unix()
+                local mid, mid_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/mid" } })
+                local long_client, long_err = oauth_repo.register_client({ redirect_uris = { "https://example.test/long" } })
+                test.is_nil(mid_err)
+                test.is_nil(long_err)
+                created_ids[#created_ids + 1] = mid.client_id
+                created_ids[#created_ids + 1] = long_client.client_id
 
-            local pruned_long, prune_long_err = oauth_repo.prune_idle_clients(50, 180 * 86400)
-            test.is_nil(prune_long_err, tostring(prune_long_err))
-            test.eq(pruned_long, 0)
-            local renewed_long, renew_long_err = oauth_repo.get_client(long_client.client_id, 180 * 86400)
-            test.is_nil(renew_long_err, tostring(renew_long_err))
-            test.not_nil(renewed_long)
+                local db, db_err = sql.get("app:db")
+                test.is_nil(db_err)
+                if db == nil then error("database unavailable") end
+                -- mid is 45 days old; long_client is 120 days old
+                assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
+                    { now - 45 * 86400, mid.client_id }))
+                assert(db:execute("UPDATE kickside_mcp_oauth_clients SET last_used_at=$1 WHERE client_id=$2",
+                    { now - 120 * 86400, long_client.client_id }))
+                db:release()
 
-            db, db_err = sql.get("app:db")
-            test.is_nil(db_err)
-            if db == nil then error("database unavailable") end
-            assert(db:execute("DELETE FROM kickside_mcp_oauth_clients WHERE client_id IN ($1,$2,$3)",
-                { mid.client_id, older.client_id, long_client.client_id }))
-            db:release()
+                -- Longer 180-day registry policy: owner_hooks.run() preserves both and get_client() renews 120d client without window override.
+                apply_policy("180d", "30d", 50)
+                local long_report, long_run_err = owner_hooks.run()
+                test.is_nil(long_run_err, tostring(long_run_err))
+                test.eq(#long_report.failures, 0)
+                local renewed_long, renew_long_err = oauth_repo.get_client(long_client.client_id)
+                test.is_nil(renew_long_err, tostring(renew_long_err))
+                test.not_nil(renewed_long)
+
+                -- Shorter 30-day registry policy: 45d mid client is rejected by get_client() and pruned by owner_hooks.run() without window override.
+                apply_policy("30d", "30d", 50)
+                local denied_short, err_short = oauth_repo.get_client(mid.client_id)
+                test.is_nil(denied_short)
+                test.not_nil(err_short)
+                local short_report, short_run_err = owner_hooks.run()
+                test.is_nil(short_run_err, tostring(short_run_err))
+                test.eq(#short_report.failures, 0)
+
+                db, db_err = sql.get("app:db")
+                test.is_nil(db_err)
+                if db == nil then error("database unavailable") end
+                local mid_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_mcp_oauth_clients WHERE client_id=$1", { mid.client_id }))
+                local long_rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_mcp_oauth_clients WHERE client_id=$1", { long_client.client_id }))
+                db:release()
+                test.eq(tonumber(mid_rows[1].n), 0, "45d client must be pruned under 30d registry policy")
+                test.eq(tonumber(long_rows[1].n), 1, "renewed client must survive under 30d registry policy")
+            end)
+
+            assert(registry.apply_version(baseline))
+            if #created_ids > 0 then
+                local cdb = assert(sql.get("app:db"))
+                for _, cid in ipairs(created_ids) do
+                    cdb:execute("DELETE FROM kickside_mcp_oauth_clients WHERE client_id=$1", { cid })
+                end
+                cdb:release()
+            end
+            if not ok then error(failure) end
         end)
     end)
 end
