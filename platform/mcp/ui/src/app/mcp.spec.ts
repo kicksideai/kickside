@@ -152,5 +152,14 @@ describe('MCP endpoint guidance', () => {
     expect(wrapper.get('.kx-connect-note').text()).toBe(
       "Connecting from Claude (claude.ai)? You don't need this token — add the endpoint URL as a custom connector and approve the OAuth consent instead.",
     )
+    const pres = wrapper.findAll('.kx-dialog pre').map(node => node.text())
+    const vscodePre = pres.find(text => text.includes('"servers"'))
+    expect(vscodePre).toBeDefined()
+    const parsed = JSON.parse(vscodePre!)
+    expect(parsed.servers.kickside).toEqual({
+      type: 'http',
+      url: 'https://workspace.example/api/public/mcp',
+      headers: { Authorization: 'Bearer tok-123' },
+    })
   })
 })

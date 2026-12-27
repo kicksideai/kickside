@@ -54,6 +54,47 @@ entries:
     imports:
       test: wippy.test:test
 
+  - name: documentation_trait_probe
+    kind: function.lua
+    meta: {type: test_helper}
+    source: |
+      local registry = require("registry")
+      return {run = function()
+        local traits, find_err = registry.find({ ["meta.type"] = "agent.trait" })
+        if find_err then return nil, find_err end
+        local found_trait = nil
+        for _, entry in ipairs(traits or {}) do
+          if entry.id == "app:documentation.reader" then
+            found_trait = entry
+            break
+          end
+        end
+        if not found_trait then return { discovered = false } end
+        local tools = (found_trait.data and found_trait.data.tools) or {}
+        local resolved_tool = nil
+        if tools[1] then
+          resolved_tool = registry.get(tools[1])
+        end
+        return {
+          discovered = true,
+          trait_public = found_trait.meta and found_trait.meta.public == true,
+          tool_id = tools[1],
+          tool_alias = resolved_tool and resolved_tool.meta and resolved_tool.meta.llm_alias or nil,
+          tool_type = resolved_tool and resolved_tool.meta and resolved_tool.meta.type or nil,
+          tool_public = resolved_tool and resolved_tool.meta and resolved_tool.meta.public == true,
+        }
+      end}
+    method: run
+    modules: [registry]
+
+  - name: documentation_trait_probe_call
+    kind: security.policy
+    meta: {type: test_helper}
+    policy:
+      resources: app.security:documentation_trait_probe
+      actions: [funcs.call, funcs.security]
+      effect: allow
+
   - name: admin_boundary_policy_test
     kind: function.lua
     meta:
@@ -67,6 +108,7 @@ entries:
       - funcs
     imports:
       test: wippy.test:test
+      execution_identity: kickside.execution:execution_identity
       scope_projection: kickside.security.service:scope_projection
 
   # The application declares Administrator; the Security package supplies the

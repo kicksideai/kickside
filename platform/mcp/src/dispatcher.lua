@@ -168,6 +168,7 @@ local function handle_initialize(id: any): any
         -- an empty Lua literal encodes as [], which strict MCP clients reject.
         capabilities = { tools = { listChanged = false }, resources = table.create(0, 1), prompts = table.create(0, 1) },
         serverInfo = { name = consts.PROTOCOL.SERVER_NAME, version = "0.1.0" },
+        instructions = consts.PROTOCOL.INSTRUCTIONS,
     })
 end
 

@@ -19,11 +19,12 @@ const busy = ref(false)
 const error = ref('')
 const copied = ref('')
 const saved = ref(false)
-type Client = 'claude-code' | 'cursor' | 'other'
+type Client = 'claude-code' | 'cursor' | 'vs-code' | 'other'
 const client = ref<Client>('claude-code')
 const CLIENTS: { id: Client; label: string }[] = [
   { id: 'claude-code', label: 'Claude Code' },
   { id: 'cursor', label: 'Cursor' },
+  { id: 'vs-code', label: 'VS Code' },
   { id: 'other', label: 'Other client' },
 ]
 
@@ -34,6 +35,11 @@ const claudeCodeCommand = computed(() =>
 
 const clientConfig = computed(() => JSON.stringify(
   { mcpServers: { kickside: { type: 'http', url: serverUrl.value, headers: { Authorization: `Bearer ${token.value}` } } } },
+  null, 2,
+))
+
+const vsCodeConfig = computed(() => JSON.stringify(
+  { servers: { kickside: { type: 'http', url: serverUrl.value, headers: { Authorization: `Bearer ${token.value}` } } } },
   null, 2,
 ))
 
@@ -72,7 +78,7 @@ async function copy(text: string, what: string) {
 <template>
   <StepFrame
     title="Connect an external agent"
-    lead="Optional. An AI client such as Claude Code or Cursor can use this workspace's tools, knowledge and automations over MCP with an administrator token. You can connect later from MCP in the sidebar."
+    lead="Optional. An AI client such as Claude Code, Cursor, or VS Code can connect over Keeper MCP with an administrator token. For per-user scoped workspace access, create credentials later in MCP in the sidebar."
     :error="error"
     :primary="token ? 'Continue' : 'Issue a token'"
     :primary-busy="busy"
@@ -82,10 +88,10 @@ async function copy(text: string, what: string) {
     @back="emit('back')"
   >
     <Alert v-if="props.existingTokens && !token" tone="info">
-      This workspace already has {{ props.existingTokens }} agent token{{ props.existingTokens === 1 ? '' : 's' }}. Manage tokens in MCP, in the sidebar.
+      This workspace already has {{ props.existingTokens }} administrator Keeper MCP token{{ props.existingTokens === 1 ? '' : 's' }} (separate from user-scoped credentials in MCP in the sidebar).
     </Alert>
     <template v-if="token">
-      <Alert tone="warn">This token can read and change everything in the workspace. Store it like a password; it is not shown again. Revoke it in MCP, in the sidebar, if it leaks.</Alert>
+      <Alert tone="warn">This administrator Keeper MCP token can read and change everything in the workspace. Store it like a password; it is not shown again. If it leaks, revoke it through Keeper MCP token management (separate from user-scoped sidebar MCP credentials).</Alert>
       <div class="fr-secret">
         <div class="fr-secret-row">
           <span class="fr-secret-key">Server URL</span>
@@ -112,7 +118,7 @@ async function copy(text: string, what: string) {
             class="kx-btn"
             :class="client === option.id ? 'kx-btn-soft' : 'kx-btn-ghost'"
             :aria-selected="client === option.id"
-            @click="client = option.id"
+            @click="client = option.id; copied = ''"
           >{{ option.label }}</button>
         </div>
         <template v-if="client === 'claude-code'">
@@ -124,11 +130,20 @@ async function copy(text: string, what: string) {
           </div>
           <pre class="fr-code">{{ claudeCodeCommand }}</pre>
         </template>
+        <template v-else-if="client === 'vs-code'">
+          <div class="fr-section-head">
+            <span class="fr-field-label">Paste into .vscode/mcp.json in your workspace, or your VS Code user mcp.json</span>
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(vsCodeConfig, 'vscode-config')">
+              <Icon :icon="copied === 'vscode-config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'vscode-config' ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          <pre class="fr-code">{{ vsCodeConfig }}</pre>
+        </template>
         <template v-else>
           <div class="fr-section-head">
             <span class="fr-field-label">{{ client === 'cursor' ? 'Paste into ~/.cursor/mcp.json, or .cursor/mcp.json in a project' : 'Client configuration (the mcpServers format)' }}</span>
-            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, 'config')">
-              <Icon :icon="copied === 'config' ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === 'config' ? 'Copied' : 'Copy' }}
+            <button type="button" class="kx-btn kx-btn-ghost" @click="copy(clientConfig, `${client}-config`)">
+              <Icon :icon="copied === `${client}-config` ? 'tabler:check' : 'tabler:copy'" aria-hidden="true" />{{ copied === `${client}-config` ? 'Copied' : 'Copy' }}
             </button>
           </div>
           <pre class="fr-code">{{ clientConfig }}</pre>

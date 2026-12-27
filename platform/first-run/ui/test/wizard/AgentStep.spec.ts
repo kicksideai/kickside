@@ -65,4 +65,45 @@ describe('AgentStep local address guidance', () => {
     const wrapper = await issueWithUrl(url)
     expect(wrapper.text()).not.toContain('call from the internet')
   })
+
+  it('offers a VS Code tab with .vscode/mcp.json servers schema and accurate Keeper token guidance', async () => {
+    const wrapper = await issueWithUrl('https://workspace.example/keeper-mcp/')
+    const vsCodeTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('VS Code'))
+    expect(vsCodeTab).toBeDefined()
+    await vsCodeTab!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('.vscode/mcp.json')
+    expect(wrapper.text()).not.toContain('Revoke it in MCP, in the sidebar')
+    const parsed = JSON.parse(wrapper.get('pre.fr-code').text())
+    expect(parsed.servers.kickside).toEqual({
+      type: 'http',
+      url: 'https://workspace.example/keeper-mcp/',
+      headers: { Authorization: 'Bearer token-1' },
+    })
+  })
+
+  it('keeps clipboard confirmation scoped per client tab and resets it when switching tabs', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const wrapper = await issueWithUrl('https://workspace.example/keeper-mcp/')
+    const vsCodeTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('VS Code'))!
+    const cursorTab = wrapper.findAll('[role="tab"]').find(node => node.text().includes('Cursor'))!
+
+    await vsCodeTab.trigger('click')
+    await flushPromises()
+    const vsCodeCopyBtn = wrapper.get('.fr-section-head button')
+    await vsCodeCopyBtn.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(vsCodeCopyBtn.text()).toContain('Copied')
+
+    await cursorTab.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.fr-section-head button').text()).toContain('Copy')
+    expect(wrapper.get('.fr-section-head button').text()).not.toContain('Copied')
+  })
 })

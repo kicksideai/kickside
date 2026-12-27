@@ -73,6 +73,7 @@ M.DEFAULTS = {
 M.PROTOCOL = {
     VERSION = "2025-03-26",
     SERVER_NAME = "kickside",
+    INSTRUCTIONS = "KickSide MCP server. Start with session_info to inspect your identity, scope, and active capabilities. Discover public capability packs with list_traits or find_traits (for example, 'documentation' or 'knowledge'), activate them with use_trait, and inspect or invoke active tools via list_tools, describe_tool, and call_tool.",
 }
 
 -- JSON-RPC methods that need no bearer (handshake + liveness).
@@ -98,8 +99,8 @@ M.META_TOOL_DEFS = {
     { name = "use_profile", description = "Activate this credential's persisted preferred startup traits. Only activates already-allowed traits.", inputSchema = { type = "object", properties = { dry_run = { type = "boolean" } } } },
     { name = "list_tools", description = "List active (or, with available=true, every allowed) tool summaries in name order. Pass next_cursor as cursor for the next page; use describe_tool for schemas.", inputSchema = { type = "object", properties = { available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
     { name = "find_tools", description = "Search active (or available) tool summaries by intent. Pass next_cursor as cursor for the next page; use describe_tool for schemas.", inputSchema = { type = "object", properties = { query = { type = "string" }, available = { type = "boolean" }, limit = { type = "integer", minimum = 1, maximum = 100 }, cursor = { type = "string" } } } },
-    { name = "describe_tool", description = "Return one active tool's full descriptor, including its input and output schemas. Set available=true for an allowed tool that is not active.", inputSchema = { type = "object", properties = { id = { type = "string" }, available = { type = "boolean" } }, required = { "id" } } },
-    { name = "call_tool", description = "Call an active tool by its public name. Use when traits changed and the client has not refreshed native tool handles.", inputSchema = { type = "object", properties = { id = { type = "string" }, arguments = { type = "object" } }, required = { "id" } } },
+    { name = "describe_tool", description = "Return one active tool's full descriptor by public name or canonical registry id, including its input and output schemas. Set available=true for an allowed tool that is not active.", inputSchema = { type = "object", properties = { id = { type = "string" }, available = { type = "boolean" } }, required = { "id" } } },
+    { name = "call_tool", description = "Call an active tool by its public name or canonical registry id. Use when traits changed and the client has not refreshed native tool handles.", inputSchema = { type = "object", properties = { id = { type = "string" }, arguments = { type = "object" } }, required = { "id" } } },
 }
 
 return M

@@ -96,6 +96,22 @@ entries:
             - document: app:documentation.index-by-module
             - document: app:documentation.plugin-template
 
+  - name: documentation.reader
+    kind: registry.entry
+    meta:
+      type: agent.trait
+      title: KickSide Documentation
+      public: true
+      icon: tabler:book
+      comment: Lists and reads the canonical KickSide development handbook and plugin scaffold via read_kickside_documentation.
+      tags: [kickside, documentation, handbook, development, docs]
+    prompt: |
+      Use read_kickside_documentation to browse and read the KickSide development
+      handbook. Call it without a page argument to list available pages, starting
+      with Discovery, Addressing, And Context before designing or modifying modules.
+    tools:
+      - app:documentation
+
   - name: documentation
     kind: function.lua
     meta:
