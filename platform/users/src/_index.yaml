@@ -2,6 +2,22 @@ version: "1.0"
 namespace: kickside.users
 
 entries:
+  - name: retention
+    kind: function.lua
+    meta:
+      type: kickside.retention.owner
+      comment: Reclaim expired handoff nonces and expired user session index rows on the core retention tick.
+    source: file://retention.lua
+    method: run
+    modules: [sql, time]
+    security:
+      actor: { id: system:kickside.users.retention }
+      policies:
+        - kickside.users.security:login_db_access
+        - kickside.users.security:login_env_read
+    imports:
+      user_repo_support: kickside.users.persist:user_repo_support
+
   - name: bot_accounts
     kind: library.lua
     source: file://bot_accounts.lua

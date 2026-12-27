@@ -2,6 +2,7 @@
 -- this callback once per sweep; no MCP scheduler or second cleanup lane exists.
 local oauth_repo = require("mcp_oauth_repo")
 local mcp_repo = require("mcp_repo")
+local retention_policy = require("mcp_retention_policy")
 
 local M = {}
 
@@ -9,15 +10,21 @@ function M.run(input: table?): any
     -- MCP rows expire by age; a released job frees none of them.
     local change = type(input) == "table" and input.change or nil
     if type(change) == "table" and change.kind == "lease_released" then return { success = true, deleted = 0 } end
-    local codes, code_err, code_progress = oauth_repo.prune_expired_codes(500)
+    local settings, policy_err = retention_policy.policy()
+    if policy_err or not settings then
+        return { success = false, error = policy_err or errors.new({
+            message = "MCP retention policy unavailable", kind = errors.INTERNAL, retryable = true }) }
+    end
+    local batch = settings.batch :: integer
+    local codes, code_err, code_progress = oauth_repo.prune_expired_codes(batch)
     if code_err then return { success = false, error = code_err } end
     if type(codes) ~= "number" then return { success = false, error = errors.new({
         message = "OAuth code prune returned no count", kind = errors.INTERNAL, retryable = true }) } end
-    local clients, client_err, client_progress = oauth_repo.prune_idle_clients(500)
+    local clients, client_err, client_progress = oauth_repo.prune_idle_clients(batch, settings.idle_client_seconds)
     if client_err then return { success = false, error = client_err } end
     if type(clients) ~= "number" then return { success = false, error = errors.new({
         message = "OAuth client prune returned no count", kind = errors.INTERNAL, retryable = true }) } end
-    local credentials, credential_err, credential_progress = mcp_repo.prune_retired(500)
+    local credentials, credential_err, credential_progress = mcp_repo.prune_retired(batch, settings.retired_credential_seconds)
     if credential_err then return { success = false, error = credential_err } end
     if type(credentials) ~= "number" then return { success = false, error = errors.new({
         message = "credential prune returned no count", kind = errors.INTERNAL, retryable = true }) } end

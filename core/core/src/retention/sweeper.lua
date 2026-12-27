@@ -614,11 +614,6 @@ local SQLITE_VACUUM_PAGES = 256
 -- Reclaim a bounded slice of SQLite freelist pages after a deletion pass.
 -- Safe no-op on PostgreSQL and on SQLite databases with auto_vacuum = NONE.
 function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, error?)
-    if (type(db) ~= "table" and type(db) ~= "userdata")
-        or type((db :: any).type) ~= "function"
-        or type((db :: any).execute) ~= "function" then
-        return false, nil
-    end
     local dbtype, dbtype_err = database_type(db)
     if dbtype_err then return false, dbtype_err end
     if dbtype ~= sql.type.SQLITE then return false, nil end
@@ -632,6 +627,8 @@ function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, er
     end
     local _, err = db:execute("PRAGMA incremental_vacuum(" .. tostring(pages) .. ")")
     if err then return false, errors.wrap(err, "SQLite incremental_vacuum failed") end
+    local _, ckpt_err = db:query("PRAGMA wal_checkpoint(PASSIVE)")
+    if ckpt_err then return false, errors.wrap(ckpt_err, "SQLite wal_checkpoint failed") end
     return true, nil
 end
 

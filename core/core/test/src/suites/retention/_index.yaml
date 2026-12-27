@@ -311,6 +311,16 @@ entries:
         methods:
           get_status: kickside.core.threads:thread_status
 
+  - name: wal_checkpoint_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_core}
+    source: file://wal_checkpoint_test.lua
+    method: run
+    modules: [sql]
+    imports:
+      test: wippy.test:test
+      sweeper: kickside.core.retention:sweeper
+
   - name: inherited_retention_descriptor
     kind: registry.entry
     meta:

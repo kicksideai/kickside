@@ -146,6 +146,49 @@ local function define_tests()
             db:release()
             subjects.remove(actor_id)
         end)
+
+        test.it("honors configurable retention windows when pruning retired credentials", function()
+            local db, db_err = sql.get("app:db")
+            test.is_nil(db_err)
+            if db == nil then error("database unavailable") end
+            local now = time.now():unix()
+            local old_id = "gc-custom-old-" .. tostring(now)
+            local fresh_id = "gc-custom-fresh-" .. tostring(now)
+            local active_id = "gc-custom-active-" .. tostring(now)
+            for _, row in ipairs({
+                { credential_id = old_id, token_hash = "h-" .. old_id, token_prefix = "gc", actor_id = "actor-custom",
+                    status = "revoked", revoked_at = now - 300, created_at = now - 600, updated_at = now - 300 },
+                { credential_id = fresh_id, token_hash = "h-" .. fresh_id, token_prefix = "gc", actor_id = "actor-custom",
+                    status = "revoked", revoked_at = now - 10, created_at = now - 600, updated_at = now - 10 },
+                { credential_id = active_id, token_hash = "h-" .. active_id, token_prefix = "gc", actor_id = "actor-custom",
+                    status = "active", created_at = now - 600, updated_at = now - 600 },
+            }) do
+                local _, err = sql.builder.insert("kickside_mcp_credentials"):set_map(row):run_with(db):exec()
+                test.is_nil(err)
+            end
+            db:release()
+
+            local deleted, prune_err = credentials.prune_retired(50, 60)
+            test.is_nil(prune_err, tostring(prune_err))
+            test.is_true((deleted :: integer) >= 1)
+
+            db, db_err = sql.get("app:db")
+            test.is_nil(db_err)
+            if db == nil then error("database unavailable") end
+            local function exists(id)
+                local rows = assert(db:query("SELECT COUNT(*) AS n FROM kickside_mcp_credentials WHERE credential_id=$1", { id }))
+                return tonumber(rows[1].n) == 1
+            end
+            test.is_false(exists(old_id), "revoked credential older than custom 60s window pruned")
+            test.is_true(exists(fresh_id), "recent revoked credential inside 60s window preserved")
+            test.is_true(exists(active_id), "active credential preserved")
+            assert(db:execute("DELETE FROM kickside_mcp_credentials WHERE actor_id='actor-custom'", {}))
+            db:release()
+
+            local bad_count, bad_err = credentials.prune_retired(50, 0)
+            test.is_nil(bad_count)
+            test.not_nil(bad_err, "zero retention window must be rejected")
+        end)
     end)
 end
 

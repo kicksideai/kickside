@@ -88,6 +88,7 @@ function M.get(id: string): (any, error?)
             }, nil
         end,
         query = function(_: any, statement: string, params: any): (any, error?) return query(db, statement, params) end,
+        execute = function(_: any, statement: string, params: any): (any, error?) return db:execute(statement, params) end,
     }, nil
 end
 
