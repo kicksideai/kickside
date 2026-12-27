@@ -741,14 +741,73 @@ entries:
     imports:
       automations: kickside.automation:automation
 
+  - name: retention_isolated_db
+    kind: db.sql.sqlite
+    foreign_keys: true
+    meta:
+      comment: Isolated SQLite database for deterministic retention_owner_test without background sqlstore cleaner races.
+    file: ./.wippy/retention_isolated.sqlite
+
+  - name: retention_isolated_storage
+    kind: store.sql
+    database: app:retention_isolated_db
+    table_name: kickside_user_auth_tokens
+    id_column_name: token_key
+    payload_column_name: token_value
+    expire_column_name: expires_at
+    cleanup_interval: 0s
+    lifecycle:
+      depends_on: [app:retention_isolated_db]
+      auto_start: true
+
+  - name: retention_isolated_tokens
+    kind: security.token_store
+    default_expiration: 24h
+    store: app:retention_isolated_storage
+    token_key: ""
+    token_key_env: ""
+    token_length: 32
+
+  - name: retention_owner_test_db
+    kind: security.policy
+    meta:
+      comment: Least-privilege DB policy for retention_owner_test in the publish-excluded test harness.
+    policy:
+      resources: [app:db, app:retention_isolated_db]
+      actions: [db.get]
+      effect: allow
+
+  - name: retention_owner_test_tokens
+    kind: security.policy
+    meta:
+      comment: Least-privilege token-store policy for retention_owner_test in the publish-excluded test harness.
+    policy:
+      resources: [kickside.users.security:tokens, app:retention_isolated_tokens]
+      actions: [security.token_store.get, security.token.create, security.token.validate, security.token.revoke]
+      effect: allow
+
+  - name: retention_owner_test_call
+    kind: security.policy
+    meta:
+      comment: Least-privilege retention invocation policy for retention_owner_test in the publish-excluded test harness.
+    policy:
+      resources: [kickside.users:retention]
+      actions: [funcs.call]
+      effect: allow
+
   - name: retention_owner_test
     kind: function.lua
     meta: {type: test, suite: users_retention}
     source: file://suites/retention_owner_test.lua
     method: run
-    modules: [sql, time, uuid, funcs]
+    security:
+      actor: {id: app:retention_owner_test}
+      policies: [app:retention_owner_test_db, app:retention_owner_test_tokens, app:retention_owner_test_call]
+    modules: [sql, time, uuid, funcs, security, json]
     imports:
       test: wippy.test:test
+      session_index: kickside.users.persist:session_index
+      retention_core: kickside.users:retention_core
 
   - name: resolver_caller_probe
     kind: function.lua
