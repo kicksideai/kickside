@@ -336,6 +336,8 @@ entries:
       comment: Callback parameter normalization and negotiator delivery, including listener release on every exit.
     source: file://api/public/oauth_callback_test.lua
     method: run
+    modules:
+      - time
     imports:
       test: wippy.test:test
       callback_params: kickside.oauth.api.public:callback_params
