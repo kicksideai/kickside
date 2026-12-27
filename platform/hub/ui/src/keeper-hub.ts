@@ -217,8 +217,8 @@ export interface HubPlanInstallArgs {
   name?: string
   parameters?: HubParameter[]
   requirement_bindings?: HubParameter[]
-  run_migrations?: boolean
   migration_policy?: MigrationInstallPolicy
+  plan_id?: string
   meta?: Record<string, unknown>
 }
 
@@ -229,8 +229,8 @@ export interface HubInstallArgs extends HubPlanInstallArgs {
 export interface HubInstallBatchArgs {
   dependencies: HubPlanInstallArgs[]
   dry_run?: boolean
-  run_migrations?: boolean
   migration_policy?: MigrationInstallPolicy
+  plan_id?: string
 }
 
 // One node of the resolved install graph: the module plus every transitive

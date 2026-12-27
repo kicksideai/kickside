@@ -5,7 +5,7 @@ import { keeperHub, type Api } from './keeper-hub.ts'
 describe('batch install planning', () => {
   it('uses the plan endpoint and returns the combined response intact', async () => {
     const args = { dependencies: [{ component: 'example/alpha', version: '>=1.1.0' }],
-      run_migrations: true, migration_policy: 'up' as const }
+      migration_policy: 'up' as const }
     const result = { success: true, applicable: true, plans: [], install_payload: args }
     const post = vi.fn().mockResolvedValue({ data: result })
     const hub = keeperHub({ post } as unknown as Api)

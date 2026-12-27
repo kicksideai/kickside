@@ -77,7 +77,7 @@ function M.ensure(needed, plan, install, stopping): unknown?
 
     stop_err = stopped(stopping)
     if stop_err then return stop_err end
-    local preview, plan_err = plan({component = M.COMPONENT, run_migrations = true})
+    local preview, plan_err = plan({component = M.COMPONENT, migration_policy = "up"})
     if plan_err then return plan_err end
     if not preview or preview.applicable ~= true or type(preview.install_payload) ~= "table" then
         return errors.new({kind = errors.INVALID, message = "Keeper could not plan the first-run install"})
