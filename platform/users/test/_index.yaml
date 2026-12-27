@@ -741,6 +741,15 @@ entries:
     imports:
       automations: kickside.automation:automation
 
+  - name: retention_owner_test
+    kind: function.lua
+    meta: {type: test, suite: users_retention}
+    source: file://suites/retention_owner_test.lua
+    method: run
+    modules: [sql, time, uuid, funcs]
+    imports:
+      test: wippy.test:test
+
   - name: resolver_caller_probe
     kind: function.lua
     source: file://resolver_caller_probe.lua

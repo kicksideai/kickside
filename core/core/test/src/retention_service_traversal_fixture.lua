@@ -66,6 +66,20 @@ function M.get(id: string): (any, error?)
             statement = statement:gsub("WHERE status=", "WHERE sink_id=$1 AND status=", 1)
             params = { M.receipt_sink }
         end
+        if (M.isolate_review_threads or M.isolated_ids)
+            and statement:find("FROM kickside_retention_pin_tombstone", 1, true) then
+            local schema = tostring(db:type()) == "postgres" and "public" or "main"
+            local predicate = "thread_id IN (SELECT id FROM " .. schema .. ".kickside_thread WHERE thread_class='review_retention')"
+            if M.isolated_ids then
+                local literals = {}
+                for _, isolated_id in ipairs(M.isolated_ids) do
+                    literals[#literals + 1] = "'" .. tostring(isolated_id):gsub("'", "''") .. "'"
+                end
+                predicate = "thread_id IN (" .. table.concat(literals, ",") .. ")"
+            end
+            statement = "WITH kickside_retention_pin_tombstone AS (SELECT * FROM " .. schema
+                .. ".kickside_retention_pin_tombstone WHERE " .. predicate .. ") " .. statement
+        end
         local rows, err = handle:query(statement, params)
         if candidate and rows then M.candidate_rows = M.candidate_rows + #rows end
         return rows, err

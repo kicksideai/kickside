@@ -37,6 +37,7 @@ type EventTraversal = {
 type RunStats = {
     events: integer,
     write_receipts: integer,
+    pin_tombstones: integer?,
     needs_continue: boolean,
     deadline_ms: integer?,
 }
@@ -469,6 +470,132 @@ local function reap_orphan_lifecycle_thread(db: DB, dbtype: string, thread_id: s
     return type(res) == "table" and (tonumber((res :: any).rows_affected) or 0) > 0, nil
 end
 
+local DEFAULT_PIN_TOMBSTONES_MS = 30 * 86400000
+local DEFAULT_BATCH_PIN_TOMBSTONES = 500
+
+local function pin_tombstone_policy(policy: table): (integer, integer)
+    local window = type(policy.pin_tombstones_ms) == "number"
+        and math.floor(policy.pin_tombstones_ms) or DEFAULT_PIN_TOMBSTONES_MS
+    local batch = type(policy.batch_pin_tombstones) == "number"
+        and math.floor(policy.batch_pin_tombstones) or DEFAULT_BATCH_PIN_TOMBSTONES
+    return window :: integer, batch :: integer
+end
+
+-- Prune aged-out retention pin tombstones that have no active pin on the same
+-- (thread_id, consumer_key). Tombstones within the fencing window remain intact
+-- so late lower/raise commands are still rejected. Locks parent kickside_thread
+-- rows in ascending id order first on PostgreSQL to match pin.lua's lock hierarchy.
+function sweeper.prune_pin_tombstones(db: DB): (integer?, boolean, error?)
+    if (type(db) ~= "table" and type(db) ~= "userdata")
+        or type((db :: any).query) ~= "function"
+        or type((db :: any).begin) ~= "function" then
+        return 0, false, nil
+    end
+    local policy, policy_err = load_policy()
+    if policy_err then return nil, false, policy_err end
+    local dbtype, dbtype_err = database_type(db)
+    if dbtype_err or not dbtype then return nil, false, dbtype_err end
+    local tomb_window_ms, tomb_batch = pin_tombstone_policy(policy :: table)
+    -- Use exact window floor (never prune a fencing tombstone early).
+    local cutoff = time.now():add(-tomb_window_ms * time.MILLISECOND):utc():format(time.RFC3339)
+    local rows, query_err = db:query([[SELECT t.thread_id, t.consumer_key
+        FROM kickside_retention_pin_tombstone t
+        WHERE t.installed_at <= $1
+          AND NOT EXISTS (
+              SELECT 1 FROM kickside_retention_pin p
+              WHERE p.thread_id = t.thread_id AND p.consumer_key = t.consumer_key
+          )
+        ORDER BY t.installed_at, t.thread_id, t.consumer_key
+        LIMIT $2]], { cutoff, tomb_batch })
+    if query_err then return nil, false, errors.wrap(query_err, "failed to list expired pin tombstones") end
+    local expired, rows_err = rows_result(rows, "pin_tombstones.query")
+    if rows_err then return nil, false, rows_err end
+    local candidates = expired :: { table }
+    if #candidates == 0 then return 0, false, nil end
+
+    -- Sort candidates deterministically by (thread_id, consumer_key) to match pin.lua lock order.
+    table.sort(candidates, function(a: table, b: table): boolean
+        local ta, tb = tostring(a.thread_id), tostring(b.thread_id)
+        if ta ~= tb then return ta < tb end
+        return tostring(a.consumer_key) < tostring(b.consumer_key)
+    end)
+
+    local tx, begin_err = db:begin()
+    if begin_err or not tx then
+        return nil, false, errors.wrap(begin_err or response_failure("pin tombstone prune tx missing", "pin_tombstones.begin"),
+            "failed to begin pin tombstone prune")
+    end
+    if dbtype == sql.type.POSTGRES then
+        -- Acquire thread locks in ascending order before deleting tombstones (pin.lua lock hierarchy).
+        local thread_ids: { string } = {}
+        local seen_threads: { [string]: boolean } = {}
+        for _, row in ipairs(candidates) do
+            local tid = tostring(row.thread_id)
+            if not seen_threads[tid] then
+                seen_threads[tid] = true
+                thread_ids[#thread_ids + 1] = tid
+            end
+        end
+        local placeholders: { string } = {}
+        for idx = 1, #thread_ids do
+            placeholders[idx] = "$" .. tostring(idx)
+        end
+        local _, lock_err = (tx :: any):query(
+            "SELECT id FROM kickside_thread WHERE id IN (" .. table.concat(placeholders, ",") .. ") ORDER BY id FOR SHARE",
+            thread_ids)
+        if lock_err then
+            (tx :: any):rollback()
+            return nil, false, errors.wrap(lock_err, "failed to lock parent threads for pin tombstone prune")
+        end
+    end
+    local deleted = 0
+    for _, row in ipairs(candidates) do
+        local res, del_err = (tx :: any):execute([[DELETE FROM kickside_retention_pin_tombstone
+            WHERE thread_id=$1 AND consumer_key=$2 AND installed_at <= $3
+              AND NOT EXISTS (
+                  SELECT 1 FROM kickside_retention_pin p
+                  WHERE p.thread_id = kickside_retention_pin_tombstone.thread_id
+                    AND p.consumer_key = kickside_retention_pin_tombstone.consumer_key
+              )]], { row.thread_id, row.consumer_key, cutoff })
+        if del_err then
+            (tx :: any):rollback()
+            return nil, false, errors.wrap(del_err, "failed to delete expired pin tombstone")
+        end
+        local count = type(res) == "table" and tonumber((res :: any).rows_affected) or 0
+        deleted = deleted + math.floor(count)
+    end
+    local _, commit_err = (tx :: any):commit()
+    if commit_err then return nil, false, errors.wrap(commit_err, "failed to commit pin tombstone prune") end
+    return deleted :: integer, #candidates >= tomb_batch, nil
+end
+
+function sweeper.next_pin_tombstone_deadline_ms(db: DB): (integer?, error?)
+    if (type(db) ~= "table" and type(db) ~= "userdata")
+        or type((db :: any).query) ~= "function" then
+        return nil, nil
+    end
+    local policy, policy_err = load_policy()
+    if policy_err then return nil, policy_err end
+    local dbtype, dbtype_err = database_type(db)
+    if dbtype_err then return nil, dbtype_err end
+    local window_ms = pin_tombstone_policy(policy :: table)
+    local rows, read_err = db:query([[SELECT t.installed_at
+        FROM kickside_retention_pin_tombstone t
+        WHERE NOT EXISTS (
+            SELECT 1 FROM kickside_retention_pin p
+            WHERE p.thread_id = t.thread_id AND p.consumer_key = t.consumer_key
+        )
+        ORDER BY t.installed_at LIMIT 1]])
+    if read_err then return nil, errors.wrap(read_err, "failed to read next pin-tombstone deadline") end
+    local tomb_rows, rows_err = rows_result(rows, "pin_tombstone_deadline.query")
+    if rows_err then return nil, rows_err end
+    local row = (tomb_rows :: { table })[1]
+    if row and row.installed_at ~= nil then
+        return sweeper.deadline_ms(tostring(row.installed_at), window_ms, dbtype :: string)
+    end
+    return nil, nil
+end
+
 function sweeper.next_receipt_deadline_ms(db: DB): (integer?, error?)
     local policy, policy_err = load_policy()
     if policy_err then return nil, policy_err end
@@ -632,6 +759,10 @@ function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, er
     end
     local _, err = db:execute("PRAGMA incremental_vacuum(" .. tostring(pages) .. ")")
     if err then return false, errors.wrap(err, "SQLite incremental_vacuum failed") end
+    if type((db :: any).query) == "function" then
+        local _, ckpt_err = db:query("PRAGMA wal_checkpoint(PASSIVE)")
+        if ckpt_err then return false, errors.wrap(ckpt_err, "SQLite wal_checkpoint failed") end
+    end
     return true, nil
 end
 

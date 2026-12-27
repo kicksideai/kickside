@@ -89,9 +89,11 @@ entries:
       retention:
         events: 30d
         receipts_orphan: 30d
+        pin_tombstones: 30d
       sweep:
         batch_events: 5000
         batch_receipts: 500
+        batch_pin_tombstones: 500
       limits:
         max_row_bytes: 4194304
 

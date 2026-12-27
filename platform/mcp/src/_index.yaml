@@ -24,6 +24,23 @@ entries:
     imports:
       credential_eligibility: kickside.contract:credential_eligibility
 
+  - name: policy
+    kind: registry.entry
+    meta:
+      comment: MCP OAuth client and retired credential retention policy.
+      retention:
+        idle_client: "90d"
+        retired_credential: "30d"
+        batch: 500
+
+  - name: retention_policy
+    kind: library.lua
+    meta:
+      private: true
+      comment: Validated MCP retention windows with safe defaults.
+    source: file://retention_policy.lua
+    modules: [registry, time]
+
   - name: retention
     kind: function.lua
     meta:
@@ -37,6 +54,7 @@ entries:
     imports:
       mcp_oauth_repo: kickside.mcp.oauth:repo
       mcp_repo: kickside.mcp.persist:repo
+      mcp_retention_policy: kickside.mcp:retention_policy
 
   - name: definition
     kind: ns.definition

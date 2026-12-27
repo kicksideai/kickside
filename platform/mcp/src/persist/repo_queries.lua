@@ -6,17 +6,25 @@ local error_envelope = require("error_envelope")
 return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
     -- The old credential remains visible for 30 days after revocation or
     -- expiration, then the retention tick reclaims it. Active rows are retained.
-    function M.prune_retired(limit: integer): (integer?, error?, any?)
+    function M.prune_retired(limit: integer, retired_seconds: integer?): (integer?, error?, any?)
         if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 500 then
             return nil, (errors.new({ message = "credential prune limit must be in [1,500]",
                 kind = errors.INVALID, retryable = false }) :: error)
+        end
+        local window = 30 * 86400
+        if retired_seconds ~= nil then
+            if type(retired_seconds) ~= "number" or retired_seconds ~= math.floor(retired_seconds) or retired_seconds < 1 or retired_seconds > 365 * 86400 then
+                return nil, (errors.new({ message = "credential retention window must be in [1,31536000]",
+                    kind = errors.INVALID, retryable = false }) :: error)
+            end
+            window = math.floor(retired_seconds)
         end
         local db, db_err = db_open()
         if not db then
             return nil, (errors.new({ message = tostring(db_err), kind = errors.UNAVAILABLE,
                 retryable = true }) :: error)
         end
-        local cutoff = now_unix() - 30 * 86400
+        local cutoff = now_unix() - window
         local total = 0
         local needs_continue = false
         local deadline: number? = nil
@@ -60,7 +68,7 @@ return function(M: any, db_open: any, now_unix: any, decode_restrictions: any)
                         db:release()
                         return nil, (errors.new({message = "credential retention deadline is invalid", kind = errors.INTERNAL}) :: error)
                     end
-                    local next_ms = (stamp + 30 * 86400) * 1000
+                    local next_ms = (stamp + window) * 1000
                     deadline = deadline == nil and next_ms or math.min(deadline, next_ms)
                 end
             end
