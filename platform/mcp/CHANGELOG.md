@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.31](https://github.com/kicksideai/kickside/compare/mcp-v0.2.30...mcp-v0.2.31) (2026-12-27)
+
+
+### Features
+
+* **mcp,first-run,docs:** VS Code MCP setup, public documentation trait, initialize instructions, and call_tool ID/alias parity ([#1620](https://github.com/kicksideai/kickside/issues/1620)) ([2a1e7b0](https://github.com/kicksideai/kickside/commit/2a1e7b0e6a1ff8372b24a37fb574e42562bf5fe1))
+
+
+### Bug Fixes
+
+* **retention:** SQLite WAL checkpoint, Users retention owner, and policy-driven MCP retention ([#1619](https://github.com/kicksideai/kickside/issues/1619)) ([d7ccb5e](https://github.com/kicksideai/kickside/commit/d7ccb5edb720037b60fb9938f0dc0e6ec6d674c9))
+
 ## [0.2.30](https://github.com/kicksideai/kickside/compare/mcp-v0.2.29...mcp-v0.2.30) (2026-12-26)
 
 
