@@ -32,6 +32,13 @@ local function define_tests()
             test.eq(decision("kickside.oauth.api.public:callback_send_runtime", "process.send", "{pid}"), "allow")
             test.eq(decision("kickside.oauth.api.public:callback_send_runtime", "db.get", "app:db"), "undefined")
 
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "store.get", "kickside.oauth.api.public:callback_retry_slots"), "allow")
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "store.key.get", "kickside.oauth.api.public:callback_retry_slots"), "allow")
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "store.key.set", "kickside.oauth.api.public:callback_retry_slots"), "allow")
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "store.key.delete", "kickside.oauth.api.public:callback_retry_slots"), "allow")
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "store.get", "kickside.settings:cache"), "undefined")
+            test.eq(decision("kickside.oauth.api.public:callback_retry_slots_runtime", "db.get", "app:db"), "undefined")
+
             test.eq(decision("kickside.oauth.views:callback_page_runtime", "registry.get", "kickside.oauth.views:oauth_callback"), "allow")
             test.eq(decision("kickside.oauth.views:callback_page_runtime", "registry.get", "kickside.oauth.views:theme"), "allow")
             test.eq(decision("kickside.oauth.views:callback_page_runtime", "registry.get", "app.views:main"), "undefined")

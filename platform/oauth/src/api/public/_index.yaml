@@ -28,9 +28,20 @@ entries:
         - kickside.oauth.api.public:callback_registry_runtime
         - kickside.oauth.api.public:callback_listen_runtime
         - kickside.oauth.api.public:callback_send_runtime
+        - kickside.oauth.api.public:callback_retry_slots_runtime
     method: handler
     pool:
-      size: 4
+      size: 16
+
+  - name: callback_retry_slots
+    kind: store.memory
+    meta:
+      private: true
+      comment: Bounded per-node retry-miss lease slots preventing bogus-state floods from exhausting the callback pool.
+    max_size: 64
+    cleanup_interval: 1m
+    lifecycle:
+      auto_start: true
 
   - name: callback_waiter
     kind: library.lua
@@ -41,6 +52,7 @@ entries:
       - time
       - process
       - channel
+      - store
     imports:
       callback_names: kickside.oauth:callback_names
 
@@ -74,7 +86,7 @@ entries:
         - kickside.oauth.views:callback_page_runtime
         - kickside.oauth.views:callback_template_runtime
     pool:
-      size: 4
+      size: 8
 
   # kickside.oauth.api.public:oauth_callback_page.endpoint
   - name: oauth_callback_page.endpoint
@@ -115,4 +127,19 @@ entries:
       resources: '*'
       actions:
         - process.send
+      effect: allow
+
+  - name: callback_retry_slots_runtime
+    kind: security.policy
+    meta:
+      private: true
+      comment: Public OAuth callbacks may acquire and release bounded retry-miss lease slots only in their own store.
+    policy:
+      resources:
+        - kickside.oauth.api.public:callback_retry_slots
+      actions:
+        - store.get
+        - store.key.get
+        - store.key.set
+        - store.key.delete
       effect: allow
