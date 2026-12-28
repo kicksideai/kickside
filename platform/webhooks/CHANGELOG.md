@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.58](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.57...webhooks-v0.1.58) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+* **webhooks,channel:** count v2 automation webhook subscribers and report channel mid-session revocation health ([#1631](https://github.com/kicksideai/kickside/issues/1631)) ([7a6c6ba](https://github.com/kicksideai/kickside/commit/7a6c6ba9c86fa0d88eea56cc5f0c1992b1bd98f2))
+
 ## [0.1.57](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.56...webhooks-v0.1.57) (2026-12-26)
 
 

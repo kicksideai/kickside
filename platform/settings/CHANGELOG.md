@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.33](https://github.com/kicksideai/kickside/compare/settings-v0.3.32...settings-v0.3.33) (2026-12-28)
+
+
+### Features
+
+* **retention:** harden defaults, add per-workflow run cap, admin Settings UI, SQLite reclaim, and docs ([#1632](https://github.com/kicksideai/kickside/issues/1632)) ([91736c0](https://github.com/kicksideai/kickside/commit/91736c00e73b4867ac07b27293b74094a21e4dde))
+
 ## [0.3.32](https://github.com/kicksideai/kickside/compare/settings-v0.3.31...settings-v0.3.32) (2026-12-25)
 
 

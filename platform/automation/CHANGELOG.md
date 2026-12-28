@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.71](https://github.com/kicksideai/kickside/compare/automation-v0.2.70...automation-v0.2.71) (2026-12-28)
+
+
+### Features
+
+* **retention:** harden defaults, add per-workflow run cap, admin Settings UI, SQLite reclaim, and docs ([#1632](https://github.com/kicksideai/kickside/issues/1632)) ([91736c0](https://github.com/kicksideai/kickside/commit/91736c00e73b4867ac07b27293b74094a21e4dde))
+
+
+### Bug Fixes
+
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+
 ## [0.2.70](https://github.com/kicksideai/kickside/compare/automation-v0.2.69...automation-v0.2.70) (2026-12-26)
 
 

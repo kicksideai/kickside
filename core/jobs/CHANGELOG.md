@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.118](https://github.com/kicksideai/kickside/compare/jobs-v0.1.117...jobs-v0.1.118) (2026-12-28)
+
+
+### Features
+
+* **retention:** harden defaults, add per-workflow run cap, admin Settings UI, SQLite reclaim, and docs ([#1632](https://github.com/kicksideai/kickside/issues/1632)) ([91736c0](https://github.com/kicksideai/kickside/commit/91736c00e73b4867ac07b27293b74094a21e4dde))
+
 ## [0.1.117](https://github.com/kicksideai/kickside/compare/jobs-v0.1.116...jobs-v0.1.117) (2026-12-25)
 
 

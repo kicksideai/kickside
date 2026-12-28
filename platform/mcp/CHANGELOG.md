@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.32](https://github.com/kicksideai/kickside/compare/mcp-v0.2.31...mcp-v0.2.32) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+
 ## [0.2.31](https://github.com/kicksideai/kickside/compare/mcp-v0.2.30...mcp-v0.2.31) (2026-12-27)
 
 

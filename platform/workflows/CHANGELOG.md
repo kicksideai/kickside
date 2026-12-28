@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.49](https://github.com/kicksideai/kickside/compare/workflows-v0.2.48...workflows-v0.2.49) (2026-12-28)
+
+
+### Features
+
+* **retention:** harden defaults, add per-workflow run cap, admin Settings UI, SQLite reclaim, and docs ([#1632](https://github.com/kicksideai/kickside/issues/1632)) ([91736c0](https://github.com/kicksideai/kickside/commit/91736c00e73b4867ac07b27293b74094a21e4dde))
+* **workflows:** SOTA canvas ergonomics, truthful debugging, and geometry consistency ([#1630](https://github.com/kicksideai/kickside/issues/1630)) ([224686d](https://github.com/kicksideai/kickside/commit/224686dd21f04e2473f10bd736124cdd61c91eac))
+
+
+### Bug Fixes
+
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+
 ## [0.2.48](https://github.com/kicksideai/kickside/compare/workflows-v0.2.47...workflows-v0.2.48) (2026-12-26)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.45](https://github.com/kicksideai/kickside/compare/agents-v0.2.44...agents-v0.2.45) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+
 ## [0.2.44](https://github.com/kicksideai/kickside/compare/agents-v0.2.43...agents-v0.2.44) (2026-12-26)
 
 
