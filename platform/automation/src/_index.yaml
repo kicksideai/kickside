@@ -580,6 +580,9 @@ entries:
     source: file://declaration_writer.lua
     method: verify_identity_command
     modules: [sql]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       types: kickside.automation:types

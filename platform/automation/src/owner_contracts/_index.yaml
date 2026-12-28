@@ -53,5 +53,8 @@ entries:
     source: file://../binding/noop_delete.lua
     method: handle
     modules: [ctx]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       owner_gc: kickside.automation:owner_gc

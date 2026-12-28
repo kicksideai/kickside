@@ -14,7 +14,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...s(() => import("./lazy-mount-2VAwDYqc.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Settings. Reload the page to try again.", timeout: 3e4 })
+      ...s(() => import("./lazy-mount-CfqqP5bE.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Settings. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

@@ -726,6 +726,41 @@ local function define_tests()
             test.eq(#ok_warns, 0)
             test.eq(joined_group, "kickside.settings.subscribers")
             test.eq(tick_count, 2, "boot tick + immediate wake tick on kickside.settings.changed")
+
+            -- Registry commit when settings scope is removed and later recreated re-subscribes cleanly.
+            local phase = 1
+            local join_calls = 0
+            local re_driver = make_driver({ "registry", "registry", "events" }, { 60000, 60000, 60000 })
+            re_driver.deps.registry = {
+                get = function(): (any, any)
+                    if phase == 2 then
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "removed" })
+                    end
+                    return { id = "kickside.settings:changes" }, nil
+                end,
+            }
+            re_driver.deps.pg = {
+                open = function(): (table, nil)
+                    return {
+                        join = function(): (boolean, nil)
+                            join_calls = join_calls + 1
+                            return true, nil
+                        end,
+                    }, nil
+                end,
+            }
+            local orig_re_select = re_driver.deps.channel.select
+            local commit_idx = 0
+            re_driver.deps.channel.select = function(cases: { any }): any
+                local picked = orig_re_select(cases)
+                if picked.channel.kind == "registry" then
+                    commit_idx = commit_idx + 1
+                    phase = commit_idx == 1 and 2 or 3
+                end
+                return picked
+            end
+            maintenance_loop.run(re_driver.deps)
+            test.eq(join_calls, 2, "should reset settings_subscribed on scope removal and re-join when recreated")
         end)
     end)
 end

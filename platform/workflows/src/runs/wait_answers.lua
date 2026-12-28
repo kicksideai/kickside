@@ -41,8 +41,9 @@ local function route_of(arm_id: string, dataflow_id: string, signal_id: string):
 end
 
 -- route_for_node(node, dataflow_id) -> app route for one waiting/running node,
--- or nil when its arm declares none or no longer exists. Non-NOT_FOUND registry
--- errors propagate instead of being swallowed.
+-- or nil when its arm declares none, no longer exists, or lives in a namespace
+-- the viewer cannot read (matching ended_by_person). Unexpected registry errors
+-- still propagate instead of being swallowed.
 function M.route_for_node(node: Map, dataflow_id: string): (string?, error?)
     local st = str(node.status)
     if st ~= "waiting" and st ~= "running" then return nil, nil end
@@ -50,7 +51,10 @@ function M.route_for_node(node: Map, dataflow_id: string): (string?, error?)
     local arm_id = str(cfg.arm_id)
     if arm_id == "" or dataflow_id == "" then return nil, nil end
     local signal_id = str(cfg.signal_id) ~= "" and str(cfg.signal_id) or str(node.node_id)
-    return route_of(arm_id, dataflow_id, signal_id)
+    local route, err = route_of(arm_id, dataflow_id, signal_id)
+    if err and errors.is(err, errors.PERMISSION_DENIED) then return nil, nil end
+    if err then return nil, err end
+    return route, nil
 end
 
 -- ended_by_person(arm_id) -> whether a person ends the waits this arm opens. An arm the

@@ -180,11 +180,29 @@ local function run(dependencies: any): ()
                 end
             elseif selected.channel == registry_channel then
                 if selected.ok == false then error("workflow maintenance registry subscription closed", 0) end
-                if should_subscribe_settings and not settings_subscribed then
-                    settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
+                if should_subscribe_settings then
+                    if settings_subscribed then
+                        local entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
+                        if not entry or lookup_err then
+                            settings_subscribed = false
+                            if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then
+                                log:warn("workflow maintenance settings change scope lookup failed", {
+                                    scope = SETTINGS_CHANGES_SCOPE,
+                                    error = tostring(lookup_err),
+                                })
+                            end
+                        end
+                    end
+                    if not settings_subscribed then
+                        settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
+                    end
                 end
                 continue_immediately = run_tick(false)
             elseif selected.channel == inbox then
+                if selected.ok == false then
+                    settings_subscribed = false
+                    error("workflow maintenance inbox channel closed", 0)
+                end
                 local message = selected.value
                 local topic = message:topic()
                 if topic == wake.TOPIC or topic == SETTINGS_CHANGE_TOPIC then

@@ -655,8 +655,7 @@ async function apply(cmds: C.Command[], refit = false): Promise<boolean> {
   if (!cmds.length) return false
   if (!documentReady.value) { error.value = 'Wait for Workflow edits to finish loading.'; return false }
   try {
-    const ok = await saveEdits(cmds, refit)
-    return ok && !error.value
+    return await saveEdits(cmds, refit)
   } catch (cause) {
     error.value = humanError(cause, 'Couldn’t preserve the pending change.')
     return false
@@ -878,7 +877,7 @@ function copySelection(explicitNodeId?: string) {
 async function pasteSelection() {
   if (viewingRun.value || !clipboardSnapshot.value) return
   pasteOffsetCount += 1
-  await applyPastedResult(buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount), apply, select, () => !!error.value)
+  await applyPastedResult(buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount), apply, select)
 }
 
 async function duplicateSelection(explicitNodeId?: string) {
@@ -886,7 +885,7 @@ async function duplicateSelection(explicitNodeId?: string) {
   const { nodeIds, noteIds } = activeSelectionBuckets(explicitNodeId)
   const result = buildDuplicateCommands(engine.doc, layoutDir.value, nodeIds, noteIds)
   if (!result) return
-  await applyPastedResult(result, apply, select, () => !!error.value)
+  await applyPastedResult(result, apply, select)
 }
 
 function selectAllNodes() {
@@ -942,7 +941,7 @@ const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboar
 })
 
 const {
-  paneMenu, nodeMenu, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
+  paneMenu, nodeMenu, paneMenuEl, nodeMenuEl, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
   closePaneMenu, closeNodeMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
   dropPicker, openEdgeInsertPicker, onConnectStart, onConnect,
   onConnectEnd, closeDropPicker, dropPickerPick,
@@ -1048,8 +1047,8 @@ const viewModel = proxyRefs({
   canRunSimulate, closeRunDialog, runSimulate, onSimInput, onSimValid,
   definitionEditSeq, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
   dropPicker, catalog, dropPickerPick, closeDropPicker,
-  paneMenu, closePaneMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
-  nodeMenu, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
+  paneMenu, paneMenuEl, closePaneMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
+  nodeMenu, nodeMenuEl, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
   stopRun, spacePanning,
   error, errorView, catalogLoading, catalogErrors, placeItem, placeNote, placeFrame,
   onDrop, onDragOver, onCanvasMouseMove, flowId, flowNodes, flowEdges, nodeTypes,

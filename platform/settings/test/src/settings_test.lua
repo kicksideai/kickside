@@ -252,7 +252,7 @@ local function define_tests()
                 test.eq(ok.success, true, tostring(ok.error))
                 test.eq(s:get({ namespace = NS, key = "retention_window" }).value, valid)
             end
-            for _, bad in ipairs({ "0d", "00d", "-3d", "+3d", "0.5d", "3.5d", "1d12h", "12h1d", "abc", "" }) do
+            for _, bad in ipairs({ "0d", "00d", "-3d", "+3d", "0.5d", "3.5d", "1d12h", "12h1d", "3000000h", "abc", "" }) do
                 local rejected = s:set({ namespace = NS, key = "retention_window", value = bad })
                 test.eq(rejected.success, false, "expected invalid duration to be rejected: " .. bad)
             end

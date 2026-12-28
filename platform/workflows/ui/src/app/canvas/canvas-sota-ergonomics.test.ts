@@ -8,6 +8,9 @@ import { resolveAction } from './keymap'
 import { useCanvasKeyboard } from './canvas-keyboard'
 import { useCanvasAuthoring } from './use-canvas-authoring'
 import {
+  clampMenuPosition,
+  DROP_PICKER_ESTIMATED_HEIGHT,
+  DROP_PICKER_ESTIMATED_WIDTH,
   MENU_VIEWPORT_PAD,
   NODE_MENU_ESTIMATED_HEIGHT,
   NODE_MENU_ESTIMATED_WIDTH,
@@ -398,6 +401,10 @@ describe('P0-3 Core Graph Ergonomics', () => {
       template: `
         <div ref="rootEl" class="wf-canvas-root" tabindex="0" @keydown="onKeyDown">
           <div class="vue-flow__pane" data-test="pane"></div>
+          <div class="vue-flow__node" tabindex="0" data-test="vf-node">
+            <button type="button" data-test="vf-node-btn">Answer</button>
+          </div>
+          <div class="vue-flow__edge" tabindex="0" data-test="vf-edge"></div>
           <div role="combobox" tabindex="0" data-test="combobox"><span data-test="combobox-label">Pick</span></div>
           <div role="switch" tabindex="0" data-test="switch"></div>
           <div role="checkbox" tabindex="0" data-test="checkbox"></div>
@@ -407,13 +414,17 @@ describe('P0-3 Core Graph Ergonomics', () => {
           <a href="#x" data-test="link">Link</a>
           <details><summary data-test="summary">More</summary></details>
           <div contenteditable="true" data-test="editable">Edit</div>
+          <div contenteditable="" data-test="editable-empty">Edit empty</div>
+          <div contenteditable="plaintext-only" data-test="editable-plain">Edit plain</div>
           <div tabindex="0" data-test="focusable">Focusable</div>
+          <div data-test="shadow-host"></div>
         </div>
       `,
     })
 
     const wrapper = mount(Host, { attachTo: document.body })
     const interactiveTests = [
+      'vf-node-btn',
       'combobox',
       'combobox-label',
       'switch',
@@ -424,6 +435,8 @@ describe('P0-3 Core Graph Ergonomics', () => {
       'link',
       'summary',
       'editable',
+      'editable-empty',
+      'editable-plain',
       'focusable',
     ]
 
@@ -435,14 +448,26 @@ describe('P0-3 Core Graph Ergonomics', () => {
       expect(evt.defaultPrevented, `Space on ${name} must not call preventDefault`).toBe(false)
     }
 
-    // Space on the non-interactive canvas pane or rootEl itself activates space-pan.
-    const paneEvt = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })
-    wrapper.get('[data-test="pane"]').element.dispatchEvent(paneEvt)
-    expect(wrapper.vm.spacePanning).toBe(true)
-    expect(paneEvt.defaultPrevented).toBe(true)
+    // Nested Shadow DOM interactive button: composedPath()[0] is the inner shadow button.
+    const shadowHost = wrapper.get('[data-test="shadow-host"]').element as HTMLElement
+    const shadowRoot = shadowHost.attachShadow({ mode: 'open' })
+    const shadowBtn = document.createElement('button')
+    shadowBtn.textContent = 'Inner'
+    shadowRoot.appendChild(shadowBtn)
+    const shadowEvt = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, composed: true, cancelable: true })
+    shadowBtn.dispatchEvent(shadowEvt)
+    expect(wrapper.vm.spacePanning, 'Space on nested shadow button must not start spacePanning').toBe(false)
+    expect(shadowEvt.defaultPrevented).toBe(false)
 
-    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }))
-    expect(wrapper.vm.spacePanning).toBe(false)
+    // Space on VueFlow focused node/edge or non-interactive canvas pane DOES activate space-pan.
+    for (const canvasTarget of ['pane', 'vf-node', 'vf-edge']) {
+      const targetEvt = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })
+      wrapper.get(`[data-test="${canvasTarget}"]`).element.dispatchEvent(targetEvt)
+      expect(wrapper.vm.spacePanning, `Space on ${canvasTarget} must activate spacePanning`).toBe(true)
+      expect(targetEvt.defaultPrevented).toBe(true)
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }))
+      expect(wrapper.vm.spacePanning).toBe(false)
+    }
     wrapper.unmount()
   })
 
@@ -532,6 +557,29 @@ describe('P0-3 Core Graph Ergonomics', () => {
       })
       expect(menu.nodeMenu.value).toBeNull()
 
+      // NaN / Infinity coordinates clamp safely to viewport padding.
+      expect(clampMenuPosition(Number.NaN, Number.POSITIVE_INFINITY, 196, 148)).toEqual({
+        x: MENU_VIEWPORT_PAD,
+        y: MENU_VIEWPORT_PAD,
+      })
+
+      // Mount menu container bound to nodeMenuEl BEFORE triggering context menu,
+      // verifying automatic focus of the first enabled menuitem without manual focus().
+      const MenuHost = defineComponent({
+        setup() {
+          const { nodeMenuEl } = menu
+          return { menu, nodeMenuEl }
+        },
+        template: `
+          <div v-if="menu.nodeMenu.value" ref="nodeMenuEl" class="wf-ctx" role="menu" tabindex="-1" @keydown="menu.onMenuKeyDown">
+            <button type="button" role="menuitem" data-test="m1">Copy</button>
+            <button type="button" role="menuitem" data-test="m2">Duplicate</button>
+            <button type="button" role="menuitem" data-test="m3">Delete</button>
+          </div>
+        `,
+      })
+      const wrapper = mount(MenuHost, { attachTo: document.body })
+
       // Cross-realm synthetic MouseEvent-like object (plain object, NOT instanceof MouseEvent)
       // with off-screen coordinates MUST open nodeMenu clamped to viewport bounds.
       const preventDefault = vi.fn()
@@ -540,6 +588,7 @@ describe('P0-3 Core Graph Ergonomics', () => {
       expect(crossRealmEvent instanceof MouseEvent).toBe(false)
 
       menu.onNodeContextMenu({ event: crossRealmEvent, node: { id: 'a', type: 'wfNode' } })
+      await flushPromises()
       expect(preventDefault).toHaveBeenCalledOnce()
       expect(stopPropagation).toHaveBeenCalledOnce()
       expect(onSelectNode).toHaveBeenCalledWith('a')
@@ -549,22 +598,11 @@ describe('P0-3 Core Graph Ergonomics', () => {
         nodeId: 'a',
       })
 
-      // ArrowDown / ArrowUp / Home / End / Escape keyboard navigation inside the rendered menu.
-      const MenuHost = defineComponent({
-        setup() { return { menu } },
-        template: `
-          <div v-if="menu.nodeMenu.value" class="wf-ctx" role="menu" @keydown="menu.onMenuKeyDown">
-            <button type="button" role="menuitem" data-test="m1">Copy</button>
-            <button type="button" role="menuitem" data-test="m2">Duplicate</button>
-            <button type="button" role="menuitem" data-test="m3">Delete</button>
-          </div>
-        `,
-      })
-      const wrapper = mount(MenuHost, { attachTo: document.body })
+      // Focus landed automatically on m1; ArrowDown / ArrowUp / Home / End / Escape work immediately.
       const m1 = wrapper.get('[data-test="m1"]').element as HTMLButtonElement
       const m2 = wrapper.get('[data-test="m2"]').element as HTMLButtonElement
       const m3 = wrapper.get('[data-test="m3"]').element as HTMLButtonElement
-      m1.focus()
+      expect(document.activeElement).toBe(m1)
       await wrapper.get('[role="menu"]').trigger('keydown', { key: 'ArrowDown' })
       expect(document.activeElement).toBe(m2)
       await wrapper.get('[role="menu"]').trigger('keydown', { key: 'End' })
@@ -577,11 +615,16 @@ describe('P0-3 Core Graph Ergonomics', () => {
       expect(menu.nodeMenu.value).toBeNull()
       wrapper.unmount()
 
-      // Edge insert picker splices step onto the target edge.
-      menu.openEdgeInsertPicker('e1', { x: 300, y: 200 })
+      // Edge insert picker clamps off-screen display coordinates while placing at the original click point.
+      menu.openEdgeInsertPicker('e1', { x: 950, y: 750 })
+      expect(menu.dropPicker.value).toEqual({
+        x: 800 - DROP_PICKER_ESTIMATED_WIDTH - MENU_VIEWPORT_PAD,
+        y: 600 - DROP_PICKER_ESTIMATED_HEIGHT - MENU_VIEWPORT_PAD,
+        edgeId: 'e1',
+      })
       const item: CatalogItem = { paletteId: 'branch', kind: 'branch', title: 'Condition', subtitle: '', icon: 'tabler:git-branch', category: 'Logic' }
       menu.dropPickerPick(item)
-      expect(placeItem).toHaveBeenCalledWith(item, { x: 300, y: 200 }, { edge: 'e1' })
+      expect(placeItem).toHaveBeenCalledWith(item, { x: 950, y: 750 }, { edge: 'e1' })
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: prevW })
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: prevH })

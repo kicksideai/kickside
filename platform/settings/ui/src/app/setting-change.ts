@@ -8,6 +8,10 @@ export interface DestructiveSetting {
   confirm_decrease?: boolean | { zero: number }
 }
 
+// Go's time.ParseDuration uses signed int64 nanoseconds (max ~292.47 years).
+const MAX_GO_DURATION_SECONDS = 9223372036.854775
+const MAX_SAFE_DAY_COUNT = Math.floor(Number.MAX_SAFE_INTEGER / 86400)
+
 // Match platform/settings/src/defs.lua duration coercion exactly:
 // either a positive integer-day shorthand (`^\d+d$` with count >= 1) OR
 // Go's time.ParseDuration syntax (ns/us/µs/μs/ms/s/m/h, with no `d` unit).
@@ -17,7 +21,7 @@ export function parseDurationSeconds(value: unknown): number {
   const dayMatch = /^(\d+)d$/.exec(value)
   if (dayMatch) {
     const days = Number(dayMatch[1])
-    if (!Number.isSafeInteger(days) || days < 1) throw new Error('Invalid retention duration')
+    if (!Number.isSafeInteger(days) || days < 1 || days > MAX_SAFE_DAY_COUNT) throw new Error('Invalid retention duration')
     return days * 86400
   }
   if (/^[+-]?0$/.test(value)) return 0
@@ -30,7 +34,9 @@ export function parseDurationSeconds(value: unknown): number {
     total += Number(match[1]) * units[match[2]]
     end = part.lastIndex
   }
-  if (!end || end !== body.length || !Number.isFinite(total)) throw new Error('Invalid retention duration')
+  if (!end || end !== body.length || !Number.isFinite(total) || total > MAX_GO_DURATION_SECONDS) {
+    throw new Error('Invalid retention duration')
+  }
   return sign * total
 }
 

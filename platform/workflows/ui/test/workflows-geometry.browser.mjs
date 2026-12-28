@@ -164,7 +164,11 @@ async function installRoutes(page) {
   await page.route('**/test/facade.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
   await page.route('**/assets/theme-config.css*', (route) => route.fulfill({ body: themeCss, contentType: 'text/css' }))
   await page.route('**/assets/iframe.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
-  await page.route('**/assets/tailwind.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
+  await page.route('**/assets/tailwind.css*', async (route) => {
+    const response = await page.request.get(new URL('test/workflows-host.css?direct', base).href)
+    const primeCss = await response.text()
+    await route.fulfill({ body: `${primeCss}\n${facadeCss}`, contentType: 'text/css' })
+  })
   await page.route('**/api/v1/**', (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname
@@ -398,12 +402,13 @@ for (const theme of ['light', 'dark']) {
         const result = await page.evaluate(auditElementShadow, {
           tag: 'kickside-workflow-builder',
           selectors: {
-            sym: '.wf-card-body, .wf-card-foot, .wf-active-filters',
-            overflow: '.wf-list, .wf-card',
+            sym: '.wf-list-head, .wf-row, .wf-card-body, .wf-card-foot, .wf-active-filters',
+            overflow: '.wf-list, .wf-row, .wf-card',
             siblingGroups: [],
           },
         })
         assert.equal(result.missingRoot, false)
+        assert.ok(result.auditedSymCount > 0, `expected real mounted list elements to be audited (${theme}, ${viewport.width}px)`)
         assert.deepEqual(result.symmetryFailures, [])
         assert.deepEqual(result.overflowFailures, [])
         assert.deepEqual(result.rectFailures, [])
@@ -436,19 +441,20 @@ for (const theme of ['light', 'dark']) {
       const canvasAudit = await page.evaluate(auditElementShadow, {
         tag: 'kickside-workflow-builder',
         selectors: {
-          sym: '.wf-panel-hdr, .wf-ins-tabs, .wf-ins-tab, .wfn-main',
-          overflow: '.wf-panel',
+          sym: '.wf-top, .wf-top-folder, .wf-top-status, .wf-panel-hdr, .wf-ins-tabs, .wf-ins-tab, .wfn-main',
+          overflow: '.wf-panel, .wf-top',
           siblingGroups: ['.wf-ins-tabs'],
         },
       })
       assert.equal(canvasAudit.missingRoot, false)
-      assert.ok(canvasAudit.auditedSymCount > 0, 'expected real mounted canvas/inspector elements to be audited')
+      assert.ok(canvasAudit.auditedSymCount > 0, 'expected real mounted canvas/toolbar/inspector elements to be audited')
       assert.deepEqual(canvasAudit.symmetryFailures, [])
       assert.deepEqual(canvasAudit.overflowFailures, [])
       assert.deepEqual(canvasAudit.overlapFailures, [])
       assert.deepEqual(canvasAudit.consistencyFailures, [])
 
-      // 2. Right-click a real WorkflowNode -> real nodeMenu opens INSIDE viewport bounds.
+      // 2. Right-click a real WorkflowNode -> real nodeMenu opens INSIDE viewport bounds
+      //    and automatically focuses the first enabled menuitem so keyboard navigation works immediately.
       await stepNode.click({ button: 'right' })
       const menu = root.locator('.wf-ctx[role="menu"]')
       await menu.waitFor({ timeout: 5000 })
@@ -465,34 +471,112 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.wf-ctx'],
         },
       })
+      assert.ok(menuAudit.auditedSymCount > 0, 'expected real mounted nodeMenu items to be audited')
       assert.deepEqual(menuAudit.symmetryFailures, [])
       assert.deepEqual(menuAudit.overflowFailures, [])
       assert.deepEqual(menuAudit.overlapFailures, [])
       assert.deepEqual(menuAudit.consistencyFailures, [])
 
-      // 3. Pressing Escape closes nodeMenu FIRST while preserving the selected node's inspector!
-      await root.locator('.wf-canvas-root').focus()
+      // 3. Test real onMenuKeyDown directly on the focused [role="menu"]: ArrowDown -> ArrowUp -> Escape.
+      const focusedBefore = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedBefore.includes('Copy'), `expected Copy focused on nodeMenu open, got: ${focusedBefore}`)
+      await page.keyboard.press('ArrowDown')
+      const focusedAfterDown = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedAfterDown.includes('Duplicate'), `expected ArrowDown to focus Duplicate, got: ${focusedAfterDown}`)
+      await page.keyboard.press('ArrowUp')
+      const focusedAfterUp = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedAfterUp.includes('Copy'), `expected ArrowUp to focus Copy, got: ${focusedAfterUp}`)
+
+      // Pressing Escape while focus is INSIDE [role="menu"] closes nodeMenu while preserving selection!
       await page.keyboard.press('Escape')
       await menu.waitFor({ state: 'detached', timeout: 5000 })
       assert.equal(await root.locator('.wf-panel [role="tablist"]').isVisible(), true, 'Escape closing nodeMenu must preserve selection')
 
-      // 4. Open real Runs dialog and audit real PrimeVue Dialog geometry.
-      const runsBtn = root.locator('button[aria-label*="Runs"], button[title*="Runs"]').first()
-      if (await runsBtn.count() > 0) {
-        await runsBtn.click()
-        await root.locator('[role="dialog"]').first().waitFor({ timeout: 5000 })
-        const dialogAudit = await page.evaluate(auditElementShadow, {
-          tag: 'kickside-workflow-builder',
-          selectors: {
-            sym: '.p-dialog-header, .p-dialog-content, .p-dialog-footer, .wf-runs-colhead',
-            overflow: '.p-dialog',
-            siblingGroups: ['.p-dialog-footer'],
-          },
-        })
-        assert.deepEqual(dialogAudit.symmetryFailures, [])
-        assert.deepEqual(dialogAudit.overflowFailures, [])
-        assert.deepEqual(dialogAudit.overlapFailures, [])
-      }
+      // 4. Open real Past runs dialog (MUST find button & MUST audit non-empty Dialog elements; never silently skip!).
+      const runsBtn = root.locator('button[aria-label="Past runs"]')
+      assert.equal(await runsBtn.count(), 1, 'Past runs toolbar button must exist')
+      await runsBtn.click()
+      const runsDialog = root.locator('.wf-runs-pop[role="dialog"]')
+      await runsDialog.waitFor({ timeout: 5000 })
+      const runsDialogAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .wf-runs-colhead, .wf-runs-row',
+          overflow: '.p-dialog',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assert.ok(runsDialogAudit.auditedSymCount > 0, 'Past runs dialog must have audited geometry elements')
+      assert.deepEqual(runsDialogAudit.symmetryFailures, [])
+      assert.deepEqual(runsDialogAudit.overflowFailures, [])
+      assert.deepEqual(runsDialogAudit.overlapFailures, [])
+
+      // 5. Select the real run row -> real RunNodeOutput + RunTimeline render and are audited, then exit run view.
+      await runsDialog.locator('.wf-runs-row').first().click()
+      await root.locator('.wf-panel--run').waitFor({ timeout: 5000 })
+      const runInspectorAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-panel--run .wf-panel-hdr, .wf-panel--run .wf-panel-how',
+          overflow: '.wf-panel--run',
+          siblingGroups: [],
+        },
+      })
+      assert.ok(runInspectorAudit.auditedSymCount > 0, 'RunNodeOutput inspector must have audited elements')
+      assert.deepEqual(runInspectorAudit.symmetryFailures, [])
+      assert.deepEqual(runInspectorAudit.overflowFailures, [])
+      await root.locator('button.wf-run-notice-action').click()
+      await root.locator('.wf-panel--run').waitFor({ state: 'detached', timeout: 5000 })
+
+      // 6. Open real ConnectionEditorDialog and audit its modal head/body/foot.
+      const connBtn = root.locator('button[aria-label="Edit connections"]')
+      assert.equal(await connBtn.count(), 1, 'Edit connections toolbar button must exist')
+      await connBtn.click()
+      const connDialog = root.locator('.wf-connections-modal[role="dialog"]')
+      await connDialog.waitFor({ timeout: 5000 })
+      const connAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.kx-modal-head, .kx-modal-body, .kx-modal-foot, .wf-connections-existing li',
+          overflow: '.wf-connections-modal',
+          siblingGroups: ['.kx-modal-foot'],
+        },
+      })
+      assert.ok(connAudit.auditedSymCount > 0, 'ConnectionEditorDialog must have audited elements')
+      assert.deepEqual(connAudit.symmetryFailures, [])
+      assert.deepEqual(connAudit.overflowFailures, [])
+      assert.deepEqual(connAudit.overlapFailures, [])
+      await connDialog.locator('.kx-modal-foot button', { hasText: 'Close' }).click()
+      await connDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 7. Open real RunWithInputDialog and audit its PrimeVue header/content/footer geometry.
+      const runBtn = root.locator('button[title="Run with an input"]')
+      assert.equal(await runBtn.count(), 1, 'Run with an input toolbar button must exist')
+      await runBtn.click()
+      const simDialog = root.locator('.wf-sim-pop[role="dialog"]')
+      await simDialog.waitFor({ timeout: 5000 })
+      const simAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .p-dialog-footer',
+          overflow: '.wf-sim-pop',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assert.ok(simAudit.auditedSymCount > 0, 'RunWithInputDialog must have audited elements')
+      assert.deepEqual(simAudit.symmetryFailures, [])
+      assert.deepEqual(simAudit.overflowFailures, [])
+      assert.deepEqual(simAudit.overlapFailures, [])
+      assert.deepEqual(simAudit.consistencyFailures, [])
     } finally {
       await page.close()
     }
@@ -544,6 +628,7 @@ for (const el of EMBEDDED_ELEMENTS) {
         await page.locator(el.name).locator(el.waitFor).first().waitFor({ timeout: 15000 })
         const result = await page.evaluate(auditElementShadow, { tag: el.name, selectors: el.selectors })
         assert.equal(result.missingRoot, false)
+        assert.ok(result.auditedSymCount > 0, `expected real mounted <${el.name}> elements to be audited (${theme})`)
         assert.deepEqual(result.symmetryFailures, [])
         assert.deepEqual(result.overflowFailures, [])
         assert.deepEqual(result.rectFailures, [])

@@ -149,6 +149,7 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
             local cursor = count_cap_cursor
             local started_with_cursor = cursor ~= nil
             local wrapped = false
+            local hit_end = false
             local scanned = 0
             local visited_owners: { [string]: boolean } = {}
             while remaining > 0 and scanned < COUNT_CAP_MAX_SCAN_PER_TICK do
@@ -169,8 +170,12 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
                 if type(over_cap) ~= "table" then
                     return nil, errors.new({ message = "workflow count-cap query returned no rows result", kind = errors.INTERNAL })
                 end
-                for _, wf in ipairs(over_cap) do
-                    if remaining <= 0 then break end
+                local stopped_mid_page = false
+                for idx, wf in ipairs(over_cap) do
+                    if remaining <= 0 then
+                        stopped_mid_page = true
+                        break
+                    end
                     scanned = scanned + 1
                     local owner = tostring(wf.workflow_id)
                     local total = math.floor(tonumber(wf.terminal_runs) or 0)
@@ -204,18 +209,23 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
                             end
                         end
                     end
+                    if remaining <= 0 and idx < #over_cap then
+                        stopped_mid_page = true
+                        break
+                    end
                 end
-                if #over_cap < page_limit then
+                if not stopped_mid_page and #over_cap < page_limit then
                     if started_with_cursor and not wrapped and remaining > 0 and scanned < COUNT_CAP_MAX_SCAN_PER_TICK then
                         cursor = nil
                         wrapped = true
                     else
                         cursor = nil
+                        hit_end = true
                         break
                     end
                 end
             end
-            next_cursor = (remaining > 0 and scanned >= COUNT_CAP_MAX_SCAN_PER_TICK) and cursor or nil
+            next_cursor = hit_end and nil or cursor
         else
             next_cursor = nil
         end
@@ -225,12 +235,11 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
     if type(rows) ~= "table" then
         return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
     end
-    count_cap_cursor = next_cursor
     -- Delete the terminal engine before its owning row. A failed run-row
     -- commit can retry the same idempotent engine deletion.
     local engine_err = selected_engine_api.delete_finished(rows)
     if engine_err then return nil, engine_err end
-    return selected_admission.transaction(function(tx: any, dbtype: string): (any?, any?)
+    local counts, delete_err = selected_admission.transaction(function(tx: any, dbtype: string): (any?, any?)
         -- Gate cleanup runs before run locks to preserve the admission lock order.
         local gates_pruned, gate_err = prune_orphan_gates(tx, dbtype, cap)
         if gate_err then return nil, gate_err end
@@ -282,6 +291,9 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         end
         return { pruned = count, gates_pruned = gates_pruned :: integer, undo_pruned = undo_pruned :: integer }, nil
     end)
+    if delete_err then return nil, delete_err end
+    count_cap_cursor = next_cursor
+    return counts, nil
 end
 
 local function delete_orphan_page(page: { any }, handler: string): (integer, error?)
@@ -329,14 +341,14 @@ local function sweep_orphans(cursor: OrphanCursor?, cap: integer): (OrphanCursor
     return nil, removed_total, nil
 end
 
-function M.prune_terminal(limit: number?): (integer?, error?, integer?)
+function M.prune_terminal(limit: number?): (integer?, error?, integer?, integer?)
     local runtime_policy, policy_err = selected_policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer
     local cap_number = math.floor(math.max(1, math.min(batch, tonumber(limit) or batch)))
     local cap = math.tointeger(cap_number)
     if cap == nil then
-        return nil, errors.new({ message = "workflow retention batch limit is invalid", kind = errors.INVALID }), nil
+        return nil, errors.new({ message = "workflow retention batch limit is invalid", kind = errors.INVALID }), nil, nil
     end
     local counts, prune_err = prune_terminal_batch(cap, runtime_policy)
     if prune_err or not counts then return nil, prune_err end
@@ -346,7 +358,7 @@ function M.prune_terminal(limit: number?): (integer?, error?, integer?)
     if pruned > 0 or gates_pruned > 0 or undo_pruned > 0 then
         reclaim_sqlite_best_effort()
     end
-    return pruned, nil, gates_pruned
+    return pruned, nil, gates_pruned, undo_pruned
 end
 
 -- claim_due claims due completion checks of runs holding an execution
@@ -692,7 +704,7 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_aft
             log:warn("workflow terminal publication failed", { run_id = row.run_id, error = tostring(publish_err) })
         else stats.published = stats.published + 1 end
     end
-    local pruned, prune_err, gates_pruned = M.prune_terminal(cap)
+    local pruned, prune_err, gates_pruned, undo_pruned = M.prune_terminal(cap)
     if prune_err then return nil, prune_err end
     stats.pruned = pruned :: integer
     if recover or dataflow_after then
@@ -703,7 +715,8 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_aft
             reclaim_sqlite_best_effort()
         end
     end
-    stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0) or (gates_pruned or 0) >= cap
+    stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0)
+        or (gates_pruned or 0) >= cap or (undo_pruned or 0) >= cap
     return stats, nil
 end
 

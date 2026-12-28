@@ -24,8 +24,8 @@ describe('setting-change duration parser parity with platform/settings/src/defs.
     expect(parseDurationSeconds('0')).toBe(0)
   })
 
-  it('rejects compound, fractional, signed, or zero day shorthands just like defs.lua', () => {
-    for (const bad of ['0d', '00d', '-3d', '+3d', '0.5d', '3.5d', '1d12h', '12h1d', 'abc', '', 3, null, undefined]) {
+  it('rejects compound, fractional, signed, overflowing, or zero day shorthands just like defs.lua', () => {
+    for (const bad of ['0d', '00d', '-3d', '+3d', '0.5d', '3.5d', '1d12h', '12h1d', '3000000h', '99999999999999999999d', 'abc', '', 3, null, undefined]) {
       expect(() => parseDurationSeconds(bad), `expected ${String(bad)} to throw`).toThrow('Invalid retention duration')
     }
   })

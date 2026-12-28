@@ -1,9 +1,9 @@
-import { s as X, B as N, c as Mt, d as Z, e as _, f as j, R as Bt, z as Et, g as ht, h as et, T as nt, i as te, F as ee, M as $t, k as ne, j as oe, m as H, Y as ie, C as re, I as le, v as ae, D as se, x as gt, S as de, O as ue, L as ce, n as pe, $ as he, J as be, p as J } from "./wc-runtime-C0kPKjnf.js";
-import { openBlock as h, createElementBlock as g, mergeProps as u, createElementVNode as C, renderSlot as w, createTextVNode as pt, toDisplayString as D, resolveComponent as A, resolveDirective as Kt, withDirectives as Dt, createBlock as R, resolveDynamicComponent as mt, withCtx as U, createCommentVNode as V, normalizeClass as Y, Fragment as Q, renderList as vt, createVNode as W, Transition as fe, normalizeProps as ge, createSlots as me, withModifiers as ve, defineComponent as ye, ref as Lt, onMounted as we, watch as zt, onBeforeUnmount as ke, nextTick as Ie } from "vue";
+import { s as Q, B as R, c as Mt, d as Z, e as _, f as j, R as Bt, z as Et, g as ht, h as et, T as nt, i as te, F as ee, M as $t, k as ne, j as oe, m as H, Y as ie, C as re, I as le, v as ae, D as se, x as gt, S as de, O as ue, L as ce, n as pe, $ as he, J as be, p as X } from "./wc-runtime-C0kPKjnf.js";
+import { openBlock as h, createElementBlock as g, mergeProps as u, createElementVNode as C, renderSlot as w, createTextVNode as pt, toDisplayString as D, resolveComponent as A, resolveDirective as Kt, withDirectives as Dt, createBlock as N, resolveDynamicComponent as mt, withCtx as U, createCommentVNode as V, normalizeClass as Y, Fragment as J, renderList as vt, createVNode as W, Transition as fe, normalizeProps as ge, createSlots as me, withModifiers as ve, defineComponent as ye, ref as Lt, onMounted as we, watch as zt, onBeforeUnmount as ke, nextTick as Ie } from "vue";
 import { loadByTagName as Se, host as Oe } from "@wippy-fe/proxy";
 var bt = {
   name: "SpinnerIcon",
-  extends: X
+  extends: Q
 };
 function Ce(e) {
   return ze(e) || Le(e) || $e(e) || xe();
@@ -135,7 +135,7 @@ var Pe = `
       "p-badge-contrast": n.severity === "contrast"
     }];
   }
-}, Ae = N.extend({
+}, Ae = R.extend({
   name: "badge",
   style: Pe,
   classes: Te
@@ -887,7 +887,7 @@ function He(e, t) {
   }
   return (t === "string" ? String : Number)(e);
 }
-var Re = {
+var Ne = {
   root: function(t) {
     var n = t.instance, o = t.props;
     return ["p-button p-component", K(K(K(K(K(K(K(K(K({
@@ -903,10 +903,10 @@ var Re = {
     return ["p-button-icon", K({}, "p-button-icon-".concat(n.iconPos), n.label)];
   },
   label: "p-button-label"
-}, Ne = N.extend({
+}, Re = R.extend({
   name: "button",
   style: De,
-  classes: Re
+  classes: Ne
 }), Ge = {
   name: "BaseButton",
   extends: _,
@@ -996,7 +996,7 @@ var Re = {
       default: null
     }
   },
-  style: Ne,
+  style: Re,
   provide: function() {
     return {
       $pcButton: this,
@@ -1095,14 +1095,14 @@ var qe = {
   directives: {
     ripple: Bt
   }
-}, Ze = ["data-p"], Je = ["data-p"];
+}, Ze = ["data-p"], Xe = ["data-p"];
 function Ye(e, t, n, o, r, i) {
   var l = A("SpinnerIcon"), s = A("Badge"), a = Kt("ripple");
   return e.asChild ? w(e.$slots, "default", {
     key: 1,
     class: Y(e.cx("root")),
     a11yAttrs: i.a11yAttrs
-  }) : Dt((h(), R(mt(e.as), u({
+  }) : Dt((h(), N(mt(e.as), u({
     key: 0,
     class: e.cx("root"),
     "data-p": i.dataP
@@ -1116,7 +1116,7 @@ function Ye(e, t, n, o, r, i) {
           return [e.loadingIcon ? (h(), g("span", u({
             key: 0,
             class: [e.cx("loadingIcon"), e.cx("icon"), e.loadingIcon]
-          }, e.ptm("loadingIcon")), null, 16)) : (h(), R(l, u({
+          }, e.ptm("loadingIcon")), null, 16)) : (h(), N(l, u({
             key: 1,
             class: [e.cx("loadingIcon"), e.cx("icon")],
             spin: ""
@@ -1135,7 +1135,7 @@ function Ye(e, t, n, o, r, i) {
           class: e.cx("label")
         }, e.ptm("label"), {
           "data-p": i.dataLabelP
-        }), D(e.label), 17, Je)) : V("", !0), e.badge ? (h(), R(s, {
+        }), D(e.label), 17, Xe)) : V("", !0), e.badge ? (h(), N(s, {
           key: 3,
           value: e.badge,
           class: Y(e.badgeClass),
@@ -1151,12 +1151,12 @@ function Ye(e, t, n, o, r, i) {
 qe.render = Ye;
 var Ht = {
   name: "BlankIcon",
-  extends: X
+  extends: Q
 };
-function Qe(e) {
-  return en(e) || tn(e) || _e(e) || Xe();
+function Je(e) {
+  return en(e) || tn(e) || _e(e) || Qe();
 }
-function Xe() {
+function Qe() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
@@ -1185,7 +1185,7 @@ function nn(e, t, n, o, r, i) {
     viewBox: "0 0 14 14",
     fill: "none",
     xmlns: "http://www.w3.org/2000/svg"
-  }, e.pti()), Qe(t[0] || (t[0] = [C("rect", {
+  }, e.pti()), Je(t[0] || (t[0] = [C("rect", {
     width: "1",
     height: "1",
     fill: "currentColor",
@@ -1193,9 +1193,9 @@ function nn(e, t, n, o, r, i) {
   }, null, -1)])), 16);
 }
 Ht.render = nn;
-var Rt = {
+var Nt = {
   name: "CheckIcon",
-  extends: X
+  extends: Q
 };
 function on(e) {
   return sn(e) || an(e) || ln(e) || rn();
@@ -1234,10 +1234,10 @@ function dn(e, t, n, o, r, i) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Rt.render = dn;
-var Nt = {
+Nt.render = dn;
+var Rt = {
   name: "ChevronDownIcon",
-  extends: X
+  extends: Q
 };
 function un(e) {
   return bn(e) || hn(e) || pn(e) || cn();
@@ -1276,10 +1276,10 @@ function fn(e, t, n, o, r, i) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-Nt.render = fn;
+Rt.render = fn;
 var Gt = {
   name: "SearchIcon",
-  extends: X
+  extends: Q
 };
 function gn(e) {
   return wn(e) || yn(e) || vn(e) || mn();
@@ -1323,7 +1323,7 @@ function kn(e, t, n, o, r, i) {
 Gt.render = kn;
 var Ut = {
   name: "TimesIcon",
-  extends: X
+  extends: Q
 };
 function In(e) {
   return xn(e) || Cn(e) || On(e) || Sn();
@@ -1410,7 +1410,7 @@ var Ln = `
     }
 `, zn = {
   root: "p-iconfield"
-}, Fn = N.extend({
+}, Fn = R.extend({
   name: "iconfield",
   style: Ln,
   classes: zn
@@ -1437,7 +1437,7 @@ function Tn(e, t, n, o, r, i) {
 Wt.render = Tn;
 var An = {
   root: "p-inputicon"
-}, Vn = N.extend({
+}, Vn = R.extend({
   name: "inputicon",
   classes: An
 }), Mn = {
@@ -1607,7 +1607,7 @@ var Zt = {
       return this.$filled;
     }
   }
-}, Jt = {
+}, Xt = {
   name: "BaseInput",
   extends: Zt,
   props: {
@@ -1736,13 +1736,13 @@ var Zt = {
       "p-inputtext-fluid": n.$fluid
     }];
   }
-}, Dn = N.extend({
+}, Dn = R.extend({
   name: "inputtext",
   style: En,
   classes: Kn
 }), jn = {
   name: "BaseInputText",
-  extends: Jt,
+  extends: Xt,
   style: Dn,
   provide: function() {
     return {
@@ -1760,13 +1760,13 @@ function at(e) {
   }, at(e);
 }
 function Hn(e, t, n) {
-  return (t = Rn(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
+  return (t = Nn(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
-function Rn(e) {
-  var t = Nn(e, "string");
+function Nn(e) {
+  var t = Rn(e, "string");
   return at(t) == "symbol" ? t : t + "";
 }
-function Nn(e, t) {
+function Rn(e, t) {
   if (at(e) != "object" || !e) return e;
   var n = e[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -1887,7 +1887,7 @@ var Wn = `
     inset-block-start: 0;
     inset-inline-start: 0;
 }
-`, Pt = N.extend({
+`, Pt = R.extend({
   name: "virtualscroller",
   css: qn,
   style: Wn
@@ -2012,17 +2012,17 @@ function ot(e) {
   for (var t = 1; t < arguments.length; t++) {
     var n = arguments[t] != null ? arguments[t] : {};
     t % 2 ? Tt(Object(n), !0).forEach(function(o) {
-      Qt(e, o, n[o]);
+      Jt(e, o, n[o]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : Tt(Object(n)).forEach(function(o) {
       Object.defineProperty(e, o, Object.getOwnPropertyDescriptor(n, o));
     });
   }
   return e;
 }
-function Qt(e, t, n) {
-  return (t = Jn(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
+function Jt(e, t, n) {
+  return (t = Xn(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
-function Jn(e) {
+function Xn(e) {
   var t = Yn(e, "string");
   return st(t) == "symbol" ? t : t + "";
 }
@@ -2036,7 +2036,7 @@ function Yn(e, t) {
   }
   return (t === "string" ? String : Number)(e);
 }
-var Xt = {
+var Qt = {
   name: "VirtualScroller",
   extends: Zn,
   inheritAttrs: !1,
@@ -2325,7 +2325,7 @@ var Xt = {
       if (n) {
         var o = this.isBoth(), r = this.isHorizontal(), i = this.getContentPosition(), l = function(a, d, c) {
           var m = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
-          return t.spacerStyle = ot(ot({}, t.spacerStyle), Qt({}, "".concat(a), (d || []).length * c + m + "px"));
+          return t.spacerStyle = ot(ot({}, t.spacerStyle), Jt({}, "".concat(a), (d || []).length * c + m + "px"));
         };
         o ? (l("height", n, this.itemSize[0], i.y), l("width", this.columns || n[1], this.itemSize[1], i.x)) : r ? l("width", this.columns || n, this.itemSize, i.x) : l("height", n, this.itemSize, i.y);
       }
@@ -2528,10 +2528,10 @@ var Xt = {
   components: {
     SpinnerIcon: bt
   }
-}, Qn = ["tabindex"];
-function Xn(e, t, n, o, r, i) {
+}, Jn = ["tabindex"];
+function Qn(e, t, n, o, r, i) {
   var l = A("SpinnerIcon");
-  return e.disabled ? (h(), g(Q, {
+  return e.disabled ? (h(), g(J, {
     key: 1
   }, [w(e.$slots, "default"), w(e.$slots, "content", {
     items: e.items,
@@ -2566,7 +2566,7 @@ function Xn(e, t, n, o, r, i) {
       ref: i.contentRef,
       class: i.contentClass,
       style: r.contentStyle
-    }, e.ptm("content")), [(h(!0), g(Q, null, vt(i.loadedItems, function(s, a) {
+    }, e.ptm("content")), [(h(!0), g(J, null, vt(i.loadedItems, function(s, a) {
       return w(e.$slots, "item", {
         key: a,
         item: s,
@@ -2580,7 +2580,7 @@ function Xn(e, t, n, o, r, i) {
   }, e.ptm("spacer")), null, 16)) : V("", !0), !e.loaderDisabled && e.showLoader && r.d_loading ? (h(), g("div", u({
     key: 1,
     class: i.loaderClass
-  }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (h(!0), g(Q, {
+  }, e.ptm("loader")), [e.$slots && e.$slots.loader ? (h(!0), g(J, {
     key: 0
   }, vt(r.loaderArr, function(s, a) {
     return w(e.$slots, "loader", {
@@ -2594,9 +2594,9 @@ function Xn(e, t, n, o, r, i) {
       spin: "",
       class: "p-virtualscroller-loading-icon"
     }, e.ptm("loadingIcon")), null, 16)];
-  })], 16)) : V("", !0)], 16, Qn));
+  })], 16)) : V("", !0)], 16, Jn));
 }
-Xt.render = Xn;
+Qt.render = Qn;
 var _n = `
     .p-select {
         display: inline-flex;
@@ -2884,13 +2884,13 @@ var _n = `
   optionCheckIcon: "p-select-option-check-icon",
   optionBlankIcon: "p-select-option-blank-icon",
   emptyMessage: "p-select-empty-message"
-}, eo = N.extend({
+}, eo = R.extend({
   name: "select",
   style: _n,
   classes: to
 }), no = {
   name: "BaseSelect",
-  extends: Jt,
+  extends: Xt,
   props: {
     options: Array,
     optionLabel: [String, Function],
@@ -3183,13 +3183,13 @@ var co = {
       return this.virtualScrollerDisabled ? t : n && n(t).index;
     },
     getOptionLabel: function(t) {
-      return this.optionLabel ? J(t, this.optionLabel) : t;
+      return this.optionLabel ? X(t, this.optionLabel) : t;
     },
     getOptionValue: function(t) {
-      return this.optionValue ? J(t, this.optionValue) : t;
+      return this.optionValue ? X(t, this.optionValue) : t;
     },
     getOptionRenderKey: function(t, n) {
-      return (this.dataKey ? J(t, this.dataKey) : this.getOptionLabel(t)) + "_" + n;
+      return (this.dataKey ? X(t, this.dataKey) : this.getOptionLabel(t)) + "_" + n;
     },
     getPTItemOptions: function(t, n, o, r) {
       return this.ptm(r, {
@@ -3203,16 +3203,16 @@ var co = {
       });
     },
     isOptionDisabled: function(t) {
-      return this.optionDisabled ? J(t, this.optionDisabled) : !1;
+      return this.optionDisabled ? X(t, this.optionDisabled) : !1;
     },
     isOptionGroup: function(t) {
       return this.optionGroupLabel && t.optionGroup && t.group;
     },
     getOptionGroupLabel: function(t) {
-      return J(t, this.optionGroupLabel);
+      return X(t, this.optionGroupLabel);
     },
     getOptionGroupChildren: function(t) {
-      return J(t, this.optionGroupChildren);
+      return X(t, this.optionGroupChildren);
     },
     getAriaPosInset: function(t) {
       var n = this;
@@ -3763,15 +3763,15 @@ var co = {
   },
   components: {
     InputText: Yt,
-    VirtualScroller: Xt,
+    VirtualScroller: Qt,
     Portal: te,
     InputIcon: qt,
     IconField: Wt,
     TimesIcon: Ut,
-    ChevronDownIcon: Nt,
+    ChevronDownIcon: Rt,
     SpinnerIcon: bt,
     SearchIcon: Gt,
-    CheckIcon: Rt,
+    CheckIcon: Nt,
     BlankIcon: Ht
   }
 }, po = ["id", "data-p"], ho = ["name", "id", "value", "placeholder", "tabindex", "disabled", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "data-p"], bo = ["name", "id", "tabindex", "aria-label", "aria-labelledby", "aria-expanded", "aria-controls", "aria-activedescendant", "aria-invalid", "aria-disabled", "data-p"], fo = ["data-p"], go = ["id"], mo = ["id"], vo = ["id", "aria-label", "aria-selected", "aria-disabled", "aria-setsize", "aria-posinset", "onMousedown", "onMousemove", "data-p-selected", "data-p-focused", "data-p-disabled"];
@@ -3857,7 +3857,7 @@ function yo(e, t, n, o, r, i) {
     class: Y(e.cx("clearIcon")),
     clearCallback: i.onClearClick
   }, function() {
-    return [(h(), R(mt(e.clearIcon ? "i" : "TimesIcon"), u({
+    return [(h(), N(mt(e.clearIcon ? "i" : "TimesIcon"), u({
       ref: "clearIcon",
       class: [e.cx("clearIcon"), e.clearIcon],
       onClick: i.onClearClick
@@ -3874,7 +3874,7 @@ function yo(e, t, n, o, r, i) {
       key: 0,
       class: [e.cx("loadingIcon"), "pi-spin", e.loadingIcon],
       "aria-hidden": "true"
-    }, e.ptm("loadingIcon")), null, 16)) : (h(), R(l, u({
+    }, e.ptm("loadingIcon")), null, 16)) : (h(), N(l, u({
       key: 1,
       class: e.cx("loadingIcon"),
       spin: "",
@@ -3884,7 +3884,7 @@ function yo(e, t, n, o, r, i) {
     key: 1,
     class: Y(e.cx("dropdownIcon"))
   }, function() {
-    return [(h(), R(mt(e.dropdownIcon ? "span" : "ChevronDownIcon"), u({
+    return [(h(), N(mt(e.dropdownIcon ? "span" : "ChevronDownIcon"), u({
       class: [e.cx("dropdownIcon"), e.dropdownIcon],
       "aria-hidden": "true",
       "data-p": i.dropdownIconDataP
@@ -3966,7 +3966,7 @@ function yo(e, t, n, o, r, i) {
                     return [e.filterIcon ? (h(), g("span", u({
                       key: 0,
                       class: e.filterIcon
-                    }, e.ptm("filterIcon")), null, 16)) : (h(), R(a, ge(u({
+                    }, e.ptm("filterIcon")), null, 16)) : (h(), N(a, ge(u({
                       key: 1
                     }, e.ptm("filterIcon"))), null, 16))];
                   })];
@@ -4007,8 +4007,8 @@ function yo(e, t, n, o, r, i) {
                 class: [e.cx("list"), L],
                 style: p,
                 role: "listbox"
-              }, e.ptm("list")), [(h(!0), g(Q, null, vt(z, function(b, f) {
-                return h(), g(Q, {
+              }, e.ptm("list")), [(h(!0), g(J, null, vt(z, function(b, f) {
+                return h(), g(J, {
                   key: i.getOptionRenderKey(b, i.getOptionIndex(f, v))
                 }, [i.isOptionGroup(b) ? (h(), g("li", u({
                   key: 0,
@@ -4058,14 +4058,14 @@ function yo(e, t, n, o, r, i) {
                   "data-p-disabled": i.isOptionDisabled(b)
                 }, {
                   ref_for: !0
-                }, i.getPTItemOptions(b, v, f, "option")), [e.checkmark ? (h(), g(Q, {
+                }, i.getPTItemOptions(b, v, f, "option")), [e.checkmark ? (h(), g(J, {
                   key: 0
-                }, [i.isSelected(b) ? (h(), R(m, u({
+                }, [i.isSelected(b) ? (h(), N(m, u({
                   key: 0,
                   class: e.cx("optionCheckIcon")
                 }, {
                   ref_for: !0
-                }, e.ptm("optionCheckIcon")), null, 16, ["class"])) : (h(), R(k, u({
+                }, e.ptm("optionCheckIcon")), null, 16, ["class"])) : (h(), N(k, u({
                   key: 1,
                   class: e.cx("optionBlankIcon")
                 }, {
@@ -4276,7 +4276,7 @@ var wo = `
   input: "p-toggleswitch-input",
   slider: "p-toggleswitch-slider",
   handle: "p-toggleswitch-handle"
-}, So = N.extend({
+}, So = R.extend({
   name: "toggleswitch",
   style: wo,
   classes: Io,
@@ -4419,7 +4419,7 @@ const Po = { class: "kx-wcmount" }, To = {
   key: 0,
   class: "kx-wcmount-fail",
   role: "alert"
-}, Eo = /* @__PURE__ */ ye({
+}, Do = /* @__PURE__ */ ye({
   __name: "WcMount",
   props: {
     tag: {},
@@ -4522,13 +4522,13 @@ const Po = { class: "kx-wcmount" }, To = {
       }, null, 512))
     ]));
   }
-});
-function Ao(e) {
+}), Ao = 9223372036854774e-6, Vo = Math.floor(Number.MAX_SAFE_INTEGER / 86400);
+function Mo(e) {
   if (typeof e != "string" || e.length === 0) throw new Error("Invalid retention duration");
   const t = /^(\d+)d$/.exec(e);
   if (t) {
     const d = Number(t[1]);
-    if (!Number.isSafeInteger(d) || d < 1) throw new Error("Invalid retention duration");
+    if (!Number.isSafeInteger(d) || d < 1 || d > Vo) throw new Error("Invalid retention duration");
     return d * 86400;
   }
   if (/^[+-]?0$/.test(e)) return 0;
@@ -4536,13 +4536,14 @@ function Ao(e) {
   let l = 0, s = 0, a;
   for (; a = r.exec(o); )
     l += Number(a[1]) * i[a[2]], s = r.lastIndex;
-  if (!s || s !== o.length || !Number.isFinite(l)) throw new Error("Invalid retention duration");
+  if (!s || s !== o.length || !Number.isFinite(l) || l > Ao)
+    throw new Error("Invalid retention duration");
   return n * l;
 }
-async function Ko(e, t, n, o) {
+async function jo(e, t, n, o) {
   if (!e.confirm_decrease) return !0;
   const r = (a) => {
-    if (e.value_type === "duration") return Ao(a);
+    if (e.value_type === "duration") return Mo(a);
     const d = Number(a);
     if (e.value_type !== "int" || !Number.isFinite(d)) throw new Error("Retention confirmation requires an integer or duration");
     return d === 0 && typeof e.confirm_decrease == "object" ? e.confirm_decrease.zero : d;
@@ -4559,10 +4560,10 @@ async function Ko(e, t, n, o) {
   });
 }
 export {
-  Eo as _,
+  Do as _,
   co as a,
   qe as b,
-  Ko as c,
+  jo as c,
   Co as s
 };
-//# sourceMappingURL=setting-change-BDb0Wp0B.js.map
+//# sourceMappingURL=setting-change-ta6Y-o4_.js.map

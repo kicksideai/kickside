@@ -251,19 +251,37 @@ local function define_tests()
             }
             local asc_data = {
                 { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01Z" },
-                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:10Z" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01.500Z" },
             }
             local desc_data = {
-                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:10Z" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01.500Z" },
                 { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01Z" },
             }
             local detail_asc, err_asc = make_debug_fixture(asc_data, { node_row }).debug_detail("wf-1", "run-1")
             test.is_nil(err_asc, tostring(err_asc))
-            test.eq((detail_asc :: any).nodes[1].started_at, "2026-01-01T00:00:10Z")
+            test.eq((detail_asc :: any).nodes[1].started_at, "2026-01-01T00:00:01.500Z",
+                "fractional seconds must compare as parsed instants, not raw strings where 'Z' > '.'")
 
             local detail_desc, err_desc = make_debug_fixture(desc_data, { node_row }).debug_detail("wf-1", "run-1")
             test.is_nil(err_desc, tostring(err_desc))
-            test.eq((detail_desc :: any).nodes[1].started_at, "2026-01-01T00:00:10Z")
+            test.eq((detail_desc :: any).nodes[1].started_at, "2026-01-01T00:00:01.500Z")
+
+            -- Differing timezone offsets: 2026-01-01T01:00:00+02:00 is 2025-12-31T23:00:00Z (earlier than 2026-01-01T00:00:00Z).
+            local tz_asc = {
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T01:00:00+02:00" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:00Z" },
+            }
+            local tz_desc = {
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:00Z" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T01:00:00+02:00" },
+            }
+            local detail_tz1, err_tz1 = make_debug_fixture(tz_asc, { node_row }).debug_detail("wf-1", "run-1")
+            test.is_nil(err_tz1, tostring(err_tz1))
+            test.eq((detail_tz1 :: any).nodes[1].started_at, "2026-01-01T00:00:00Z")
+
+            local detail_tz2, err_tz2 = make_debug_fixture(tz_desc, { node_row }).debug_detail("wf-1", "run-1")
+            test.is_nil(err_tz2, tostring(err_tz2))
+            test.eq((detail_tz2 :: any).nodes[1].started_at, "2026-01-01T00:00:00Z")
 
             -- Missing arm (NOT_FOUND) yields nil answer_route without failing debug_detail.
             local missing_arm_node = {
@@ -279,16 +297,16 @@ local function define_tests()
             test.is_nil(err_missing, tostring(err_missing))
             test.is_nil((detail_missing :: any).nodes[1].answer_route)
 
-            -- Non-NOT_FOUND registry error (PERMISSION_DENIED) on an existing arm propagates instead of being swallowed.
+            -- Restricted-namespace wait arm (PERMISSION_DENIED) tolerates nil answer_route
+            -- consistently with wait_answers.ended_by_person instead of crashing debug_detail.
             local actor = assert(security.new_actor("debug-route-probe-actor", {}))
             local retention_only = assert(security.policy("app:workflows_debug_retention_only"))
             local restricted_scope = assert(security.new_scope({ retention_only }))
             local probe_res, probe_err = funcs.new():with_actor(actor):with_scope(restricted_scope)
                 :call("app:workflows_debug_route_probe", { arm_id = "kickside.workflows:policy" })
-            test.is_nil(probe_res, "non-NOT_FOUND registry error must not be swallowed")
-            test.not_nil(probe_err)
-            test.is_true(errors.is(probe_err, errors.PERMISSION_DENIED),
-                "expected PERMISSION_DENIED propagation, got: " .. tostring(probe_err))
+            test.is_nil(probe_err, tostring(probe_err))
+            test.not_nil(probe_res)
+            test.is_nil((probe_res :: any).nodes[1].answer_route)
         end)
     end)
 end

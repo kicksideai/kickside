@@ -4,6 +4,7 @@
 -- secret-shaped values before an export or timeline can leave the module.
 local runs_read = require("runs_read")
 local runs_completion = require("runs_completion")
+local run_time = require("run_time")
 local wait_answers = require("wait_answers")
 local env = require("env")
 local registry = require("registry")
@@ -121,16 +122,24 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local process = execution_identity(run :: Map, snapshot)
         if process then execution.process = process end
     end
-    -- Record the latest node.input timestamp per engine node by explicit
-    -- RFC3339 comparison so retried nodes deterministically report their latest
-    -- attempt's start time regardless of snapshot row order.
+    -- Record the latest node.input timestamp per engine node by comparing
+    -- parsed RFC3339 instants (not raw strings, since 'Z' > '.' and timezone
+    -- offsets break lexicographic order) so retried nodes deterministically
+    -- report their latest attempt's start time regardless of snapshot row order.
     local input_at: { [string]: string } = {}
     for _, raw in ipairs(type(snapshot) == "table" and (((snapshot :: Map).data :: any) or {}) or {}) do
         local row = type(raw) == "table" and (raw :: Map) or {}
         if tostring(row.type or "") == "node.input" and type(row.node_id) == "string" and type(row.created_at) == "string" then
             local prev = input_at[row.node_id]
-            if prev == nil or row.created_at > prev then
+            if prev == nil then
                 input_at[row.node_id] = row.created_at
+            else
+                local delta = run_time.delta_ms(prev, row.created_at)
+                if delta ~= nil then
+                    if (delta :: number) > 0 then input_at[row.node_id] = row.created_at end
+                elseif row.created_at > prev then
+                    input_at[row.node_id] = row.created_at
+                end
             end
         end
     end

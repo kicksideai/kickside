@@ -35,6 +35,8 @@ const model = proxyRefs(props.model)
 const rootEl = toRef(model, 'rootEl')
 const canvasEl = toRef(model, 'canvasEl')
 const shareHost = toRef(model, 'shareHost')
+const paneMenuEl = toRef(model, 'paneMenuEl')
+const nodeMenuEl = toRef(model, 'nodeMenuEl')
 const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string): void }>()
 </script>
 
@@ -119,7 +121,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
 
     <template v-if="model.paneMenu">
       <div class="wf-ctx-backdrop" @click="model.closePaneMenu" @contextmenu.prevent="model.closePaneMenu" />
-      <div class="wf-ctx" role="menu" :style="{ left: model.paneMenu.x + 'px', top: model.paneMenu.y + 'px' }" @keydown="model.onMenuKeyDown">
+      <div ref="paneMenuEl" class="wf-ctx" role="menu" tabindex="-1" :style="{ left: model.paneMenu.x + 'px', top: model.paneMenu.y + 'px' }" @keydown="model.onMenuKeyDown">
         <button class="wf-ctx-item" role="menuitem" @click="model.menuAddStep"><Icon icon="tabler:search" aria-hidden="true" /> Add step…</button>
         <button class="wf-ctx-item" role="menuitem" @click="model.menuAddNote"><Icon icon="tabler:note" aria-hidden="true" /> Add note</button>
         <button class="wf-ctx-item" role="menuitem" @click="model.menuAddFrame"><Icon icon="tabler:frame" aria-hidden="true" /> Add frame</button>
@@ -128,7 +130,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
 
     <template v-if="model.nodeMenu">
       <div class="wf-ctx-backdrop" @click="model.closeNodeMenu" @contextmenu.prevent="model.closeNodeMenu" />
-      <div class="wf-ctx" role="menu" aria-label="Step actions" :style="{ left: model.nodeMenu.x + 'px', top: model.nodeMenu.y + 'px' }" @keydown="model.onMenuKeyDown">
+      <div ref="nodeMenuEl" class="wf-ctx" role="menu" aria-label="Step actions" tabindex="-1" :style="{ left: model.nodeMenu.x + 'px', top: model.nodeMenu.y + 'px' }" @keydown="model.onMenuKeyDown">
         <button type="button" class="wf-ctx-item" role="menuitem" :disabled="model.nodeMenuLocked" @click="model.nodeMenuCopy">
           <Icon icon="tabler:copy" aria-hidden="true" />
           <span>Copy</span>

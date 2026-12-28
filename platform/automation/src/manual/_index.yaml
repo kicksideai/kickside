@@ -5,6 +5,9 @@ entries:
   kind: function.lua
   source: file://task.lua
   method: install
+  security:
+    policies:
+      - kickside.automation.policy:settings_overrides_call
   imports:
     task_target: kickside.automation:task_target
 - name: task

@@ -33,8 +33,8 @@ const SPACE_INTERACTIVE_SELECTOR = [
   '[role="tab"]',
   '[role="menuitem"]',
   '[role="option"]',
-  '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"]):not(.wf-canvas-root)',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]:not([tabindex="-1"]):not(.wf-canvas-root):not(.vue-flow__node):not(.vue-flow__edge)',
 ].join(', ')
 
 export function isInteractiveSpaceTarget(target: EventTarget | null, root: HTMLElement | null): boolean {
@@ -44,8 +44,14 @@ export function isInteractiveSpaceTarget(target: EventTarget | null, root: HTMLE
     : (target as HTMLElement)
   while (el) {
     if (el === root) return false
+    if (el.isContentEditable) return true
     if (typeof el.matches === 'function' && el.matches(SPACE_INTERACTIVE_SELECTOR)) return true
-    el = el.parentElement
+    if (el.parentElement) {
+      el = el.parentElement
+    } else {
+      const rootNode = typeof el.getRootNode === 'function' ? el.getRootNode() : null
+      el = rootNode && 'host' in rootNode ? (rootNode as ShadowRoot).host as HTMLElement : null
+    }
   }
   return false
 }
@@ -77,12 +83,13 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
     // Let dialog events reach its document listener instead of unmounting the
     // dialog from the canvas handler before PrimeVue can restore the invoker.
     if (isDialogEvent(e)) return
-    if (isEditingTarget(e.target)) {
-      if (e.key === 'Escape') { (e.target as HTMLElement).blur?.(); consume(e) }
+    const activeTarget = (typeof e.composedPath === 'function' ? e.composedPath()[0] : undefined) ?? e.target
+    if (isEditingTarget(activeTarget)) {
+      if (e.key === 'Escape') { (activeTarget as HTMLElement).blur?.(); consume(e) }
       return
     }
     if ((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (!isInteractiveSpaceTarget(e.target, rootEl.value)) {
+      if (!isInteractiveSpaceTarget(activeTarget, rootEl.value)) {
         spacePanning.value = true
         consume(e)
         return

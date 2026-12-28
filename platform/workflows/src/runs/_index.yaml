@@ -394,6 +394,7 @@ entries:
     imports:
       runs_read: kickside.workflows.runs:runs_read
       runs_completion: kickside.workflows.runs:runs_completion
+      run_time: kickside.workflows.runs:run_time
       wait_answers: kickside.workflows.runs:wait_answers
 
   - name: run_completed

@@ -204,6 +204,9 @@ entries:
     source: file://../round/deliver.lua
     method: deliver
     modules: [registry, contract]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component

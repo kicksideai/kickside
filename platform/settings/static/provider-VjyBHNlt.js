@@ -1,6 +1,6 @@
 import { defineComponent as se, computed as v, ref as f, useId as re, onMounted as ie, openBlock as l, createElementBlock as o, createElementVNode as _, createCommentVNode as i, createVNode as C, unref as d, withCtx as Y, createBlock as x, toDisplayString as u, createTextVNode as M, Fragment as w, renderList as P, mergeProps as U } from "vue";
 import { Icon as L } from "@iconify/vue";
-import { b as V, _ as ce, s as ue, a as de, c as q } from "./setting-change-BDb0Wp0B.js";
+import { b as V, _ as ce, s as ue, a as de, c as q } from "./setting-change-ta6Y-o4_.js";
 import { a as pe, b as ve } from "./wc-runtime-C0kPKjnf.js";
 import { api as B } from "@wippy-fe/proxy";
 const ye = { class: "ap" }, me = { class: "ap-body" }, fe = { class: "ap-bar" }, _e = {
@@ -349,4 +349,4 @@ const ye = { class: "ap" }, me = { class: "ap-body" }, fe = { class: "ap-bar" },
 export {
   Qe as default
 };
-//# sourceMappingURL=provider-DgNrCRHO.js.map
+//# sourceMappingURL=provider-VjyBHNlt.js.map
