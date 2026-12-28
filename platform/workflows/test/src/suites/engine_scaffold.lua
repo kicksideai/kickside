@@ -230,8 +230,20 @@ local function new(deps: any): Map
         return status
     end
 
+    -- Applied dataflow_commits rows have their outbox payloads stripped to {}
+    -- once materialized (wippy/dataflow >= 0.7.56). Check the durable
+    -- dataflow_data table first, falling back to commit payloads for older
+    -- runtimes or non-data commit markers.
     local function wait_for_commit_type(dataflow_id: string, commit_type: string): Map
         for _ = 1, 100 do
+            local rows, rows_err = data_reader.with_dataflow(dataflow_id)
+                :with_data_types(commit_type)
+                :fetch_options({ content = true })
+                :all()
+            test.is_nil(rows_err)
+            if type(rows) == "table" and #(rows :: { any }) > 0 then
+                return (rows :: { Map })[1]
+            end
             local commits, err = commit_repo.list_by_dataflow(dataflow_id, { limit = 500 })
             test.is_nil(err)
             for _, commit in ipairs(commits or {}) do
@@ -249,13 +261,25 @@ local function new(deps: any): Map
     local function assert_park_and_arm_are_atomic(dataflow_id: string)
         local commits, err = commit_repo.list_by_dataflow(dataflow_id, { limit = 500 })
         test.is_nil(err)
+        test.is_true(#(commits or {}) > 0, "expected persisted dataflow commits for " .. dataflow_id)
+        local rows, rows_err = data_reader.with_dataflow(dataflow_id)
+            :with_data_types(consts.DATA_TYPE.NODE_YIELD)
+            :fetch_options({ content = true })
+            :all()
+        test.is_nil(rows_err)
         local found = false
-        for _, commit in ipairs(commits or {}) do
-            local payload = type((commit :: Map).payload) == "table" and (commit :: Map).payload or {}
-            local encoded = select(1, json.encode(payload))
-            if type(encoded) == "string"
-                and encoded:find("node.yield", 1, true)
-                and encoded:find("app:engine_await_arm", 1, true) then
+        for _, row in ipairs((rows or {}) :: { any }) do
+            local raw_content = (row :: Map).content
+            local content: Map = {}
+            if type(raw_content) == "table" then
+                content = raw_content :: Map
+            elseif type(raw_content) == "string" and raw_content ~= "" then
+                local decoded = select(1, json.decode(raw_content))
+                if type(decoded) == "table" then content = decoded :: Map end
+            end
+            local yctx = type(content.yield_context) == "table" and (content.yield_context :: Map) or {}
+            local arm = type(yctx.arm) == "table" and (yctx.arm :: Map) or {}
+            if yctx.park_ack == true and tostring(arm.ref or "") == "app:engine_await_arm" then
                 found = true
                 break
             end
