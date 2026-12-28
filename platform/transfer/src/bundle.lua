@@ -69,13 +69,20 @@ function M.write_bundle(storage, bundle_path, components)
     local header = M.MAGIC .. " " .. tostring(M.VERSION) .. "\n" .. tostring(#manifest) .. "\n"
 
     local bf, oerr = storage:open(bundle_path, "w")
-    if not bf then return nil, "open bundle: " .. tostring(oerr) end
+    if not bf then
+        if type(oerr) == "userdata" then return nil, oerr end
+        return nil, errors.new({ kind = errors.INTERNAL, message = "open bundle: " .. tostring(oerr) })
+    end
     bf:write(header)
     bf:write(manifest)
     for _, c in ipairs(components or {}) do
         for _, p in ipairs(c.parts or {}) do
             local pf, perr = storage:open((p.path :: string), "r")
-            if not pf then bf:close(); return nil, "open part " .. tostring(p.name) .. ": " .. tostring(perr) end
+            if not pf then
+                bf:close()
+                if type(perr) == "userdata" then return nil, perr end
+                return nil, errors.new({ kind = errors.INTERNAL, message = "open part " .. tostring(p.name) .. ": " .. tostring(perr) })
+            end
             while true do
                 local chunk = pf:read(COPY_CHUNK)
                 if not chunk or chunk == "" then break end
@@ -94,7 +101,10 @@ end
 -- each part by range without ever loading the whole bundle.
 function M.read_header(storage, bundle_path)
     local f, oerr = storage:open(bundle_path, "r")
-    if not f then return nil, "open bundle: " .. tostring(oerr) end
+    if not f then
+        if type(oerr) == "userdata" then return nil, oerr end
+        return nil, errors.new({ kind = errors.INTERNAL, message = "open bundle: " .. tostring(oerr) })
+    end
     local function read_line(): string?
         local buf = {}
         while true do
@@ -107,18 +117,22 @@ function M.read_header(storage, bundle_path)
     end
     local magic_line = read_line()
     if not magic_line or string.match(magic_line :: string, "^(%S+)") ~= M.MAGIC then
-        f:close(); return nil, "bad magic"
+        f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad magic" })
     end
     local len_line = read_line()
     local mlen = tonumber(len_line or "") or -1
-    if mlen < 0 then f:close(); return nil, "bad manifest length" end
+    if mlen < 0 then
+        f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad manifest length" })
+    end
     local manifest_str = f:read(mlen)
     f:close()
     if type(manifest_str) ~= "string" or #(manifest_str :: string) < mlen then
-        return nil, "truncated manifest"
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "truncated manifest" })
     end
     local manifest, derr = json.decode(manifest_str :: string)
-    if derr then return nil, "manifest decode: " .. tostring(derr) end
+    if derr then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest decode: " .. tostring(derr) })
+    end
     -- offset = magic line + "\n" + length line + "\n" + manifest bytes
     local data_offset = #(magic_line :: string) + 1 + #(len_line :: string) + 1 + mlen
     return { version = (manifest :: any).version, components = (manifest :: any).components or {}, data_offset = data_offset }
@@ -128,10 +142,17 @@ end
 -- Streams `len` bytes at `offset` of the bundle into out_path, chunk by chunk.
 function M.extract_part(storage, bundle_path, offset, len, out_path)
     local src, oerr = storage:open(bundle_path, "r")
-    if not src then return nil, "open bundle: " .. tostring(oerr) end
+    if not src then
+        if type(oerr) == "userdata" then return nil, oerr end
+        return nil, errors.new({ kind = errors.INTERNAL, message = "open bundle: " .. tostring(oerr) })
+    end
     src:seek("set", offset)
     local dst, derr = storage:open(out_path, "w")
-    if not dst then src:close(); return nil, "open out: " .. tostring(derr) end
+    if not dst then
+        src:close()
+        if type(derr) == "userdata" then return nil, derr end
+        return nil, errors.new({ kind = errors.INTERNAL, message = "open out: " .. tostring(derr) })
+    end
     local remaining = len
     while remaining > 0 do
         local want = remaining < COPY_CHUNK and remaining or COPY_CHUNK
@@ -141,7 +162,9 @@ function M.extract_part(storage, bundle_path, offset, len, out_path)
         remaining = remaining - #(chunk :: string)
     end
     dst:close(); src:close()
-    if remaining > 0 then return nil, "short read on part (" .. tostring(remaining) .. " left)" end
+    if remaining > 0 then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "short read on part (" .. tostring(remaining) .. " left)" })
+    end
     return true
 end
 

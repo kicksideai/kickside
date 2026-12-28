@@ -164,6 +164,39 @@ local function define_tests()
             test.is_true(errors.is(err, errors.INVALID), tostring(err))
             test.eq(state.counters().assembled, 0)
         end)
+
+        test.it("preserves kind, retryable, and details from failed export and import service envelopes", function()
+            state.allow_mkdir()
+            state.reject_envelope("export", {
+                success = false,
+                kind = errors.PERMISSION_DENIED,
+                retryable = false,
+                error = "Component not found or insufficient access (ADMIN required)",
+                details = { code = "component_export_denied" },
+            })
+            local info, exp_err = orchestrator.export({ "original-component" })
+            test.is_nil(info)
+            test.not_nil(exp_err)
+            test.is_true(errors.is(exp_err, errors.PERMISSION_DENIED), tostring(exp_err))
+            test.eq((exp_err :: error):retryable(), false)
+            test.eq(((exp_err :: error):details() or {}).code, "component_export_denied")
+
+            state.reset()
+            state.allow_mkdir()
+            state.reject_envelope("import", {
+                success = false,
+                kind = errors.NOT_FOUND,
+                retryable = false,
+                error = "impl not installed: missing:impl",
+                details = { code = "impl_missing" },
+            })
+            local res, imp_err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+            test.is_nil(res)
+            test.not_nil(imp_err)
+            test.is_true(errors.is(imp_err, errors.NOT_FOUND), tostring(imp_err))
+            test.eq((imp_err :: error):retryable(), false)
+            test.eq(((imp_err :: error):details() or {}).code, "impl_missing")
+        end)
     end)
 end
 

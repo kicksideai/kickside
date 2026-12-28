@@ -5,11 +5,13 @@ entries:
   - name: list_exportable
     kind: function.lua
     meta:
-      comment: List the actor's own components whose impl binding is exportable (declares portable_schema or implements kickside.contract:portable).
+      comment: List the actor's ADMIN-accessible components whose impl binding is exportable (declares portable_schema or implements kickside.contract:portable).
     source: file://list_exportable.lua
-    modules: [http, security, registry, contract]
+    modules: [http, security, registry]
     imports:
       consts: kickside.transfer:consts
+      component: kickside.component:component
+      http_errors: kickside.contract:http_errors
     method: handler
 
   - name: list_exportable.endpoint
@@ -27,6 +29,7 @@ entries:
     modules: [http, json, security, fs]
     imports:
       orchestrator: kickside.transfer:orchestrator
+      http_errors: kickside.contract:http_errors
     method: handler
 
   - name: export.endpoint
@@ -46,6 +49,7 @@ entries:
       orchestrator: kickside.transfer:orchestrator
       consts: kickside.transfer:consts
       portable_io: kickside.component.portability:portable_io
+      http_errors: kickside.contract:http_errors
     method: handler
     security:
       policies:

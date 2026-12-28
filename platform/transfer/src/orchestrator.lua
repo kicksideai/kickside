@@ -67,12 +67,37 @@ local function service()
     return def:with_actor(security.actor()):with_scope(security.scope()):open()
 end
 
+-- Preserve structured service/contract failure envelopes (kind, retryable, details)
+-- as typed errors so HTTP callers can classify 400/403/404/409/500 cleanly.
+local function envelope_error(res: any, fallback: string): error
+    if type(res) == "table" then
+        local err_val = (res :: any).error
+        if type(err_val) == "userdata" then
+            return err_val :: error
+        end
+        local kind = type((res :: any).kind) == "string" and (res :: any).kind or errors.INTERNAL
+        local message = (type(err_val) == "string" and err_val ~= "") and err_val or fallback
+        local retryable = (res :: any).retryable
+        local details = type((res :: any).details) == "table" and (res :: any).details or nil
+        local spec: { [string]: any } = {
+            kind = kind,
+            message = message,
+            details = details,
+        }
+        if type(retryable) == "boolean" then
+            spec.retryable = retryable
+        end
+        return errors.new(spec) :: error
+    end
+    return errors.new({ kind = errors.INTERNAL, message = fallback }) :: error
+end
+
 local function rollback(svc, created)
     for i = #created, 1, -1 do
         local result, err = svc:delete({ component_id = created[i] })
         if err then return nil, err end
         if not result or result.success ~= true then
-            return nil, result and result.error or errors.new({ kind = errors.INTERNAL, message = "component deletion returns no result" })
+            return nil, envelope_error(result, "component deletion returns no result")
         end
     end
     return true, nil
@@ -121,7 +146,7 @@ end
 -- outlive this call to be streamed -- and removed only on error.
 function M.export(component_ids)
     if type(component_ids) ~= "table" or #component_ids == 0 then
-        return nil, "component_ids required"
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "component_ids required" })
     end
 
     local svc, serr = service()
@@ -146,7 +171,7 @@ function M.export(component_ids)
         local shell_res, shell_err = svc:export({ component_id = cid })
         if shell_err then return fail(shell_err) end
         if not shell_res or not shell_res.success then
-            return fail((shell_res and shell_res.error) or "component export fails")
+            return fail(envelope_error(shell_res, "component export fails"))
         end
 
         local parts = {}
@@ -158,7 +183,7 @@ function M.export(component_ids)
             local data_res, data_err = inst:export({ storage_id = storage_id, path = path })
             if data_err then return fail(data_err) end
             if not data_res or not data_res.success then
-                return fail((data_res and data_res.error) or "data export fails")
+                return fail(envelope_error(data_res, "data export fails"))
             end
 
             local rels = (data_res.manifest and data_res.manifest.files) or {}
@@ -273,7 +298,7 @@ function M.import_file(storage, bundle_path, opts)
         })
         if import_err then return fail(import_err) end
         if not imp or not imp.success then
-            return fail((imp and imp.error) or "component import fails")
+            return fail(envelope_error(imp, "component import fails"))
         end
 
         local new_id = imp.component_id
@@ -303,7 +328,7 @@ function M.import_file(storage, bundle_path, opts)
             local dres, data_err = inst:import_into({ storage_id = storage_id, path = path, id_map = id_map })
             if data_err then return fail(data_err) end
             if not dres or not dres.success then
-                return fail((dres and dres.error) or "data import fails")
+                return fail(envelope_error(dres, "data import fails"))
             end
 
             -- Merge per-table (not replace): a multi-component batch accumulates every

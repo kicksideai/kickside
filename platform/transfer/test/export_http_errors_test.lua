@@ -32,5 +32,42 @@ return test.run_cases(function()
             test.eq(state.counters().closed, 1)
             test.is_true(state.counters().removed > 0)
         end)
+
+        for _, row in ipairs({
+            { errors.INVALID, 400, "component impl is not exportable" },
+            { errors.PERMISSION_DENIED, 403, "Component not found or insufficient access (ADMIN required)" },
+            { errors.NOT_FOUND, 404, "component impl not installed" },
+            { errors.CONFLICT, 409, "component deletion is in progress" },
+        }) do
+            test.it("classifies export service " .. row[1] .. " envelope as HTTP " .. tostring(row[2]), function()
+                state.reject_envelope("export", { success = false, kind = row[1], error = row[3] })
+                local _, err = subject.handler()
+                test.is_nil(err)
+                test.eq(fixture.status, row[2])
+                test.is_false(fixture.body.success)
+                test.eq(fixture.body.kind, row[1])
+                test.eq(fixture.body.error, row[3])
+            end)
+        end
+
+        for _, row in ipairs({
+            { errors.INTERNAL, 500 },
+            { errors.UNAVAILABLE, 503 },
+        }) do
+            test.it("redacts internal details on export " .. row[1] .. " (" .. tostring(row[2]) .. ")", function()
+                state.reject("export", errors.new({
+                    kind = row[1],
+                    message = "secret db dsn /var/lib/internal.sqlite failed",
+                    details = { sql = "SELECT * FROM secrets" },
+                }))
+                local _, err = subject.handler()
+                test.is_nil(err)
+                test.eq(fixture.status, row[2])
+                test.is_false(fixture.body.success)
+                test.eq(fixture.body.error, "failed to export transfer package")
+                test.is_nil((string.find(tostring(fixture.body.error), "internal.sqlite", 1, true)))
+                test.is_nil(fixture.body.details)
+            end)
+        end
     end)
 end)

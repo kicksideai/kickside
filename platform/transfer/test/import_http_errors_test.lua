@@ -72,5 +72,36 @@ return test.run_cases(function()
             test.eq(state.counters().written, 1)
             test.eq(state.counters().removed, 1)
         end)
+
+        for _, row in ipairs({
+            { errors.INVALID, 400, "bad magic" },
+            { errors.PERMISSION_DENIED, 403, "insufficient access to parent" },
+            { errors.NOT_FOUND, 404, "impl not installed" },
+            { errors.CONFLICT, 409, "component conflict" },
+        }) do
+            test.it("classifies import " .. row[1] .. " error as HTTP " .. tostring(row[2]), function()
+                state.allow_mkdir()
+                state.reject("import", errors.new({ kind = row[1], message = row[3] }))
+                subject.handler()
+                test.eq(fixture.status, row[2])
+                test.is_false(fixture.body.success)
+                test.eq(fixture.body.kind, row[1])
+                test.eq(fixture.body.error, row[3])
+            end)
+        end
+
+        test.it("redacts internal details on import 500 errors", function()
+            state.allow_mkdir()
+            state.reject("import", errors.new({
+                kind = errors.INTERNAL,
+                message = "secret db error at /internal/path",
+                details = { query = "INSERT INTO private" },
+            }))
+            subject.handler()
+            test.eq(fixture.status, 500)
+            test.is_false(fixture.body.success)
+            test.eq(fixture.body.error, "failed to import transfer package")
+            test.is_nil(fixture.body.details)
+        end)
     end)
 end)
