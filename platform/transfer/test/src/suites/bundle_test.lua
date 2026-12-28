@@ -116,6 +116,35 @@ local function define_tests()
             test.not_nil(e2)
         end)
 
+        test.it("rejects JSON primitive manifests and non-finite manifest lengths with INVALID", function()
+            local storage = mem_storage()
+            for _, raw_manifest in ipairs({ "null", "123", '"hello"', "true" }) do
+                local bytes = "KXB1 1\n" .. tostring(#raw_manifest) .. "\n" .. raw_manifest
+                local parsed, perr = bundle.parse(bytes)
+                test.is_nil(parsed)
+                test.not_nil(perr)
+
+                local f = storage:open("prim.kxb", "w"); f:write(bytes); f:close()
+                local hdr, herr = bundle.read_header(storage, "prim.kxb")
+                test.is_nil(hdr)
+                test.not_nil(herr)
+                test.is_true(errors.is(herr, errors.INVALID), tostring(herr))
+            end
+
+            for _, bad_len in ipairs({ "-1", "1.5", "inf", "nan", "abc" }) do
+                local bytes = "KXB1 1\n" .. bad_len .. "\n{}"
+                local parsed, perr = bundle.parse(bytes)
+                test.is_nil(parsed)
+                test.not_nil(perr)
+
+                local f = storage:open("badlen.kxb", "w"); f:write(bytes); f:close()
+                local hdr, herr = bundle.read_header(storage, "badlen.kxb")
+                test.is_nil(hdr)
+                test.not_nil(herr)
+                test.is_true(errors.is(herr, errors.INVALID), tostring(herr))
+            end
+        end)
+
         test.it("handles an empty component list", function()
             local bytes = bundle.build({})
             local parsed, err = bundle.parse(bytes)

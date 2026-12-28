@@ -238,6 +238,25 @@ local function define_tests()
                 test.eq(state.counters().extracted, 0)
             end)
         end
+
+        for _, case in ipairs({
+            { label = "NaN stat size", size = 0 / 0 },
+            { label = "infinite stat size", size = math.huge },
+            { label = "negative stat size", size = -1 },
+            { label = "fractional stat size", size = 4.5 },
+            { label = "string stat size", size = "1024" },
+        }) do
+            test.it("rejects invalid stat size before creating any component: " .. case.label, function()
+                state.allow_mkdir()
+                state.bundle_size(case.size)
+                local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+                test.is_nil(result)
+                test.not_nil(err)
+                test.is_true(errors.is(err, errors.INTERNAL), tostring(err))
+                test.eq(state.counters().created, 0)
+                test.eq(state.counters().extracted, 0)
+            end)
+        end
     end)
 end
 

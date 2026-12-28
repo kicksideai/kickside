@@ -196,78 +196,122 @@ describe('SettingsRail single scroll on phone (390x700)', () => {
     await context.close()
   })
 
-  for (const framed of [false, true]) {
-    test(`renders a 4-item Application section in a 2x2 grid with zero alone-on-row at 390px (${framed ? 'framed' : 'standalone'})`, async () => {
-      const context = await browser.newContext({ viewport: { width: 390, height: 700 } })
-      const page = await context.newPage()
-      const labels = ['About', 'Core retention', 'Background jobs', 'Automations']
-      const items = labels.map((label, index) => {
-        const current = index === 0 ? ' aria-current="true"' : ''
-        return `<button type="button" class="kx-settings-rail-item"${current}><span class="kx-settings-rail-label">${label}</span></button>`
-      }).join('')
-      const section = `<div class="kx-settings-rail-section" data-section="application"><div class="kx-settings-rail-group">Application</div>${items}</div>`
-      const nav = `<nav class="kx-settings-rail${framed ? ' kx-settings-rail-framed' : ''}" aria-label="Settings sections">${section}</nav>`
-      const rail = framed
-        ? `<aside class="kx-rail kx-settings-list-rail"><div class="kx-railhead"><span class="kx-railhead-title">Settings</span></div><div class="kx-rail-body">${nav}</div></aside>`
-        : `<div class="kx-settings-rail-standalone">${nav}</div>`
-      const body = framed
-        ? `<div class="app-frame"><main class="kx-shell kx-settings-shell">${rail}<div class="kx-main"><div class="kx-main-scroll">${cardsMarkup(4)}</div></div></main></div>`
-        : `<div class="app-frame"><div class="demo-shell kx-settings-shell">${rail}<section class="demo-pane kx-settings-pane">${cardsMarkup(4)}</section></div></div>`
-      await page.setContent(buildHtml(body, 'light'))
+  for (const variant of [
+    { name: 'standalone at 390x700', framed: false, viewport: { width: 390, height: 700 }, phone: true },
+    { name: 'framed at 390x700', framed: true, viewport: { width: 390, height: 700 }, phone: true },
+    { name: 'framed at 700x700', framed: true, viewport: { width: 700, height: 700 }, phone: false },
+  ]) {
+    for (const labels of [
+      ['About', 'Core retention', 'Background jobs', 'Automations'],
+      ['About', 'Core retention', 'Background jobs', 'Automations', 'Workflows'],
+    ]) {
+      test(`renders leadingItem + ${labels.length}-item Application section with zero orphan half-rows (${variant.name})`, async () => {
+        const context = await browser.newContext({ viewport: variant.viewport })
+        const page = await context.newPage()
+        const leading = `<div class="kx-settings-rail-section kx-settings-rail-leading" data-section="leading"><button type="button" class="kx-settings-rail-item"><span class="kx-settings-rail-label">All settings</span></button></div>`
+        const items = labels.map((label, index) => {
+          const current = index === 0 ? ' aria-current="true"' : ''
+          return `<button type="button" class="kx-settings-rail-item"${current}><span class="kx-settings-rail-label">${label}</span></button>`
+        }).join('')
+        const section = `<div class="kx-settings-rail-section" data-section="application"><div class="kx-settings-rail-group">Application</div>${items}</div>`
+        const nav = `<nav class="kx-settings-rail${variant.framed ? ' kx-settings-rail-framed' : ''}" aria-label="Settings sections">${leading}${section}</nav>`
+        const rail = variant.framed
+          ? `<aside class="kx-rail kx-settings-list-rail"><div class="kx-railhead"><span class="kx-railhead-title">Settings</span></div><div class="kx-rail-body">${nav}</div></aside>`
+          : `<div class="kx-settings-rail-standalone">${nav}</div>`
+        const body = variant.framed
+          ? `<div class="app-frame"><main class="kx-shell kx-settings-shell">${rail}<div class="kx-main"><div class="kx-main-scroll">${cardsMarkup(4)}</div></div></main></div>`
+          : `<div class="app-frame"><div class="demo-shell kx-settings-shell">${rail}<section class="demo-pane kx-settings-pane">${cardsMarkup(4)}</section></div></div>`
+        await page.setContent(buildHtml(body, 'light'))
 
-      const layout = await page.evaluate(() => {
-        const sec = document.querySelector('[data-section="application"]')
-        const group = sec.querySelector('.kx-settings-rail-group')
-        const buttons = [...sec.querySelectorAll('.kx-settings-rail-item')]
-        const secStyle = getComputedStyle(sec)
-        const secBox = sec.getBoundingClientRect()
-        const groupBox = group.getBoundingClientRect()
-        const boxes = buttons.map(button => {
-          const rect = button.getBoundingClientRect()
+        const layout = await page.evaluate(() => {
+          const leadingSec = document.querySelector('[data-section="leading"]')
+          const leadingBtn = leadingSec.querySelector('.kx-settings-rail-item')
+          const leadingSecBox = leadingSec.getBoundingClientRect()
+          const leadingBtnBox = leadingBtn.getBoundingClientRect()
+
+          const sec = document.querySelector('[data-section="application"]')
+          const group = sec.querySelector('.kx-settings-rail-group')
+          const buttons = [...sec.querySelectorAll('.kx-settings-rail-item')]
+          const secStyle = getComputedStyle(sec)
+          const secBox = sec.getBoundingClientRect()
+          const groupBox = group.getBoundingClientRect()
+          const boxes = buttons.map(button => {
+            const rect = button.getBoundingClientRect()
+            const labelEl = button.querySelector('.kx-settings-rail-label')
+            return {
+              label: button.textContent.trim(),
+              x: rect.x,
+              y: rect.y,
+              width: rect.width,
+              height: rect.height,
+              clipped: labelEl.scrollWidth > labelEl.clientWidth + 1,
+            }
+          })
           return {
-            label: button.textContent.trim(),
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height,
+            display: secStyle.display,
+            overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            leadingSecWidth: leadingSecBox.width,
+            leadingBtnWidth: leadingBtnBox.width,
+            leadingBtnHeight: leadingBtnBox.height,
+            secWidth: secBox.width,
+            groupBottom: groupBox.bottom,
+            boxes,
           }
         })
-        return {
-          display: secStyle.display,
-          overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-          secWidth: secBox.width,
-          groupWidth: groupBox.width,
-          groupBottom: groupBox.bottom,
-          boxes,
+
+        assert.equal(layout.display, 'grid')
+        assert.equal(layout.overflowX, false)
+        assert.equal(layout.boxes.length, labels.length)
+        assert.ok(layout.secWidth > 300, `section should span the rail width, got ${layout.secWidth}`)
+
+        // Leading item ("All settings") spans full section width (zero 50%-width orphan).
+        assert.ok(
+          layout.leadingBtnWidth >= layout.leadingSecWidth * 0.95,
+          `leadingItem width ${layout.leadingBtnWidth} should span >= 95% of section width ${layout.leadingSecWidth}`,
+        )
+        if (variant.phone) {
+          assert.ok(layout.leadingBtnHeight >= 40, `leadingItem shorter than 40px touch target: ${layout.leadingBtnHeight}`)
         }
+
+        // Group heading sits above all items; no label clipping; touch target >= 40px on phone.
+        for (const box of layout.boxes) {
+          assert.ok(box.y >= layout.groupBottom - 1, `${box.label} overlaps heading`)
+          assert.equal(box.clipped, false, `${box.label} label is clipped`)
+          if (variant.phone) {
+            assert.ok(box.height >= 40, `${box.label} shorter than 40px touch target: ${box.height}`)
+          }
+        }
+
+        // Group items by row (y within 2px).
+        const rows = []
+        for (const box of layout.boxes) {
+          const existing = rows.find(row => Math.abs(row.y - box.y) <= 2)
+          if (existing) existing.items.push(box)
+          else rows.push({ y: box.y, items: [box] })
+        }
+
+        if (labels.length === 4) {
+          assert.equal(rows.length, 2, `expected 2 rows for 4 items, got ${JSON.stringify(rows)}`)
+          for (const row of rows) {
+            assert.equal(row.items.length, 2, `found alone-on-row item: ${JSON.stringify(row)}`)
+            assert.ok(Math.abs(row.items[0].width - row.items[1].width) <= 1, `unequal column widths: ${JSON.stringify(row)}`)
+          }
+        } else {
+          assert.equal(rows.length, 3, `expected 3 rows for 5 items, got ${JSON.stringify(rows)}`)
+          for (const row of rows.slice(0, 2)) {
+            assert.equal(row.items.length, 2, `expected 2 items in paired row: ${JSON.stringify(row)}`)
+            assert.ok(Math.abs(row.items[0].width - row.items[1].width) <= 1, `unequal column widths: ${JSON.stringify(row)}`)
+          }
+          assert.equal(rows[2].items.length, 1)
+          assert.ok(
+            rows[2].items[0].width >= layout.secWidth * 0.95,
+            `5th item width ${rows[2].items[0].width} should span >= 95% of section width ${layout.secWidth}`,
+          )
+        }
+
+        await context.close()
       })
-
-      assert.equal(layout.display, 'grid')
-      assert.equal(layout.overflowX, false)
-      assert.equal(layout.boxes.length, 4)
-      assert.ok(layout.secWidth > 300, `section should span the rail width, got ${layout.secWidth}`)
-
-      // Group heading sits above the 2x2 item rows.
-      for (const box of layout.boxes) {
-        assert.ok(box.y >= layout.groupBottom - 1, `${box.label} overlaps heading`)
-        assert.ok(box.height >= 40, `${box.label} shorter than 40px touch target: ${box.height}`)
-      }
-
-      // Group items by row (y within 2px) and prove a clean 2x2 grid with zero alone-on-row.
-      const rows = []
-      for (const box of layout.boxes) {
-        const existing = rows.find(row => Math.abs(row.y - box.y) <= 2)
-        if (existing) existing.items.push(box)
-        else rows.push({ y: box.y, items: [box] })
-      }
-      assert.equal(rows.length, 2, `expected 2 rows for 4 items, got ${JSON.stringify(rows)}`)
-      for (const row of rows) {
-        assert.equal(row.items.length, 2, `found alone-on-row item: ${JSON.stringify(row)}`)
-        assert.ok(Math.abs(row.items[0].width - row.items[1].width) <= 1, `unequal column widths: ${JSON.stringify(row)}`)
-      }
-
-      await context.close()
-    })
+    }
   }
 
   if (SCREENSHOTS) {

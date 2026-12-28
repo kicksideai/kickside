@@ -41,14 +41,19 @@
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 6px;
     flex: 0 0 100%;
   }
+  .kx-settings-rail-section.kx-settings-rail-leading {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* The heading takes its own line and the entries share a two-column grid below it. */
   .kx-settings-rail-group { grid-column: 1 / -1; margin: 0 6px 0 10px; }
   .kx-settings-rail-item { width: 100%; min-width: 0; min-height: 40px; }
+  /* A trailing odd entry spans both columns instead of leaving an empty half-row. */
+  .kx-settings-rail-section:has(> .kx-settings-rail-group) > .kx-settings-rail-item:last-child:nth-child(even),
+  .kx-settings-rail-section:not(:has(> .kx-settings-rail-group)) > .kx-settings-rail-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   /* The width of a phone goes to the names. */
   .kx-settings-rail-icon { display: none; }
-  .kx-settings-rail:not(.kx-settings-rail-framed) .kx-settings-rail-section {
-    display: grid; flex: 0 0 100%;
-  }
   /* One scroll area on a phone: the settings shell scrolls, the rail and its content pane match their content height. */
   .kx-settings-shell:has(> .kx-settings-rail-standalone > .kx-settings-rail, > .kx-rail.kx-settings-list-rail) {
     display: block; overflow-x: hidden; overflow-y: auto;
@@ -70,8 +75,15 @@
   .kx-settings-rail-framed .kx-settings-rail-section {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 4px;
   }
+  .kx-settings-rail-framed .kx-settings-rail-section.kx-settings-rail-leading {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .kx-settings-rail-framed .kx-settings-rail-group { grid-column: 1 / -1; }
   .kx-settings-rail-framed .kx-settings-rail-item { width: 100%; min-width: 0; }
+  .kx-settings-rail-framed .kx-settings-rail-section:has(> .kx-settings-rail-group) > .kx-settings-rail-item:last-child:nth-child(even),
+  .kx-settings-rail-framed .kx-settings-rail-section:not(:has(> .kx-settings-rail-group)) > .kx-settings-rail-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* System directory rows follow the Security roles list. ListRail supplies the shared shell and header. */

@@ -120,8 +120,10 @@ function M.read_header(storage, bundle_path)
         f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad magic" })
     end
     local len_line = read_line()
-    local mlen = tonumber(len_line or "") or -1
-    if mlen < 0 then
+    local mlen = (type(len_line) == "string" and string.match(len_line :: string, "^%d+$") ~= nil)
+        and tonumber(len_line) or nil
+    if mlen == nil or mlen ~= mlen or mlen < 0 or mlen ~= math.floor(mlen)
+        or mlen == math.huge or mlen > 9007199254740991 then
         f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad manifest length" })
     end
     local manifest_str = f:read(mlen)
@@ -132,6 +134,9 @@ function M.read_header(storage, bundle_path)
     local manifest, derr = json.decode(manifest_str :: string)
     if derr then
         return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest decode: " .. tostring(derr) })
+    end
+    if type(manifest) ~= "table" then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest must be a JSON object" })
     end
     -- offset = magic line + "\n" + length line + "\n" + manifest bytes
     local data_offset = #(magic_line :: string) + 1 + #(len_line :: string) + 1 + mlen
@@ -182,13 +187,18 @@ function M.parse(bytes)
 
     local nl2 = string.find(bytes, "\n", nl1 + 1, true)
     if not nl2 then return nil, "malformed header (no length line)" end
-    local mlen = tonumber(string.sub(bytes, nl1 + 1, nl2 - 1)) or -1
-    if mlen < 0 then return nil, "bad manifest length" end
+    local len_str = string.sub(bytes, nl1 + 1, nl2 - 1)
+    local mlen = string.match(len_str, "^%d+$") ~= nil and tonumber(len_str) or nil
+    if mlen == nil or mlen ~= mlen or mlen < 0 or mlen ~= math.floor(mlen)
+        or mlen == math.huge or mlen > 9007199254740991 then
+        return nil, "bad manifest length"
+    end
 
     local mstart = nl2 + 1
     if mstart + mlen - 1 > #bytes then return nil, "truncated manifest" end
     local manifest, derr = json.decode(string.sub(bytes, mstart, mstart + mlen - 1))
     if derr then return nil, "manifest decode: " .. tostring(derr) end
+    if type(manifest) ~= "table" then return nil, "manifest must be a JSON object" end
 
     local offset = mstart + mlen
     local out = {}

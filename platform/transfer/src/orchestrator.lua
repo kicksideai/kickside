@@ -51,10 +51,17 @@ local function validate_part_name(name: any): (string?, error?)
     return name, nil
 end
 
+local function safe_nonneg_int(raw: any): number?
+    if type(raw) ~= "number" then return nil end
+    if raw ~= raw or raw < 0 or raw ~= math.floor(raw) or raw == math.huge or raw > MAX_SAFE_BYTES then
+        return nil
+    end
+    return raw
+end
+
 local function validate_part_len(raw: any): (number?, error?)
-    local plen = type(raw) == "number" and raw or nil
-    if plen == nil or plen ~= plen or plen < 0 or plen ~= math.floor(plen)
-        or plen == math.huge or plen > MAX_SAFE_BYTES then
+    local plen = safe_nonneg_int(raw)
+    if plen == nil then
         return nil, errors.new({ kind = errors.INVALID, retryable = false,
             message = "invalid bundle part length",
             details = { code = "transfer_invalid_part_len" } })
@@ -249,10 +256,8 @@ function M.import_file(storage, bundle_path, opts)
     local hdr, herr = bundle.read_header(storage, bundle_path)
     if not hdr then return nil, herr end
 
-    local data_offset = type((hdr :: any).data_offset) == "number" and (hdr :: any).data_offset or nil
-    if data_offset == nil or data_offset ~= data_offset or data_offset < 0
-        or data_offset ~= math.floor(data_offset) or data_offset == math.huge
-        or data_offset > MAX_SAFE_BYTES then
+    local data_offset = safe_nonneg_int((hdr :: any).data_offset)
+    if data_offset == nil then
         return nil, errors.new({ kind = errors.INVALID, retryable = false,
             message = "invalid bundle data offset",
             details = { code = "transfer_invalid_manifest" } })
@@ -307,8 +312,8 @@ function M.import_file(storage, bundle_path, opts)
     local required_bytes = (data_offset :: number) + total_part_bytes
     local bst, stat_err = storage:stat(bundle_path)
     if stat_err then return nil, stat_err end
-    local actual_bytes = bst ~= nil and tonumber((bst :: any).size) or nil
-    if actual_bytes == nil or actual_bytes < 0 then
+    local actual_bytes = bst ~= nil and safe_nonneg_int((bst :: any).size) or nil
+    if actual_bytes == nil then
         return nil, errors.new({ kind = errors.INTERNAL,
             message = "unable to determine bundle size" })
     end

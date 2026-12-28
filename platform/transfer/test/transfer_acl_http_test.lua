@@ -205,6 +205,41 @@ local function define_tests()
             test.eq(tonumber(after_rows[1].cnt), before_count)
         end)
 
+        test.it("rejects JSON primitive manifests with HTTP 400 and creates zero components", function()
+            local storage, ferr = fs.get("app:uploads")
+            test.is_nil(ferr)
+            local stg: any = storage
+            local db, derr = sql.get("app:db")
+            test.is_nil(derr)
+            local conn: any = db
+            local before_rows, berr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
+            test.is_nil(berr)
+            local before_count = tonumber(before_rows[1].cnt)
+
+            for _, raw_manifest in ipairs({ "null", "123", '"x"' }) do
+                local path = "primitive-" .. uuid.v7() .. ".kxb"
+                local f, oerr = stg:open(path, "w")
+                test.is_nil(oerr)
+                local fh: any = f
+                fh:write("KXB1 1\n" .. tostring(#raw_manifest) .. "\n" .. raw_manifest)
+                fh:close()
+
+                local result, ierr = orchestrator.import_file(storage, path, { storage_id = "app:uploads" })
+                local _, rerr = stg:remove(path)
+                test.is_nil(rerr)
+
+                test.is_nil(result)
+                test.not_nil(ierr)
+                test.is_true(errors.is(ierr, errors.INVALID), tostring(ierr))
+                test.eq(http_errors.classify(ierr), 400)
+            end
+
+            local after_rows, aerr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
+            conn:release()
+            test.is_nil(aerr)
+            test.eq(tonumber(after_rows[1].cnt), before_count)
+        end)
+
         test.it("omits components with deleting_at set from GET /transfer/exportable", function()
             local deleting_reg = component_call(owner_id, "register", {
                 impl_id = EXPORTABLE_IMPL,
