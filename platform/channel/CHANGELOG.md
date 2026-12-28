@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.29](https://github.com/kicksideai/kickside/compare/channel-v0.2.28...channel-v0.2.29) (2026-12-28)
+
+
+### Bug Fixes
+
+* **webhooks,channel:** count v2 automation webhook subscribers and report channel mid-session revocation health ([#1631](https://github.com/kicksideai/kickside/issues/1631)) ([7a6c6ba](https://github.com/kicksideai/kickside/commit/7a6c6ba9c86fa0d88eea56cc5f0c1992b1bd98f2))
+
 ## [0.2.28](https://github.com/kicksideai/kickside/compare/channel-v0.2.27...channel-v0.2.28) (2026-12-26)
 
 

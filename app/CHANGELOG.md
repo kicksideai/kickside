@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.122](https://github.com/kicksideai/kickside/compare/kickside-v0.2.121...kickside-v0.2.122) (2026-12-28)
+
+
+### Features
+
+* **retention:** harden defaults, add per-workflow run cap, admin Settings UI, SQLite reclaim, and docs ([#1632](https://github.com/kicksideai/kickside/issues/1632)) ([91736c0](https://github.com/kicksideai/kickside/commit/91736c00e73b4867ac07b27293b74094a21e4dde))
+
+
+### Bug Fixes
+
+* **app:** bump wippy/dataflow to 0.7.56 for commit payload stripping and SQLite reclaim ([#1633](https://github.com/kicksideai/kickside/issues/1633)) ([f58da75](https://github.com/kicksideai/kickside/commit/f58da75fc25ec1b5113a64c7d74905d73ffa4f14))
+* **ui:** resolve static UI audit P1/P2 defects across shell and platform modules ([#1627](https://github.com/kicksideai/kickside/issues/1627)) ([43fe8b0](https://github.com/kicksideai/kickside/commit/43fe8b0a0b31e15a68402de0046a43cc7dedede0))
+
 ## [0.2.121](https://github.com/kicksideai/kickside/compare/kickside-v0.2.120...kickside-v0.2.121) (2026-12-27)
 
 

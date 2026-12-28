@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.46](https://github.com/kicksideai/kickside/compare/transfer-v0.1.45...transfer-v0.1.46) (2026-12-28)
+
+
+### Bug Fixes
+
+* **transfer:** require ADMIN for exportable listing and classify HTTP errors ([#1629](https://github.com/kicksideai/kickside/issues/1629)) ([003aa8e](https://github.com/kicksideai/kickside/commit/003aa8e258a4d95e924c51ff9c3ca547f989fb02))
+
 ## [0.1.45](https://github.com/kicksideai/kickside/compare/transfer-v0.1.44...transfer-v0.1.45) (2026-12-26)
 
 
