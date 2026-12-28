@@ -285,6 +285,8 @@ local function define_tests()
         local function seed(include_component: boolean?)
             local d, derr = sql.get("app:db")
             if derr or not d then error("db: " .. tostring(derr)) end
+            d:execute("DELETE FROM kickside_retention_pin_tombstone WHERE thread_id = $1", { id })
+            d:execute("DELETE FROM kickside_retention_pin WHERE thread_id = $1", { id })
             d:execute("DELETE FROM kickside_projection WHERE thread_id = $1", { id })
             d:execute("DELETE FROM " .. consts.TABLES.WEBHOOKS .. " WHERE webhook_id = $1", { id })
             d:execute("DELETE FROM kickside_thread WHERE id = $1", { id })
@@ -408,6 +410,95 @@ local function define_tests()
             test.is_false((out :: any).ok)
             test.contains(tostring((out :: any).error), "in use")
             test.is_true((out :: any).conflict)
+            test.eq((out :: any).code, "webhook_in_use")
+            test.eq((out :: any).subscriber_count, 1)
+        end)
+
+        test.it("counts v2 automation drive pins, blocks delete with webhook_in_use, and allows delete once released", function()
+            local minted_out, mint_err = call_repo_as("v2-sub-owner", {
+                method = "mint", label = "v2-subscribers", schema = { type = "object" },
+            })
+            test.is_nil(mint_err)
+            test.is_nil((minted_out :: any).error)
+            local webhook_id = tostring((minted_out :: any).row.webhook_id)
+            local auto_1, auto_2 = uuid.v4(), uuid.v4()
+
+            local d, derr = sql.get("app:db")
+            if derr or not d then error("db: " .. tostring(derr)) end
+            for _, pin_key in ipairs({
+                "drive:" .. auto_1 .. ":main",
+                "drive:" .. auto_2 .. ":main",
+                "projection:" .. uuid.v4(),
+                "self:" .. webhook_id,
+            }) do
+                local _, pin_err = sql.builder.insert("kickside_retention_pin")
+                    :set_map({
+                        thread_id = webhook_id,
+                        consumer_key = pin_key,
+                        cursor_seq = 0,
+                        generation = 1,
+                    })
+                    :run_with(d):exec()
+                if pin_err then d:release(); error("retention pin seed failed: " .. tostring(pin_err)) end
+            end
+            d:release()
+
+            local n, count_err = repo.subscriber_count(webhook_id)
+            test.is_nil(count_err)
+            test.eq(n, 2)
+
+            local listed, list_err = call_repo_as("v2-sub-owner", { method = "list" })
+            test.is_nil(list_err)
+            local found: any = nil
+            for _, row in ipairs(listed or {}) do
+                if row.webhook_id == webhook_id then found = row; break end
+            end
+            test.not_nil(found)
+            test.eq(found.subscriber_count, 2)
+
+            local updated, update_err = call_update_repo_as("v2-sub-owner", webhook_id, { label = "v2-subscribers-renamed" })
+            test.is_nil(update_err)
+            test.is_nil((updated :: any).error)
+            test.eq((updated :: any).row.subscriber_count, 2)
+
+            local blocked = call_repo_as("v2-sub-owner", { method = "delete", webhook_id = webhook_id })
+            test.is_false((blocked :: any).ok)
+            test.is_true((blocked :: any).conflict)
+            test.eq((blocked :: any).code, "webhook_in_use")
+            test.eq((blocked :: any).subscriber_count, 2)
+
+            -- Release both automation drive pins and leave tombstones behind (as owner_gc does).
+            d, derr = sql.get("app:db")
+            if derr or not d then error("db: " .. tostring(derr)) end
+            for _, auto_id in ipairs({ auto_1, auto_2 }) do
+                local key = "drive:" .. auto_id .. ":main"
+                local _, del_err = d:execute("DELETE FROM kickside_retention_pin WHERE thread_id = $1 AND consumer_key = $2",
+                    { webhook_id, key })
+                if del_err then d:release(); error("pin delete failed: " .. tostring(del_err)) end
+                local _, tomb_err = sql.builder.insert("kickside_retention_pin_tombstone")
+                    :set_map({
+                        thread_id = webhook_id,
+                        consumer_key = key,
+                        command_id = "owner-delete:" .. auto_id,
+                        command_generation = 2,
+                        pin_generation = 1,
+                        terminal_op_id = "install:" .. auto_id,
+                        installed_at = "2026-01-01T00:00:00Z",
+                    })
+                    :run_with(d):exec()
+                if tomb_err then d:release(); error("tombstone insert failed: " .. tostring(tomb_err)) end
+            end
+            d:release()
+
+            local after_n, after_err = repo.subscriber_count(webhook_id)
+            test.is_nil(after_err)
+            test.eq(after_n, 0)
+
+            local deleted = call_repo_as("v2-sub-owner", { method = "delete", webhook_id = webhook_id })
+            test.is_nil((deleted :: any).error)
+            test.is_true((deleted :: any).ok)
+            test.not_nil((deleted :: any).receipt)
+            test.eq((deleted :: any).receipt.component_id, webhook_id)
         end)
 
         test.it("deletable cleanup removes the webhook side row and repo.list drops it", function()

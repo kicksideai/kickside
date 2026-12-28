@@ -54,11 +54,17 @@ local function decode_schema(raw: any): Map
     return decoded :: Map
 end
 
+-- Active subscribers on a webhook's thread: legacy non-invalid projections and
+-- v2 automation event drives holding a core retention pin ("drive:<id>:<key>").
+-- Excludes projection:* pins (counted via kickside_projection) and self:* pins.
+local SUBSCRIBERS_FROM = "(SELECT thread_id FROM kickside_projection WHERE state != 'invalid'"
+    .. " UNION ALL "
+    .. "SELECT thread_id FROM kickside_retention_pin WHERE consumer_key LIKE 'drive:%') AS subscribers"
+
 local function count_subscribers(db: any, webhook_id: string): (integer?, string?)
     local rows, q_err = sql.builder.select("COUNT(*) AS count")
-        :from("kickside_projection")
+        :from(SUBSCRIBERS_FROM)
         :where("thread_id = ?", webhook_id)
-        :where("state != ?", "invalid")
         :run_with(db):query()
     if q_err then return nil, "webhook subscriber count failed: " .. tostring(q_err) end
     if not rows or #rows == 0 then return 0, nil end
@@ -344,8 +350,8 @@ function M.list(options: any?): ({ Map }?, error?, string?)
         if access_err then db:release(); return nil, access_err end
         for _, item in ipairs(components or {}) do visible[item.component_id] = item end
         local subscribers, sub_err = sql.builder.select("thread_id", "COUNT(*) AS count")
-            :from("kickside_projection"):where("thread_id IN (" .. table.concat(marks, ",") .. ")", unpack(ids))
-            :where("state != ?", "invalid"):group_by("thread_id"):run_with(db):query()
+            :from(SUBSCRIBERS_FROM):where("thread_id IN (" .. table.concat(marks, ",") .. ")", unpack(ids))
+            :group_by("thread_id"):run_with(db):query()
         if sub_err then db:release(); return nil, errors.new({ kind = errors.INTERNAL, message = "webhook subscriber count failed: " .. tostring(sub_err) }) end
         for _, row in ipairs(subscribers or {}) do
             local count = tonumber(row.count)

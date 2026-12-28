@@ -365,7 +365,11 @@ local function repo_call(args: any)
     end
     if args.method == "delete" then
         local ok, err, receipt = repo.delete(args.webhook_id)
-        return { ok = ok, error = err, receipt = receipt, conflict = errors.is(err, errors.CONFLICT), denied = errors.is(err, errors.PERMISSION_DENIED) }
+        local details = type(err) == "userdata" and (err :: any):details() or nil
+        return { ok = ok, error = err, receipt = receipt, conflict = errors.is(err, errors.CONFLICT),
+            denied = errors.is(err, errors.PERMISSION_DENIED),
+            code = type(details) == "table" and details.code or nil,
+            subscriber_count = type(details) == "table" and details.subscriber_count or nil }
     end
     return nil, "unknown method"
 end
