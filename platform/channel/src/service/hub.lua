@@ -57,15 +57,18 @@ local function construct(dependencies: any): any
         return encoded, nil
     end
 
-    local function spawn_bridge(route: any): (any?, string?, string?, string?)
+    local function spawn_bridge(route: any): (any?, string?, string?, string?, string?)
         local role = type((route :: any).thread) == "table" and (route :: any).thread.role or ""
         local resolved, rerr = execution_ref.resolve((route :: any).execution_ref, role, route)
         if rerr or not resolved then
-            return nil, "execution_ref: " .. tostring(rerr)
+            return nil, "execution_ref: " .. tostring(rerr), nil, nil,
+                responder_health.reason(rerr, "execution_identity_unavailable")
         end
         local actor, scope = resolved.actor, resolved.scope
         local fingerprint, fingerprint_err = frame_fingerprint(route, resolved)
-        if fingerprint_err or not fingerprint then return nil, fingerprint_err end
+        if fingerprint_err or not fingerprint then
+            return nil, fingerprint_err, nil, nil, "execution_identity_unavailable"
+        end
         local process_host, host_err = consts.process_host()
         if host_err or not process_host then
             return nil, "process_host: " .. tostring(host_err)
@@ -125,9 +128,9 @@ local function construct(dependencies: any): any
         -- spawn_for starts a bridge for a route and records it under its key. Shared by the
         -- first turn and the post-drain handoff.
         local function spawn_for(key: string, route: any): boolean
-            local pid, spawn_err, fingerprint, token = spawn_bridge(route)
+            local pid, spawn_err, fingerprint, token, failure_reason = spawn_bridge(route)
             if spawn_err or not pid then
-                local _, health_err = report_route(route, "bridge_start_failed", spawn_err)
+                local _, health_err = report_route(route, failure_reason or "bridge_start_failed", spawn_err)
                 logger:error("bridge spawn failed", { key = key, error = spawn_err, health_error = health_err })
                 turn_supervisor.schedule_retry(route._turn_ref)
                 return false
@@ -198,6 +201,10 @@ local function construct(dependencies: any): any
                 local bridge = bridges[tostring(data.key or "")]
                 if not admitted_bridge(bridge, data, sender) then
                     logger:warn("reject health notification outside its admitted bridge")
+                    return
+                end
+                if (bridge :: any).identity_revoked then
+                    logger:info("ignore health notification from identity-revoked bridge", { key = data.key, reason = data.reason })
                     return
                 end
                 local ok, health_err = responder_health.report_bridge(bridge, data, sender)
@@ -355,18 +362,45 @@ local function construct(dependencies: any): any
                 local resolved, resolve_err = execution_ref.resolve(route.execution_ref, role, route)
                 if resolve_err or not resolved then
                     if dedup_key ~= "" then seen.forget(dedup_key) end
-                    logger:error("turn identity unavailable", { key = key, error = tostring(resolve_err) })
+                    local _, health_err = report_route(route,
+                        responder_health.reason(resolve_err, "execution_identity_unavailable"),
+                        resolve_err or "execution identity unavailable")
+                    b.identity_revoked = true
+                    local stop_err: any = nil
+                    if b.pid and not b.draining then
+                        local stopped, cancel_err = process.cancel(b.pid :: string)
+                        stop_err = cancel_err
+                        if stopped then
+                            b.draining = true
+                            b.pending = nil
+                        end
+                    end
+                    logger:error("turn identity unavailable", { key = key, error = tostring(resolve_err),
+                        health_error = health_err, cancel_error = stop_err })
                     turn_supervisor.schedule_retry(data.turn_ref)
                     return
                 end
                 local fingerprint, fingerprint_err = frame_fingerprint(route, resolved)
                 if fingerprint_err or not fingerprint then
                     if dedup_key ~= "" then seen.forget(dedup_key) end
-                    logger:error("turn identity fingerprint unavailable", { key = key, error = fingerprint_err })
+                    local _, health_err = report_route(route, "execution_identity_unavailable",
+                        fingerprint_err or "could not fingerprint execution frame")
+                    b.identity_revoked = true
+                    local stop_err: any = nil
+                    if b.pid and not b.draining then
+                        local stopped, cancel_err = process.cancel(b.pid :: string)
+                        stop_err = cancel_err
+                        if stopped then
+                            b.draining = true
+                            b.pending = nil
+                        end
+                    end
+                    logger:error("turn identity fingerprint unavailable", { key = key, error = fingerprint_err,
+                        health_error = health_err, cancel_error = stop_err })
                     turn_supervisor.schedule_retry(data.turn_ref)
                     return
                 end
-                if b.fingerprint ~= fingerprint and not b.draining then action = "supersede" end
+                if (b.fingerprint ~= fingerprint or b.identity_revoked) and not b.draining then action = "supersede" end
             end
 
             -- Supersede: a different session/agent. Stop the running bridge (non-graceful)
@@ -459,11 +493,13 @@ local function construct(dependencies: any): any
                         for key, bridge in pairs(bridges) do
                             if bridge.pid == event.from then
                                 logger:error("conversation bridge failed", { key = key, agent_id = bridge.agent_id, error = tostring(event.result.error) })
-                                local ok, health_err = responder_health.report_bridge(bridge, {
-                                    reason = "bridge_process_failed", message = tostring(event.result.error), state = "error",
-                                }, event.from)
-                                if not ok then
-                                    logger:error("ended bridge health failed; route enters recovery", { key = key, error = health_err })
+                                if not bridge.identity_revoked then
+                                    local ok, health_err = responder_health.report_bridge(bridge, {
+                                        reason = "bridge_process_failed", message = tostring(event.result.error), state = "error",
+                                    }, event.from)
+                                    if not ok then
+                                        logger:error("ended bridge health failed; route enters recovery", { key = key, error = health_err })
+                                    end
                                 end
                             end
                         end

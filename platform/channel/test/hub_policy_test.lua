@@ -238,6 +238,203 @@ local function define_tests()
             end)
         end
     end)
+    test.describe("channel hub mid-session identity revocation", function()
+        local function drive_revocation(opts: {
+            restore_while_draining: boolean?,
+            cancel_fails: boolean?,
+            typed_reason: string?,
+        })
+            local inbox, events = {}, {}
+            inbox.case_receive = function() return inbox end
+            events.case_receive = function() return events end
+            local spawned, sent, cancelled, retries, health_reports = {}, {}, {}, {}, {}
+            local tokens = {}
+            local revoked = false
+            local cancel_fail_once = opts.cancel_fails == true
+            local spawn_seq = 0
+            local builder = {}
+            builder.with_actor = function() return builder, nil end
+            builder.with_scope = function() return builder, nil end
+            builder.spawn_linked_monitored = function(_, _, _, args)
+                spawn_seq = spawn_seq + 1
+                local pid = "pid:" .. tostring(spawn_seq)
+                spawned[#spawned + 1] = { pid = pid, turn = args.route.inbound.external_message_id }
+                tokens[pid] = args.route.bridge_token
+                return pid, nil
+            end
+
+            local steps: { any } = {
+                -- Turn 1 spawns live bridge pid:1 and marks responder ready.
+                { data = { kind = "turn", turn_ref = { owner_id = "channel.turn", record_id = "turn-1", generation = 1 } }, sender = "receiver" },
+                { data = function()
+                    return { kind = "health", key = "chan-a", reason = "reply_sent", message = "Reply reaches the channel", state = "ready", bridge_token = tokens["pid:1"] }
+                end, sender = "pid:1" },
+                -- Revoke authorizer role/delegation mid-session, then deliver Turn 2.
+                { hook = function() revoked = true end,
+                  data = { kind = "turn", turn_ref = { owner_id = "channel.turn", record_id = "turn-2", generation = 1 } }, sender = "receiver" },
+                -- A stale "ready" notification from the revoked bridge must not mask the error.
+                { data = function()
+                    return { kind = "health", key = "chan-a", reason = "reply_sent", message = "stale ready", state = "ready", bridge_token = tokens["pid:1"] }
+                end, sender = "pid:1" },
+            }
+            if opts.restore_while_draining then
+                -- Restore access before pid:1 exits; Turn 2 retry must hold/supersede, never route to pid:1.
+                steps[#steps + 1] = { hook = function() revoked = false end,
+                    data = { kind = "turn", turn_ref = { owner_id = "channel.turn", record_id = "turn-2", generation = 1 } }, sender = "receiver" }
+                steps[#steps + 1] = { event = { kind = "exit", from = "pid:1", result = { error = "cancelled" } } }
+                steps[#steps + 1] = { data = function()
+                    return { kind = "health", key = "chan-a", reason = "reply_sent", message = "recovered", state = "ready", bridge_token = tokens["pid:2"] }
+                end, sender = "pid:2" }
+            else
+                -- Revoked bridge exits; Turn 2 retry while still revoked stays blocked and unhealthy.
+                steps[#steps + 1] = { event = { kind = "exit", from = "pid:1", result = { error = "cancelled" } } }
+                steps[#steps + 1] = { data = { kind = "turn", turn_ref = { owner_id = "channel.turn", record_id = "turn-2", generation = 1 } }, sender = "receiver" }
+                -- Restore access; Turn 2 retry spawns fresh pid:2 and recovers to ready.
+                steps[#steps + 1] = { hook = function() revoked = false end,
+                    data = { kind = "turn", turn_ref = { owner_id = "channel.turn", record_id = "turn-2", generation = 1 } }, sender = "receiver" }
+                steps[#steps + 1] = { data = function()
+                    return { kind = "health", key = "chan-a", reason = "reply_sent", message = "recovered", state = "ready", bridge_token = tokens["pid:2"] }
+                end, sender = "pid:2" }
+            end
+            steps[#steps + 1] = { event = { kind = "cancel" } }
+
+            local cursor = 0
+            local fixture = real_hub.new({
+                migrations_ready = function() return true, nil end,
+                process = {
+                    registry = { register = function() return true, nil end },
+                    event = { CANCEL = "cancel", EXIT = "exit", LINK_DOWN = "link_down" },
+                    set_options = function() end,
+                    events = function() return events end,
+                    inbox = function() return inbox end,
+                    with_context = function() return builder, nil end,
+                    cancel = function(pid)
+                        cancelled[#cancelled + 1] = pid
+                        if cancel_fail_once then
+                            cancel_fail_once = false
+                            return false, "cancel temporarily failed"
+                        end
+                        return true, nil
+                    end,
+                    send = function(pid, topic, payload)
+                        sent[#sent + 1] = { pid = pid, topic = topic, payload = payload }
+                        return true, nil
+                    end,
+                },
+                channel = { select = function()
+                    cursor = cursor + 1
+                    local item = steps[cursor]
+                    if item.hook then item.hook() end
+                    if item.event then return { channel = events, value = item.event } end
+                    local data = type(item.data) == "function" and item.data() or item.data
+                    data.origin = item.sender
+                    return { channel = inbox, value = {
+                        topic = function() return "hub-topic" end,
+                        payload = function() return { data = function() return data end } end,
+                    } }
+                end },
+                consts = { HUB_NAME = "test:hub", HUB_TOPIC = "hub-topic", process_host = function() return "test:processes", nil end },
+                execution_ref = {
+                    load_turn = function(turn_ref)
+                        return { key = "chan-a", session_id = "session-a",
+                            start = { component_id = "responder-1", agent_id = "agent-1" },
+                            thread = { role = "channel" },
+                            inbound = { external_message_id = turn_ref.record_id },
+                            execution_ref = { owner_id = "automation.component", record_id = "responder-1", generation = 1 } }, nil
+                    end,
+                    resolve = function()
+                        if revoked then
+                            return nil, errors.new({ kind = errors.PERMISSION_DENIED,
+                                message = "authorizer role or delegation revoked",
+                                details = opts.typed_reason and { reason = opts.typed_reason } or { error_kind = "subject" } })
+                        end
+                        return { actor = {}, scope = {}, principal = { kind = "user", id = "u1" }, scope_name = "scope", meta = {} }, nil
+                    end,
+                },
+                responder_health = {
+                    reason = function(err, fallback)
+                        local details = type(err) == "userdata" and (err :: any):details() or nil
+                        if type(details) == "table" and type(details.reason) == "string" then return details.reason end
+                        return fallback
+                    end,
+                    report = function(id, reason, message, state)
+                        health_reports[#health_reports + 1] = { id = id, reason = reason, message = tostring(message or ""), state = state or "error" }
+                        return true, nil
+                    end,
+                    report_bridge = function(bridge, data)
+                        health_reports[#health_reports + 1] = { id = bridge.component_id, reason = data.reason, message = tostring(data.message or ""), state = data.state or "error" }
+                        return true, nil
+                    end,
+                },
+                turn_supervisor = { new = function()
+                    return {
+                        track = function(turn_ref) return turn_ref.record_id end,
+                        schedule_retry = function(turn_ref) retries[#retries + 1] = turn_ref.record_id end,
+                        recover = function() return true, nil end,
+                        timer = function() return nil end,
+                    }
+                end },
+            })
+            fixture.main({})
+            return { spawned = spawned, sent = sent, cancelled = cancelled, retries = retries, health_reports = health_reports }
+        end
+
+        test.it("transitions out of ready, tears down stale bridge, blocks unauthorized replies, and recovers when restored", function()
+            local res = drive_revocation({})
+            -- No turn was ever routed to the stale bridge pid:1 after revocation.
+            test.eq(#res.sent, 0)
+            -- Stale bridge pid:1 was cancelled upon mid-session revocation.
+            test.eq(res.cancelled[1], "pid:1")
+            -- Turn 1 spawned pid:1; Turn 2 did NOT spawn while revoked, then spawned pid:2 after restore.
+            test.eq(#res.spawned, 2)
+            test.eq(res.spawned[1].pid, "pid:1")
+            test.eq(res.spawned[2].pid, "pid:2")
+            test.eq(res.spawned[2].turn, "turn-2")
+            -- Health timeline: ready (turn 1) -> error (mid-session revocation, stale ready & exit ignored) -> error (retry while revoked) -> ready (recovered pid:2).
+            test.eq(#res.health_reports, 4)
+            test.eq(res.health_reports[1].state, "ready")
+            test.eq(res.health_reports[1].reason, "reply_sent")
+            test.eq(res.health_reports[2].id, "responder-1")
+            test.eq(res.health_reports[2].state, "error")
+            test.eq(res.health_reports[2].reason, "execution_identity_unavailable")
+            test.contains(res.health_reports[2].message, "revoked")
+            test.eq(res.health_reports[3].state, "error")
+            test.eq(res.health_reports[3].reason, "execution_identity_unavailable")
+            test.eq(res.health_reports[4].state, "ready")
+            test.eq(res.health_reports[4].reason, "reply_sent")
+            -- Turn 2 was retried while revoked.
+            test.is_true(#res.retries >= 2)
+        end)
+
+        test.it("preserves a typed revocation reason and recovers cleanly when access returns while draining", function()
+            local res = drive_revocation({ restore_while_draining = true, typed_reason = "delegation_revoked" })
+            test.eq(#res.sent, 0)
+            test.eq(res.cancelled[1], "pid:1")
+            test.eq(#res.spawned, 2)
+            test.eq(res.spawned[2].pid, "pid:2")
+            test.eq(res.spawned[2].turn, "turn-2")
+            test.eq(#res.health_reports, 3)
+            test.eq(res.health_reports[1].state, "ready")
+            test.eq(res.health_reports[2].state, "error")
+            test.eq(res.health_reports[2].reason, "delegation_revoked")
+            test.eq(res.health_reports[3].state, "ready")
+            test.eq(res.health_reports[3].reason, "reply_sent")
+        end)
+
+        test.it("supersedes a previously revoked bridge instead of routing to it if initial cancel failed", function()
+            local res = drive_revocation({ restore_while_draining = true, cancel_fails = true })
+            -- Even though initial cancel failed, the restored turn superseded pid:1 instead of routing to it.
+            test.eq(#res.sent, 0)
+            test.eq(#res.cancelled, 3)
+            test.eq(res.cancelled[1], "pid:1")
+            test.eq(res.cancelled[2], "pid:1")
+            test.eq(res.cancelled[3], "pid:2")
+            test.eq(#res.spawned, 2)
+            test.eq(res.spawned[2].pid, "pid:2")
+            test.eq(res.health_reports[2].state, "error")
+            test.eq(res.health_reports[3].state, "ready")
+        end)
+    end)
     test.describe("channel hub bridge-lifecycle policy", function()
         test.it("spawns when no bridge is recorded", function()
             test.eq(policy.decide_route(nil, "s1", "a1"), "spawn")

@@ -151,6 +151,48 @@ return { probe = probe, run = test.run_cases(function()
             end
         end)
 
+        test.it("combines legacy projections and v2 drive pins in one grouped page count", function()
+            local f = fixture(2)
+            local id_with_only_invalid_proj = f.ids[1]
+            local id_with_two_valid_proj = f.ids[2]
+            local db = assert(sql.get("app:db"))
+            execute(db, sql.builder.insert("kickside_retention_pin"):set_map({
+                thread_id = id_with_only_invalid_proj,
+                consumer_key = "drive:" .. uuid.v4() .. ":main",
+                cursor_seq = 0, generation = 1,
+            }))
+            execute(db, sql.builder.insert("kickside_retention_pin"):set_map({
+                thread_id = id_with_only_invalid_proj,
+                consumer_key = "projection:" .. uuid.v4(),
+                cursor_seq = 0, generation = 1,
+            }))
+            execute(db, sql.builder.insert("kickside_retention_pin"):set_map({
+                thread_id = id_with_only_invalid_proj,
+                consumer_key = "self:" .. id_with_only_invalid_proj,
+                cursor_seq = 0, generation = 1,
+            }))
+            execute(db, sql.builder.insert("kickside_retention_pin"):set_map({
+                thread_id = id_with_two_valid_proj,
+                consumer_key = "drive:" .. uuid.v4() .. ":main",
+                cursor_seq = 0, generation = 1,
+            }))
+            db:release()
+
+            local page = call(f.owner, { method = "traced_page", options = { limit = 10 } })
+            test.is_nil(page.error)
+            local counts_by_id = {}
+            for _, row in ipairs(page.rows) do counts_by_id[row.webhook_id] = row.subscriber_count end
+            test.eq(counts_by_id[id_with_only_invalid_proj], 1)
+            test.eq(counts_by_id[id_with_two_valid_proj], 3)
+            local count_queries = 0
+            for _, selection in ipairs(page.selections) do
+                if table.concat(selection, ","):find("COUNT(*) AS count", 1, true) then
+                    count_queries = count_queries + 1
+                end
+            end
+            test.eq(count_queries, 1)
+        end)
+
         test.it("bounds defaults and maximums and rejects malformed cursors", function()
             local f = fixture()
             local page = call(f.owner, { method = "list_page" })
