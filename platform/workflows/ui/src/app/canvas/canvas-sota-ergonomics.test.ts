@@ -617,6 +617,7 @@ describe('P0-3 Core Graph Ergonomics', () => {
 
       // Edge insert picker clamps off-screen display coordinates while placing at the original click point.
       expect(DROP_PICKER_ESTIMATED_WIDTH).toBe(264)
+      expect(DROP_PICKER_ESTIMATED_HEIGHT).toBe(344)
       menu.openEdgeInsertPicker('e1', { x: 950, y: 750 })
       expect(menu.dropPicker.value).toEqual({
         x: 800 - DROP_PICKER_ESTIMATED_WIDTH - MENU_VIEWPORT_PAD,

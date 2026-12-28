@@ -911,9 +911,6 @@ local function define_tests()
 
             -- Failure cases: lookup error, open error, join error must log warnings (never silently drop).
             local real_scope_entry = { id = "kickside.settings:changes", kind = "pg.scope", meta = {}, data = {} }
-            local function make_reg_version(ver_id: string): any
-                return { id = function(): string return ver_id end }
-            end
             local function run_with_settings_stubs(reg_stub: any, pg_stub: any, wake_on_settings: boolean?): ({ any }, number)
                 local warns: { any } = {}
                 local steps = wake_on_settings and { "settings", "events" } or { "events" }
@@ -941,70 +938,80 @@ local function define_tests()
             test.contains(lookup_warns[1].msg, "lookup failed")
 
             local open_warns = run_with_settings_stubs(
-                {
-                    get = function(): (table, nil) return real_scope_entry, nil end,
-                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
-                },
+                { get = function(): (table, nil) return real_scope_entry, nil end },
                 { open = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "open denied" }) end }
             )
             test.eq(#open_warns, 1)
             test.contains(open_warns[1].msg, "open failed")
 
+            local join_released = 0
             local join_warns = run_with_settings_stubs(
-                {
-                    get = function(): (table, nil) return real_scope_entry, nil end,
-                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
-                },
+                { get = function(): (table, nil) return real_scope_entry, nil end },
                 { open = function(): (table, nil)
-                    return { join = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "join denied" }) end }, nil
+                    return {
+                        join = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "join denied" }) end,
+                        release = function(): () join_released = join_released + 1 end,
+                    }, nil
                 end }
             )
             test.eq(#join_warns, 1)
             test.contains(join_warns[1].msg, "subscription failed")
+            test.eq(join_released, 1, "failed scope:join must release the opened pg scope handle")
 
-            -- Happy path: joins group, listens on kickside.settings.changed via process.listen, and wakes immediately.
+            -- Happy path: joins group, listens on kickside.settings.changed via process.listen, wakes immediately,
+            -- and calls leave + release on CANCEL exit without leaking handles.
             local joined_group: string? = nil
+            local happy_left = 0
+            local happy_released = 0
             local ok_warns, tick_count = run_with_settings_stubs(
-                {
-                    get = function(): (table, nil) return real_scope_entry, nil end,
-                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
-                },
+                { get = function(): (table, nil) return real_scope_entry, nil end },
                 { open = function(): (table, nil)
-                    return { join = function(_self: any, group: string): (boolean, nil) joined_group = group; return true, nil end }, nil
+                    return {
+                        join = function(_self: any, group: string): (boolean, nil) joined_group = group; return true, nil end,
+                        leave = function(_self: any, group: string): (boolean, nil)
+                            test.eq(group, "kickside.settings.subscribers")
+                            happy_left = happy_left + 1
+                            return true, nil
+                        end,
+                        release = function(): () happy_released = happy_released + 1 end,
+                    }, nil
                 end },
                 true
             )
             test.eq(#ok_warns, 0)
             test.eq(joined_group, "kickside.settings.subscribers")
             test.eq(tick_count, 2, "boot tick + immediate wake tick on settings listener channel")
+            test.eq(happy_left, 1, "CANCEL must call scope:leave before exit")
+            test.eq(happy_released, 1, "CANCEL must call scope:release before exit")
 
-            -- Registry commit when settings scope is removed, recreated, or registry version advances
-            -- re-subscribes cleanly without duplicate joins when current_version():id() is unchanged.
-            local phase = 1
+            -- Scope lifecycle across registry commits + listener channel close:
+            -- 1) Unrelated registry.commit keeps existing live scope (no redundant open/join/leak).
+            -- 2) Scope removal (NOT_FOUND) calls unlisten + leave + release.
+            -- 3) Scope re-mount opens + joins + listens cleanly.
+            -- 4) Listener channel close (ok = false) calls unlisten + leave + release, then re-subscribes.
+            -- 5) Final CANCEL calls unlisten + leave + release cleanly.
+            local scope_present = true
+            local open_calls = 0
             local join_calls = 0
-            local re_driver = make_driver({ "registry", "registry", "registry", "registry", "events" },
+            local leave_calls = 0
+            local release_calls = 0
+            local re_driver = make_driver({ "registry", "registry", "registry", "settings", "events" },
                 { 60000, 60000, 60000, 60000, 60000 })
             re_driver.deps.registry = {
                 get = function(): (any, any)
-                    if phase == 2 then
+                    if not scope_present then
                         return nil, errors.new({ kind = errors.NOT_FOUND, message = "removed" })
                     end
                     return real_scope_entry, nil
                 end,
-                current_version = function(): (any, nil)
-                    if phase >= 4 then
-                        return make_reg_version("rev-2"), nil
-                    end
-                    return make_reg_version("rev-1"), nil
-                end,
             }
             re_driver.deps.pg = {
                 open = function(): (table, nil)
+                    open_calls = open_calls + 1
                     return {
-                        join = function(): (boolean, nil)
-                            join_calls = join_calls + 1
-                            return true, nil
-                        end,
+                        join = function(): (boolean, nil) join_calls = join_calls + 1; return true, nil end,
+                        leave = function(): (boolean, nil) leave_calls = leave_calls + 1; return true, nil end,
+                        release = function(): () release_calls = release_calls + 1 end,
                     }, nil
                 end,
             }
@@ -1014,19 +1021,26 @@ local function define_tests()
                 local picked = orig_re_select(cases)
                 if picked.channel.kind == "registry" then
                     commit_idx = commit_idx + 1
-                    -- commit 1: removed (phase 2); commit 2: recreated at rev-1 (phase 3);
-                    -- commit 3: registry version bumped to rev-2 (phase 4); commit 4: unchanged rev-2 (phase 5).
-                    phase = commit_idx + 1
+                    -- commit 1: unrelated commit while present -> keep live scope (0 extra opens)
+                    -- commit 2: scope removed -> unlisten + leave + release
+                    -- commit 3: scope re-mounted -> open + join + listen
+                    scope_present = (commit_idx ~= 2)
+                elseif picked.channel.kind == "settings" then
+                    -- Simulate closed settings listener channel -> unsubscribe (leave+release) and re-subscribe.
+                    picked.ok = false
+                    picked.value = nil
                 end
                 return picked
             end
             maintenance_loop.run(re_driver.deps)
-            test.eq(join_calls, 3,
-                "must join on boot (rev-1), re-join after removal/recreate (rev-1), re-join on registry version bump (rev-2), and skip unchanged version")
-            test.eq(#re_driver.settings_listeners, 2,
-                "must unlisten on scope removal and reuse listener across live registry version bumps")
-            test.is_true(re_driver.settings_listeners[1].closed)
-            test.is_true(re_driver.settings_listeners[2].closed)
+            test.eq(open_calls, 3, "must open on boot, after removal/remount, and after listener close (NOT on unrelated commit)")
+            test.eq(join_calls, 3)
+            test.eq(leave_calls, 3, "every joined scope must be left on removal, listener close, and CANCEL")
+            test.eq(release_calls, 3, "every opened scope must be released with zero handle leaks")
+            test.eq(#re_driver.settings_listeners, 3)
+            for i = 1, 3 do
+                test.is_true(re_driver.settings_listeners[i].closed, "listener #" .. tostring(i) .. " must be unlistened")
+            end
         end)
 
         test.it("wakes live maintenance_loop via real pg.open, scope:join, process.listen, and broadcast_local under settings_changes_subscribe policy", function()

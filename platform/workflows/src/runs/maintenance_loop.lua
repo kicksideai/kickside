@@ -35,69 +35,6 @@ local function migrations_applied(): (boolean?, error?)
     return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
-local function registry_version_id(reg: any): string?
-    if type(reg.current_version) ~= "function" then return nil end
-    local version, ver_err = reg.current_version()
-    if ver_err or not version or type(version.id) ~= "function" then return nil end
-    return tostring(version:id())
-end
-
-local function close_settings_listener(proc: any, ch: any?): ()
-    if ch ~= nil and type(proc.unlisten) == "function" then
-        proc.unlisten(ch)
-    end
-end
-
-local function subscribe_settings_changes(
-    reg: any,
-    pg_mod: any,
-    proc: any,
-    log: any,
-    current_version_id: string?,
-    current_ch: any?
-): (any?, string?)
-    local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
-    if lookup_err then
-        if not errors.is(lookup_err, errors.NOT_FOUND) then
-            log:warn("workflow maintenance settings change scope lookup failed", {
-                scope = SETTINGS_CHANGES_SCOPE,
-                error = tostring(lookup_err),
-            })
-        end
-        close_settings_listener(proc, current_ch)
-        return nil, nil
-    end
-    if not scope_entry then
-        close_settings_listener(proc, current_ch)
-        return nil, nil
-    end
-    local version_id = registry_version_id(reg)
-    if current_ch ~= nil and current_version_id ~= nil and version_id ~= nil and current_version_id == version_id then
-        return current_ch, current_version_id
-    end
-    local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
-    if open_err or not scope then
-        log:warn("workflow maintenance settings change scope open failed", {
-            scope = SETTINGS_CHANGES_SCOPE,
-            error = tostring(open_err or "nil scope"),
-        })
-        close_settings_listener(proc, current_ch)
-        return nil, nil
-    end
-    local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
-    if join_err then
-        log:warn("workflow maintenance settings change subscription failed", {
-            scope = SETTINGS_CHANGES_SCOPE,
-            group = SETTINGS_CHANGE_SUBSCRIBERS,
-            error = tostring(join_err),
-        })
-        close_settings_listener(proc, current_ch)
-        return nil, nil
-    end
-    local ch = current_ch or proc.listen(SETTINGS_CHANGE_TOPIC)
-    return ch, version_id
-end
-
 local function run(dependencies: any): ()
     local clock = dependencies.time or time
     local select = dependencies.channel or channel
@@ -135,7 +72,72 @@ local function run(dependencies: any): ()
 
     local inbox = proc.inbox()
     local process_events = proc.events()
-    local settings_ch, settings_version_id = subscribe_settings_changes(reg, pg_mod, proc, log, nil, nil)
+    local settings_scope: any = nil
+    local settings_ch: any = nil
+
+    local function unsubscribe_settings_changes(): ()
+        if settings_ch ~= nil and type(proc.unlisten) == "function" then
+            proc.unlisten(settings_ch)
+        end
+        settings_ch = nil
+        if settings_scope ~= nil then
+            local scope: any = settings_scope
+            settings_scope = nil
+            if type(scope.leave) == "function" then
+                scope:leave(SETTINGS_CHANGE_SUBSCRIBERS)
+            end
+            if type(scope.release) == "function" then
+                scope:release()
+            end
+        end
+    end
+
+    local function subscribe_settings_changes(): ()
+        local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
+        if lookup_err then
+            if not errors.is(lookup_err, errors.NOT_FOUND) then
+                log:warn("workflow maintenance settings change scope lookup failed", {
+                    scope = SETTINGS_CHANGES_SCOPE,
+                    error = tostring(lookup_err),
+                })
+            end
+            unsubscribe_settings_changes()
+            return
+        end
+        if not scope_entry then
+            unsubscribe_settings_changes()
+            return
+        end
+        if settings_scope ~= nil and settings_ch ~= nil then
+            return
+        end
+        local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
+        if open_err or not scope then
+            log:warn("workflow maintenance settings change scope open failed", {
+                scope = SETTINGS_CHANGES_SCOPE,
+                error = tostring(open_err or "nil scope"),
+            })
+            unsubscribe_settings_changes()
+            return
+        end
+        local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
+        if join_err then
+            log:warn("workflow maintenance settings change subscription failed", {
+                scope = SETTINGS_CHANGES_SCOPE,
+                group = SETTINGS_CHANGE_SUBSCRIBERS,
+                error = tostring(join_err),
+            })
+            if type((scope :: any).release) == "function" then
+                (scope :: any):release()
+            end
+            unsubscribe_settings_changes()
+            return
+        end
+        settings_scope = scope
+        settings_ch = proc.listen(SETTINGS_CHANGE_TOPIC)
+    end
+
+    subscribe_settings_changes()
     local retry_at: string? = nil
     local retry_recovery = false
     local dataflow_after: OrphanCursor? = nil
@@ -144,6 +146,7 @@ local function run(dependencies: any): ()
     local function arm_retry(): ()
         local settings, settings_err = owner_policy.policy()
         if settings_err or not settings then
+            unsubscribe_settings_changes()
             error("workflow maintenance policy unavailable after recovery failure: " .. tostring(settings_err), 0)
         end
         retry_at = retry_deadline(clock, settings)
@@ -189,7 +192,10 @@ local function run(dependencies: any): ()
             local wait_ms: number? = deadline_ms
             if retry_at then
                 local retry_ms, retry_err = runtime_time.until_ms(retry_at)
-                if retry_err or retry_ms == nil then error("workflow maintenance retry deadline is invalid", 0) end
+                if retry_err or retry_ms == nil then
+                    unsubscribe_settings_changes()
+                    error("workflow maintenance retry deadline is invalid", 0)
+                end
                 if wait_ms == nil or (wait_ms :: number) <= 0 or retry_ms < (wait_ms :: number) then
                     wait_ms = retry_ms
                 end
@@ -205,32 +211,38 @@ local function run(dependencies: any): ()
             end
             local selected = select.select(cases)
             if selected.channel == process_events then
-                if selected.ok == false then error("workflow maintenance process event channel closed", 0) end
+                if selected.ok == false then
+                    unsubscribe_settings_changes()
+                    error("workflow maintenance process event channel closed", 0)
+                end
                 local event = selected.value
                 if event and event.kind == proc.event.CANCEL then
-                    close_settings_listener(proc, settings_ch)
+                    unsubscribe_settings_changes()
                     subscription:close()
                     wake.unregister()
                     return
                 elseif event and event.kind == proc.event.OUTDATED then
-                    close_settings_listener(proc, settings_ch)
+                    unsubscribe_settings_changes()
                     subscription:close()
                     proc.upgrade()
                 end
             elseif selected.channel == registry_channel then
-                if selected.ok == false then error("workflow maintenance registry subscription closed", 0) end
-                settings_ch, settings_version_id = subscribe_settings_changes(
-                    reg, pg_mod, proc, log, settings_version_id, settings_ch)
+                if selected.ok == false then
+                    unsubscribe_settings_changes()
+                    error("workflow maintenance registry subscription closed", 0)
+                end
+                subscribe_settings_changes()
                 continue_immediately = run_tick(false)
             elseif settings_ch ~= nil and selected.channel == settings_ch then
                 if selected.ok == false then
-                    close_settings_listener(proc, settings_ch)
-                    settings_ch, settings_version_id = subscribe_settings_changes(reg, pg_mod, proc, log, nil, nil)
+                    unsubscribe_settings_changes()
+                    subscribe_settings_changes()
                 else
                     continue_immediately = run_tick(false)
                 end
             elseif selected.channel == inbox then
                 if selected.ok == false then
+                    unsubscribe_settings_changes()
                     error("workflow maintenance inbox channel closed", 0)
                 end
                 local message = selected.value

@@ -962,6 +962,7 @@ const {
 dismissCanvasMenus = () => {
   if (nodeMenu.value) { closeNodeMenu(); return true }
   if (paneMenu.value) { closePaneMenu(); return true }
+  if (dropPicker.value) { closeDropPicker(); return true }
   return false
 }
 
