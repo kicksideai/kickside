@@ -45,6 +45,20 @@ export function normalizeNodeStatus(status: string): NodeRunStatus {
   return 'idle'
 }
 
+function headerDurationMs(header: RunNodeHeader, status: NodeRunStatus): number | undefined {
+  if (typeof header.duration_ms === 'number' && Number.isFinite(header.duration_ms) && header.duration_ms >= 0) {
+    return Math.round(header.duration_ms)
+  }
+  if (status !== 'completed' && status !== 'failed') return undefined
+  const startRaw = header.started_at || header.created_at
+  const endRaw = header.finished_at || header.updated_at
+  if (!startRaw || !endRaw) return undefined
+  const start = Date.parse(startRaw)
+  const end = Date.parse(endRaw)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined
+  return Math.round(end - start)
+}
+
 // Fold live dataflow node headers into a RunState the canvas renders. Node status maps
 // through normalizeNodeStatus keyed on def_node_id; an edge lights active while its
 // target is running/pending off a completed source, and done once both ends complete.
@@ -52,16 +66,21 @@ export function runStateFromHeaders(doc: WfDoc, headers: RunNodeHeader[], runSta
   const status = runStatus.toLowerCase()
   const active = isLiveRunStatus(status)
   const node: Record<string, NodeRunStatus> = {}
+  const durationMs: Record<string, number> = {}
+  const answerRoute: Record<string, string> = {}
   for (const id of Object.keys(doc.nodes)) node[id] = 'idle'
   for (const h of headers) {
     if (!h.def_node_id || !(h.def_node_id in doc.nodes)) continue
-    let status = normalizeNodeStatus(h.status)
+    let nodeStatus = normalizeNodeStatus(h.status)
     // A declared wait Block reads as "awaiting" rather than "running", but only
     // while the run is live; a terminal run has no pause.
-    if (active && kindWaits(doc.nodes[h.def_node_id].kind, doc.nodes[h.def_node_id].ref) && (status === 'running' || status === 'pending')) {
-      status = 'awaiting'
+    if (active && kindWaits(doc.nodes[h.def_node_id].kind, doc.nodes[h.def_node_id].ref) && (nodeStatus === 'running' || nodeStatus === 'pending')) {
+      nodeStatus = 'awaiting'
     }
-    node[h.def_node_id] = status
+    node[h.def_node_id] = nodeStatus
+    const ms = headerDurationMs(h, nodeStatus)
+    if (ms !== undefined) durationMs[h.def_node_id] = ms
+    if (nodeStatus === 'awaiting' && h.answer_route) answerRoute[h.def_node_id] = h.answer_route
   }
   // Start/Finish/Error are interface declarations and intentionally have no engine
   // headers. Project them from the authoritative run lifecycle so the canvas remains
@@ -83,17 +102,19 @@ export function runStateFromHeaders(doc: WfDoc, headers: RunNodeHeader[], runSta
     else if (src === 'completed' && (tgt === 'running' || tgt === 'pending' || tgt === 'awaiting')) edge[e.id] = 'active'
     else edge[e.id] = 'idle'
   }
-  return { active, node, edge }
+  return { active, node, edge, durationMs, answerRoute }
 }
 
 export interface RunState {
   active: boolean
   node: Record<string, NodeRunStatus>
   edge: Record<string, EdgeRunStatus>
+  durationMs?: Record<string, number>
+  answerRoute?: Record<string, string>
 }
 
 export function idleRunState(): RunState {
-  return { active: false, node: {}, edge: {} }
+  return { active: false, node: {}, edge: {}, durationMs: {}, answerRoute: {} }
 }
 
 // A run enters through the Start boundary node — it declares the run input. Returns the

@@ -2,7 +2,20 @@
 // @keydown handler. Editing keys are ignored while a form field is focused (the
 // chestor isEditingTarget pattern).
 
-export type WfAction = 'undo' | 'redo' | 'delete' | 'escape' | 'palette' | 'fit' | 'zoom-selection' | null
+export type WfAction =
+  | 'undo'
+  | 'redo'
+  | 'delete'
+  | 'escape'
+  | 'palette'
+  | 'fit'
+  | 'zoom-selection'
+  | 'copy'
+  | 'paste'
+  | 'duplicate'
+  | 'select-all'
+  | 'run'
+  | null
 
 export interface KeyLike {
   key: string
@@ -28,6 +41,11 @@ export function resolveAction(e: KeyLike): WfAction {
   if (isEditingTarget(e.target)) return null
   if (mod && (e.key === 'z' || e.key === 'Z')) return e.shiftKey ? 'redo' : 'undo'
   if (mod && (e.key === 'y' || e.key === 'Y')) return 'redo'
+  if (mod && !e.shiftKey && (e.key === 'c' || e.key === 'C')) return 'copy'
+  if (mod && !e.shiftKey && (e.key === 'v' || e.key === 'V')) return 'paste'
+  if (mod && !e.shiftKey && (e.key === 'd' || e.key === 'D')) return 'duplicate'
+  if (mod && !e.shiftKey && (e.key === 'a' || e.key === 'A')) return 'select-all'
+  if (mod && e.key === 'Enter') return 'run'
   // The canvas-tool convention pair: Shift+1 fits the graph, Shift+2 the selection.
   if (e.shiftKey && !mod && (e.key === '1' || e.key === '!')) return 'fit'
   if (e.shiftKey && !mod && (e.key === '2' || e.key === '@')) return 'zoom-selection'

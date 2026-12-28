@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Per-workflow client draft store for pinned test outputs.
-// Lets builders freeze a step's latest output snapshot so downstream steps and
-// mappers can iterate without re-running expensive LLM/API calls.
+// Per-workflow client draft store for locally pinned sample outputs.
+// Lets builders save a local snapshot for inspecting this step and downstream Input
+// tabs while authoring; test runs still execute all steps on the server.
 
 const STORAGE_PREFIX = 'kickside.wf.pinned_outputs:'
 

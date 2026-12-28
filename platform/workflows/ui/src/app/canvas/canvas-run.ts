@@ -27,6 +27,7 @@ export function useCanvasRun(ctx: RunCtx) {
   // Simulate compiles the current canvas into a transient real run. The initial read and
   // subsequent relay-driven reads project real Dataflow node state onto the canvas.
   const runId = ref<string | null>(null)
+  const latestRun = ref<RunRow | null>(null)
   let refreshInFlight = false
   function stopRun() {
     runId.value = null
@@ -44,6 +45,7 @@ export function useCanvasRun(ctx: RunCtx) {
     try {
       const { run, nodes, errorRouted } = await getRun(workflowId, id)
       if (runId.value !== id) return
+      latestRun.value = run
       const live = isLiveRunStatus(run.status)
       runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
       rebuild()
@@ -77,11 +79,22 @@ export function useCanvasRun(ctx: RunCtx) {
     runsLoading.value = true
     runsError.value = ''
     try {
-      runRows.value = await listRuns(workflowId, 20)
+      const rows = await listRuns(workflowId, 20)
+      runRows.value = rows
+      if (rows.length && !latestRun.value) latestRun.value = rows[0]
     } catch (e) {
       runsError.value = humanError(e, 'Couldn’t load runs.')
     } finally {
       runsLoading.value = false
+    }
+  }
+  async function seedLatestRun() {
+    if (latestRun.value) return
+    try {
+      const rows = await listRuns(workflowId, 1)
+      if (rows.length && !latestRun.value) latestRun.value = rows[0]
+    } catch {
+      // Non-blocking enrichment: edit-mode I/O tabs degrade gracefully if run history fails.
     }
   }
   function toggleRuns() {
@@ -99,6 +112,7 @@ export function useCanvasRun(ctx: RunCtx) {
       // The user may have picked another run, or exited, while this was in flight.
       if (viewingRun.value?.run_id !== row.run_id) return
       viewingRun.value = run
+      latestRun.value = run
       viewingNodeHeaders.value = nodes
       runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
       rebuild()
@@ -199,6 +213,7 @@ export function useCanvasRun(ctx: RunCtx) {
 
   return {
     runId,
+    latestRun,
     runsOpen,
     runRows,
     runsLoading,
@@ -214,6 +229,7 @@ export function useCanvasRun(ctx: RunCtx) {
     canRunSimulate,
     stopRun,
     loadRuns,
+    seedLatestRun,
     toggleRuns,
     viewRun,
     openSim,

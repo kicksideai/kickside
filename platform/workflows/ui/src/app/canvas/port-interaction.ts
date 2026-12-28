@@ -16,8 +16,13 @@ export interface PortAnchorRect {
 export interface CanvasPortInteraction {
   activePortKey: Ref<string | null>
   hoveredNodeId: Ref<string | null>
+  hoveredEdgeId: Ref<string | null>
+  readOnly: Ref<boolean>
   onPortClick: (nodeId: string, portId: string, rect: PortAnchorRect) => void
   onNodeHover: (nodeId: string | null) => void
+  onEdgeHover: (edgeId: string | null) => void
+  onEdgeInsert: (edgeId: string, point: { x: number; y: number }) => void
+  onOpenAnswerRoute?: (route: string) => void
 }
 
 export const CANVAS_PORT_INTERACTION_KEY: InjectionKey<CanvasPortInteraction> = Symbol('wf-canvas-port-interaction')

@@ -19,13 +19,14 @@ exports[`RunNodeOutput — real failed-agent run > matches the captured drawer s
   </div>
   <div class="wf-panel-label">Refund Triage</div>
   <p class="wf-run-status"><span class="p-tag p-component p-tag-danger wf-run-status-tag" data-p="danger" data-pc-name="tag" pc11="" data-pc-section="root"><!----><span class="p-tag-label" data-pc-section="label">Failed</span></span><span class="wf-run-timing"><i class="ic" data-icon="tabler:clock" aria-hidden="true"></i>3.6s</span></p>
+  <!--v-if-->
   <div class="wf-run-fail">
     <div class="wf-run-fail-h"><i class="ic" data-icon="tabler:alert-triangle" aria-hidden="true"></i><span>This step failed.</span></div>
     <!--v-if-->
     <p class="wf-run-fail-note">No further detail was recorded for this failure. Re-run with the same input to try again, or open the step to adjust it.</p>
   </div>
   <div class="wf-pin-bar">
-    <div class="wf-pin-bar-txt"><strong>Pin test output</strong><small>Freeze this output to test downstream steps without re-running.</small></div><button type="button" class="wf-pin-btn"><i class="ic" data-icon="tabler:pin" aria-hidden="true"></i><span>Pin data</span></button>
+    <div class="wf-pin-bar-txt"><strong>Pin test output</strong><small>Save this output locally to inspect while editing downstream steps.</small></div><button type="button" class="wf-pin-btn"><i class="ic" data-icon="tabler:pin" aria-hidden="true"></i><span>Pin data</span></button>
   </div>
   <!--v-if-->
   <div class="p-panel p-component p-panel-toggleable wf-payload" data-p="toggleable" data-pc-name="panel" pc13="" data-pc-section="root">

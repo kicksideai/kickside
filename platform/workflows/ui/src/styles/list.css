@@ -80,7 +80,7 @@ header.wf-head-unified .wf-group-select.p-select,
 }
 .wf-af-label { color: var(--p-text-muted-color); font-weight: 600; }
 .wf-af-pill {
-  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 6px 0 9px;
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px;
   border-radius: 99px; font-size: 11.5px; font-weight: 600;
   background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground));
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 30%, transparent);
@@ -374,7 +374,7 @@ header.wf-head-unified .wf-group-select.p-select,
 }
 .wf-card-tags { min-height: 22px; }
 .wf-card-foot {
-  padding: 7px 10px 7px 14px; border-top: 1px solid var(--p-content-border-color);
+  padding: 8px 14px; border-top: 1px solid var(--p-content-border-color);
   background: color-mix(in srgb, var(--p-text-color) 2%, var(--p-content-background));
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
@@ -455,7 +455,7 @@ header.wf-head-unified .wf-group-select.p-select,
 .wf-pop-chip-cnt { font-size: 10.5px; opacity: 0.72; }
 .wf-pop-chip-rm {
   border: 0; background: transparent; color: inherit; cursor: pointer;
-  padding: 0 0 0 2px; font-size: 13px; line-height: 1;
+  padding: 0 2px; font-size: 13px; line-height: 1;
 }
 .wf-pop-empty { font-size: 12px; color: var(--p-text-muted-color); }
 

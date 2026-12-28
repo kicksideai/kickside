@@ -79,7 +79,7 @@ describe('Retry inspector', () => {
   })
   it('ships the published run panel layout in the inline stylesheet too', () => {
     expect(readFileSync(resolve('src/app/panels/PublishedRunPanel.vue'), 'utf8')).not.toContain('<style')
-    expect(readFileSync(resolve('src/styles/panels.css'), 'utf8')).toContain('.wf-published-run header')
+    expect(readFileSync(resolve('src/styles/panels.css'), 'utf8')).toContain('.wf-published-run-dialog')
   })
   it('edits non-retryable kinds as an array and preserves the policy', async () => {
     const wrapper = mount(RetryPolicyPanel, { props: { node, execution: defaults } })

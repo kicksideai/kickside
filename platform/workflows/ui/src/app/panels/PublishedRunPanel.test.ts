@@ -10,7 +10,12 @@ vi.mock('../api/versions', () => versions)
 const launcher = defineComponent({ props: ['tag', 'attrs'], template: '<div data-testid="launcher" />' })
 const schema = defineComponent({ props: ['schema', 'modelValue'], emits: ['valid', 'update:modelValue'], template: '<div />' })
 const inputSchema = { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] }
-function create() { return mount(Panel, { props: { workflowId: 'flow', publishedVersion: 2 }, global: { stubs: { WcMount: launcher, SchemaEditor: schema } } }) }
+function create() {
+  return mount(Panel, {
+    props: { workflowId: 'flow', publishedVersion: 2 },
+    global: { stubs: { teleport: true, WcMount: launcher, SchemaEditor: schema } },
+  })
+}
 beforeEach(() => { versions.getWorkflowVersion.mockReset(); versions.getWorkflowVersion.mockResolvedValue({ version: 2, input_schema: inputSchema }) })
 describe('BOT-WORKFLOW-PUBLISHED-LAUNCH', () => {
   it('reads frozen schema and passes fixed target/input and existing parent to the shared launcher', async () => {
