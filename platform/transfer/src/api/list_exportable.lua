@@ -1,6 +1,7 @@
 -- GET /api/v1/transfer/exportable[?q=...]
 --
--- The picker's data source. Lists the CURRENT actor's own components, filtered to
+-- The picker's data source. Lists the CURRENT actor's components on which the
+-- caller holds ADMIN access (matching POST /api/v1/transfer/export), filtered to
 -- those whose impl binding is exportable — i.e. it declares meta.portable_schema
 -- (shell-exportable) OR implements kickside.contract:portable (data-bearing). This
 -- is a capability check on the binding, not a tag. Default actor-scoped read.
@@ -8,10 +9,10 @@
 local http = require("http")
 local security = require("security")
 local registry = require("registry")
-local contract = require("contract")
 local consts = require("consts")
+local component = require("component")
+local http_errors = require("http_errors")
 
-local SERVICE = "kickside.component:component_service"
 local PORTABLE_CONTRACT = consts.PORTABLE_CONTRACT
 
 local function meta_of(entry: any): any
@@ -50,7 +51,6 @@ local function handler()
     res:set_content_type(http.CONTENT.JSON)
 
     local actor = security.actor()
-    local scope = security.scope()
     if not actor then
         res:set_status(http.STATUS.UNAUTHORIZED)
         res:write_json({ success = false, error = "authentication required" })
@@ -59,30 +59,19 @@ local function handler()
 
     local impls = exportable_impls()
 
-    local def, derr = contract.get(SERVICE)
-    if not def then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "service: " .. tostring(derr) })
-        return
-    end
-    local inst, open_err = def:with_actor(actor):with_scope(scope):open()
-    if open_err or not inst then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "open: " .. tostring(open_err) })
-        return
-    end
-    local page, query_err = inst:query({})
+    -- Export requires ADMIN on each component, so only list components the caller
+    -- holds ADMIN access on.
+    local rows, query_err = component.query({ access_mask = component.ACCESS.ADMIN })
     if query_err then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "query: " .. tostring(query_err) })
+        res:set_status(http_errors.classify(query_err))
+        res:write_json(http_errors.response(query_err, { message = "failed to list exportable components" }))
         return
     end
 
-    local rows: any = (type(page) == "table" and (page :: any).components) or page or {}
     local q = string.lower(tostring(req:query("q") or ""))
 
     local out: { any } = {}
-    for _, comp in ipairs(rows :: { any }) do
+    for _, comp in ipairs((rows or {}) :: { any }) do
         local impl_id: any = (comp :: any).impl_id
         local exp: any = (type(impl_id) == "string") and impls[impl_id] or nil
         if exp then

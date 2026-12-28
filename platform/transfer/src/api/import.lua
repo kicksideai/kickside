@@ -14,6 +14,7 @@ local contract = require("contract")
 local orchestrator = require("orchestrator")
 local consts = require("consts")
 local portable_io = require("portable_io")
+local http_errors = require("http_errors")
 
 local SCRATCH_DIR = consts.SCRATCH_DIR
 local DEFAULT_MULTIPART_MEMORY_BYTES = 2147483648
@@ -118,8 +119,9 @@ local function handler()
     local _, cleanup_err = orchestrator.discard(staged)
     if cleanup_err then return nil, cleanup_err end
     if not result then
-        res:set_status(http.STATUS.BAD_REQUEST)
-        res:write_json({ success = false, error = tostring(err) })
+        local err_value = err or errors.new({ kind = errors.INTERNAL, message = "failed to import transfer package" })
+        res:set_status(http_errors.classify(err_value))
+        res:write_json(http_errors.response(err_value, { message = "failed to import transfer package" }))
         return
     end
 

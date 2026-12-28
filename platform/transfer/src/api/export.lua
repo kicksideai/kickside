@@ -9,6 +9,7 @@ local json = require("json")
 local fs = require("fs")
 local security = require("security")
 local orchestrator = require("orchestrator")
+local http_errors = require("http_errors")
 
 local function handler()
     local res = http.response()
@@ -50,9 +51,10 @@ local function handler()
     -- any KB size); we then stream that file to the client chunked and discard it.
     local info, err = orchestrator.export(ids)
     if not info then
+        local err_value = err or errors.new({ kind = errors.INTERNAL, message = "failed to export transfer package" })
         res:set_content_type(http.CONTENT.JSON)
-        res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "failed to export transfer package" })
+        res:set_status(http_errors.classify(err_value))
+        res:write_json(http_errors.response(err_value, { message = "failed to export transfer package" }))
         return
     end
 

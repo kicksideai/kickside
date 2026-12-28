@@ -16,6 +16,7 @@ entries:
       security: app:import_http_security
       orchestrator: app:orchestrator_fault_adapter
       fs: app:orchestrator_fault_fs
+      http_errors: kickside.contract:http_errors
   - name: export_http_errors_test
     kind: function.lua
     meta: {type: test, suite: transfer}
@@ -60,6 +61,7 @@ entries:
       fs: app:orchestrator_fault_fs
       consts: kickside.transfer:consts
       portable_io: kickside.component.portability:portable_io
+      http_errors: kickside.contract:http_errors
   - name: import_http_errors_test
     kind: function.lua
     meta: {type: test, suite: transfer}
@@ -322,3 +324,64 @@ entries:
       test: wippy.test:test
       state: app:orchestrator_fault_state
       orchestrator: app:orchestrator_fault_adapter
+
+  - name: test_exportable_status
+    kind: function.lua
+    source: file://test_exportable_status.lua
+    method: get_status
+
+  - name: test_exportable_binding
+    kind: contract.binding
+    meta:
+      portable_schema:
+        context: true
+    contracts:
+      - contract: kickside.contract:component
+        methods:
+          get_status: app:test_exportable_status
+
+  - name: transfer_acl_http_fixture
+    kind: library.lua
+    source: file://transfer_acl_http_fixture.lua
+
+  - name: list_exportable_live_subject
+    kind: library.lua
+    source: file://list_exportable_live_subject.lua
+    modules: [security, registry]
+    imports:
+      http: app:transfer_acl_http_fixture
+      consts: kickside.transfer:consts
+      component: kickside.component:component
+      http_errors: kickside.contract:http_errors
+
+  - name: export_live_subject
+    kind: library.lua
+    source: file://export_live_subject.lua
+    modules: [json, security, fs]
+    imports:
+      http: app:transfer_acl_http_fixture
+      orchestrator: kickside.transfer:orchestrator
+      http_errors: kickside.contract:http_errors
+
+  - name: transfer_acl_live_runner
+    kind: function.lua
+    source: file://transfer_acl_live_runner.lua
+    method: call
+    imports:
+      http_fixture: app:transfer_acl_http_fixture
+      list_exportable: app:list_exportable_live_subject
+      export_handler: app:export_live_subject
+
+  - name: transfer_acl_http_test
+    kind: function.lua
+    meta:
+      type: test
+      suite: transfer
+      comment: End-to-end ACL and HTTP error classification regression tests for GET /transfer/exportable and POST /transfer/export.
+    source: file://transfer_acl_http_test.lua
+    method: run
+    modules: [contract, security, funcs, json, uuid]
+    imports:
+      test: wippy.test:test
+      component: kickside.component:component
+      bundle: kickside.transfer:bundle

@@ -4,6 +4,7 @@ local reject_open = false
 local delete_error = nil
 local remove_error = nil
 local failures = {}
+local envelope_failures = {}
 local mkdir_allowed = false
 local portable = true
 local staging_absent = false
@@ -37,6 +38,7 @@ function M.reset()
     delete_error = nil
     remove_error = nil
     failures = {}
+    envelope_failures = {}
     mkdir_allowed = false
     portable = true
     staging_absent = false
@@ -49,6 +51,7 @@ function M.reject_open() reject_open = true end
 function M.reject_delete(err) delete_error = err end
 function M.reject_remove(err) remove_error = err end
 function M.reject(stage, err) failures[stage] = err end
+function M.reject_envelope(stage, env) envelope_failures[stage] = env end
 function M.failure(stage) return failures[stage] end
 function M.allow_mkdir() mkdir_allowed = true end
 function M.nonportable() portable = false end
@@ -181,11 +184,13 @@ function M.service()
     return {
         export = function(_self, args)
             if failures.export then return nil, failures.export end
+            if envelope_failures.export then return envelope_failures.export, nil end
             return { success = true, component_id = args.component_id,
                 impl_id = "fixture:portable", shell = {}, has_portable = tree ~= nil }, nil
         end,
         import = function(_self, _args)
             if failures.import then return nil, failures.import end
+            if envelope_failures.import then return envelope_failures.import, nil end
             counters.created = counters.created + 1
             return { success = true, component_id = "imported-component" }, nil
         end,
