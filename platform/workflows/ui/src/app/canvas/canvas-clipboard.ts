@@ -153,3 +153,21 @@ export function buildDuplicateCommands(
   if (!snapshot) return null
   return buildPasteCommands(snapshot, 1)
 }
+
+export async function applyPastedResult(
+  result: PasteResult,
+  apply: (commands: C.Command[]) => Promise<boolean | void>,
+  select: (kind: 'node' | 'note', id: string) => void,
+  hasError?: () => boolean,
+): Promise<boolean> {
+  if (!result.commands.length) return false
+  try {
+    const ok = await apply(result.commands)
+    if (ok === false || hasError?.()) return false
+  } catch {
+    return false
+  }
+  if (result.newNodeIds.length) select('node', result.newNodeIds[0])
+  else if (result.newNoteIds.length) select('note', result.newNoteIds[0])
+  return true
+}

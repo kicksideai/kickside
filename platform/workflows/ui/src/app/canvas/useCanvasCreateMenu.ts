@@ -17,6 +17,39 @@ interface CanvasCreateMenuOptions {
   onSelectNode?: (nodeId: string) => void
 }
 
+export const MENU_VIEWPORT_PAD = 8
+export const NODE_MENU_ESTIMATED_WIDTH = 196
+export const NODE_MENU_ESTIMATED_HEIGHT = 148
+export const PANE_MENU_ESTIMATED_WIDTH = 196
+export const PANE_MENU_ESTIMATED_HEIGHT = 132
+
+function isMouseEventLike(event: unknown): event is MouseEvent {
+  if (!event || typeof event !== 'object') return false
+  if ('touches' in event) return false
+  const candidate = event as Partial<MouseEvent>
+  return typeof candidate.clientX === 'number' && typeof candidate.clientY === 'number'
+}
+
+export function clampMenuPosition(
+  x: number,
+  y: number,
+  menuW: number,
+  menuH: number,
+): { x: number; y: number } {
+  const vw = typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0
+    ? window.innerWidth
+    : x + menuW + MENU_VIEWPORT_PAD
+  const vh = typeof window !== 'undefined' && typeof window.innerHeight === 'number' && window.innerHeight > 0
+    ? window.innerHeight
+    : y + menuH + MENU_VIEWPORT_PAD
+  const maxX = Math.max(MENU_VIEWPORT_PAD, vw - menuW - MENU_VIEWPORT_PAD)
+  const maxY = Math.max(MENU_VIEWPORT_PAD, vh - menuH - MENU_VIEWPORT_PAD)
+  return {
+    x: Math.max(MENU_VIEWPORT_PAD, Math.min(x, maxX)),
+    y: Math.max(MENU_VIEWPORT_PAD, Math.min(y, maxY)),
+  }
+}
+
 export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
   const {
     viewingRun, catalog, paletteOpen, screenToFlowCoordinate,
@@ -25,6 +58,7 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
   const paneMenu = ref<{ x: number; y: number } | null>(null)
   const nodeMenu = ref<{ x: number; y: number; nodeId: string } | null>(null)
   const dropPicker = ref<{ x: number; y: number; source?: string; sourceHandle?: string; edgeId?: string } | null>(null)
+  let paneMenuOrigin: { x: number; y: number } | null = null
   let dragSource: { node: string; handle?: string } | null = null
   let dragConnected = false
 
@@ -33,12 +67,13 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
     event.preventDefault()
     event.stopPropagation()
     nodeMenu.value = null
-    paneMenu.value = { x: event.clientX, y: event.clientY }
+    paneMenuOrigin = { x: event.clientX, y: event.clientY }
+    paneMenu.value = clampMenuPosition(event.clientX, event.clientY, PANE_MENU_ESTIMATED_WIDTH, PANE_MENU_ESTIMATED_HEIGHT)
   }
   function onPaneContextMenu(event: MouseEvent) { openPaneMenu(event) }
   function onNodeContextMenu(payload: { event: MouseEvent | TouchEvent; node: { id: string; type?: string } }) {
-    // Touch has no right-click; only the mouse path opens the menu.
-    if (!(payload.event instanceof MouseEvent)) return
+    // Touch has no right-click; cross-realm-safe mouse check rejects TouchEvent.
+    if (!isMouseEventLike(payload.event)) return
     if (payload.node.type === 'wfFrame' || payload.node.type === 'wfNote') {
       openPaneMenu(payload.event)
       return
@@ -48,14 +83,39 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
       payload.event.preventDefault()
       payload.event.stopPropagation()
       paneMenu.value = null
+      paneMenuOrigin = null
       onSelectNode?.(payload.node.id)
-      nodeMenu.value = { x: payload.event.clientX, y: payload.event.clientY, nodeId: payload.node.id }
+      const clamped = clampMenuPosition(payload.event.clientX, payload.event.clientY, NODE_MENU_ESTIMATED_WIDTH, NODE_MENU_ESTIMATED_HEIGHT)
+      nodeMenu.value = { x: clamped.x, y: clamped.y, nodeId: payload.node.id }
     }
   }
-  function closePaneMenu() { paneMenu.value = null }
+  function closePaneMenu() { paneMenu.value = null; paneMenuOrigin = null }
   function closeNodeMenu() { nodeMenu.value = null }
+  function onMenuKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeNodeMenu()
+      closePaneMenu()
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+    const container = e.currentTarget as HTMLElement | null
+    if (!container) return
+    const items = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'))
+    if (!items.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    const currentIndex = items.findIndex((el) => el === document.activeElement || el === e.target)
+    let nextIndex = 0
+    if (e.key === 'ArrowDown') nextIndex = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0
+    else if (e.key === 'ArrowUp') nextIndex = currentIndex >= 0 ? (currentIndex - 1 + items.length) % items.length : items.length - 1
+    else if (e.key === 'Home') nextIndex = 0
+    else if (e.key === 'End') nextIndex = items.length - 1
+    items[nextIndex]?.focus()
+  }
   function menuFlowPos(): { x: number; y: number } {
-    const menu = paneMenu.value
+    const menu = paneMenuOrigin || paneMenu.value
     if (!menu) return { x: 0, y: 0 }
     const point = screenToFlowCoordinate({ x: menu.x, y: menu.y })
     return { x: Math.round(point.x), y: Math.round(point.y) }
@@ -85,7 +145,7 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
     const source = dragSource
     dragSource = null
     if (dragConnected || !source || viewingRun.value) return
-    if (!(event instanceof MouseEvent)) return
+    if (!isMouseEventLike(event)) return
     const target = event.target as HTMLElement | null
     if (!target || !target.classList.contains('vue-flow__pane')) return
     dropPicker.value = { x: event.clientX, y: event.clientY, source: source.node, sourceHandle: source.handle }
@@ -93,6 +153,7 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
   function openEdgeInsertPicker(edgeId: string, point: { x: number; y: number }) {
     if (viewingRun.value) return
     paneMenu.value = null
+    paneMenuOrigin = null
     nodeMenu.value = null
     dropPicker.value = { x: point.x, y: point.y, edgeId }
   }
@@ -115,7 +176,7 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
 
   return {
     paneMenu, nodeMenu, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
-    closePaneMenu, closeNodeMenu, menuAddStep, menuAddNote, menuAddFrame,
+    closePaneMenu, closeNodeMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
     dropPicker, openEdgeInsertPicker, onConnectStart, onConnect: handleConnect,
     onConnectEnd, closeDropPicker, dropPickerPick,
   }

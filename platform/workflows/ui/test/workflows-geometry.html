@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflows real component geometry test</title>
+  <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./facade.css">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--surface-ground, #f8fafc);
+    }
+    kickside-workflow-builder {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <script type="module">
+    const params = new URLSearchParams(window.location.search)
+    const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+    document.documentElement.setAttribute('data-theme', theme)
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+
+    const entry = params.get('entry') || 'index'
+    const tag = params.get('tag') || 'kickside-workflow-builder'
+    const props = JSON.parse(params.get('props') || '{}')
+
+    async function jsonFetch(url, options) {
+      const response = await fetch(url, options)
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        const err = new Error(data.error || `HTTP ${response.status}`)
+        err.response = { status: response.status, data }
+        throw err
+      }
+      return { data }
+    }
+
+    window.__WIPPY_APP_CONFIG__ = {
+      themeConfigUrl: '/test/theme.css',
+      iframeCssUrl: '/test/facade.css',
+      primeVueCssUrl: '/test/facade.css',
+      markdownCssUrl: '/test/facade.css',
+    }
+    window.__WIPPY_APP_API__ = {
+      config: window.__WIPPY_APP_CONFIG__,
+      api: {
+        get: (url) => jsonFetch(url, { method: 'GET' }),
+        post: (url, body) => jsonFetch(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body ?? {}),
+        }),
+        patch: (url, body) => jsonFetch(url, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body ?? {}),
+        }),
+        delete: (url) => jsonFetch(url, { method: 'DELETE' }),
+      },
+      host: {
+        confirm: () => Promise.resolve(false),
+        navigate: () => {},
+        toast: () => {},
+      },
+      state: { get: () => null, subscribe: () => () => {} },
+      realtime: { subscribe: () => () => {}, on: () => () => {} },
+      on: () => () => {},
+      loadByTagName: () => Promise.resolve(),
+      logger: console,
+    }
+
+    const entries = {
+      index: () => import('../src/index.ts?declare-tag=kickside-workflow-builder'),
+      run_state: () => import('../src/run_state.ts?declare-tag=kickside-run-state'),
+      workflow_embed: () => import('../src/workflow_embed.ts?declare-tag=kickside-workflow-embed'),
+      component_workflows: () => import('../src/component_workflows.ts?declare-tag=kickside-component-workflows'),
+      workflow_setup: () => import('../src/workflow_setup.ts?declare-tag=kickside-workflow-setup'),
+    }
+
+    await entries[entry]()
+    const el = document.createElement(tag)
+    for (const [k, v] of Object.entries(props)) {
+      el.setAttribute(k, String(v))
+    }
+    document.body.append(el)
+  </script>
+</body>
+</html>

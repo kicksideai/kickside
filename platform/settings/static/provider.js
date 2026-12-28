@@ -11,7 +11,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./provider-ClyoccT8.js").then((t) => ({ rootComponent: t.default, plugins: [n] })), { surface: "compact", loading: "Loading provider settings…", failed: "Could not load the provider settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./provider-DgNrCRHO.js").then((t) => ({ rootComponent: t.default, plugins: [n] })), { surface: "compact", loading: "Loading provider settings…", failed: "Could not load the provider settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

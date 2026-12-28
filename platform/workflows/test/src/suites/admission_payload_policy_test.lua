@@ -2,11 +2,14 @@ local test = require("test")
 local uuid = require("uuid")
 local json = require("json")
 local registry = require("registry")
+local security = require("security")
+local funcs = require("funcs")
 local admission = require("admission")
 local store = require("store")
 local policy_config = require("policy_config")
 local run_time = require("run_time")
 local launch_budget = require("launch_budget")
+local runs_debug = require("runs_debug")
 
 local function fake_stamp(wall_ns: number, monotonic_ns: number): any
     local stamp: any = { wall_ns = wall_ns, monotonic_ns = monotonic_ns }
@@ -165,7 +168,202 @@ local function define_tests()
             test.is_nil(run_time.duration_ms("2026-01-01T00:00:01.250Z", nil))
             test.eq(run_time.duration_ms("2026-01-01T00:00:02.000Z", "2026-01-01T00:00:01.250Z"), 0)
         end)
+
+        test.it("fails closed on PERMISSION_DENIED for Settings overrides and succeeds when settings_overrides_call is attached", function()
+            local actor = assert(security.new_actor("policy-probe-actor", {}))
+            local reg_only = assert(security.policy("app:workflows_policy_registry_only"))
+            local denied_scope = assert(security.new_scope({ reg_only }))
+
+            local res, err = funcs.new():with_actor(actor):with_scope(denied_scope)
+                :call("app:workflows_policy_probe")
+            test.is_nil(res, "unauthorized caller must not silently fall back to default policy")
+            test.not_nil(err, "unauthorized caller must fail closed with PERMISSION_DENIED")
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED),
+                "expected PERMISSION_DENIED, got: " .. tostring(err))
+
+            local overrides_pol = assert(security.policy("kickside.workflows.policy:settings_overrides_call"))
+            local allowed_scope = assert(security.new_scope({ reg_only, overrides_pol }))
+            local allowed_res, allowed_err = funcs.new():with_actor(actor):with_scope(allowed_scope)
+                :call("app:workflows_policy_probe")
+            test.is_nil(allowed_err, tostring(allowed_err))
+            test.not_nil(allowed_res)
+            test.eq((allowed_res :: any).retention_runs_days, 3)
+        end)
+
+        test.it("makes retried node input_at deterministic and propagates non-NOT_FOUND arm registry errors in debug_detail", function()
+            local function make_debug_fixture(data_rows: { any }, node_rows: { any }): any
+                local M: { [string]: any } = {}
+                local priv = {
+                    read_run = function(_wf: any, _rid: any): (any, any, boolean)
+                        return {
+                            run_id = "run-1",
+                            workflow_id = "wf-1",
+                            dataflow_id = "df-1",
+                            status = "completed",
+                            started_at = "2026-01-01T00:00:00Z",
+                            finished_at = "2026-01-01T00:00:20Z",
+                        }, nil, true
+                    end,
+                    dataflow_get = function(_id: string): (any, any)
+                        return { dataflow_id = "df-1", status = "completed", metadata = {} }, nil
+                    end,
+                    apply_live_status = function(_run: any, _flow: any): () end,
+                    decode_json = function(s: string): (any, any) return json.decode(s) end,
+                    node_reader = function(): any
+                        return {
+                            with_dataflow = function(_id: string): (any, any)
+                                return {
+                                    fetch_options = function(_self: any, _opts: any): any
+                                        return { all = function(): (any, any) return node_rows, nil end }
+                                    end,
+                                }, nil
+                            end,
+                        }
+                    end,
+                    data_reader = function(): any
+                        return {
+                            with_dataflow = function(_id: string): any
+                                return {
+                                    fetch_options = function(_self: any, _opts: any): any
+                                        return {
+                                            order_by = function(_self2: any, _col: string, _dir: string): any
+                                                return { all = function(): (any, any) return data_rows, nil end }
+                                            end,
+                                        }
+                                    end,
+                                }
+                            end,
+                        }
+                    end,
+                }
+                runs_debug.attach(M, priv)
+                return M
+            end
+
+            local node_row = {
+                node_id = "eng-1",
+                type = "func",
+                status = "completed",
+                created_at = "2026-01-01T00:00:00Z",
+                updated_at = "2026-01-01T00:00:12Z",
+                metadata = { def_node_id = "step-a", title = "Step A" },
+                config = {},
+            }
+            local asc_data = {
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01Z" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:10Z" },
+            }
+            local desc_data = {
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:10Z" },
+                { type = "node.input", node_id = "eng-1", created_at = "2026-01-01T00:00:01Z" },
+            }
+            local detail_asc, err_asc = make_debug_fixture(asc_data, { node_row }).debug_detail("wf-1", "run-1")
+            test.is_nil(err_asc, tostring(err_asc))
+            test.eq((detail_asc :: any).nodes[1].started_at, "2026-01-01T00:00:10Z")
+
+            local detail_desc, err_desc = make_debug_fixture(desc_data, { node_row }).debug_detail("wf-1", "run-1")
+            test.is_nil(err_desc, tostring(err_desc))
+            test.eq((detail_desc :: any).nodes[1].started_at, "2026-01-01T00:00:10Z")
+
+            -- Missing arm (NOT_FOUND) yields nil answer_route without failing debug_detail.
+            local missing_arm_node = {
+                node_id = "eng-wait",
+                type = "kickside.blocks:await",
+                status = "waiting",
+                created_at = "2026-01-01T00:00:00Z",
+                updated_at = "2026-01-01T00:00:05Z",
+                metadata = { def_node_id = "wait-a", title = "Wait A" },
+                config = { arm_id = "nonexistent.ns:missing_arm", signal_id = "sig-1" },
+            }
+            local detail_missing, err_missing = make_debug_fixture({}, { missing_arm_node }).debug_detail("wf-1", "run-1")
+            test.is_nil(err_missing, tostring(err_missing))
+            test.is_nil((detail_missing :: any).nodes[1].answer_route)
+
+            -- Non-NOT_FOUND registry error (PERMISSION_DENIED) on an existing arm propagates instead of being swallowed.
+            local actor = assert(security.new_actor("debug-route-probe-actor", {}))
+            local retention_only = assert(security.policy("app:workflows_debug_retention_only"))
+            local restricted_scope = assert(security.new_scope({ retention_only }))
+            local probe_res, probe_err = funcs.new():with_actor(actor):with_scope(restricted_scope)
+                :call("app:workflows_debug_route_probe", { arm_id = "kickside.workflows:policy" })
+            test.is_nil(probe_res, "non-NOT_FOUND registry error must not be swallowed")
+            test.not_nil(probe_err)
+            test.is_true(errors.is(probe_err, errors.PERMISSION_DENIED),
+                "expected PERMISSION_DENIED propagation, got: " .. tostring(probe_err))
+        end)
     end)
 end
 
-return test.run_cases(define_tests)
+local runner = test.run_cases(define_tests)
+
+local function policy_probe(): (any?, error?)
+    return policy_config.policy()
+end
+
+local function debug_route_probe(args: any): (any?, error?)
+    local arm_id = type(args) == "table" and tostring(args.arm_id or "") or ""
+    local M: { [string]: any } = {}
+    local priv = {
+        read_run = function(_wf: any, _rid: any): (any, any, boolean)
+            return {
+                run_id = "run-1",
+                workflow_id = "wf-1",
+                dataflow_id = "df-1",
+                status = "running",
+                started_at = "2026-01-01T00:00:00Z",
+            }, nil, true
+        end,
+        dataflow_get = function(_id: string): (any, any)
+            return { dataflow_id = "df-1", status = "running", metadata = {} }, nil
+        end,
+        apply_live_status = function(_run: any, _flow: any): () end,
+        decode_json = function(s: string): (any, any) return json.decode(s) end,
+        node_reader = function(): any
+            return {
+                with_dataflow = function(_id: string): (any, any)
+                    return {
+                        fetch_options = function(_self: any, _opts: any): any
+                            return {
+                                all = function(): (any, any)
+                                    return {
+                                        {
+                                            node_id = "eng-wait",
+                                            type = "kickside.blocks:await",
+                                            status = "waiting",
+                                            created_at = "2026-01-01T00:00:00Z",
+                                            updated_at = "2026-01-01T00:00:05Z",
+                                            metadata = { def_node_id = "wait-a", title = "Wait A" },
+                                            config = { arm_id = arm_id, signal_id = "sig-1" },
+                                        },
+                                    }, nil
+                                end,
+                            }
+                        end,
+                    }, nil
+                end,
+            }
+        end,
+        data_reader = function(): any
+            return {
+                with_dataflow = function(_id: string): any
+                    return {
+                        fetch_options = function(_self: any, _opts: any): any
+                            return {
+                                order_by = function(_self2: any, _col: string, _dir: string): any
+                                    return { all = function(): (any, any) return {}, nil end }
+                                end,
+                            }
+                        end,
+                    }
+                end,
+            }
+        end,
+    }
+    runs_debug.attach(M, priv)
+    return M.debug_detail("wf-1", "run-1")
+end
+
+return {
+    run = runner,
+    policy_probe = policy_probe,
+    debug_route_probe = debug_route_probe,
+}

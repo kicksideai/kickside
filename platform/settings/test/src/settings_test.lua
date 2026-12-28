@@ -247,14 +247,14 @@ local function define_tests()
         test.it("coerces Go and day-shorthand durations and rejects zero or malformed day values", function()
             local s = open_settings()
             test.eq(s:get({ namespace = NS, key = "retention_window" }).value, "3d")
-            for _, valid in ipairs({ "7d", "72h", "15m", "1h30m" }) do
+            for _, valid in ipairs({ "1d", "7d", "72h", "15m", "1h30m", "500ms", "0" }) do
                 local ok = s:set({ namespace = NS, key = "retention_window", value = valid })
                 test.eq(ok.success, true, tostring(ok.error))
                 test.eq(s:get({ namespace = NS, key = "retention_window" }).value, valid)
             end
-            for _, bad in ipairs({ "0d", "-3d", "3.5d", "abc", "" }) do
+            for _, bad in ipairs({ "0d", "00d", "-3d", "+3d", "0.5d", "3.5d", "1d12h", "12h1d", "abc", "" }) do
                 local rejected = s:set({ namespace = NS, key = "retention_window", value = bad })
-                test.eq(rejected.success, false)
+                test.eq(rejected.success, false, "expected invalid duration to be rejected: " .. bad)
             end
             test.eq(s:unset({ namespace = NS, key = "retention_window" }).success, true)
             test.eq(s:get({ namespace = NS, key = "retention_window" }).value, "3d")

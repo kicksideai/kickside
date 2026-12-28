@@ -7,7 +7,7 @@ interface CanvasAuthoringOptions {
   doc: () => WfDoc
   revision: Ref<number>
   readOnly: () => boolean
-  apply: (commands: C.Command[]) => void | Promise<void>
+  apply: (commands: C.Command[]) => void | Promise<unknown>
   openInspector: () => void
   reportError: (message: string) => void
   confirmNodeRemoval: (node: WfNode, accept: () => void) => void

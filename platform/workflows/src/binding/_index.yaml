@@ -67,6 +67,7 @@ entries:
       policies:
         - kickside.workflows.security:run_data_retention
         - kickside.workflows.security:maintenance_completion_db
+        - kickside.workflows.policy:settings_overrides_call
     imports:
       workflow: kickside.workflows:workflow
       destination_bindings: kickside.workflows.binding:destination_bindings

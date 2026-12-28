@@ -221,7 +221,7 @@ entries:
       comment: Admission rejects a creation payload above the owner-policy byte cap.
     source: file://../../suites/admission_payload_policy_test.lua
     method: run
-    modules: [uuid, json, registry]
+    modules: [uuid, json, registry, security, funcs]
     imports:
       test: wippy.test:test
       admission: kickside.workflows.runs:admission
@@ -229,6 +229,71 @@ entries:
       policy_config: kickside.workflows:policy_config
       run_time: kickside.workflows.runs:run_time
       launch_budget: kickside.workflows.runs:launch_budget
+      runs_debug: kickside.workflows.runs:runs_debug
+
+  - name: workflows_policy_probe
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Calls policy_config.policy() under the caller's security scope to verify fail-closed PERMISSION_DENIED.
+    source: file://../../suites/admission_payload_policy_test.lua
+    method: policy_probe
+    modules: [uuid, json, registry, security, funcs]
+    imports:
+      test: wippy.test:test
+      admission: kickside.workflows.runs:admission
+      store: kickside.workflows.store:store
+      policy_config: kickside.workflows:policy_config
+      run_time: kickside.workflows.runs:run_time
+      launch_budget: kickside.workflows.runs:launch_budget
+      runs_debug: kickside.workflows.runs:runs_debug
+
+  - name: workflows_debug_route_probe
+    kind: function.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Calls runs_debug.debug_detail under a restricted scope to verify non-NOT_FOUND registry errors propagate.
+    source: file://../../suites/admission_payload_policy_test.lua
+    method: debug_route_probe
+    modules: [uuid, json, registry, security, funcs]
+    imports:
+      test: wippy.test:test
+      admission: kickside.workflows.runs:admission
+      store: kickside.workflows.store:store
+      policy_config: kickside.workflows:policy_config
+      run_time: kickside.workflows.runs:run_time
+      launch_budget: kickside.workflows.runs:launch_budget
+      runs_debug: kickside.workflows.runs:runs_debug
+
+  - name: workflows_policy_registry_only
+    kind: security.policy
+    meta:
+      private: true
+      environment: test
+    policy:
+      resources:
+        - kickside.workflows:policy
+      actions:
+        - registry.get
+      effect: allow
+
+  - name: workflows_debug_retention_only
+    kind: security.policy
+    meta:
+      private: true
+      environment: test
+    policy:
+      resources:
+        - userspace.dataflow.retention:service
+        - userspace.dataflow.env:diagnostic_retention_days
+      actions:
+        - registry.get
+        - env.get
+      effect: allow
 
   - name: utc_timestamp_test
     kind: function.lua

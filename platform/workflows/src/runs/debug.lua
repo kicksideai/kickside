@@ -4,6 +4,7 @@
 -- secret-shaped values before an export or timeline can leave the module.
 local runs_read = require("runs_read")
 local runs_completion = require("runs_completion")
+local wait_answers = require("wait_answers")
 local env = require("env")
 local registry = require("registry")
 local function attach(M: any, I: any): ()
@@ -82,23 +83,6 @@ local function execution_identity(run: Map, snapshot: any): Map?
     return { id = tostring(process_id), host = metadata.process_host, pid = metadata.pid }
 end
 
-local function answer_route_for(node: Map, dataflow_id: string): string?
-    local st = tostring(node.status or "")
-    if st ~= "waiting" and st ~= "running" then return nil end
-    local cfg = type(node.config) == "table" and (node.config :: Map) or nil
-    if not cfg then return nil end
-    local arm_id = type(cfg.arm_id) == "string" and cfg.arm_id or ""
-    if arm_id == "" then return nil end
-    local arm, arm_err = registry.get(arm_id)
-    if arm_err or type(arm) ~= "table" then return nil end
-    local meta = type((arm :: Map).meta) == "table" and ((arm :: Map).meta :: Map) or {}
-    local declared = type(meta.answer_route) == "string" and meta.answer_route or ""
-    if declared == "" then return nil end
-    local signal_id = type(cfg.signal_id) == "string" and cfg.signal_id ~= "" and cfg.signal_id or tostring(node.node_id or "")
-    local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
-    return (declared:gsub("{([%w_]+)}", ids))
-end
-
 -- debug_detail augments the established run detail without making old rows fail:
 -- a pre-dataflow run simply has no execution field and an empty node list.
 function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
@@ -137,11 +121,17 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local process = execution_identity(run :: Map, snapshot)
         if process then execution.process = process end
     end
+    -- Record the latest node.input timestamp per engine node by explicit
+    -- RFC3339 comparison so retried nodes deterministically report their latest
+    -- attempt's start time regardless of snapshot row order.
     local input_at: { [string]: string } = {}
     for _, raw in ipairs(type(snapshot) == "table" and (((snapshot :: Map).data :: any) or {}) or {}) do
         local row = type(raw) == "table" and (raw :: Map) or {}
         if tostring(row.type or "") == "node.input" and type(row.node_id) == "string" and type(row.created_at) == "string" then
-            input_at[row.node_id] = row.created_at
+            local prev = input_at[row.node_id]
+            if prev == nil or row.created_at > prev then
+                input_at[row.node_id] = row.created_at
+            end
         end
     end
     local dataflow_id = tostring((run :: Map).dataflow_id or "")
@@ -152,7 +142,11 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local node_id = tostring(node.node_id or "")
         local status = tostring(node.status or "")
         local started_at = status ~= "pending" and (input_at[node_id] or node.created_at) or nil
-        local route = dataflow_id ~= "" and answer_route_for(node, dataflow_id) or nil
+        local route, route_err = nil, nil
+        if dataflow_id ~= "" then
+            route, route_err = wait_answers.route_for_node(node, dataflow_id)
+            if route_err then return nil, route_err end
+        end
         nodes[#nodes + 1] = {
             engine_node_id = node.node_id,
             parent_engine_node_id = node.parent_node_id,

@@ -40,6 +40,19 @@ local function route_of(arm_id: string, dataflow_id: string, signal_id: string):
     return (route:gsub("{([%w_]+)}", ids)), nil
 end
 
+-- route_for_node(node, dataflow_id) -> app route for one waiting/running node,
+-- or nil when its arm declares none or no longer exists. Non-NOT_FOUND registry
+-- errors propagate instead of being swallowed.
+function M.route_for_node(node: Map, dataflow_id: string): (string?, error?)
+    local st = str(node.status)
+    if st ~= "waiting" and st ~= "running" then return nil, nil end
+    local cfg = map(node.config)
+    local arm_id = str(cfg.arm_id)
+    if arm_id == "" or dataflow_id == "" then return nil, nil end
+    local signal_id = str(cfg.signal_id) ~= "" and str(cfg.signal_id) or str(node.node_id)
+    return route_of(arm_id, dataflow_id, signal_id)
+end
+
 -- ended_by_person(arm_id) -> whether a person ends the waits this arm opens. An arm the
 -- current identity may not read is not known to wait for a person.
 function M.ended_by_person(arm_id: string): (boolean?, error?)

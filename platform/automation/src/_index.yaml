@@ -420,6 +420,7 @@ entries:
         - kickside.automation.security:declaration_deferred_resolution
         - kickside.automation.security:round_worker_actor
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       types: kickside.automation:types
@@ -447,6 +448,7 @@ entries:
         - kickside.automation.security:declaration_deferred_resolution
         - kickside.automation.security:round_worker_actor
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       types: kickside.automation:types
@@ -474,6 +476,7 @@ entries:
         - kickside.automation.security:declaration_deferred_resolution
         - kickside.automation.security:round_worker_actor
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       types: kickside.automation:types
@@ -500,6 +503,7 @@ entries:
         - kickside.automation.security:identity_writer_defer
         - kickside.automation.security:round_worker_actor
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
@@ -520,6 +524,7 @@ entries:
     security:
       policies:
         - kickside.automation.security:identity_command_evaluation
+        - kickside.automation.policy:settings_overrides_call
     imports:
       component: kickside.component:component
       execution_identity: kickside.execution:execution_identity
@@ -563,6 +568,7 @@ entries:
     security:
       policies:
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
 

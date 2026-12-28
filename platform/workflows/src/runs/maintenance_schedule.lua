@@ -6,7 +6,6 @@ local policy = require("policy")
 local run_time = require("run_time")
 
 local M = {}
-local COUNT_CAP_WORKFLOW_BATCH = 64
 
 function M.next_deadline_ms(): (number?, error?)
     local runtime_policy, policy_err = policy.policy()
@@ -42,10 +41,9 @@ function M.next_deadline_ms(): (number?, error?)
                 "SELECT MIN(oldest.deadline) AS deadline FROM ("
                 .. "SELECT (SELECT " .. age .. " FROM workflow_runs r WHERE r.workflow_id=s.workflow_id AND "
                 .. filter .. " ORDER BY " .. age .. ",r.run_id LIMIT 1) AS deadline "
-                .. "FROM (SELECT workflow_id FROM workflow_def_state WHERE terminal_runs > $1 "
-                .. "ORDER BY terminal_runs DESC,workflow_id LIMIT $2) s"
+                .. "FROM workflow_def_state s WHERE s.terminal_runs > $1"
                 .. ") oldest WHERE oldest.deadline IS NOT NULL",
-                { max_runs, COUNT_CAP_WORKFLOW_BATCH })
+                { max_runs })
             if cap_err then return nil, cap_err end
             if type(over_cap) ~= "table" then
                 return nil, errors.new({ kind = errors.INTERNAL, message = "workflow count-cap deadline query returned no rows" })

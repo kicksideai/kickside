@@ -119,6 +119,7 @@ entries:
     security:
       policies:
         - kickside.automation.security:identity_command_evaluation
+        - kickside.automation.policy:settings_overrides_call
     source: file://install_automation.lua
     modules: [http, security, registry, funcs, logger]
     imports:

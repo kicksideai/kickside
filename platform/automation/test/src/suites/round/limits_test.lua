@@ -8,6 +8,8 @@ local test = require("test")
 local registry = require("registry")
 local json = require("json")
 local time = require("time")
+local funcs = require("funcs")
+local security = require("security")
 local drive = require("drive")
 local runtime_policy = require("runtime_policy")
 local h = require("round_harness")
@@ -107,6 +109,25 @@ local function define_tests()
             local _, reserve_err = runtime_policy.resolve(meta)
             test.not_nil(reserve_err)
             test.contains(tostring(reserve_err), "round.commit_reserve must be shorter than round.timeout")
+
+            -- Fail-closed on PERMISSION_DENIED for Settings overrides; succeeds when settings_overrides_call is attached.
+            local probe_actor = assert(security.new_actor("automation-policy-probe-actor", {}))
+            local reg_only = assert(security.policy("kickside.automation:automation_policy_registry_only"))
+            local denied_scope = assert(security.new_scope({ reg_only }))
+            local denied_res, denied_err = funcs.new():with_actor(probe_actor):with_scope(denied_scope)
+                :call("kickside.automation:automation_policy_probe")
+            test.is_nil(denied_res, "unauthorized caller must not silently fall back to default automation policy")
+            test.not_nil(denied_err)
+            test.is_true(errors.is(denied_err, errors.PERMISSION_DENIED),
+                "expected PERMISSION_DENIED, got: " .. tostring(denied_err))
+
+            local overrides_pol = assert(security.policy("kickside.automation.policy:settings_overrides_call"))
+            local allowed_scope = assert(security.new_scope({ reg_only, overrides_pol }))
+            local allowed_res, allowed_err = funcs.new():with_actor(probe_actor):with_scope(allowed_scope)
+                :call("kickside.automation:automation_policy_probe")
+            test.is_nil(allowed_err, tostring(allowed_err))
+            test.not_nil(allowed_res)
+            test.eq((allowed_res :: any).history_ms, 3 * 24 * 60 * 60 * 1000)
         end)
 
         test.it("holds a one-item drive behind a retry that is not due", function()
@@ -304,4 +325,13 @@ local function define_tests()
     end)
 end
 
-return test.run_cases(define_tests)
+local runner = test.run_cases(define_tests)
+
+local function policy_probe(): (any?, error?)
+    return runtime_policy.policy()
+end
+
+return {
+    run = runner,
+    policy_probe = policy_probe,
+}

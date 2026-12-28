@@ -34,6 +34,37 @@ local function migrations_applied(): (boolean?, error?)
     return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
+local function subscribe_settings_changes(reg: any, pg_mod: any, log: any): boolean
+    local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
+    if lookup_err then
+        if errors.is(lookup_err, errors.NOT_FOUND) then return false end
+        log:warn("workflow maintenance settings change scope lookup failed", {
+            scope = SETTINGS_CHANGES_SCOPE,
+            error = tostring(lookup_err),
+        })
+        return false
+    end
+    if not scope_entry then return false end
+    local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
+    if open_err or not scope then
+        log:warn("workflow maintenance settings change scope open failed", {
+            scope = SETTINGS_CHANGES_SCOPE,
+            error = tostring(open_err or "nil scope"),
+        })
+        return false
+    end
+    local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
+    if join_err then
+        log:warn("workflow maintenance settings change subscription failed", {
+            scope = SETTINGS_CHANGES_SCOPE,
+            group = SETTINGS_CHANGE_SUBSCRIBERS,
+            error = tostring(join_err),
+        })
+        return false
+    end
+    return true
+end
+
 local function run(dependencies: any): ()
     local clock = dependencies.time or time
     local select = dependencies.channel or channel
@@ -41,11 +72,14 @@ local function run(dependencies: any): ()
     local calls = dependencies.funcs or funcs
     local proc = dependencies.process or process
     local events = dependencies.registry_events or registry_events
+    local reg = dependencies.registry or registry
+    local pg_mod = dependencies.pg or pg
     local owner_policy = dependencies.policy or policy
     local runtime_time = dependencies.run_time or run_time
     local deadlines = dependencies.schedule or schedule
     local wake = dependencies.maintenance_wake or maintenance_wake
     local migrations_ready = dependencies.migrations_ready or migrations_applied
+    local should_subscribe_settings = (not dependencies.process) or dependencies.pg ~= nil or dependencies.registry ~= nil
 
     local subscription, subscribe_err = events.subscribe("registry", "registry.commit")
     if subscribe_err or not subscription then
@@ -69,14 +103,9 @@ local function run(dependencies: any): ()
 
     local inbox = proc.inbox()
     local process_events = proc.events()
-    if not dependencies.process then
-        local scope_entry = registry.get(SETTINGS_CHANGES_SCOPE)
-        if scope_entry then
-            local scope = pg.open(SETTINGS_CHANGES_SCOPE)
-            if scope then
-                pcall(function() (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS) end)
-            end
-        end
+    local settings_subscribed = false
+    if should_subscribe_settings then
+        settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
     end
     local retry_at: string? = nil
     local retry_recovery = false
@@ -151,6 +180,9 @@ local function run(dependencies: any): ()
                 end
             elseif selected.channel == registry_channel then
                 if selected.ok == false then error("workflow maintenance registry subscription closed", 0) end
+                if should_subscribe_settings and not settings_subscribed then
+                    settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
+                end
                 continue_immediately = run_tick(false)
             elseif selected.channel == inbox then
                 local message = selected.value

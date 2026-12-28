@@ -10,6 +10,7 @@ export interface KeyboardCtx {
   paletteOpen: Ref<boolean>
   hasSelection: ComputedRef<boolean>
   clearSelection: () => void
+  dismissOpenMenu?: () => boolean
   fit?: () => void
   zoomSelection?: () => void
   copySelection?: () => void
@@ -19,9 +20,39 @@ export interface KeyboardCtx {
   runWorkflow?: () => void
 }
 
+const SPACE_INTERACTIVE_SELECTOR = [
+  'button',
+  'a',
+  'summary',
+  'input',
+  'textarea',
+  'select',
+  '[role="combobox"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"]):not(.wf-canvas-root)',
+].join(', ')
+
+export function isInteractiveSpaceTarget(target: EventTarget | null, root: HTMLElement | null): boolean {
+  if (!target || typeof target !== 'object') return false
+  let el: HTMLElement | null = 'nodeType' in target && (target as Node).nodeType === 3
+    ? (target as Node).parentElement
+    : (target as HTMLElement)
+  while (el) {
+    if (el === root) return false
+    if (typeof el.matches === 'function' && el.matches(SPACE_INTERACTIVE_SELECTOR)) return true
+    el = el.parentElement
+  }
+  return false
+}
+
 export function useCanvasKeyboard(ctx: KeyboardCtx) {
   const {
-    deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
+    deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection, dismissOpenMenu,
     fit, zoomSelection, copySelection, pasteSelection, duplicateSelection, selectAll, runWorkflow,
   } = ctx
 
@@ -51,8 +82,7 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
       return
     }
     if ((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const tag = (e.target as HTMLElement | null)?.tagName?.toUpperCase()
-      if (tag !== 'BUTTON' && tag !== 'A') {
+      if (!isInteractiveSpaceTarget(e.target, rootEl.value)) {
         spacePanning.value = true
         consume(e)
         return
@@ -71,7 +101,8 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
     else if (action === 'fit') { if (fit) { consume(e); fit() } }
     else if (action === 'zoom-selection') { if (zoomSelection && hasSelection.value) { consume(e); zoomSelection() } }
     else if (action === 'escape') {
-      if (hasSelection.value) { consume(e); clearSelection() }
+      if (dismissOpenMenu?.()) { consume(e) }
+      else if (hasSelection.value) { consume(e); clearSelection() }
     }
   }
 

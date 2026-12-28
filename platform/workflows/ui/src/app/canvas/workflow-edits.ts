@@ -13,8 +13,8 @@ interface WorkflowEditsOptions {
 interface Edit {
   commands: Command[]
   stage: number
-  done: Promise<void>
-  resolve: () => void
+  done: Promise<boolean>
+  resolve: (ok: boolean) => void
 }
 function nodeKey(commands: Command[]): string | null {
   const command = commands.length === 1 ? commands[0] : null
@@ -35,7 +35,7 @@ export function workflowEdits({ engine, request, rebuild, recover, checkpoint }:
       try {
         remember()
         engine.applyResponse(await request(edit.commands), Date.now(), edit.stage)
-        edit.resolve()
+        edit.resolve(true)
         active = null
         remember()
         rebuild()
@@ -46,7 +46,7 @@ export function workflowEdits({ engine, request, rebuild, recover, checkpoint }:
         queue.unshift(edit)
         active = null
         await recover(cause)
-        for (const edit of queue) edit.resolve()
+        for (const edit of queue) edit.resolve(false)
         return false
       }
     }
@@ -63,8 +63,8 @@ export function workflowEdits({ engine, request, rebuild, recover, checkpoint }:
     }
     return worker ?? Promise.resolve(!failed)
   }
-  const save = (commands: Command[], refit = false): Promise<void> => {
-    if (!commands.length) return Promise.resolve()
+  const save = (commands: Command[], refit = false): Promise<boolean> => {
+    if (!commands.length) return Promise.resolve(true)
     const key = nodeKey(commands)
     // A structural command is an ordering barrier; updates to different nodes
     // commute within the trailing run of node updates.
@@ -84,21 +84,21 @@ export function workflowEdits({ engine, request, rebuild, recover, checkpoint }:
       queued.commands = merged
       queued.stage = engine.stageCommands(merged)
     } else {
-      let resolve!: () => void
-      const done = new Promise<void>(finish => { resolve = finish })
+      let resolve!: (ok: boolean) => void
+      const done = new Promise<boolean>(finish => { resolve = finish })
       queued = { commands, stage: engine.stageCommands(commands), done, resolve }
       queue.push(queued)
     }
     try { remember() }
     catch (cause) {
       failed = true
-      void recover(cause).then(() => { for (const edit of queue) edit.resolve() })
+      void recover(cause).then(() => { for (const edit of queue) edit.resolve(false) })
       return queued.done
     }
     rebuild(refit)
     // Recovery has already reported the failed writer. Keep subsequent edits
     // checkpointed for reload, and settle their callers without starting a retry.
-    if (failed) queued.resolve()
+    if (failed) queued.resolve(false)
     else void start()
     return queued.done
   }

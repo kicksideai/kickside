@@ -536,6 +536,197 @@ local function define_tests()
             assert(registry.apply_version(original_version))
             if not ok then error(err, 0) end
         end)
+
+        test.it("paginates Lane B past 64 ineligible over-cap workflows so workflow #65 is never starved", function()
+            local function exec_sql(sql_text: string, params: { any }): ()
+                local db, open_err = store.open_db()
+                if open_err or not db then error(tostring(open_err)) end
+                local _, err = db:execute(sql_text, params)
+                db:release()
+                if err then error(tostring(err)) end
+            end
+
+            local db_check = assert(store.open_db())
+            local pending_false: any = db_check:type() == sql.type.SQLITE and 0 or false
+            db_check:release()
+
+            local now = time.now():utc()
+            local recent_ts = now:add(-60 * time.SECOND):format(time.RFC3339)
+            local eligible_ts = now:add(-3600 * time.SECOND):format(time.RFC3339)
+
+            local created_workflows: { string } = {}
+            local ok, test_err = pcall(function()
+                -- 64 higher-count workflows (terminal_runs = 5) whose runs are ALL inside the 15m grace period.
+                for i = 1, 64 do
+                    local wf = "starve-top-" .. string.format("%03d", i) .. "-" .. uuid.v4()
+                    created_workflows[#created_workflows + 1] = wf
+                    exec_sql("INSERT INTO workflow_def_state (workflow_id, head_seq, terminal_runs) VALUES ($1, 1, 5)", { wf })
+                    for r = 1, 5 do
+                        exec_sql([[INSERT INTO workflow_runs
+                            (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
+                            VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
+                            { uuid.v4(), wf, recent_ts, pending_false })
+                    end
+                end
+
+                -- Workflow #65 has lower terminal_runs (4 < 5), so it sorts STRICTLY at rank #65,
+                -- but its runs are aged past the 15m count_cap_min_age grace window (1h old, within 3d retention.runs).
+                local wf65 = "starve-65-" .. uuid.v4()
+                created_workflows[#created_workflows + 1] = wf65
+                exec_sql("INSERT INTO workflow_def_state (workflow_id, head_seq, terminal_runs) VALUES ($1, 1, 4)", { wf65 })
+                for r = 1, 4 do
+                    exec_sql([[INSERT INTO workflow_runs
+                        (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
+                        VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
+                        { uuid.v4(), wf65, eligible_ts, pending_false })
+                end
+
+                local owner = maintenance.new({
+                    policy = {
+                        policy = function(): (any, nil)
+                            return {
+                                completion_batch = 100,
+                                completion_initial_ms = 30000,
+                                completion_max_ms = 300000,
+                                retention_runs_days = 3,
+                                retention_runs_ms = 3 * 24 * 60 * 60 * 1000,
+                                retention_max_runs_per_workflow = 2,
+                                retention_count_cap_min_age_ms = 15 * 60 * 1000,
+                            }, nil
+                        end,
+                    },
+                })
+                local pruned, prune_err = owner.prune_terminal(10)
+                test.is_nil(prune_err, tostring(prune_err))
+                test.eq(pruned, 2, "workflow #65 must be pruned down from 4 to max_runs=2 despite 64 ineligible top workflows")
+
+                local wf65_rows = rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf65 })
+                test.eq(#wf65_rows, 2)
+                local wf65_state = rows("SELECT terminal_runs FROM workflow_def_state WHERE workflow_id=$1", { wf65 })
+                test.eq(tonumber(wf65_state[1].terminal_runs), 2)
+            end)
+            for _, wf in ipairs(created_workflows) do
+                exec_sql("DELETE FROM workflow_runs WHERE workflow_id=$1", { wf })
+                exec_sql("DELETE FROM workflow_def_state WHERE workflow_id=$1", { wf })
+            end
+            if not ok then error(test_err, 0) end
+        end)
+
+        test.it("skips SQLite reclaim on 0-deletion recovery ticks and reclaims only when rows or orphans are deleted", function()
+            local reclaim_calls = 0
+            local admission_spy = setmetatable({
+                reclaim_sqlite_pages = function(): (boolean, nil)
+                    reclaim_calls = reclaim_calls + 1
+                    return true, nil
+                end,
+            }, { __index = admission })
+
+            local orphan_pages: { any } = {}
+            local engine_stub = {
+                RUN_HANDLERS = { "kickside.workflows.runs:resume" },
+                list_finished = function(_handler: string, _after: string?, _cap: integer): (any, nil)
+                    return orphan_pages, nil
+                end,
+                delete_finished = function(_rows: { any }, _handler: string?): nil
+                    return nil
+                end,
+            }
+
+            local owner = maintenance.new({
+                admission = admission_spy,
+                engine_api = engine_stub,
+            })
+
+            -- First tick: 0 expired runs, 0 orphans deleted -> reclaim MUST NOT run.
+            local stats_zero, err_zero = owner.tick(10, "zero-delete-reclaim-test", true)
+            test.is_nil(err_zero, tostring(err_zero))
+            test.eq((stats_zero :: Map).pruned, 0)
+            test.eq(reclaim_calls, 0, "0-deletion recovery tick must not invoke SQLite vacuum/checkpoint")
+
+            -- Second tick: 1 unlinked orphan deleted -> reclaim MUST run once.
+            orphan_pages = { { dataflow_id = "orphan-" .. uuid.v4() } }
+            local stats_one, err_one = owner.tick(10, "one-orphan-reclaim-test", true)
+            test.is_nil(err_one, tostring(err_one))
+            test.eq((stats_one :: Map).pruned, 0)
+            test.eq(reclaim_calls, 1, "recovery tick that deletes an orphan must invoke SQLite reclaim")
+        end)
+
+        test.it("wires kickside.settings:changes policies on maintenance.service and logs subscription errors cleanly", function()
+            local svc = assert(registry.get("kickside.workflows.runs:maintenance.service"))
+            local sec = ((svc :: any).data.lifecycle :: any).security :: any
+            local pol_set: { [string]: boolean } = {}
+            for _, p in ipairs(sec.policies or {}) do pol_set[tostring(p)] = true end
+            test.is_true(pol_set["kickside.workflows.policy:settings_overrides_call"],
+                "maintenance.service must declare kickside.workflows.policy:settings_overrides_call")
+            test.is_true(pol_set["kickside.workflows.policy:settings_changes_subscribe"],
+                "maintenance.service must declare kickside.workflows.policy:settings_changes_subscribe")
+
+            -- Failure cases: lookup error, open error, join error must log warnings (never silently drop).
+            local function run_with_settings_stubs(reg_stub: any, pg_stub: any, inbox_topic: string?): ({ any }, number)
+                local warns: { any } = {}
+                local steps = inbox_topic and { "inbox", "events" } or { "events" }
+                local driver = make_driver(steps, { 60000 })
+                driver.deps.logger = {
+                    named = function(): any
+                        return {
+                            warn = function(_self: any, msg: string, fields: any): ()
+                                warns[#warns + 1] = { msg = msg, fields = fields }
+                            end,
+                        }
+                    end,
+                }
+                driver.deps.registry = reg_stub
+                driver.deps.pg = pg_stub
+                if inbox_topic then
+                    local orig_select = driver.deps.channel.select
+                    driver.deps.channel.select = function(cases: { any }): any
+                        local picked = orig_select(cases)
+                        if picked.channel.kind == "inbox" then
+                            picked.value = { topic = function(): string return inbox_topic end }
+                        end
+                        return picked
+                    end
+                end
+                maintenance_loop.run(driver.deps)
+                return warns, #driver.calls
+            end
+
+            local lookup_warns = run_with_settings_stubs(
+                { get = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "denied" }) end },
+                { open = function(): (nil, nil) error("pg.open should not be called after lookup failure") end }
+            )
+            test.eq(#lookup_warns, 1)
+            test.contains(lookup_warns[1].msg, "lookup failed")
+
+            local open_warns = run_with_settings_stubs(
+                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                { open = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "open denied" }) end }
+            )
+            test.eq(#open_warns, 1)
+            test.contains(open_warns[1].msg, "open failed")
+
+            local join_warns = run_with_settings_stubs(
+                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                { open = function(): (table, nil)
+                    return { join = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "join denied" }) end }, nil
+                end }
+            )
+            test.eq(#join_warns, 1)
+            test.contains(join_warns[1].msg, "subscription failed")
+
+            -- Happy path: joins group and wakes immediately on kickside.settings.changed.
+            local joined_group: string? = nil
+            local ok_warns, tick_count = run_with_settings_stubs(
+                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                { open = function(): (table, nil)
+                    return { join = function(_self: any, group: string): (boolean, nil) joined_group = group; return true, nil end }, nil
+                end },
+                "kickside.settings.changed"
+            )
+            test.eq(#ok_warns, 0)
+            test.eq(joined_group, "kickside.settings.subscribers")
+            test.eq(tick_count, 2, "boot tick + immediate wake tick on kickside.settings.changed")
+        end)
     end)
 end
 

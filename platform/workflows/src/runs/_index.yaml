@@ -330,6 +330,9 @@ entries:
         max_attempts: 10
       security:
         groups: [wippy.security:process]
+        policies:
+          - kickside.workflows.policy:settings_overrides_call
+          - kickside.workflows.policy:settings_changes_subscribe
 
   - name: runs_state
     kind: library.lua
@@ -391,6 +394,7 @@ entries:
     imports:
       runs_read: kickside.workflows.runs:runs_read
       runs_completion: kickside.workflows.runs:runs_completion
+      wait_answers: kickside.workflows.runs:wait_answers
 
   - name: run_completed
     kind: function.lua

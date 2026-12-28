@@ -396,6 +396,7 @@ entries:
     security:
       policies:
         - kickside.workflows.security:workflow_started_publish
+        - kickside.workflows.policy:settings_overrides_call
     meta: { comment: "POST /api/v1/workflows/{id}/run — launch one explicit published version with optional paired trigger_id/dedup_key idempotency fields." }
     source: file://exec_api.lua
     method: run
@@ -423,6 +424,7 @@ entries:
     security:
       policies:
         - kickside.workflows.security:workflow_started_publish
+        - kickside.workflows.policy:settings_overrides_call
     meta: { comment: "POST /api/v1/workflows/{id}/simulate — compile the unpublished working document and launch a transient run." }
     source: file://exec_api.lua
     method: simulate
