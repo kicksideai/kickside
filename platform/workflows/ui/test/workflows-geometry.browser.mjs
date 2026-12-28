@@ -269,14 +269,16 @@ async function installRoutes(page) {
         json: {
           success: true,
           state: {
+            dataflow_id: 'df-geom-1',
             run_id: RUN_ID,
             workflow_id: WF_ID,
             title: 'Expense Approval',
             status: 'waiting',
             started_at: '2026-12-01T09:58:00Z',
+            counts: { total: 2, done: 1, failed: 0, running: 1 },
             steps: [
-              { id: 'step-a', title: 'Screen Invoice', status: 'completed' },
-              { id: 'step-b', title: 'Approve Expense', status: 'waiting', answer_route: '/inbox/workflow-decision:df-1:sig-1' },
+              { id: 'step-a', title: 'Screen Invoice', kind: 'block', status: 'completed', duration_ms: 142 },
+              { id: 'step-b', title: 'Approve Expense', kind: 'block', status: 'waiting', answer_route: '/inbox/workflow-decision:df-1:sig-1' },
             ],
             answer_route: '/inbox/workflow-decision:df-1:sig-1',
           },
@@ -324,7 +326,7 @@ function auditElementShadow({ tag: tagName, selectors }) {
     if (r.width === 0 && r.height === 0) continue
     const pl = parseFloat(cs.paddingLeft)
     const pr = parseFloat(cs.paddingRight)
-    if (Math.abs(pl - pr) > 1.5) {
+    if (Math.abs(pl - pr) > 1) {
       symmetryFailures.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} paddingLeft=${pl} paddingRight=${pr}`)
     }
     if (r.width <= 0 || r.height <= 0) {
@@ -335,7 +337,7 @@ function auditElementShadow({ tag: tagName, selectors }) {
   for (const el of root.querySelectorAll(selectors.overflow)) {
     const cs = getComputedStyle(el)
     if (cs.display === 'none' || cs.visibility === 'hidden') continue
-    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) {
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
       overflowFailures.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}`)
     }
   }
@@ -363,7 +365,7 @@ function auditElementShadow({ tag: tagName, selectors }) {
       }
       if (rects.length > 1) {
         const heights = rects.map((x) => x.rect.height)
-        if (Math.max(...heights) - Math.min(...heights) > 2) {
+        if (Math.max(...heights) - Math.min(...heights) > 1.5) {
           consistencyFailures.push(`${groupSel}: sibling height mismatch ${heights.map((h) => h.toFixed(1)).join(', ')}`)
         }
         const radii = new Set(rects.map((x) => x.radius))
@@ -501,6 +503,34 @@ for (const theme of ['light', 'dark']) {
       await menu.waitFor({ state: 'detached', timeout: 5000 })
       assert.equal(await root.locator('.wf-panel [role="tablist"]').isVisible(), true, 'Escape closing nodeMenu must preserve selection')
 
+      // 3b. Real viewport-edge clamping in Chromium: dispatch contextmenu near the bottom-right
+      //     viewport corner (1272, 892) on the real mounted VueFlow node and verify nodeMenu
+      //     actually clamps inward with >= 8px viewport padding on both axes.
+      await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        const vfNode = sr?.querySelector('.vue-flow__node[data-id="step-a"]') || sr?.querySelector('.vue-flow__node')
+        if (!vfNode) throw new Error('missing mounted .vue-flow__node for edge-clamp test')
+        vfNode.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          button: 2,
+          clientX: 1272,
+          clientY: 892,
+        }))
+      })
+      await menu.waitFor({ timeout: 5000 })
+      const edgeMenuBox = await menu.boundingBox()
+      assert.ok(edgeMenuBox && edgeMenuBox.width > 0 && edgeMenuBox.height > 0, 'edge-clamped nodeMenu must render')
+      assert.ok(edgeMenuBox.x >= 8 && edgeMenuBox.x + edgeMenuBox.width <= 1280 - 8,
+        `edge-clamped nodeMenu violated >=8px horizontal viewport pad: ${JSON.stringify(edgeMenuBox)}`)
+      assert.ok(edgeMenuBox.y >= 8 && edgeMenuBox.y + edgeMenuBox.height <= 900 - 8,
+        `edge-clamped nodeMenu violated >=8px vertical viewport pad: ${JSON.stringify(edgeMenuBox)}`)
+      assert.ok(edgeMenuBox.x <= 1272 - 100 && edgeMenuBox.y <= 892 - 50,
+        `expected nodeMenu to clamp inward from (1272, 892), got: ${JSON.stringify(edgeMenuBox)}`)
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached', timeout: 5000 })
+
       // 4. Open real Past runs dialog (MUST find button & MUST audit non-empty Dialog elements; never silently skip!).
       const runsBtn = root.locator('button[aria-label="Past runs"]')
       assert.equal(await runsBtn.count(), 1, 'Past runs toolbar button must exist')
@@ -588,29 +618,49 @@ const EMBEDDED_ELEMENTS = [
     name: 'kickside-run-state',
     entry: 'run_state',
     props: { 'dataflow-id': 'df-geom-1', 'run-id': RUN_ID, 'workflow-id': WF_ID, title: 'Expense Approval' },
-    waitFor: '.rs',
-    selectors: { sym: '.rs-head, .rs-main, .rs-foot', overflow: '.rs', siblingGroups: [] },
+    waitFor: '.rs-foot button.rs-open',
+    selectors: {
+      sym: '.rs-head, .rs-main, .rs-now-row, .rs-foot, .rs-foot button.rs-toggle, .rs-foot button.rs-open',
+      overflow: '.rs, .rs-main',
+      siblingGroups: [],
+    },
+    minAuditedSym: 5,
   },
   {
     name: 'kickside-workflow-embed',
     entry: 'workflow_embed',
-    props: { 'flow-id': WF_ID },
-    waitFor: '.wf-embed',
-    selectors: { sym: '.wf-embed', overflow: '.wf-embed', siblingGroups: [] },
+    props: { 'flow-id': WF_ID, input: JSON.stringify({ invoiceId: 'INV-100' }) },
+    waitFor: '.wf-embed-hd',
+    selectors: {
+      sym: '.wf-embed, .wf-embed-hd, .wf-embed-open, .wf-embed-input, .wf-embed-actions, button.wf-embed-action',
+      overflow: '.wf-embed, .wf-embed-run',
+      siblingGroups: ['.wf-embed-actions'],
+    },
+    minAuditedSym: 5,
   },
   {
     name: 'kickside-component-workflows',
     entry: 'component_workflows',
     props: { 'component-instance-id': 'comp-1' },
-    waitFor: '.cw-root',
-    selectors: { sym: '.cw-head', overflow: '.cw-root', siblingGroups: [] },
+    waitFor: '.cw-section kickside-automation-manager',
+    selectors: {
+      sym: '.cw-root, .cw-head, .cw-head-icon, .cw-head-copy, .cw-section',
+      overflow: '.cw-root, .cw-head',
+      siblingGroups: [],
+    },
+    minAuditedSym: 4,
   },
   {
     name: 'kickside-workflow-setup',
     entry: 'workflow_setup',
     props: { 'parent-id': 'root' },
-    waitFor: '.wf-setup',
-    selectors: { sym: '.wf-setup', overflow: '.wf-setup', siblingGroups: [] },
+    waitFor: 'input.wf-setup-input',
+    selectors: {
+      sym: '.wf-setup, .wf-setup-field, input.wf-setup-input, .wf-setup-hint',
+      overflow: '.wf-setup, .wf-setup-field',
+      siblingGroups: [],
+    },
+    minAuditedSym: 4,
   },
 ]
 
@@ -628,7 +678,8 @@ for (const el of EMBEDDED_ELEMENTS) {
         await page.locator(el.name).locator(el.waitFor).first().waitFor({ timeout: 15000 })
         const result = await page.evaluate(auditElementShadow, { tag: el.name, selectors: el.selectors })
         assert.equal(result.missingRoot, false)
-        assert.ok(result.auditedSymCount > 0, `expected real mounted <${el.name}> elements to be audited (${theme})`)
+        assert.ok(result.auditedSymCount >= el.minAuditedSym,
+          `expected >= ${el.minAuditedSym} real mounted <${el.name}> elements audited (${theme}), got ${result.auditedSymCount}`)
         assert.deepEqual(result.symmetryFailures, [])
         assert.deepEqual(result.overflowFailures, [])
         assert.deepEqual(result.rectFailures, [])

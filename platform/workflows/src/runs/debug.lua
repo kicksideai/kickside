@@ -153,7 +153,7 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local started_at = status ~= "pending" and (input_at[node_id] or node.created_at) or nil
         local route, route_err = nil, nil
         if dataflow_id ~= "" then
-            route, route_err = wait_answers.route_for_node(node, dataflow_id)
+            route, route_err = wait_answers.route_for_node(node, dataflow_id, I.registry)
             if route_err then return nil, route_err end
         end
         nodes[#nodes + 1] = {

@@ -230,6 +230,7 @@ entries:
       run_time: kickside.workflows.runs:run_time
       launch_budget: kickside.workflows.runs:launch_budget
       runs_debug: kickside.workflows.runs:runs_debug
+      wait_answers: kickside.workflows.runs:wait_answers
 
   - name: workflows_policy_probe
     kind: function.lua
@@ -249,6 +250,7 @@ entries:
       run_time: kickside.workflows.runs:run_time
       launch_budget: kickside.workflows.runs:launch_budget
       runs_debug: kickside.workflows.runs:runs_debug
+      wait_answers: kickside.workflows.runs:wait_answers
 
   - name: workflows_debug_route_probe
     kind: function.lua
@@ -256,7 +258,7 @@ entries:
       type: test_helper
       private: true
       environment: test
-      comment: Calls runs_debug.debug_detail under a restricted scope to verify non-NOT_FOUND registry errors propagate.
+      comment: Calls runs_debug.debug_detail under a restricted scope to verify PERMISSION_DENIED on restricted wait arms yields nil answer_route (matching ended_by_person) while unexpected registry errors still propagate.
     source: file://../../suites/admission_payload_policy_test.lua
     method: debug_route_probe
     modules: [uuid, json, registry, security, funcs]
@@ -268,6 +270,7 @@ entries:
       run_time: kickside.workflows.runs:run_time
       launch_budget: kickside.workflows.runs:launch_budget
       runs_debug: kickside.workflows.runs:runs_debug
+      wait_answers: kickside.workflows.runs:wait_answers
 
   - name: workflows_policy_registry_only
     kind: security.policy

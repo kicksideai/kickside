@@ -658,11 +658,6 @@ describe('P0-3 Core Graph Ergonomics', () => {
     const selectOnReject = vi.fn()
     expect(await applyPastedResult(paste, async () => { throw new Error('server rejected') }, selectOnReject)).toBe(false)
     expect(selectOnReject).not.toHaveBeenCalled()
-
-    // 4. When hasError() reports an error after apply(), select() must NOT be called.
-    const selectOnError = vi.fn()
-    expect(await applyPastedResult(paste, async () => true, selectOnError, () => true)).toBe(false)
-    expect(selectOnError).not.toHaveBeenCalled()
   })
 
   it('batch-deletes ALL multi-selected non-boundary nodes and notes in one atomic apply', () => {

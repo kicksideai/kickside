@@ -10,6 +10,7 @@ local policy_config = require("policy_config")
 local run_time = require("run_time")
 local launch_budget = require("launch_budget")
 local runs_debug = require("runs_debug")
+local wait_answers = require("wait_answers")
 
 local function fake_stamp(wall_ns: number, monotonic_ns: number): any
     local stamp: any = { wall_ns = wall_ns, monotonic_ns = monotonic_ns }
@@ -190,10 +191,11 @@ local function define_tests()
             test.eq((allowed_res :: any).retention_runs_days, 3)
         end)
 
-        test.it("makes retried node input_at deterministic and propagates non-NOT_FOUND arm registry errors in debug_detail", function()
-            local function make_debug_fixture(data_rows: { any }, node_rows: { any }): any
+        test.it("makes retried node input_at deterministic, tolerates NOT_FOUND/PERMISSION_DENIED wait arms, and propagates unexpected registry errors", function()
+            local function make_debug_fixture(data_rows: { any }, node_rows: { any }, reg_override: any?): any
                 local M: { [string]: any } = {}
                 local priv = {
+                    registry = reg_override,
                     read_run = function(_wf: any, _rid: any): (any, any, boolean)
                         return {
                             run_id = "run-1",
@@ -307,6 +309,31 @@ local function define_tests()
             test.is_nil(probe_err, tostring(probe_err))
             test.not_nil(probe_res)
             test.is_nil((probe_res :: any).nodes[1].answer_route)
+
+            -- Unexpected registry errors (e.g. UNAVAILABLE / INTERNAL) MUST propagate out of
+            -- both wait_answers.route_for_node and runs_debug.debug_detail instead of being swallowed.
+            local unavailable_reg = {
+                get = function(_id: string): (nil, error)
+                    return nil, errors.new({ kind = errors.UNAVAILABLE, message = "registry temporarily unavailable" })
+                end,
+            }
+            local route_unavail, err_unavail = wait_answers.route_for_node(missing_arm_node, "df-1", unavailable_reg)
+            test.is_nil(route_unavail)
+            test.not_nil(err_unavail)
+            test.is_true(errors.is(err_unavail, errors.UNAVAILABLE),
+                "route_for_node must propagate UNAVAILABLE registry errors, got: " .. tostring(err_unavail))
+
+            local internal_reg = {
+                get = function(_id: string): (nil, error)
+                    return nil, errors.new({ kind = errors.INTERNAL, message = "registry internal failure" })
+                end,
+            }
+            local detail_internal, err_internal = make_debug_fixture({}, { missing_arm_node }, internal_reg)
+                .debug_detail("wf-1", "run-1")
+            test.is_nil(detail_internal)
+            test.not_nil(err_internal)
+            test.is_true(errors.is(err_internal, errors.INTERNAL),
+                "debug_detail must propagate INTERNAL registry errors, got: " .. tostring(err_internal))
         end)
     end)
 end

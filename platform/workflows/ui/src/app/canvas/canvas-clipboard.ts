@@ -158,12 +158,11 @@ export async function applyPastedResult(
   result: PasteResult,
   apply: (commands: C.Command[]) => Promise<boolean | void>,
   select: (kind: 'node' | 'note', id: string) => void,
-  hasError?: () => boolean,
 ): Promise<boolean> {
   if (!result.commands.length) return false
   try {
     const ok = await apply(result.commands)
-    if (ok === false || hasError?.()) return false
+    if (ok === false) return false
   } catch {
     return false
   }

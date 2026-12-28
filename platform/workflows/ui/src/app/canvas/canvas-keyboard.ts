@@ -95,7 +95,7 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
         return
       }
     }
-    const action = resolveAction({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, target: e.target })
+    const action = resolveAction({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, target: activeTarget })
     if (action === 'delete') { consume(e); deleteSelection() }
     else if (action === 'undo') { consume(e); void runHistory('undo') }
     else if (action === 'redo') { consume(e); void runHistory('redo') }

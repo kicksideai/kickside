@@ -612,6 +612,170 @@ local function define_tests()
             if not ok then error(test_err, 0) end
         end)
 
+        test.it("rotates Lane B count_cap_cursor across ticks and does not advance cursor when delete fails", function()
+            local function exec_sql(sql_text: string, params: { any }): ()
+                local db, open_err = store.open_db()
+                if open_err or not db then error(tostring(open_err)) end
+                local _, err = db:execute(sql_text, params)
+                db:release()
+                if err then error(tostring(err)) end
+            end
+
+            local db_check = assert(store.open_db())
+            local pending_false: any = db_check:type() == sql.type.SQLITE and 0 or false
+            db_check:release()
+
+            local now = time.now():utc()
+            local eligible_ts = now:add(-3600 * time.SECOND):format(time.RFC3339)
+
+            local fixed_policy = {
+                policy = function(): (any, nil)
+                    return {
+                        completion_batch = 100,
+                        completion_initial_ms = 30000,
+                        completion_max_ms = 300000,
+                        retention_runs_days = 3,
+                        retention_runs_ms = 3 * 24 * 60 * 60 * 1000,
+                        retention_max_runs_per_workflow = 2,
+                        retention_count_cap_min_age_ms = 15 * 60 * 1000,
+                    }, nil
+                end,
+            }
+
+            local function seed_workflow(wf: string, count: integer): ()
+                exec_sql("INSERT INTO workflow_def_state (workflow_id, head_seq, terminal_runs) VALUES ($1, 1, $2)", { wf, count })
+                for _ = 1, count do
+                    exec_sql([[INSERT INTO workflow_runs
+                        (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
+                        VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
+                        { uuid.v4(), wf, eligible_ts, pending_false })
+                end
+            end
+
+            local created_workflows: { string } = {}
+            local ok, test_err = pcall(function()
+                -- 1) Multi-tick cursor continuation:
+                --    Seed 3 equal-count over-cap workflows ordered wf_a < wf_b < wf_c (each terminal_runs = 4, cap = 2).
+                local suffix = uuid.v4()
+                local wf_a = "cursor-rot-a-" .. suffix
+                local wf_b = "cursor-rot-b-" .. suffix
+                local wf_c = "cursor-rot-c-" .. suffix
+                created_workflows = { wf_a, wf_b, wf_c }
+                seed_workflow(wf_a, 4)
+                seed_workflow(wf_b, 4)
+                seed_workflow(wf_c, 4)
+
+                local rot_owner = maintenance.new({ policy = fixed_policy })
+
+                -- Tick 1 with cap=2 stops mid-scan after pruning wf_a (2 runs) and records count_cap_cursor at wf_a.
+                local pruned1, err1 = rot_owner.prune_terminal(2)
+                test.is_nil(err1, tostring(err1))
+                test.eq(pruned1, 2)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_a }), 2)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_b }), 4)
+
+                -- Re-bump wf_a back to 4 runs BEFORE tick 2: if tick 2 had reset the cursor to the top,
+                -- it would re-prune wf_a and starve wf_b. With preserved cursor, tick 2 MUST resume at wf_b!
+                for _ = 1, 2 do
+                    exec_sql([[INSERT INTO workflow_runs
+                        (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
+                        VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
+                        { uuid.v4(), wf_a, eligible_ts, pending_false })
+                end
+                exec_sql("UPDATE workflow_def_state SET terminal_runs=4 WHERE workflow_id=$1", { wf_a })
+
+                local pruned2, err2 = rot_owner.prune_terminal(2)
+                test.is_nil(err2, tostring(err2))
+                test.eq(pruned2, 2)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_b }), 2,
+                    "tick 2 must resume from preserved count_cap_cursor and prune wf_b instead of restarting at wf_a")
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_a }), 4,
+                    "wf_a must not be re-pruned before cursor finishes scanning wf_b/wf_c")
+
+                -- 2) Cursor rollback / non-advancement on engine_api.delete_finished failure:
+                local wf_e1 = "cursor-eng-a-" .. suffix
+                local wf_e2 = "cursor-eng-b-" .. suffix
+                created_workflows[#created_workflows + 1] = wf_e1
+                created_workflows[#created_workflows + 1] = wf_e2
+                -- Give wf_e1/wf_e2 terminal_runs=6 so they sort strictly ahead of wf_a/wf_c (4).
+                seed_workflow(wf_e1, 6)
+                seed_workflow(wf_e2, 6)
+
+                local eng_calls = 0
+                local eng_owner = maintenance.new({
+                    policy = fixed_policy,
+                    engine_api = {
+                        RUN_HANDLERS = { "kickside.workflows.runs:resume" },
+                        list_finished = function(): (any, nil) return {}, nil end,
+                        delete_finished = function(): any
+                            eng_calls = eng_calls + 1
+                            if eng_calls == 1 then
+                                return errors.new({ kind = errors.UNAVAILABLE, message = "engine delete failed" })
+                            end
+                            return nil
+                        end,
+                    },
+                })
+
+                local failed_pruned, failed_err = eng_owner.prune_terminal(4)
+                test.is_nil(failed_pruned)
+                test.not_nil(failed_err)
+                test.is_true(errors.is(failed_err, errors.UNAVAILABLE))
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e1 }), 6)
+
+                -- Retry MUST still start at wf_e1 (cursor was NOT advanced past wf_e1 on engine delete failure).
+                local retry_pruned, retry_err = eng_owner.prune_terminal(4)
+                test.is_nil(retry_err, tostring(retry_err))
+                test.eq(retry_pruned, 4)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e1 }), 2,
+                    "retry after engine_api.delete_finished failure must still prune wf_e1, not skip past it")
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e2 }), 6)
+
+                -- 3) Cursor non-advancement when the delete transaction itself fails:
+                local wf_t1 = "cursor-tx-a-" .. suffix
+                local wf_t2 = "cursor-tx-b-" .. suffix
+                created_workflows[#created_workflows + 1] = wf_t1
+                created_workflows[#created_workflows + 1] = wf_t2
+                seed_workflow(wf_t1, 8)
+                seed_workflow(wf_t2, 8)
+
+                local tx_calls = 0
+                local tx_admission = setmetatable({
+                    transaction = function(fn: any): (any?, any?)
+                        tx_calls = tx_calls + 1
+                        -- In prune_terminal: tx #1 selects candidates, tx #2 deletes rows. Fail tx #2 once.
+                        if tx_calls == 2 then
+                            return nil, errors.new({ kind = errors.UNAVAILABLE, message = "delete tx aborted" })
+                        end
+                        return admission.transaction(fn)
+                    end,
+                }, { __index = admission })
+
+                local tx_owner = maintenance.new({
+                    policy = fixed_policy,
+                    admission = tx_admission,
+                })
+
+                local tx_fail_pruned, tx_fail_err = tx_owner.prune_terminal(6)
+                test.is_nil(tx_fail_pruned)
+                test.not_nil(tx_fail_err)
+                test.is_true(errors.is(tx_fail_err, errors.UNAVAILABLE))
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t1 }), 8)
+
+                local tx_retry_pruned, tx_retry_err = tx_owner.prune_terminal(6)
+                test.is_nil(tx_retry_err, tostring(tx_retry_err))
+                test.eq(tx_retry_pruned, 6)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t1 }), 2,
+                    "retry after delete transaction failure must still prune wf_t1, not skip past it")
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t2 }), 8)
+            end)
+            for _, wf in ipairs(created_workflows) do
+                exec_sql("DELETE FROM workflow_runs WHERE workflow_id=$1", { wf })
+                exec_sql("DELETE FROM workflow_def_state WHERE workflow_id=$1", { wf })
+            end
+            if not ok then error(test_err, 0) end
+        end)
+
         test.it("skips SQLite reclaim on 0-deletion recovery ticks and reclaims only when rows or orphans are deleted", function()
             local reclaim_calls = 0
             local admission_spy = setmetatable({
