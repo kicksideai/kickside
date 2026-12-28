@@ -103,9 +103,9 @@ entries:
       limits:
         max_row_bytes: 4194304
       retention:
-        jobs: 30d
-        job_runs: 30d
-        thread_cleanup_receipts: 30d
+        jobs: 3d
+        job_runs: 3d
+        thread_cleanup_receipts: 3d
         sweep_interval: 1h
         batch: 500
         thread_cleanup_batch: 100

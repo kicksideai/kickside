@@ -386,6 +386,44 @@ function M.merge(row: any, observation: any, token: string?): (any?, any?)
     return merged, nil
 end
 
+local SQLITE_VACUUM_PAGES = 2048
+
+-- Reclaim a bounded slice of SQLite freelist pages and checkpoint the WAL
+-- outside any transaction. Safe no-op on PostgreSQL.
+function M.reclaim_sqlite_pages(max_pages: integer?): (boolean, error?)
+    local db, open_err = store.open_db()
+    if not db then return false, open_err end
+    local dbtype, type_err = db:type()
+    if type_err then
+        db:release()
+        return false, errors.wrap(type_err, "workflow SQLite vacuum dialect lookup failed")
+    end
+    if dbtype ~= sql.type.SQLITE then
+        db:release()
+        return false, nil
+    end
+    local pages = SQLITE_VACUUM_PAGES
+    if max_pages ~= nil then
+        if type(max_pages) ~= "number" or max_pages < 1 or max_pages ~= math.floor(max_pages) or max_pages > 4096 then
+            db:release()
+            return false, (errors.new({ kind = errors.INVALID, retryable = false,
+                message = "max_pages must be an integer in [1,4096]" }) :: error)
+        end
+        pages = math.floor(max_pages) :: integer
+    end
+    local _, vac_err = db:execute("PRAGMA incremental_vacuum(" .. tostring(pages) .. ")")
+    if vac_err then
+        db:release()
+        return false, errors.wrap(vac_err, "workflow SQLite incremental_vacuum failed")
+    end
+    local _, ckpt_err = db:query("PRAGMA wal_checkpoint(PASSIVE)")
+    db:release()
+    if ckpt_err then
+        return false, errors.wrap(ckpt_err, "workflow SQLite wal_checkpoint failed")
+    end
+    return true, nil
+end
+
 M.now = now
 M.transaction = transaction
 return M

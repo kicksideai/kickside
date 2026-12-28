@@ -112,6 +112,49 @@ function M.policy(): (table?, error?)
 end
 
 
+local EDITABLE_KEYS: { [string]: boolean } = {
+    ["retention.events"] = true,
+    ["retention.receipts_orphan"] = true,
+}
+
+local function copy_table(value: any): any
+    if type(value) ~= "table" then return value end
+    local out: table = {}
+    for key, item in pairs(value) do out[key] = copy_table(item) end
+    return out
+end
+
+function M.editable(key: any): boolean
+    return type(key) == "string" and EDITABLE_KEYS[key :: string] == true
+end
+
+-- runtime(overrides) resolves the registered Core policy with admin Settings
+-- overrides laid over the editable retention keys.
+function M.runtime(overrides: table?): (table?, error?)
+    local entry, get_err = registry.get(M.ENTRY)
+    if get_err then return nil, errors.wrap(get_err, M.ENTRY .. " lookup failed") end
+    if type(entry) ~= "table" then
+        return nil, errors.new({message = M.ENTRY .. " registry returned no policy entry", kind = errors.INTERNAL,
+            retryable = false, details = {code = "retention_policy_response", field = M.ENTRY .. ".entry"}})
+    end
+    if type(overrides) ~= "table" or next(overrides) == nil then
+        return M.resolve(entry.meta)
+    end
+    local meta = copy_table(entry.meta)
+    if type(meta) ~= "table" then return nil, invalid("meta must be an object") end
+    for key, value in pairs(overrides) do
+        if not M.editable(key) then
+            return nil, invalid("key is not live-editable: " .. tostring(key))
+        end
+        local group, field = tostring(key):match("^([^.]+)%.(.+)$")
+        if not group or not field or type(meta[group]) ~= "table" then
+            return nil, invalid(tostring(group or key) .. " is required")
+        end
+        meta[group][field] = copy_table(value)
+    end
+    return M.resolve(meta)
+end
+
 -- check_row(scope, bytes, operation) applies limits.max_row_bytes to one row.
 function M.check_row(scope: string, bytes: integer, operation: string): error?
     local values, policy_err = M.policy()

@@ -44,11 +44,11 @@ entries:
         retry_after_ms: 10000
         max_delay_ms: 86400000
       retention:
-        history: 7d
-        ledger_resolved: 30d
+        history: 3d
+        ledger_resolved: 3d
         ops: 30d
         prepared: 7d
-        receipts: 30d
+        receipts: 3d
 
   - name: automation_db
     kind: library.lua
@@ -62,9 +62,9 @@ entries:
   - name: runtime_policy
     kind: library.lua
     meta:
-      comment: Resolves and validates kickside.automation:policy.
+      comment: Resolves and validates kickside.automation:policy with optional Settings overrides.
     source: file://../runtime_policy.lua
-    modules: [registry]
+    modules: [registry, funcs]
 
   - name: cadence
     kind: library.lua

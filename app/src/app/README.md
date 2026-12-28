@@ -82,6 +82,18 @@ directory IS your instance:
 Keep the directory to keep the instance. Delete the directory for a clean
 install. Never edit the files under `./.wippy/` by hand.
 
+## Retention And Storage
+
+KickSide ships with compact, leak-proof retention defaults (3 days for workflow
+runs capped at 200 settled runs per workflow, 2 days for Dataflow diagnostics,
+3 days for finished Dataflows, jobs, automation history/receipts, and Core
+write receipts, and 7 days for Core thread events). Administrators can adjust
+Core, Jobs, Automation, and Workflows retention live in **System → Settings**
+without restarting, or override any window via `.wippy.yaml` / `wippy run -o`.
+See [Retention And Storage](docs/kickside-development/24-retention-and-storage.md)
+for the complete defaults table, Dataflow overrides, and SQLite offline `VACUUM`
+recovery instructions.
+
 ## Production Configuration
 
 For deployment-managed environments, supply credentials and the key through the

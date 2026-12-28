@@ -94,15 +94,90 @@ local function prune_orphan_undo_history(tx: any, dbtype: string, cap: number): 
     return removed_total, nil
 end
 
+local COUNT_CAP_WORKFLOW_BATCH = 64
+
+local function reclaim_sqlite_best_effort(): ()
+    if type(selected_admission.reclaim_sqlite_pages) ~= "function" then return end
+    local _, vac_err = selected_admission.reclaim_sqlite_pages()
+    if vac_err then
+        log:warn("workflow SQLite incremental vacuum skipped", { error = tostring(vac_err) })
+    end
+end
+
 -- Retain unpublished engine references so owner cleanup can resolve them.
+-- Lane A expires settled runs past retention.runs (age cap).
+-- Lane B enforces retention.max_runs_per_workflow on over-cap workflows once
+-- runs age past retention.count_cap_min_age, keeping in-flight dedup/UI polls safe.
 local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
-    local days = (runtime_policy :: any).retention_runs_days :: integer
-    local cutoff = time.now():utc():add(-days * 24 * time.HOUR):format(time.RFC3339)
+    local runs_ms = (runtime_policy :: any).retention_runs_ms
+        or (((runtime_policy :: any).retention_runs_days :: integer) * 24 * 60 * 60 * 1000)
+    local max_runs = tonumber((runtime_policy :: any).retention_max_runs_per_workflow) or 0
+    local grace_ms = tonumber((runtime_policy :: any).retention_count_cap_min_age_ms) or (15 * 60 * 1000)
+    local now = time.now():utc()
+    local age_cutoff = now:add(-runs_ms * time.MILLISECOND):format(time.RFC3339)
+    local grace_cutoff = now:add(-grace_ms * time.MILLISECOND):format(time.RFC3339)
     local age = admission.RETENTION_TIMESTAMP
     local eligible = admission.RETENTION_FILTER
     local rows, query_err = selected_admission.transaction(function(tx: any): (any?, any?)
-        return tx:query("SELECT run_id,workflow_id,dataflow_id FROM workflow_runs WHERE " .. eligible
-            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { cutoff, cap })
+        local selected: { any } = {}
+        local seen: { [string]: boolean } = {}
+        local lane_a_by_owner: { [string]: integer } = {}
+        local age_rows, age_err = tx:query("SELECT run_id,workflow_id,dataflow_id FROM workflow_runs WHERE " .. eligible
+            .. " AND " .. age .. " <= $1 ORDER BY " .. age .. ",run_id LIMIT $2", { age_cutoff, cap })
+        if age_err then return nil, age_err end
+        if type(age_rows) ~= "table" then
+            return nil, errors.new({ message = "workflow retention query returned no rows result", kind = errors.INTERNAL })
+        end
+        for _, row in ipairs(age_rows) do
+            row._cutoff = age_cutoff
+            selected[#selected + 1] = row
+            seen[tostring(row.run_id)] = true
+            local owner = tostring(row.workflow_id)
+            lane_a_by_owner[owner] = (lane_a_by_owner[owner] or 0) + 1
+        end
+
+        local remaining = cap - #selected
+        if max_runs > 0 and remaining > 0 then
+            local over_cap, cap_err = tx:query([[SELECT workflow_id,terminal_runs FROM workflow_def_state
+                WHERE terminal_runs > $1 ORDER BY terminal_runs DESC,workflow_id LIMIT $2]],
+                { max_runs, COUNT_CAP_WORKFLOW_BATCH })
+            if cap_err then return nil, cap_err end
+            if type(over_cap) ~= "table" then
+                return nil, errors.new({ message = "workflow count-cap query returned no rows result", kind = errors.INTERNAL })
+            end
+            for _, wf in ipairs(over_cap) do
+                if remaining <= 0 then break end
+                local owner = tostring(wf.workflow_id)
+                local total = tonumber(wf.terminal_runs) or 0
+                local already = lane_a_by_owner[owner] or 0
+                local excess = math.floor(total - max_runs - already)
+                if excess > 0 then
+                    local take = math.min(remaining, excess)
+                    local fetch_limit = take + already
+                    local candidates, cand_err = tx:query(
+                        "SELECT run_id,workflow_id,dataflow_id FROM workflow_runs WHERE workflow_id=$1 AND "
+                        .. eligible .. " AND " .. age .. " <= $2 ORDER BY " .. age .. ",run_id LIMIT $3",
+                        { owner, grace_cutoff, fetch_limit })
+                    if cand_err then return nil, cand_err end
+                    if type(candidates) ~= "table" then
+                        return nil, errors.new({ message = "workflow count-cap candidate query returned no rows result", kind = errors.INTERNAL })
+                    end
+                    local picked = 0
+                    for _, row in ipairs(candidates) do
+                        local rid = tostring(row.run_id)
+                        if not seen[rid] then
+                            seen[rid] = true
+                            row._cutoff = grace_cutoff
+                            selected[#selected + 1] = row
+                            picked = picked + 1
+                            remaining = remaining - 1
+                            if picked >= take or remaining <= 0 then break end
+                        end
+                    end
+                end
+            end
+        end
+        return selected, nil
     end)
     if query_err then return nil, query_err end
     if type(rows) ~= "table" then
@@ -139,8 +214,9 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
         table.sort(rows, function(a: any, b: any): boolean return tostring(a.run_id) < tostring(b.run_id) end)
         local count = 0
         for _, row in ipairs(rows) do
+            local row_cutoff = row._cutoff or age_cutoff
             local removed, remove_err = tx:query("DELETE FROM workflow_runs WHERE run_id=$1 AND " .. eligible
-                .. " AND " .. age .. " <= $2 RETURNING workflow_id", { row.run_id, cutoff })
+                .. " AND " .. age .. " <= $2 RETURNING workflow_id", { row.run_id, row_cutoff })
             if remove_err then return nil, errors.wrap(remove_err, "delete terminal Workflow run") end
             if type(removed) ~= "table" or #removed > 1 then
                 return nil, errors.new({ message = "workflow terminal delete returned no physical proof",
@@ -156,7 +232,8 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
             local removed = removed_by_owner[owner]
             if removed > 0 then
                 local _, count_err = tx:execute([[UPDATE workflow_def_state
-                    SET terminal_runs=terminal_runs-$1 WHERE workflow_id=$2]], { removed, owner })
+                    SET terminal_runs=CASE WHEN terminal_runs >= $1 THEN terminal_runs-$1 ELSE 0 END
+                    WHERE workflow_id=$2]], { removed, owner })
                 if count_err then return nil, count_err end
             end
         end
@@ -215,7 +292,12 @@ function M.prune_terminal(limit: number?): (integer?, error?, integer?)
     end
     local counts, prune_err = prune_terminal_batch(cap, runtime_policy)
     if prune_err or not counts then return nil, prune_err end
-    return (counts :: any).pruned, nil, (counts :: any).gates_pruned
+    local pruned = (counts :: any).pruned :: integer
+    local gates_pruned = (counts :: any).gates_pruned :: integer
+    if pruned > 0 or gates_pruned > 0 then
+        reclaim_sqlite_best_effort()
+    end
+    return pruned, nil, gates_pruned
 end
 
 -- claim_due claims due completion checks of runs holding an execution
@@ -259,7 +341,7 @@ M._claim_due = claim_due
 local function acknowledge_event(row: any): (any?, any?)
     return selected_admission.transaction(function(tx: any): (any?, any?)
         local result, err = tx:execute("UPDATE workflow_runs SET terminal_event_pending=FALSE,"
-            .. "terminal_event_check_at=NULL WHERE run_id=$1 AND terminal_event_token=$2"
+            .. "terminal_event_check_at=NULL,creation_payload_json=NULL WHERE run_id=$1 AND terminal_event_token=$2"
             .. " AND terminal_event_pending", { row.run_id, row.terminal_event_token })
         if err then return nil, err end
         return { acknowledged = (tonumber(result and result.rows_affected) or 0) > 0 }, nil
@@ -568,6 +650,7 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_aft
         local after, orphan_err = sweep_orphans(dataflow_after, cap)
         if orphan_err then return nil, orphan_err end
         stats.dataflow_after = after
+        reclaim_sqlite_best_effort()
     end
     stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0) or (gates_pruned or 0) >= cap
     return stats, nil

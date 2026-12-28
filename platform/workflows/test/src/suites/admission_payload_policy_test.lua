@@ -58,7 +58,9 @@ local function define_tests()
             test.eq(policy.meta.launch.completion_check.initial, "30s")
             test.eq(policy.meta.launch.completion_check.max, "5m")
             test.eq(policy.meta.launch.completion_check.batch, 100)
-            test.eq(policy.meta.retention.runs, "30d")
+            test.eq(policy.meta.retention.runs, "3d")
+            test.eq(policy.meta.retention.max_runs_per_workflow, 200)
+            test.eq(policy.meta.retention.count_cap_min_age, "15m")
             local duplicate_policy = registry.get("kickside.workflows.runs:retention_policy")
             test.is_nil(duplicate_policy)
 
@@ -103,7 +105,49 @@ local function define_tests()
             test.is_true(launch_budget.expired(fake_clock.now(), adjusted_deadline),
                 "a backward wall-clock adjustment extended the admission budget")
             test.eq(settings.completion_batch, 100)
-            test.eq(settings.retention_runs_days, 30)
+            test.eq(settings.retention_runs_days, 3)
+            test.eq(settings.retention_runs_ms, 3 * 24 * 60 * 60 * 1000)
+            test.eq(settings.retention_max_runs_per_workflow, 200)
+            test.eq(settings.retention_count_cap_min_age_ms, 15 * 60 * 1000)
+
+            test.is_true(policy_config.editable("retention.runs"))
+            test.is_true(policy_config.editable("retention.max_runs_per_workflow"))
+            test.is_true(policy_config.editable("retention.count_cap_min_age"))
+            test.is_false(policy_config.editable("limits.max_inflight_runs"))
+            local overridden, override_err = policy_config.runtime({
+                ["retention.runs"] = "7d",
+                ["retention.max_runs_per_workflow"] = 50,
+                ["retention.count_cap_min_age"] = "30m",
+            })
+            test.is_nil(override_err, tostring(override_err))
+            test.eq(overridden.retention_runs_days, 7)
+            test.eq(overridden.retention_max_runs_per_workflow, 50)
+            test.eq(overridden.retention_count_cap_min_age_ms, 30 * 60 * 1000)
+            local disabled_cap, disabled_err = policy_config.runtime({ ["retention.max_runs_per_workflow"] = 0 })
+            test.is_nil(disabled_err, tostring(disabled_err))
+            test.eq(disabled_cap.retention_max_runs_per_workflow, 0)
+            for _, bad_override in ipairs({
+                { ["retention.runs"] = "0d" },
+                { ["retention.runs"] = "12h" },
+                { ["retention.max_runs_per_workflow"] = -1 },
+                { ["retention.max_runs_per_workflow"] = 100001 },
+                { ["retention.count_cap_min_age"] = "30s" },
+                { ["retention.count_cap_min_age"] = "48h" },
+                { ["limits.max_inflight_runs"] = 5 },
+            }) do
+                local rejected, rej_err = policy_config.runtime(bad_override)
+                test.is_nil(rejected)
+                test.not_nil(rej_err)
+            end
+            local block = assert(registry.get("kickside.workflows.policy.settings:block"))
+            test.eq(block.data.namespace, "kickside.workflows")
+            local runs_def = assert(registry.get("kickside.workflows.policy.settings:retention_runs"))
+            test.eq(runs_def.data.default, "3d")
+            test.eq(runs_def.data.confirm_decrease, true)
+            local cap_def = assert(registry.get("kickside.workflows.policy.settings:retention_max_runs_per_workflow"))
+            test.eq(cap_def.data.default, 200)
+            local grace_def = assert(registry.get("kickside.workflows.policy.settings:retention_count_cap_min_age"))
+            test.eq(grace_def.data.default, "15m")
 
             local admission_entry = registry.get("kickside.workflows.runs:admission")
             local has_time_module = false

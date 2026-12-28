@@ -85,9 +85,16 @@ function M.coerce(def: settings_types.Definition, value: any): (settings_types.S
         return value
     elseif t == "duration" then
         if type(value) ~= "string" then return nil, "expected a duration string" end
-        local parsed, perr = time.parse_duration(value :: string)
+        local raw = value :: string
+        local days = raw:match("^(%d+)d$")
+        if days then
+            local count = tonumber(days)
+            if not count or count < 1 then return nil, "invalid duration: day count must be positive" end
+            return raw
+        end
+        local parsed, perr = time.parse_duration(raw)
         if not parsed then return nil, "invalid duration: " .. tostring(perr) end
-        return value
+        return raw
     elseif t == "json" then
         if type(value) ~= "table" then return nil, "expected an object or array" end
         local schema = M.structured_schema(def)

@@ -4526,7 +4526,7 @@ const Po = { class: "kx-wcmount" }, To = {
 function Ao(e) {
   const t = String(e);
   if (/^[+-]?0$/.test(t)) return 0;
-  const n = t.startsWith("-") ? -1 : 1, o = t.replace(/^[+-]/, ""), r = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h)/gy, i = { ns: 1e-9, us: 1e-6, µs: 1e-6, μs: 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600 };
+  const n = t.startsWith("-") ? -1 : 1, o = t.replace(/^[+-]/, ""), r = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h|d)/gy, i = { ns: 1e-9, us: 1e-6, µs: 1e-6, μs: 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600, d: 86400 };
   let l = 0, s = 0, a;
   for (; a = r.exec(o); )
     l += Number(a[1]) * i[a[2]], s = r.lastIndex;
@@ -4559,4 +4559,4 @@ export {
   Ko as c,
   Co as s
 };
-//# sourceMappingURL=setting-change-B8JAKMXM.js.map
+//# sourceMappingURL=setting-change-C15Hlu8j.js.map

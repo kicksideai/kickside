@@ -16,7 +16,7 @@ M.ARCHIVE_MODE = {
 -- Schema and runtime share the baseline event window. Registry policy may
 -- override it; per-thread rows remain explicit overrides.
 M.DEFAULTS = {
-    event_hot_retention_days = 30,
+    event_hot_retention_days = 7,
     archive_mode = "tombstone_only",
     enabled = true,
 }

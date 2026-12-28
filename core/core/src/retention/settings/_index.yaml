@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.core.retention.settings
+# Editable Core retention windows. Settings stores only administrator overrides;
+# a value without one comes from kickside.core:policy and its host assignments.
+entries:
+- name: block
+  kind: registry.entry
+  meta:
+    type: kickside.settings:block
+    comment: Lists the Core retention windows as one entry of the Settings page.
+  key: kickside.core
+  title: Core retention
+  icon: tabler:database-cog
+  group: Application
+  order: 105
+  namespace: kickside.core
+  config:
+    description: Default retention windows for thread events and committed write receipts.
+- name: retention_events
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.core
+  key: retention.events
+  value_type: duration
+  default: "7d"
+  title: "Thread event retention"
+  description: "Default hot retention window for thread events without a per-thread override (for example 7d or 168h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 10
+  owner: Core
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.core.retention.policy:validate
+- name: retention_receipts_orphan
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.core
+  key: retention.receipts_orphan
+  value_type: duration
+  default: "3d"
+  title: "Write receipt retention"
+  description: "How long committed write receipts remain before retention removes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 20
+  owner: Core
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.core.retention.policy:validate

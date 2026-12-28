@@ -92,13 +92,21 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
                 traversal.owner_deadline_ms = earliest(traversal.owner_deadline_ms, owner_deadline)
             end
         end
-        if s.events > 0 or s.write_receipts > 0 or (owner_rows :: integer) > 0 then
+        local deleted_any = s.events > 0 or s.write_receipts > 0 or (owner_rows :: integer) > 0
+        if deleted_any then
             logger:info("Core retention pass complete", {
                 events_deleted = s.events,
                 write_receipts_deleted = s.write_receipts,
                 owner_rows_deleted = owner_rows,
             })
             local _, vac_err = sweeper.reclaim_sqlite_pages(db)
+            if vac_err then
+                logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
+            end
+        else
+            local _, vac_err = sweeper.reclaim_sqlite_pages(db, nil, {
+                only_if_freelist_above = sweeper.SQLITE_FREELIST_RECLAIM_THRESHOLD or 4096,
+            })
             if vac_err then
                 logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
             end
@@ -111,6 +119,13 @@ local function run_owners(db: sql.DB, stats: table, change: table?, traversal: t
             owner_rows_deleted = 0,
         })
         local _, vac_err = sweeper.reclaim_sqlite_pages(db)
+        if vac_err then
+            logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
+        end
+    else
+        local _, vac_err = sweeper.reclaim_sqlite_pages(db, nil, {
+            only_if_freelist_above = sweeper.SQLITE_FREELIST_RECLAIM_THRESHOLD or 4096,
+        })
         if vac_err then
             logger:warn("SQLite incremental vacuum skipped", { error = tostring(vac_err) })
         end
@@ -165,6 +180,18 @@ local function note_change(traversal: table?): ()
 end
 
 function M.recover(db: sql.DB, pid: string, traversal: table?): (PassResult?, error?)
+    if type((db :: any).type) == "function" then
+        local status, check_err = sweeper.check_sqlite_auto_vacuum(db)
+        if check_err then
+            logger:warn("SQLite auto_vacuum check failed at retention startup", { error = tostring(check_err) })
+        elseif type(status) == "table" and status.needs_offline_vacuum == true then
+            logger:warn("SQLite database has auto_vacuum != INCREMENTAL; deleted rows will not shrink the database file on disk until an offline VACUUM enables incremental auto_vacuum. Stop KickSide and run: sqlite3 <db> 'PRAGMA auto_vacuum = INCREMENTAL; VACUUM;'", {
+                auto_vacuum = status.auto_vacuum,
+                page_count = status.page_count,
+                freelist_count = status.freelist_count,
+            })
+        end
+    end
     return perform(db, pid, nil, traversal)
 end
 

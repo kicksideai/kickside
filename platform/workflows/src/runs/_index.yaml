@@ -157,6 +157,7 @@ entries:
     security:
       policies:
         - kickside.workflows.security:workflow_started_publish
+        - kickside.workflows.policy:settings_overrides_call
     source: file://run_writable.lua
     method: write
     modules: [uuid, json, security]
@@ -215,6 +216,7 @@ entries:
         - kickside.workflows.security:maintenance_contract_frame
         - kickside.workflows.security:maintenance_threads_binding
         - kickside.workflows.security:maintenance_threads_emit
+        - kickside.workflows.policy:settings_overrides_call
     imports:
       maintenance: kickside.workflows.runs:maintenance
 
@@ -272,6 +274,7 @@ entries:
         - kickside.workflows.security:maintenance_contract_frame
         - kickside.workflows.security:maintenance_threads_binding
         - kickside.workflows.security:maintenance_threads_emit
+        - kickside.workflows.policy:settings_overrides_call
         - kickside.workflows.security:completion_public_meta
     imports:
       maintenance: kickside.workflows.runs:maintenance
@@ -291,6 +294,7 @@ entries:
         - kickside.workflows.security:maintenance_store
         - kickside.workflows.security:maintenance_db
         - kickside.workflows.security:run_data_retention
+        - kickside.workflows.policy:settings_overrides_call
     imports:
       maintenance: kickside.workflows.runs:maintenance
 
@@ -298,7 +302,7 @@ entries:
     kind: library.lua
     meta: { comment: "Event-driven maintenance owner loop and exact-deadline orchestration." }
     source: file://maintenance_loop.lua
-    modules: [time, channel, logger, funcs, process, events]
+    modules: [time, channel, logger, funcs, process, events, pg, registry]
     imports:
       policy: kickside.workflows:policy_config
       run_time: kickside.workflows.runs:run_time
@@ -393,6 +397,7 @@ entries:
     security:
       policies:
         - kickside.workflows.security:workflow_terminal_publish
+        - kickside.workflows.policy:settings_overrides_call
     meta:
       comment: Best-effort engine completion hook projects persisted terminal status; maintenance publishes and refreshes public counts.
     source: file://completion.lua

@@ -43,7 +43,7 @@ return {run = test.run_cases(function()
             local policy = assert(registry.get("kickside.core:policy"))
             local compatible, compatibility_err = published_reader.resolve(policy.meta)
             test.is_nil(compatibility_err)
-            test.eq(compatible.events_ms, 30 * 86400000)
+            test.eq(compatible.events_ms, 7 * 86400000)
             local old_meta = copy(policy.meta)
             old_meta.retention = copy(policy.meta.retention)
             old_meta.retention.events = "90d"

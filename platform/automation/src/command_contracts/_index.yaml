@@ -14,6 +14,7 @@ entries:
     security:
       policies:
         - kickside.automation.security:round_worker_defer
+        - kickside.automation.policy:settings_overrides_call
         - kickside.automation.security:execution_scope
     imports:
       automations_lib: kickside.automation:automation

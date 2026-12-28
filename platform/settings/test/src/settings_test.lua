@@ -244,6 +244,22 @@ local function define_tests()
             test.eq(r.success, false)
         end)
 
+        test.it("coerces Go and day-shorthand durations and rejects zero or malformed day values", function()
+            local s = open_settings()
+            test.eq(s:get({ namespace = NS, key = "retention_window" }).value, "3d")
+            for _, valid in ipairs({ "7d", "72h", "15m", "1h30m" }) do
+                local ok = s:set({ namespace = NS, key = "retention_window", value = valid })
+                test.eq(ok.success, true, tostring(ok.error))
+                test.eq(s:get({ namespace = NS, key = "retention_window" }).value, valid)
+            end
+            for _, bad in ipairs({ "0d", "-3d", "3.5d", "abc", "" }) do
+                local rejected = s:set({ namespace = NS, key = "retention_window", value = bad })
+                test.eq(rejected.success, false)
+            end
+            test.eq(s:unset({ namespace = NS, key = "retention_window" }).success, true)
+            test.eq(s:get({ namespace = NS, key = "retention_window" }).value, "3d")
+        end)
+
         test.it("lists declared presentation hints with the effective setting value", function()
             local response = open_settings():list({ namespace = NS })
             test.is_true(response.success)

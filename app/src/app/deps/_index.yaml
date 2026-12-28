@@ -31,7 +31,7 @@ entries:
         value: app.env:store
 
   # app.deps:dataflow
-  - version: ">=0.7.49"
+  - version: ">=0.7.55"
     name: dataflow
     kind: ns.dependency
     meta: {}
@@ -41,8 +41,12 @@ entries:
         value: app:db
       - name: userspace.dataflow:retention_enabled
         value: true
+      - name: userspace.dataflow:diagnostic_retention_days
+        value: "2"
       - name: userspace.dataflow:finished_retention_days
-        value: "30"
+        value: "3"
+      - name: userspace.dataflow:retention_interval_seconds
+        value: "300"
       - name: userspace.dataflow:retention_batch_size
         value: "1000"
 

@@ -81,12 +81,28 @@ local function define_tests()
             local registered = registry.get(runtime_policy.ENTRY) :: any
             local encoded = json.encode(registered.meta)
             local meta = json.decode(encoded :: string)
-            test.eq(reserved.history_ms,7*24*60*60*1000)
-            test.eq(reserved.ledger_resolved_ms,30*24*60*60*1000)
+            test.eq(reserved.history_ms,3*24*60*60*1000)
+            test.eq(reserved.ledger_resolved_ms,3*24*60*60*1000)
+            test.eq(reserved.receipts_ms,3*24*60*60*1000)
             meta.retention.history=nil
             local compatible,compatible_err=runtime_policy.resolve(meta)
             test.is_nil(compatible_err,tostring(compatible_err))
-            test.eq(compatible.history_ms,7*24*60*60*1000,"an omitted history policy uses its own hot window")
+            test.eq(compatible.history_ms,3*24*60*60*1000,"an omitted history policy uses its own hot window")
+            test.is_true(runtime_policy.editable("retention.history"))
+            test.is_true(runtime_policy.editable("retention.ledger_resolved"))
+            test.is_true(runtime_policy.editable("retention.receipts"))
+            test.is_false(runtime_policy.editable("round.timeout"))
+            local overridden, override_err = runtime_policy.runtime({
+                ["retention.history"] = "5d",
+                ["retention.ledger_resolved"] = "48h",
+                ["retention.receipts"] = "7d",
+            })
+            test.is_nil(override_err, tostring(override_err))
+            test.eq(overridden.history_ms, 5 * 24 * 60 * 60 * 1000)
+            test.eq(overridden.ledger_resolved_ms, 48 * 60 * 60 * 1000)
+            test.eq(overridden.receipts_ms, 7 * 24 * 60 * 60 * 1000)
+            local block = assert(registry.get("kickside.automation.policy.settings:block"))
+            test.eq(block.data.namespace, "kickside.automation")
             meta.round.commit_reserve = meta.round.timeout
             local _, reserve_err = runtime_policy.resolve(meta)
             test.not_nil(reserve_err)

@@ -64,7 +64,7 @@ entries:
       clock: kickside.core.jobs:clock
       prune: kickside.core.retention:prune
       receipt_purge: kickside.core:write_receipt_purge
-      retention_policy: kickside.core:policy_config
+      retention_policy: kickside.core.retention.policy:runtime
       lifecycle_log: kickside.core.threads.persist:lifecycle
 
   - name: notifier

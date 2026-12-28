@@ -70,6 +70,8 @@ entries:
     - kickside.workflows.definitions:*
     - kickside.workflows.execution:*
     - kickside.workflows.migrations:*
+    - kickside.workflows.policy:*
+    - kickside.workflows.policy.settings:*
     - kickside.workflows.repo:*
     - kickside.workflows.runs:*
     - kickside.workflows.runs.events:*

@@ -5,11 +5,21 @@ local M = {}
 local sql = require("sql")
 local time = require("time")
 local cfg = require("config")
+local committed_policy = require("runtime_policy")
 local clock = require("clock")
 local thread_teardown = require("thread_teardown")
 local sql_boundary = require("sql_boundary")
 local thread_fence = require("thread_fence")
 local dead_outcome = require("dead_outcome")
+
+local function read_policy(): (table?, error?)
+    local overrides, err = committed_policy.overrides()
+    if err then return nil, err end
+    if type(overrides) == "table" and next(overrides) ~= nil then
+        return cfg.runtime(overrides)
+    end
+    return cfg.policy()
+end
 
 local no_live_outcome = [[ AND (status <> 'dead' OR (SELECT 1 FROM kickside_job outcome
     WHERE outcome.status IN ('pending','running') AND outcome.job_identity=]]
@@ -52,7 +62,7 @@ end
 local function prune_owned(db: any, thread_id: string?, cutoff: string, runs: boolean,
         limit: integer?, all_threads: boolean?, cursor: table?, job_type: string?): (integer?, error?, table?, integer?)
     if limit == 0 then return 0, nil end
-    local policy, policy_err = cfg.policy()
+    local policy, policy_err = read_policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = bounded(limit, (policy :: any).retention_batch)
     if batch == 0 then return 0, nil end
@@ -200,7 +210,7 @@ end
 -- resume. The existing last_seen_at index bounds
 -- candidate selection even after many process restarts.
 local function prune_worker_pulses(db: any, cutoff: string, limit: integer?): (integer?, error?)
-    local policy, policy_err = cfg.policy()
+    local policy, policy_err = read_policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = math.min((policy :: any).retention_batch,
         math.max(1, math.floor(tonumber(limit) or (policy :: any).retention_batch)))
@@ -214,7 +224,7 @@ local function prune_worker_pulses(db: any, cutoff: string, limit: integer?): (i
 end
 
 function M.prune_workers(db: any, cutoff: string, limit: integer?): (integer?, error?)
-    local policy, policy_err = cfg.policy()
+    local policy, policy_err = read_policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = math.min((policy :: any).retention_batch,
         math.max(1, math.floor(tonumber(limit) or (policy :: any).retention_batch)))
@@ -260,7 +270,7 @@ end
 -- subscriber leaves. An unacknowledged generation with no subscriber and no
 -- continuation has no recovery target; keeping it would leak one row per key.
 function M.prune_wake_fanout(db: any, limit: integer?): (integer?, error?, boolean?)
-    local policy, policy_err = cfg.policy()
+    local policy, policy_err = read_policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = math.min((policy :: any).retention_batch,
         math.max(1, math.floor(tonumber(limit) or (policy :: any).retention_batch)))
@@ -569,7 +579,7 @@ end
 -- keep the worker pool retention deadline due until the backlog drains.
 function M.sweep(db: any, dbtype: string, cursor: table?, completed_fence_cursor: table | boolean | nil,
     scan_wake: boolean?): (table?, error?)
-    local policy, policy_err = cfg.policy()
+    local policy, policy_err = read_policy()
     if policy_err or not policy then return nil, policy_err end
     local batch = (policy :: any).retention_batch :: integer
     local receipt_cutoff = before(dbtype, (policy :: any).retention_thread_cleanup_receipts_ms)

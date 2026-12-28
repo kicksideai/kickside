@@ -215,3 +215,60 @@ entries:
   owner: Jobs
   schema: {"type": "integer", "minimum": 1000, "maximum": 86400000}
   validate_func: kickside.core.jobs.policy:validate
+- name: retention_jobs
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.core.jobs
+  key: retention.jobs
+  value_type: duration
+  default: "3d"
+  title: "Completed jobs retention"
+  description: "How long settled background jobs remain before retention deletes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 10
+  owner: Jobs
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.core.jobs.policy:validate
+- name: retention_job_runs
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.core.jobs
+  key: retention.job_runs
+  value_type: duration
+  default: "3d"
+  title: "Job run history retention"
+  description: "How long terminal job execution attempt rows remain before retention deletes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 20
+  owner: Jobs
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.core.jobs.policy:validate
+- name: retention_thread_cleanup_receipts
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.core.jobs
+  key: retention.thread_cleanup_receipts
+  value_type: duration
+  default: "3d"
+  title: "Thread cleanup receipt retention"
+  description: "How long acknowledged thread-cleanup receipts and completed fences remain before retention deletes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 30
+  owner: Jobs
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.core.jobs.policy:validate
