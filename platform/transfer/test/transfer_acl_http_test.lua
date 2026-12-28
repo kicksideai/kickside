@@ -205,7 +205,7 @@ local function define_tests()
             test.eq(tonumber(after_rows[1].cnt), before_count)
         end)
 
-        test.it("rejects JSON primitive manifests with HTTP 400 and creates zero components", function()
+        test.it("rejects JSON primitive, array, and non-array-field manifests with HTTP 400 and creates zero components", function()
             local storage, ferr = fs.get("app:uploads")
             test.is_nil(ferr)
             local stg: any = storage
@@ -216,8 +216,16 @@ local function define_tests()
             test.is_nil(berr)
             local before_count = tonumber(before_rows[1].cnt)
 
-            for _, raw_manifest in ipairs({ "null", "123", '"x"' }) do
-                local path = "primitive-" .. uuid.v7() .. ".kxb"
+            for _, raw_manifest in ipairs({
+                "null",
+                "123",
+                '"x"',
+                "[]",
+                "[1,2]",
+                '{"version":1,"components":{"a":1}}',
+                '{"version":1,"components":[{"component_id":"c1","shell":{},"has_portable":true,"parts":{"a":{"name":"x","len":5}}}]}',
+            }) do
+                local path = "malformed-" .. uuid.v7() .. ".kxb"
                 local f, oerr = stg:open(path, "w")
                 test.is_nil(oerr)
                 local fh: any = f
@@ -233,6 +241,21 @@ local function define_tests()
                 test.is_true(errors.is(ierr, errors.INVALID), tostring(ierr))
                 test.eq(http_errors.classify(ierr), 400)
             end
+
+            -- Crafted 9 PB manifest length on a tiny file must fail fast with HTTP 400.
+            local big_path = "huge-mlen-" .. uuid.v7() .. ".kxb"
+            local bf, boerr = stg:open(big_path, "w")
+            test.is_nil(boerr)
+            local bfh: any = bf
+            bfh:write("KXB1 1\n9007199254740991\n{}")
+            bfh:close()
+            local bres, bierr = orchestrator.import_file(storage, big_path, { storage_id = "app:uploads" })
+            local _, brerr = stg:remove(big_path)
+            test.is_nil(brerr)
+            test.is_nil(bres)
+            test.not_nil(bierr)
+            test.is_true(errors.is(bierr, errors.INVALID), tostring(bierr))
+            test.eq(http_errors.classify(bierr), 400)
 
             local after_rows, aerr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
             conn:release()

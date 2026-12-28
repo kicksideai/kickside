@@ -59,6 +59,21 @@ local function safe_nonneg_int(raw: any): number?
     return raw
 end
 
+local function is_array(t: any): boolean
+    if type(t) ~= "table" then return false end
+    local count = 0
+    for k, _ in pairs(t :: { [any]: any }) do
+        if type(k) ~= "number" or k < 1 or k ~= math.floor(k) or k == math.huge then
+            return false
+        end
+        count = count + 1
+    end
+    for i = 1, count do
+        if (t :: { [any]: any })[i] == nil then return false end
+    end
+    return true
+end
+
 local function validate_part_len(raw: any): (number?, error?)
     local plen = safe_nonneg_int(raw)
     if plen == nil then
@@ -264,7 +279,7 @@ function M.import_file(storage, bundle_path, opts)
     end
 
     local hdr_components = (hdr :: any).components
-    if type(hdr_components) ~= "table" then
+    if not is_array(hdr_components) then
         return nil, errors.new({ kind = errors.INVALID, retryable = false,
             message = "invalid bundle components list",
             details = { code = "transfer_invalid_manifest" } })
@@ -280,7 +295,7 @@ function M.import_file(storage, bundle_path, opts)
                 details = { code = "transfer_invalid_manifest" } })
         end
         local cparts = (c :: any).parts
-        if cparts ~= nil and type(cparts) ~= "table" then
+        if cparts ~= nil and not is_array(cparts) then
             return nil, errors.new({ kind = errors.INVALID, retryable = false,
                 message = "invalid bundle parts list",
                 details = { code = "transfer_invalid_manifest" } })

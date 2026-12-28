@@ -116,9 +116,9 @@ local function define_tests()
             test.not_nil(e2)
         end)
 
-        test.it("rejects JSON primitive manifests and non-finite manifest lengths with INVALID", function()
+        test.it("rejects JSON primitive/array manifests, oversized/non-finite manifest lengths, and malformed parse parts", function()
             local storage = mem_storage()
-            for _, raw_manifest in ipairs({ "null", "123", '"hello"', "true" }) do
+            for _, raw_manifest in ipairs({ "null", "123", '"hello"', "true", "[]", "[1,2]" }) do
                 local bytes = "KXB1 1\n" .. tostring(#raw_manifest) .. "\n" .. raw_manifest
                 local parsed, perr = bundle.parse(bytes)
                 test.is_nil(parsed)
@@ -131,7 +131,7 @@ local function define_tests()
                 test.is_true(errors.is(herr, errors.INVALID), tostring(herr))
             end
 
-            for _, bad_len in ipairs({ "-1", "1.5", "inf", "nan", "abc" }) do
+            for _, bad_len in ipairs({ "-1", "1.5", "inf", "nan", "abc", "9007199254740991" }) do
                 local bytes = "KXB1 1\n" .. bad_len .. "\n{}"
                 local parsed, perr = bundle.parse(bytes)
                 test.is_nil(parsed)
@@ -142,6 +142,46 @@ local function define_tests()
                 test.is_nil(hdr)
                 test.not_nil(herr)
                 test.is_true(errors.is(herr, errors.INVALID), tostring(herr))
+            end
+
+            -- Oversized mlen that is below MAX_MANIFEST_BYTES but exceeds actual file size
+            -- must fail via stat() BEFORE calling f:read(mlen).
+            local read_calls_over_1 = 0
+            local guarded_bytes = "KXB1 1\n1048576\n{}"
+            local pos = 1
+            local guarded_storage = {
+                stat = function() return { size = #guarded_bytes }, nil end,
+                open = function()
+                    pos = 1
+                    return {
+                        read = function(_, n)
+                            if n > 1 then read_calls_over_1 = read_calls_over_1 + 1 end
+                            if pos > #guarded_bytes then return "" end
+                            local chunk = string.sub(guarded_bytes, pos, pos + n - 1)
+                            pos = pos + #chunk
+                            return chunk
+                        end,
+                        close = function() end,
+                    }, nil
+                end,
+            }
+            local ghdr, gherr = bundle.read_header(guarded_storage, "tiny.kxb")
+            test.is_nil(ghdr)
+            test.not_nil(gherr)
+            test.is_true(errors.is(gherr, errors.INVALID), tostring(gherr))
+            test.eq(read_calls_over_1, 0)
+
+            -- bundle.parse rejects negative/invalid part lengths and non-array components/parts.
+            for _, bad_manifest in ipairs({
+                '{"version":1,"components":[{"component_id":"c1","impl_id":"i","shell":"{}","parts":[{"name":"a","len":-5}]}]}',
+                '{"version":1,"components":[{"component_id":"c1","impl_id":"i","shell":"{}","parts":[{"name":"","len":0}]}]}',
+                '{"version":1,"components":{"a":1}}',
+                '{"version":1,"components":[{"component_id":"c1","impl_id":"i","shell":"{}","parts":{"a":{"name":"x","len":0}}}]}',
+            }) do
+                local bytes = "KXB1 1\n" .. tostring(#bad_manifest) .. "\n" .. bad_manifest
+                local parsed, perr = bundle.parse(bytes)
+                test.is_nil(parsed)
+                test.not_nil(perr)
             end
         end)
 
