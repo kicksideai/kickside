@@ -22,7 +22,7 @@ export const NODE_MENU_ESTIMATED_WIDTH = 196
 export const NODE_MENU_ESTIMATED_HEIGHT = 148
 export const PANE_MENU_ESTIMATED_WIDTH = 196
 export const PANE_MENU_ESTIMATED_HEIGHT = 132
-export const DROP_PICKER_ESTIMATED_WIDTH = 260
+export const DROP_PICKER_ESTIMATED_WIDTH = 264
 export const DROP_PICKER_ESTIMATED_HEIGHT = 280
 
 function isMouseEventLike(event: unknown): event is MouseEvent {

@@ -35,27 +35,45 @@ local function migrations_applied(): (boolean?, error?)
     return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
-local function entry_fingerprint(entry: any): string
-    if type(entry) ~= "table" then return "" end
-    local id = tostring((entry :: any).id or SETTINGS_CHANGES_SCOPE)
-    local ver = (entry :: any).version or (entry :: any).revision or ""
-    return id .. "@" .. tostring(ver)
+local function registry_version_id(reg: any): string?
+    if type(reg.current_version) ~= "function" then return nil end
+    local version, ver_err = reg.current_version()
+    if ver_err or not version or type(version.id) ~= "function" then return nil end
+    return tostring(version:id())
 end
 
-local function subscribe_settings_changes(reg: any, pg_mod: any, log: any, current_key: string?): (boolean, string?)
+local function close_settings_listener(proc: any, ch: any?): ()
+    if ch ~= nil and type(proc.unlisten) == "function" then
+        proc.unlisten(ch)
+    end
+end
+
+local function subscribe_settings_changes(
+    reg: any,
+    pg_mod: any,
+    proc: any,
+    log: any,
+    current_version_id: string?,
+    current_ch: any?
+): (any?, string?)
     local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
     if lookup_err then
-        if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
-        log:warn("workflow maintenance settings change scope lookup failed", {
-            scope = SETTINGS_CHANGES_SCOPE,
-            error = tostring(lookup_err),
-        })
-        return false, nil
+        if not errors.is(lookup_err, errors.NOT_FOUND) then
+            log:warn("workflow maintenance settings change scope lookup failed", {
+                scope = SETTINGS_CHANGES_SCOPE,
+                error = tostring(lookup_err),
+            })
+        end
+        close_settings_listener(proc, current_ch)
+        return nil, nil
     end
-    if not scope_entry then return false, nil end
-    local key = entry_fingerprint(scope_entry)
-    if current_key ~= nil and current_key == key then
-        return true, current_key
+    if not scope_entry then
+        close_settings_listener(proc, current_ch)
+        return nil, nil
+    end
+    local version_id = registry_version_id(reg)
+    if current_ch ~= nil and current_version_id ~= nil and version_id ~= nil and current_version_id == version_id then
+        return current_ch, current_version_id
     end
     local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
     if open_err or not scope then
@@ -63,7 +81,8 @@ local function subscribe_settings_changes(reg: any, pg_mod: any, log: any, curre
             scope = SETTINGS_CHANGES_SCOPE,
             error = tostring(open_err or "nil scope"),
         })
-        return false, nil
+        close_settings_listener(proc, current_ch)
+        return nil, nil
     end
     local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
     if join_err then
@@ -72,9 +91,11 @@ local function subscribe_settings_changes(reg: any, pg_mod: any, log: any, curre
             group = SETTINGS_CHANGE_SUBSCRIBERS,
             error = tostring(join_err),
         })
-        return false, nil
+        close_settings_listener(proc, current_ch)
+        return nil, nil
     end
-    return true, key
+    local ch = current_ch or proc.listen(SETTINGS_CHANGE_TOPIC)
+    return ch, version_id
 end
 
 local function run(dependencies: any): ()
@@ -114,7 +135,7 @@ local function run(dependencies: any): ()
 
     local inbox = proc.inbox()
     local process_events = proc.events()
-    local settings_subscribed, settings_entry_key = subscribe_settings_changes(reg, pg_mod, log, nil)
+    local settings_ch, settings_version_id = subscribe_settings_changes(reg, pg_mod, proc, log, nil, nil)
     local retry_at: string? = nil
     local retry_recovery = false
     local dataflow_after: OrphanCursor? = nil
@@ -174,6 +195,9 @@ local function run(dependencies: any): ()
                 end
             end
             local cases = { inbox:case_receive(), registry_channel:case_receive(), process_events:case_receive() }
+            if settings_ch ~= nil then
+                cases[#cases + 1] = settings_ch:case_receive()
+            end
             local timer: any = nil
             if wait_ms ~= nil then
                 timer = clock.after(tostring(math.max(1, math.floor(wait_ms :: number))) .. "ms")
@@ -184,25 +208,33 @@ local function run(dependencies: any): ()
                 if selected.ok == false then error("workflow maintenance process event channel closed", 0) end
                 local event = selected.value
                 if event and event.kind == proc.event.CANCEL then
+                    close_settings_listener(proc, settings_ch)
+                    subscription:close()
                     wake.unregister()
                     return
                 elseif event and event.kind == proc.event.OUTDATED then
+                    close_settings_listener(proc, settings_ch)
+                    subscription:close()
                     proc.upgrade()
                 end
             elseif selected.channel == registry_channel then
                 if selected.ok == false then error("workflow maintenance registry subscription closed", 0) end
-                settings_subscribed, settings_entry_key = subscribe_settings_changes(
-                    reg, pg_mod, log, settings_subscribed and settings_entry_key or nil)
+                settings_ch, settings_version_id = subscribe_settings_changes(
+                    reg, pg_mod, proc, log, settings_version_id, settings_ch)
                 continue_immediately = run_tick(false)
+            elseif settings_ch ~= nil and selected.channel == settings_ch then
+                if selected.ok == false then
+                    close_settings_listener(proc, settings_ch)
+                    settings_ch, settings_version_id = subscribe_settings_changes(reg, pg_mod, proc, log, nil, nil)
+                else
+                    continue_immediately = run_tick(false)
+                end
             elseif selected.channel == inbox then
                 if selected.ok == false then
-                    settings_subscribed = false
-                    settings_entry_key = nil
                     error("workflow maintenance inbox channel closed", 0)
                 end
                 local message = selected.value
-                local topic = message:topic()
-                if topic == wake.TOPIC or topic == SETTINGS_CHANGE_TOPIC then
+                if message:topic() == wake.TOPIC then
                     continue_immediately = run_tick(false)
                 end
             elseif timer and selected.channel == timer then

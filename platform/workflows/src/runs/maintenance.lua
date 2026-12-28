@@ -156,6 +156,10 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any, incoming_
             -- Paginate through over-cap workflows by (terminal_runs DESC, workflow_id ASC)
             -- so workflows beyond the first 64 are never starved when higher-count
             -- workflows have only grace-protected or pending-publication runs.
+            -- The cursor advances past ineligible high-count workflows and drains
+            -- the highest-count eligible workflow down to its grace floor / next peer;
+            -- maintenance_loop persists it in-memory across worker dispatches alongside
+            -- dataflow_after.
             local cursor: CountCapCursor? = incoming_cursor
             local started_with_cursor = cursor ~= nil
             local wrapped = false

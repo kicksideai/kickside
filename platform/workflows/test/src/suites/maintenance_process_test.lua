@@ -7,6 +7,8 @@ local channel = require("channel")
 local sql = require("sql")
 local time = require("time")
 local registry = require("registry")
+local pg = require("pg")
+local security = require("security")
 local store = require("store")
 local admission = require("admission")
 local maintenance = require("maintenance")
@@ -26,6 +28,7 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
     local inbox = { kind = "inbox" }
     local registry_channel = { kind = "registry" }
     local events = { kind = "events" }
+    local settings_listeners: { any } = {}
     local function receive_case(self: any): any return { channel = self } end
     inbox.case_receive = receive_case
     registry_channel.case_receive = receive_case
@@ -47,6 +50,9 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
                 return { channel = selected, ok = true, value = { topic = function(): string
                     return maintenance_wake.TOPIC
                 end } }
+            end
+            if step == "settings" then
+                return { channel = selected, ok = true, value = { revision = 1 } }
             end
             if step == "events" then
                 return { channel = selected, ok = true, value = { kind = "cancel" } }
@@ -79,6 +85,15 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
         },
         inbox = function(): any return inbox end,
         events = function(): any return events end,
+        listen = function(topic: string): any
+            local ch = { kind = "settings", topic = topic, closed = false }
+            ch.case_receive = receive_case
+            settings_listeners[#settings_listeners + 1] = ch
+            return ch
+        end,
+        unlisten = function(ch: any): ()
+            if type(ch) == "table" then ch.closed = true end
+        end,
         upgrade = function(): () trace[#trace + 1] = "upgrade" end,
     }
     local scheduler = options and options.schedule or {
@@ -117,6 +132,9 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
             get = function(): (nil, error)
                 return nil, errors.new({ kind = errors.NOT_FOUND, message = "settings not mounted" })
             end,
+            current_version = function(): (any, nil)
+                return { id = function(): string return "ver-1" end }, nil
+            end,
         },
         pg = {
             open = function(): (nil, nil)
@@ -124,7 +142,7 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
             end,
         },
     }
-    return { deps = deps, trace = trace, timers = timers, calls = calls, subscriptions = subscriptions }
+    return { deps = deps, trace = trace, timers = timers, calls = calls, subscriptions = subscriptions, settings_listeners = settings_listeners }
 end
 
 local function reserve_args(): Map
@@ -892,9 +910,13 @@ local function define_tests()
                 "maintenance.service must declare kickside.workflows.policy:settings_changes_subscribe")
 
             -- Failure cases: lookup error, open error, join error must log warnings (never silently drop).
-            local function run_with_settings_stubs(reg_stub: any, pg_stub: any, inbox_topic: string?): ({ any }, number)
+            local real_scope_entry = { id = "kickside.settings:changes", kind = "pg.scope", meta = {}, data = {} }
+            local function make_reg_version(ver_id: string): any
+                return { id = function(): string return ver_id end }
+            end
+            local function run_with_settings_stubs(reg_stub: any, pg_stub: any, wake_on_settings: boolean?): ({ any }, number)
                 local warns: { any } = {}
-                local steps = inbox_topic and { "inbox", "events" } or { "events" }
+                local steps = wake_on_settings and { "settings", "events" } or { "events" }
                 local driver = make_driver(steps, { 60000 })
                 driver.deps.logger = {
                     named = function(): any
@@ -907,16 +929,6 @@ local function define_tests()
                 }
                 driver.deps.registry = reg_stub
                 driver.deps.pg = pg_stub
-                if inbox_topic then
-                    local orig_select = driver.deps.channel.select
-                    driver.deps.channel.select = function(cases: { any }): any
-                        local picked = orig_select(cases)
-                        if picked.channel.kind == "inbox" then
-                            picked.value = { topic = function(): string return inbox_topic end }
-                        end
-                        return picked
-                    end
-                end
                 maintenance_loop.run(driver.deps)
                 return warns, #driver.calls
             end
@@ -929,14 +941,20 @@ local function define_tests()
             test.contains(lookup_warns[1].msg, "lookup failed")
 
             local open_warns = run_with_settings_stubs(
-                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                {
+                    get = function(): (table, nil) return real_scope_entry, nil end,
+                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
+                },
                 { open = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "open denied" }) end }
             )
             test.eq(#open_warns, 1)
             test.contains(open_warns[1].msg, "open failed")
 
             local join_warns = run_with_settings_stubs(
-                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                {
+                    get = function(): (table, nil) return real_scope_entry, nil end,
+                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
+                },
                 { open = function(): (table, nil)
                     return { join = function(): (nil, error) return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "join denied" }) end }, nil
                 end }
@@ -944,21 +962,24 @@ local function define_tests()
             test.eq(#join_warns, 1)
             test.contains(join_warns[1].msg, "subscription failed")
 
-            -- Happy path: joins group and wakes immediately on kickside.settings.changed.
+            -- Happy path: joins group, listens on kickside.settings.changed via process.listen, and wakes immediately.
             local joined_group: string? = nil
             local ok_warns, tick_count = run_with_settings_stubs(
-                { get = function(): (table, nil) return { id = "kickside.settings:changes" }, nil end },
+                {
+                    get = function(): (table, nil) return real_scope_entry, nil end,
+                    current_version = function(): (any, nil) return make_reg_version("rev-1"), nil end,
+                },
                 { open = function(): (table, nil)
                     return { join = function(_self: any, group: string): (boolean, nil) joined_group = group; return true, nil end }, nil
                 end },
-                "kickside.settings.changed"
+                true
             )
             test.eq(#ok_warns, 0)
             test.eq(joined_group, "kickside.settings.subscribers")
-            test.eq(tick_count, 2, "boot tick + immediate wake tick on kickside.settings.changed")
+            test.eq(tick_count, 2, "boot tick + immediate wake tick on settings listener channel")
 
-            -- Registry commit when settings scope is removed, recreated, or updated to a new
-            -- version re-subscribes cleanly without duplicate joins when unchanged.
+            -- Registry commit when settings scope is removed, recreated, or registry version advances
+            -- re-subscribes cleanly without duplicate joins when current_version():id() is unchanged.
             local phase = 1
             local join_calls = 0
             local re_driver = make_driver({ "registry", "registry", "registry", "registry", "events" },
@@ -968,10 +989,13 @@ local function define_tests()
                     if phase == 2 then
                         return nil, errors.new({ kind = errors.NOT_FOUND, message = "removed" })
                     end
+                    return real_scope_entry, nil
+                end,
+                current_version = function(): (any, nil)
                     if phase >= 4 then
-                        return { id = "kickside.settings:changes", version = "v2" }, nil
+                        return make_reg_version("rev-2"), nil
                     end
-                    return { id = "kickside.settings:changes", version = "v1" }, nil
+                    return make_reg_version("rev-1"), nil
                 end,
             }
             re_driver.deps.pg = {
@@ -990,17 +1014,105 @@ local function define_tests()
                 local picked = orig_re_select(cases)
                 if picked.channel.kind == "registry" then
                     commit_idx = commit_idx + 1
-                    -- commit 1: removed (phase 2); commit 2: recreated v1 (phase 3);
-                    -- commit 3: updated v2 (phase 4); commit 4: unchanged v2 (phase 5 -> no extra join).
+                    -- commit 1: removed (phase 2); commit 2: recreated at rev-1 (phase 3);
+                    -- commit 3: registry version bumped to rev-2 (phase 4); commit 4: unchanged rev-2 (phase 5).
                     phase = commit_idx + 1
                 end
                 return picked
             end
             maintenance_loop.run(re_driver.deps)
             test.eq(join_calls, 3,
-                "must join on boot (v1), re-join after removal/recreate (v1), re-join on version change (v2), and skip unchanged commit")
+                "must join on boot (rev-1), re-join after removal/recreate (rev-1), re-join on registry version bump (rev-2), and skip unchanged version")
+            test.eq(#re_driver.settings_listeners, 2,
+                "must unlisten on scope removal and reuse listener across live registry version bumps")
+            test.is_true(re_driver.settings_listeners[1].closed)
+            test.is_true(re_driver.settings_listeners[2].closed)
+        end)
+
+        test.it("wakes live maintenance_loop via real pg.open, scope:join, process.listen, and broadcast_local under settings_changes_subscribe policy", function()
+            local reply_topic = "workflow.maintenance.settings_wake." .. uuid.v4()
+            local ticks_ch = process.listen(reply_topic)
+            local probe_pid: string? = nil
+
+            local ok, test_err = pcall(function()
+                local spawned, spawn_err = process.spawn_monitored("app:maintenance_settings_wake_probe", "app:processes", {
+                    reply_pid = tostring(process.pid()),
+                    reply_topic = reply_topic,
+                })
+                test.is_nil(spawn_err, tostring(spawn_err))
+                test.not_nil(spawned)
+                probe_pid = tostring(spawned)
+
+                -- Wait for boot tick (tick #1) to confirm maintenance_loop joined kickside.settings:changes
+                -- using real pg.open + scope:join + process.listen under settings_changes_subscribe policy.
+                local boot_timeout = time.after("5s")
+                local boot_sel = channel.select({ ticks_ch:case_receive(), boot_timeout:case_receive() })
+                test.eq(boot_sel.channel, ticks_ch, "live maintenance_loop probe did not complete boot tick")
+                test.eq(boot_sel.value, 1, "expected boot tick #1")
+
+                -- Broadcast a REAL local settings change on kickside.settings:changes!
+                local scope, open_err = pg.open("kickside.settings:changes")
+                test.is_nil(open_err, tostring(open_err))
+                test.not_nil(scope)
+                local pg_scope: any = scope
+                local _, bcast_err = pg_scope:broadcast_local(
+                    "kickside.settings.subscribers",
+                    "kickside.settings.changed",
+                    { revision = 99 }
+                )
+                pg_scope:release()
+                test.is_nil(bcast_err, tostring(bcast_err))
+
+                -- Probe MUST wake immediately via real process.listen("kickside.settings.changed") and run tick #2.
+                local wake_timeout = time.after("5s")
+                local wake_sel = channel.select({ ticks_ch:case_receive(), wake_timeout:case_receive() })
+                test.eq(wake_sel.channel, ticks_ch,
+                    "live maintenance_loop did not wake on real pg broadcast_local(kickside.settings.changed)")
+                test.eq(wake_sel.value, 2, "expected immediate wake tick #2 after real settings broadcast_local")
+            end)
+
+            if probe_pid then
+                pcall(function() process.cancel(probe_pid, "2s") end)
+            end
+            process.unlisten(ticks_ch)
+            if not ok then error(test_err, 0) end
         end)
     end)
 end
 
-return test.run_cases(define_tests)
+local runner = test.run_cases(define_tests)
+
+local function settings_wake_probe(args: any): ()
+    local reply_pid = tostring(args.reply_pid)
+    local reply_topic = tostring(args.reply_topic)
+    local tick_count = 0
+    -- Uses REAL pg, REAL registry, REAL process (inbox/events/listen/unlisten),
+    -- REAL channel.select, and REAL registry events under maintenance.service's
+    -- security policies; only worker execution/registration/schedule are stubbed.
+    maintenance_loop.run({
+        maintenance_wake = {
+            register = function(): (boolean, nil) return true, nil end,
+            unregister = function(): (boolean, nil) return true, nil end,
+            TOPIC = maintenance_wake.TOPIC,
+        },
+        migrations_ready = function(): (boolean, nil) return true, nil end,
+        schedule = {
+            next_deadline_ms = function(): (number, nil) return 60000, nil end,
+        },
+        policy = {
+            policy = function(): (any, nil) return { completion_initial_ms = 5000 }, nil end,
+        },
+        funcs = {
+            call = function(): (any, nil)
+                tick_count = tick_count + 1
+                process.send(reply_pid, reply_topic, tick_count)
+                return { continue_immediately = false }, nil
+            end,
+        },
+    })
+end
+
+return {
+    run = runner,
+    settings_wake_probe = settings_wake_probe,
+}
