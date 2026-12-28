@@ -27,7 +27,7 @@ entries:
   - name: dep.kickside.ui
     kind: ns.dependency
     component: kickside/ui
-    version: '*'
+    version: '>=0.2.29'
     meta:
       comment: Shows Finish setup through the workspace splash, ordered before other splashes.
 

@@ -12,6 +12,7 @@ return test.run_cases(function()
             fixture.memory_bytes = nil
             fixture.settings_memory_bytes = nil
             fixture.settings_error = nil
+            fixture.use_orchestrator = false
         end)
         test.it("passes the default or configured memory buffer to multipart parsing", function()
             subject.handler()
@@ -89,6 +90,20 @@ return test.run_cases(function()
                 test.eq(fixture.body.error, row[3])
             end)
         end
+
+        test.it("returns HTTP 400 and creates zero components for a truncated KXB1 bundle", function()
+            state.allow_mkdir()
+            fixture.use_orchestrator = true
+            state.data_offset(32)
+            state.part_lens({ 128 })
+            state.bundle_size(64)
+            subject.handler()
+            test.eq(fixture.status, 400)
+            test.is_false(fixture.body.success)
+            test.eq(fixture.body.kind, errors.INVALID)
+            test.eq(state.counters().created, 0)
+            test.eq(state.counters().deleted, 0)
+        end)
 
         test.it("redacts internal details on import 500 errors", function()
             state.allow_mkdir()

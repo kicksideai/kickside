@@ -19,6 +19,7 @@ local M = {}
 
 local SERVICE = "kickside.component:component_service"
 local PORTABLE = consts.PORTABLE_CONTRACT
+local MAX_SAFE_BYTES = 9007199254740991 -- 2^53 - 1 (exact IEEE-754 integer bound)
 
 -- Reject untrusted archive part names that could traverse outside the staging directory
 -- or contain control/separator characters.
@@ -50,9 +51,32 @@ local function validate_part_name(name: any): (string?, error?)
     return name, nil
 end
 
+local function safe_nonneg_int(raw: any): number?
+    if type(raw) ~= "number" then return nil end
+    if raw ~= raw or raw < 0 or raw ~= math.floor(raw) or raw == math.huge or raw > MAX_SAFE_BYTES then
+        return nil
+    end
+    return raw
+end
+
+local function is_array(t: any): boolean
+    if type(t) ~= "table" then return false end
+    local count = 0
+    for k, _ in pairs(t :: { [any]: any }) do
+        if type(k) ~= "number" or k < 1 or k ~= math.floor(k) or k == math.huge then
+            return false
+        end
+        count = count + 1
+    end
+    for i = 1, count do
+        if (t :: { [any]: any })[i] == nil then return false end
+    end
+    return true
+end
+
 local function validate_part_len(raw: any): (number?, error?)
-    local plen = tonumber(raw)
-    if plen == nil or plen < 0 or plen ~= math.floor(plen) or plen == math.huge then
+    local plen = safe_nonneg_int(raw)
+    if plen == nil then
         return nil, errors.new({ kind = errors.INVALID, retryable = false,
             message = "invalid bundle part length",
             details = { code = "transfer_invalid_part_len" } })
@@ -247,14 +271,36 @@ function M.import_file(storage, bundle_path, opts)
     local hdr, herr = bundle.read_header(storage, bundle_path)
     if not hdr then return nil, herr end
 
-    -- Validate every manifest part entry before creating any components or writing scratch files.
-    for _, c in ipairs((hdr :: any).components or {}) do
+    local data_offset = safe_nonneg_int((hdr :: any).data_offset)
+    if data_offset == nil then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle data offset",
+            details = { code = "transfer_invalid_manifest" } })
+    end
+
+    local hdr_components = (hdr :: any).components
+    if not is_array(hdr_components) then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle components list",
+            details = { code = "transfer_invalid_manifest" } })
+    end
+
+    -- Validate every manifest part entry and declared byte length before creating any
+    -- components or writing scratch files so truncated/corrupted bundles fail fast.
+    local total_part_bytes = 0
+    for _, c in ipairs(hdr_components :: { any }) do
         if type(c) ~= "table" then
             return nil, errors.new({ kind = errors.INVALID, retryable = false,
                 message = "invalid bundle component entry",
                 details = { code = "transfer_invalid_manifest" } })
         end
-        for _, p in ipairs((c :: any).parts or {}) do
+        local cparts = (c :: any).parts
+        if cparts ~= nil and not is_array(cparts) then
+            return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                message = "invalid bundle parts list",
+                details = { code = "transfer_invalid_manifest" } })
+        end
+        for _, p in ipairs((cparts or {}) :: { any }) do
             if type(p) ~= "table" then
                 return nil, errors.new({ kind = errors.INVALID, retryable = false,
                     message = "invalid bundle part entry",
@@ -262,9 +308,39 @@ function M.import_file(storage, bundle_path, opts)
             end
             local _, name_err = validate_part_name((p :: any).name)
             if name_err then return nil, name_err end
-            local _, len_err = validate_part_len((p :: any).len)
+            local plen, len_err = validate_part_len((p :: any).len)
             if len_err then return nil, len_err end
+            if (plen :: number) > MAX_SAFE_BYTES - total_part_bytes then
+                return nil, errors.new({ kind = errors.INVALID, retryable = false,
+                    message = "bundle declared part length overflow",
+                    details = { code = "transfer_invalid_part_len" } })
+            end
+            total_part_bytes = total_part_bytes + (plen :: number)
         end
+    end
+
+    if total_part_bytes > MAX_SAFE_BYTES - (data_offset :: number) then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "bundle declared size overflow",
+            details = { code = "transfer_invalid_part_len" } })
+    end
+    local required_bytes = (data_offset :: number) + total_part_bytes
+    local bst, stat_err = storage:stat(bundle_path)
+    if stat_err then return nil, stat_err end
+    local actual_bytes = bst ~= nil and safe_nonneg_int((bst :: any).size) or nil
+    if actual_bytes == nil then
+        return nil, errors.new({ kind = errors.INTERNAL,
+            message = "unable to determine bundle size" })
+    end
+    if actual_bytes < required_bytes then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "truncated bundle: file has " .. tostring(actual_bytes)
+                .. " bytes, manifest requires at least " .. tostring(required_bytes),
+            details = {
+                code = "transfer_truncated_bundle",
+                actual_bytes = actual_bytes,
+                required_bytes = required_bytes,
+            } })
     end
 
     local svc, serr = service()

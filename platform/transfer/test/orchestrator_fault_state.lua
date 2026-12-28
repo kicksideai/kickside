@@ -10,6 +10,9 @@ local portable = true
 local staging_absent = false
 local tree = nil
 local part_names = { "data/nodes.jsonl" }
+local part_lens_override = nil
+local data_offset_override = 0
+local bundle_size_override = nil
 
 local function parent_of(path)
     return string.match(path, "^(.*)/[^/]*$")
@@ -44,7 +47,16 @@ function M.reset()
     staging_absent = false
     tree = nil
     part_names = { "data/nodes.jsonl" }
+    part_lens_override = nil
+    data_offset_override = 0
+    bundle_size_override = nil
 end
+
+function M.part_lens(lens) part_lens_override = lens end
+function M.get_part_lens() return part_lens_override end
+function M.data_offset(offset) data_offset_override = offset end
+function M.get_data_offset() return data_offset_override end
+function M.bundle_size(size) bundle_size_override = size end
 
 function M.counters() return counters end
 function M.reject_open() reject_open = true end
@@ -145,7 +157,8 @@ local function base_storage()
         end,
         stat = function(_self, _path)
             if failures.stat then return nil, failures.stat end
-            return { size = 0 }, nil
+            if bundle_size_override ~= nil then return { size = bundle_size_override }, nil end
+            return { size = data_offset_override + #part_names * 2 }, nil
         end,
         writefile = function(_self, _path, _stream)
             counters.written = counters.written + 1

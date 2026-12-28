@@ -16,6 +16,32 @@ local json = require("json")
 local M = {}
 M.MAGIC = "KXB1"
 M.VERSION = 1
+local MAX_SAFE_BYTES = 9007199254740991 -- 2^53 - 1 (exact IEEE-754 integer bound)
+local MAX_MANIFEST_BYTES = 64 * 1024 * 1024 -- 64 MiB ceiling for JSON header manifest
+local MAX_HEADER_LINE_BYTES = 1024
+
+local function safe_nonneg_int(raw: any): number?
+    if type(raw) ~= "number" then return nil end
+    if raw ~= raw or raw < 0 or raw ~= math.floor(raw) or raw == math.huge or raw > MAX_SAFE_BYTES then
+        return nil
+    end
+    return raw
+end
+
+local function is_array(t: any): boolean
+    if type(t) ~= "table" then return false end
+    local count = 0
+    for k, _ in pairs(t :: { [any]: any }) do
+        if type(k) ~= "number" or k < 1 or k ~= math.floor(k) or k == math.huge then
+            return false
+        end
+        count = count + 1
+    end
+    for i = 1, count do
+        if (t :: { [any]: any })[i] == nil then return false end
+    end
+    return true
+end
 
 -- build(components) -> bytes
 -- components: array of { component_id, impl_id, shell (json string), has_portable, parts }
@@ -107,35 +133,63 @@ function M.read_header(storage, bundle_path)
     end
     local function read_line(): string?
         local buf = {}
-        while true do
+        while #buf < MAX_HEADER_LINE_BYTES do
             local ch = f:read(1)
             if not ch or ch == "" then return nil end
-            if ch == "\n" then break end
+            if ch == "\n" then return table.concat(buf) end
             buf[#buf + 1] = ch
         end
-        return table.concat(buf)
+        return nil
     end
     local magic_line = read_line()
     if not magic_line or string.match(magic_line :: string, "^(%S+)") ~= M.MAGIC then
         f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad magic" })
     end
     local len_line = read_line()
-    local mlen = tonumber(len_line or "") or -1
-    if mlen < 0 then
+    local raw_mlen = (type(len_line) == "string" and string.match(len_line :: string, "^%d+$") ~= nil)
+        and tonumber(len_line) or nil
+    local mlen = safe_nonneg_int(raw_mlen)
+    if mlen == nil then
         f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "bad manifest length" })
     end
-    local manifest_str = f:read(mlen)
+    if (mlen :: number) > MAX_MANIFEST_BYTES then
+        f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest too large" })
+    end
+    -- offset = magic line + "\n" + length line + "\n" + manifest bytes
+    local data_offset = #(magic_line :: string) + 1 + #(len_line :: string) + 1 + (mlen :: number)
+    local bst, stat_err = storage:stat(bundle_path)
+    if stat_err then
+        f:close(); return nil, stat_err
+    end
+    local actual_bytes = bst ~= nil and safe_nonneg_int((bst :: any).size) or nil
+    if actual_bytes == nil then
+        f:close(); return nil, errors.new({ kind = errors.INTERNAL, message = "unable to determine bundle size" })
+    end
+    if data_offset > (actual_bytes :: number) then
+        f:close(); return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "truncated manifest" })
+    end
+    local manifest_str = (mlen :: number) > 0 and f:read(mlen :: number) or ""
     f:close()
-    if type(manifest_str) ~= "string" or #(manifest_str :: string) < mlen then
+    if type(manifest_str) ~= "string" or #(manifest_str :: string) < (mlen :: number) then
         return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "truncated manifest" })
+    end
+    if string.match(manifest_str :: string, "^%s*{") == nil then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest must be a JSON object" })
     end
     local manifest, derr = json.decode(manifest_str :: string)
     if derr then
         return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest decode: " .. tostring(derr) })
     end
-    -- offset = magic line + "\n" + length line + "\n" + manifest bytes
-    local data_offset = #(magic_line :: string) + 1 + #(len_line :: string) + 1 + mlen
-    return { version = (manifest :: any).version, components = (manifest :: any).components or {}, data_offset = data_offset }
+    if type(manifest) ~= "table" then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false, message = "manifest must be a JSON object" })
+    end
+    local raw_components = (manifest :: any).components
+    if raw_components ~= nil and not is_array(raw_components) then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid bundle components list",
+            details = { code = "transfer_invalid_manifest" } })
+    end
+    return { version = (manifest :: any).version, components = raw_components or {}, data_offset = data_offset }
 end
 
 -- extract_part(storage, bundle_path, offset, len, out_path) -> (true, nil) | (nil, err)
@@ -182,34 +236,62 @@ function M.parse(bytes)
 
     local nl2 = string.find(bytes, "\n", nl1 + 1, true)
     if not nl2 then return nil, "malformed header (no length line)" end
-    local mlen = tonumber(string.sub(bytes, nl1 + 1, nl2 - 1)) or -1
-    if mlen < 0 then return nil, "bad manifest length" end
+    local len_str = string.sub(bytes, nl1 + 1, nl2 - 1)
+    local mlen = safe_nonneg_int(string.match(len_str, "^%d+$") ~= nil and tonumber(len_str) or nil)
+    if mlen == nil then
+        return nil, "bad manifest length"
+    end
+    if (mlen :: number) > MAX_MANIFEST_BYTES then
+        return nil, "manifest too large"
+    end
 
     local mstart = nl2 + 1
-    if mstart + mlen - 1 > #bytes then return nil, "truncated manifest" end
-    local manifest, derr = json.decode(string.sub(bytes, mstart, mstart + mlen - 1))
+    if (mlen :: number) > #bytes - mstart + 1 then return nil, "truncated manifest" end
+    local manifest_str = string.sub(bytes, mstart, mstart + (mlen :: number) - 1)
+    if string.match(manifest_str, "^%s*{") == nil then
+        return nil, "manifest must be a JSON object"
+    end
+    local manifest, derr = json.decode(manifest_str)
     if derr then return nil, "manifest decode: " .. tostring(derr) end
+    if type(manifest) ~= "table" then return nil, "manifest must be a JSON object" end
 
-    local offset = mstart + mlen
+    local raw_components = (manifest :: any).components
+    if raw_components ~= nil and not is_array(raw_components) then
+        return nil, "invalid manifest components list"
+    end
+
+    local offset = mstart + (mlen :: number)
     local out = {}
-    for _, mc in ipairs((manifest.components) or {}) do
+    for _, mc in ipairs((raw_components or {}) :: { any }) do
+        if type(mc) ~= "table" then return nil, "invalid manifest component entry" end
+        local raw_parts = (mc :: any).parts
+        if raw_parts ~= nil and not is_array(raw_parts) then
+            return nil, "invalid manifest parts list"
+        end
         local parts = {}
-        for _, mp in ipairs(mc.parts or {}) do
-            local plen = mp.len or 0
-            if offset + plen - 1 > #bytes then return nil, "truncated part `" .. tostring(mp.name) .. "`" end
-            parts[#parts + 1] = { name = mp.name, bytes = string.sub(bytes, offset, offset + plen - 1) }
-            offset = offset + plen
+        for _, mp in ipairs((raw_parts or {}) :: { any }) do
+            if type(mp) ~= "table" then return nil, "invalid manifest part entry" end
+            if type((mp :: any).name) ~= "string" or (mp :: any).name == "" then
+                return nil, "invalid part name"
+            end
+            local plen = safe_nonneg_int((mp :: any).len)
+            if plen == nil then return nil, "invalid part length" end
+            if (plen :: number) > #bytes - offset + 1 then
+                return nil, "truncated part `" .. tostring((mp :: any).name) .. "`"
+            end
+            parts[#parts + 1] = { name = (mp :: any).name, bytes = string.sub(bytes, offset, offset + (plen :: number) - 1) }
+            offset = offset + (plen :: number)
         end
         out[#out + 1] = {
-            component_id = mc.component_id,
-            impl_id = mc.impl_id,
-            shell = mc.shell,
-            has_portable = mc.has_portable == true,
+            component_id = (mc :: any).component_id,
+            impl_id = (mc :: any).impl_id,
+            shell = (mc :: any).shell,
+            has_portable = (mc :: any).has_portable == true,
             parts = parts,
         }
     end
 
-    return { version = manifest.version, components = out }, nil
+    return { version = (manifest :: any).version, components = out }, nil
 end
 
 return M
