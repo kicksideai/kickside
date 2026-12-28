@@ -113,6 +113,16 @@ local function make_driver(select_steps: any, deadlines: { any }, ticks: { any }
             return result or { continue_immediately = false }, nil
         end },
         logger = { named = function(): any return { warn = function(): () end } end },
+        registry = {
+            get = function(): (nil, error)
+                return nil, errors.new({ kind = errors.NOT_FOUND, message = "settings not mounted" })
+            end,
+        },
+        pg = {
+            open = function(): (nil, nil)
+                error("pg.open must not be called when settings scope is absent")
+            end,
+        },
     }
     return { deps = deps, trace = trace, timers = timers, calls = calls, subscriptions = subscriptions }
 end
@@ -612,7 +622,7 @@ local function define_tests()
             if not ok then error(test_err, 0) end
         end)
 
-        test.it("rotates Lane B count_cap_cursor across ticks and does not advance cursor when delete fails", function()
+        test.it("threads Lane B count_cap_cursor through maintenance_loop and M.worker across ticks, preserves it across Lane A and delete failures", function()
             local function exec_sql(sql_text: string, params: { any }): ()
                 local db, open_err = store.open_db()
                 if open_err or not db then error(tostring(open_err)) end
@@ -627,11 +637,12 @@ local function define_tests()
 
             local now = time.now():utc()
             local eligible_ts = now:add(-3600 * time.SECOND):format(time.RFC3339)
+            local lane_a_expired_ts = now:add(-5 * 24 * 3600 * time.SECOND):format(time.RFC3339)
 
             local fixed_policy = {
                 policy = function(): (any, nil)
                     return {
-                        completion_batch = 100,
+                        completion_batch = 2,
                         completion_initial_ms = 30000,
                         completion_max_ms = 300000,
                         retention_runs_days = 3,
@@ -642,91 +653,130 @@ local function define_tests()
                 end,
             }
 
-            local function seed_workflow(wf: string, count: integer): ()
+            local function seed_workflow(wf: string, count: integer, ts: string?): ()
                 exec_sql("INSERT INTO workflow_def_state (workflow_id, head_seq, terminal_runs) VALUES ($1, 1, $2)", { wf, count })
                 for _ = 1, count do
                     exec_sql([[INSERT INTO workflow_runs
                         (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
                         VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
-                        { uuid.v4(), wf, eligible_ts, pending_false })
+                        { uuid.v4(), wf, ts or eligible_ts, pending_false })
                 end
             end
 
             local created_workflows: { string } = {}
             local ok, test_err = pcall(function()
-                -- 1) Multi-tick cursor continuation:
-                --    Seed 3 equal-count over-cap workflows ordered wf_a < wf_b < wf_c (each terminal_runs = 4, cap = 2).
+                -- 1) Multi-tick cursor threading via maintenance_loop -> M.worker with a FRESH
+                --    maintenance.new(...) per dispatch (simulating worker pool eviction / multi-worker)
+                --    AND preserving count_cap_cursor across an intervening Lane A full-cap tick!
                 local suffix = uuid.v4()
                 local wf_a = "cursor-rot-a-" .. suffix
                 local wf_b = "cursor-rot-b-" .. suffix
                 local wf_c = "cursor-rot-c-" .. suffix
-                created_workflows = { wf_a, wf_b, wf_c }
+                local wf_lane_a = "cursor-lane-a-" .. suffix
+                created_workflows = { wf_a, wf_b, wf_c, wf_lane_a }
                 seed_workflow(wf_a, 4)
                 seed_workflow(wf_b, 4)
                 seed_workflow(wf_c, 4)
 
-                local rot_owner = maintenance.new({ policy = fixed_policy })
+                local dispatch_count = 0
+                local loop_driver = make_driver({ "inbox", "inbox", "events" }, { 60000, 60000, 60000 }, nil, {
+                    func_call = function(_entry: string, args: any): (any?, any?)
+                        dispatch_count = dispatch_count + 1
+                        -- Tick 1 (boot): prunes wf_a (2 runs) and emits count_cap_cursor pointing at wf_a.
+                        -- Before tick 2: re-bump wf_a AND seed 2 Lane A expired runs so tick 2 fills cap via Lane A.
+                        -- Before tick 3: Lane A is empty again; tick 3 MUST resume from preserved wf_a cursor and prune wf_b!
+                        if dispatch_count == 2 then
+                            for _ = 1, 2 do
+                                exec_sql([[INSERT INTO workflow_runs
+                                    (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
+                                    VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
+                                    { uuid.v4(), wf_a, eligible_ts, pending_false })
+                            end
+                            exec_sql("UPDATE workflow_def_state SET terminal_runs=4 WHERE workflow_id=$1", { wf_a })
+                            seed_workflow(wf_lane_a, 2, lane_a_expired_ts)
+                        end
+                        -- Fresh maintenance instance per worker call proves cursor survives pool eviction!
+                        local fresh_worker = maintenance.new({ policy = fixed_policy })
+                        local stats, err = fresh_worker.worker({
+                            limit = 2,
+                            recover = false,
+                            dataflow_after = args.dataflow_after,
+                            count_cap_cursor = args.count_cap_cursor,
+                        })
+                        if err then return nil, err end
+                        -- Force loop to wait on scripted inbox steps between ticks so we inspect each tick.
+                        (stats :: any).continue_immediately = false
+                        return stats, nil
+                    end,
+                })
+                maintenance_loop.run(loop_driver.deps)
 
-                -- Tick 1 with cap=2 stops mid-scan after pruning wf_a (2 runs) and records count_cap_cursor at wf_a.
-                local pruned1, err1 = rot_owner.prune_terminal(2)
-                test.is_nil(err1, tostring(err1))
-                test.eq(pruned1, 2)
-                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_a }), 2)
-                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_b }), 4)
-
-                -- Re-bump wf_a back to 4 runs BEFORE tick 2: if tick 2 had reset the cursor to the top,
-                -- it would re-prune wf_a and starve wf_b. With preserved cursor, tick 2 MUST resume at wf_b!
-                for _ = 1, 2 do
-                    exec_sql([[INSERT INTO workflow_runs
-                        (run_id, workflow_id, version, trigger_kind, status, started_at, finished_at, terminal_event_pending)
-                        VALUES ($1, $2, 1, 'manual', 'completed', $3, $3, $4)]],
-                        { uuid.v4(), wf_a, eligible_ts, pending_false })
-                end
-                exec_sql("UPDATE workflow_def_state SET terminal_runs=4 WHERE workflow_id=$1", { wf_a })
-
-                local pruned2, err2 = rot_owner.prune_terminal(2)
-                test.is_nil(err2, tostring(err2))
-                test.eq(pruned2, 2)
+                test.eq(dispatch_count, 3)
+                test.is_nil(loop_driver.calls[1].count_cap_cursor, "boot tick starts with nil cursor")
+                test.not_nil(loop_driver.calls[2].count_cap_cursor, "tick 1 must pass count_cap_cursor to loop")
+                test.eq(loop_driver.calls[2].count_cap_cursor.workflow_id, wf_a)
+                test.not_nil(loop_driver.calls[3].count_cap_cursor, "Lane A full-cap tick 2 must preserve count_cap_cursor")
+                test.eq(loop_driver.calls[3].count_cap_cursor.workflow_id, wf_a)
+                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_lane_a }), 0,
+                    "tick 2 must drain Lane A expired runs")
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_b }), 2,
-                    "tick 2 must resume from preserved count_cap_cursor and prune wf_b instead of restarting at wf_a")
+                    "tick 3 must resume from preserved count_cap_cursor and prune wf_b instead of restarting at wf_a")
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_a }), 4,
                     "wf_a must not be re-pruned before cursor finishes scanning wf_b/wf_c")
 
-                -- 2) Cursor rollback / non-advancement on engine_api.delete_finished failure:
+                -- 2) Cursor non-advancement on engine_api.delete_finished failure through maintenance_loop:
                 local wf_e1 = "cursor-eng-a-" .. suffix
                 local wf_e2 = "cursor-eng-b-" .. suffix
                 created_workflows[#created_workflows + 1] = wf_e1
                 created_workflows[#created_workflows + 1] = wf_e2
-                -- Give wf_e1/wf_e2 terminal_runs=6 so they sort strictly ahead of wf_a/wf_c (4).
                 seed_workflow(wf_e1, 6)
                 seed_workflow(wf_e2, 6)
 
                 local eng_calls = 0
-                local eng_owner = maintenance.new({
-                    policy = fixed_policy,
-                    engine_api = {
-                        RUN_HANDLERS = { "kickside.workflows.runs:resume" },
-                        list_finished = function(): (any, nil) return {}, nil end,
-                        delete_finished = function(): any
-                            eng_calls = eng_calls + 1
-                            if eng_calls == 1 then
-                                return errors.new({ kind = errors.UNAVAILABLE, message = "engine delete failed" })
-                            end
-                            return nil
-                        end,
-                    },
+                local eng_policy = {
+                    policy = function(): (any, nil)
+                        return {
+                            completion_batch = 4,
+                            completion_initial_ms = 30000,
+                            completion_max_ms = 300000,
+                            retention_runs_days = 3,
+                            retention_runs_ms = 3 * 24 * 60 * 60 * 1000,
+                            retention_max_runs_per_workflow = 2,
+                            retention_count_cap_min_age_ms = 15 * 60 * 1000,
+                        }, nil
+                    end,
+                }
+                local eng_driver = make_driver({ "inbox", "events" }, { 60000, 60000 }, nil, {
+                    run_time = { until_ms = function(): (number, nil) return 60000, nil end },
+                    func_call = function(_entry: string, args: any): (any?, any?)
+                        local w = maintenance.new({
+                            policy = eng_policy,
+                            engine_api = {
+                                RUN_HANDLERS = { "kickside.workflows.runs:resume" },
+                                list_finished = function(): (any, nil) return {}, nil end,
+                                delete_finished = function(): any
+                                    eng_calls = eng_calls + 1
+                                    if eng_calls == 1 then
+                                        return errors.new({ kind = errors.UNAVAILABLE, message = "engine delete failed" })
+                                    end
+                                    return nil
+                                end,
+                            },
+                        })
+                        local stats, err = w.worker({
+                            limit = 4,
+                            recover = false,
+                            count_cap_cursor = args.count_cap_cursor,
+                        })
+                        if err then return nil, err end
+                        (stats :: any).continue_immediately = false
+                        return stats, nil
+                    end,
                 })
-
-                local failed_pruned, failed_err = eng_owner.prune_terminal(4)
-                test.is_nil(failed_pruned)
-                test.not_nil(failed_err)
-                test.is_true(errors.is(failed_err, errors.UNAVAILABLE))
-                test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e1 }), 6)
-
-                -- Retry MUST still start at wf_e1 (cursor was NOT advanced past wf_e1 on engine delete failure).
-                local retry_pruned, retry_err = eng_owner.prune_terminal(4)
-                test.is_nil(retry_err, tostring(retry_err))
-                test.eq(retry_pruned, 4)
+                maintenance_loop.run(eng_driver.deps)
+                test.eq(eng_calls, 2)
+                test.is_nil(eng_driver.calls[2].count_cap_cursor,
+                    "failed engine_api.delete_finished tick must not advance count_cap_cursor in maintenance_loop")
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e1 }), 2,
                     "retry after engine_api.delete_finished failure must still prune wf_e1, not skip past it")
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_e2 }), 6)
@@ -740,6 +790,19 @@ local function define_tests()
                 seed_workflow(wf_t2, 8)
 
                 local tx_calls = 0
+                local tx_policy = {
+                    policy = function(): (any, nil)
+                        return {
+                            completion_batch = 6,
+                            completion_initial_ms = 30000,
+                            completion_max_ms = 300000,
+                            retention_runs_days = 3,
+                            retention_runs_ms = 3 * 24 * 60 * 60 * 1000,
+                            retention_max_runs_per_workflow = 2,
+                            retention_count_cap_min_age_ms = 15 * 60 * 1000,
+                        }, nil
+                    end,
+                }
                 local tx_admission = setmetatable({
                     transaction = function(fn: any): (any?, any?)
                         tx_calls = tx_calls + 1
@@ -752,19 +815,22 @@ local function define_tests()
                 }, { __index = admission })
 
                 local tx_owner = maintenance.new({
-                    policy = fixed_policy,
+                    policy = tx_policy,
                     admission = tx_admission,
                 })
 
-                local tx_fail_pruned, tx_fail_err = tx_owner.prune_terminal(6)
+                local tx_fail_pruned, tx_fail_err, _, _, tx_fail_cursor = tx_owner.prune_terminal(6, nil)
                 test.is_nil(tx_fail_pruned)
                 test.not_nil(tx_fail_err)
+                test.is_nil(tx_fail_cursor)
                 test.is_true(errors.is(tx_fail_err, errors.UNAVAILABLE))
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t1 }), 8)
 
-                local tx_retry_pruned, tx_retry_err = tx_owner.prune_terminal(6)
+                local tx_retry_pruned, tx_retry_err, _, _, tx_retry_cursor = tx_owner.prune_terminal(6, tx_fail_cursor)
                 test.is_nil(tx_retry_err, tostring(tx_retry_err))
                 test.eq(tx_retry_pruned, 6)
+                test.not_nil(tx_retry_cursor)
+                test.eq((tx_retry_cursor :: any).workflow_id, wf_t1)
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t1 }), 2,
                     "retry after delete transaction failure must still prune wf_t1, not skip past it")
                 test.eq(#rows("SELECT run_id FROM workflow_runs WHERE workflow_id=$1", { wf_t2 }), 8)
@@ -891,16 +957,21 @@ local function define_tests()
             test.eq(joined_group, "kickside.settings.subscribers")
             test.eq(tick_count, 2, "boot tick + immediate wake tick on kickside.settings.changed")
 
-            -- Registry commit when settings scope is removed and later recreated re-subscribes cleanly.
+            -- Registry commit when settings scope is removed, recreated, or updated to a new
+            -- version re-subscribes cleanly without duplicate joins when unchanged.
             local phase = 1
             local join_calls = 0
-            local re_driver = make_driver({ "registry", "registry", "events" }, { 60000, 60000, 60000 })
+            local re_driver = make_driver({ "registry", "registry", "registry", "registry", "events" },
+                { 60000, 60000, 60000, 60000, 60000 })
             re_driver.deps.registry = {
                 get = function(): (any, any)
                     if phase == 2 then
                         return nil, errors.new({ kind = errors.NOT_FOUND, message = "removed" })
                     end
-                    return { id = "kickside.settings:changes" }, nil
+                    if phase >= 4 then
+                        return { id = "kickside.settings:changes", version = "v2" }, nil
+                    end
+                    return { id = "kickside.settings:changes", version = "v1" }, nil
                 end,
             }
             re_driver.deps.pg = {
@@ -919,12 +990,15 @@ local function define_tests()
                 local picked = orig_re_select(cases)
                 if picked.channel.kind == "registry" then
                     commit_idx = commit_idx + 1
-                    phase = commit_idx == 1 and 2 or 3
+                    -- commit 1: removed (phase 2); commit 2: recreated v1 (phase 3);
+                    -- commit 3: updated v2 (phase 4); commit 4: unchanged v2 (phase 5 -> no extra join).
+                    phase = commit_idx + 1
                 end
                 return picked
             end
             maintenance_loop.run(re_driver.deps)
-            test.eq(join_calls, 2, "should reset settings_subscribed on scope removal and re-join when recreated")
+            test.eq(join_calls, 3,
+                "must join on boot (v1), re-join after removal/recreate (v1), re-join on version change (v2), and skip unchanged commit")
         end)
     end)
 end

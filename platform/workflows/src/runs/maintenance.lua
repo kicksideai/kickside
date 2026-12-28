@@ -18,6 +18,7 @@ local policy = require("policy")
 local run_time = require("run_time")
 
 type OrphanCursor = { handler_index: integer, after: string }
+type CountCapCursor = { terminal_runs: integer, workflow_id: string }
 
 local function construct(dependencies: any): any
 local selected_admission = dependencies.admission or admission
@@ -35,7 +36,6 @@ local read_completion_output = dependencies.read_completion_output or function(d
 end
 local M = {}
 local log = logger:named("workflows.runs.maintenance")
-local count_cap_cursor: { terminal_runs: integer, workflow_id: string }? = nil
 
 -- Admission serializes on the gate row before inserting a run. Locking the
 -- orphan candidate makes removal serialize with a concurrent reservation.
@@ -108,11 +108,21 @@ local function reclaim_sqlite_best_effort(): ()
     end
 end
 
+local function normalize_count_cap_cursor(raw: any): CountCapCursor?
+    if type(raw) ~= "table" then return nil end
+    local runs = tonumber((raw :: any).terminal_runs)
+    local wf = (raw :: any).workflow_id
+    if not runs or type(wf) ~= "string" or wf == "" then return nil end
+    local runs_int = math.tointeger(math.floor(runs))
+    if runs_int == nil then return nil end
+    return { terminal_runs = runs_int, workflow_id = wf }
+end
+
 -- Retain unpublished engine references so owner cleanup can resolve them.
 -- Lane A expires settled runs past retention.runs (age cap).
 -- Lane B enforces retention.max_runs_per_workflow on over-cap workflows once
 -- runs age past retention.count_cap_min_age, keeping in-flight dedup/UI polls safe.
-local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, any?)
+local function prune_terminal_batch(cap: integer, runtime_policy: any, incoming_cursor: CountCapCursor?): (any?, any?)
     local runs_ms = (runtime_policy :: any).retention_runs_ms
         or (((runtime_policy :: any).retention_runs_days :: integer) * 24 * 60 * 60 * 1000)
     local max_runs = tonumber((runtime_policy :: any).retention_max_runs_per_workflow) or 0
@@ -122,7 +132,7 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
     local grace_cutoff = now:add(-grace_ms * time.MILLISECOND):format(time.RFC3339)
     local age = admission.RETENTION_TIMESTAMP
     local eligible = admission.RETENTION_FILTER
-    local next_cursor: { terminal_runs: integer, workflow_id: string }? = count_cap_cursor
+    local next_cursor: CountCapCursor? = incoming_cursor
     local rows, query_err = selected_admission.transaction(function(tx: any): (any?, any?)
         local selected: { any } = {}
         local seen: { [string]: boolean } = {}
@@ -146,7 +156,7 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
             -- Paginate through over-cap workflows by (terminal_runs DESC, workflow_id ASC)
             -- so workflows beyond the first 64 are never starved when higher-count
             -- workflows have only grace-protected or pending-publication runs.
-            local cursor = count_cap_cursor
+            local cursor: CountCapCursor? = incoming_cursor
             local started_with_cursor = cursor ~= nil
             local wrapped = false
             local hit_end = false
@@ -226,9 +236,11 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
                 end
             end
             next_cursor = hit_end and nil or cursor
-        else
+        elseif max_runs <= 0 then
             next_cursor = nil
         end
+        -- When max_runs > 0 and Lane A filled cap (remaining == 0), preserve incoming_cursor
+        -- so Lane B resumes where it left off on the next tick instead of restarting at the top.
         return selected, nil
     end)
     if query_err then return nil, query_err end
@@ -289,10 +301,14 @@ local function prune_terminal_batch(cap: integer, runtime_policy: any): (any?, a
                 if count_err then return nil, count_err end
             end
         end
-        return { pruned = count, gates_pruned = gates_pruned :: integer, undo_pruned = undo_pruned :: integer }, nil
+        return {
+            pruned = count,
+            gates_pruned = gates_pruned :: integer,
+            undo_pruned = undo_pruned :: integer,
+            count_cap_cursor = next_cursor,
+        }, nil
     end)
     if delete_err then return nil, delete_err end
-    count_cap_cursor = next_cursor
     return counts, nil
 end
 
@@ -341,24 +357,25 @@ local function sweep_orphans(cursor: OrphanCursor?, cap: integer): (OrphanCursor
     return nil, removed_total, nil
 end
 
-function M.prune_terminal(limit: number?): (integer?, error?, integer?, integer?)
+function M.prune_terminal(limit: number?, incoming_cursor: CountCapCursor?): (integer?, error?, integer?, integer?, CountCapCursor?)
     local runtime_policy, policy_err = selected_policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer
     local cap_number = math.floor(math.max(1, math.min(batch, tonumber(limit) or batch)))
     local cap = math.tointeger(cap_number)
     if cap == nil then
-        return nil, errors.new({ message = "workflow retention batch limit is invalid", kind = errors.INVALID }), nil, nil
+        return nil, errors.new({ message = "workflow retention batch limit is invalid", kind = errors.INVALID }), nil, nil, nil
     end
-    local counts, prune_err = prune_terminal_batch(cap, runtime_policy)
+    local counts, prune_err = prune_terminal_batch(cap, runtime_policy, normalize_count_cap_cursor(incoming_cursor))
     if prune_err or not counts then return nil, prune_err end
     local pruned = (counts :: any).pruned :: integer
     local gates_pruned = (counts :: any).gates_pruned :: integer
     local undo_pruned = (counts :: any).undo_pruned :: integer
+    local next_cursor = (counts :: any).count_cap_cursor :: CountCapCursor?
     if pruned > 0 or gates_pruned > 0 or undo_pruned > 0 then
         reclaim_sqlite_best_effort()
     end
-    return pruned, nil, gates_pruned, undo_pruned
+    return pruned, nil, gates_pruned, undo_pruned, next_cursor
 end
 
 -- claim_due claims due completion checks of runs holding an execution
@@ -667,7 +684,7 @@ local function run_row_action(row: any, phase: string, local_client: any?): (any
     return result, nil
 end
 
-function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: OrphanCursor?): (any?, any?)
+function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_after: OrphanCursor?, count_cap_cursor: CountCapCursor?): (any?, any?)
     local runtime_policy, policy_err = selected_policy.policy()
     if policy_err or not runtime_policy then return nil, policy_err end
     local batch = (runtime_policy :: any).completion_batch :: integer
@@ -704,9 +721,10 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_aft
             log:warn("workflow terminal publication failed", { run_id = row.run_id, error = tostring(publish_err) })
         else stats.published = stats.published + 1 end
     end
-    local pruned, prune_err, gates_pruned, undo_pruned = M.prune_terminal(cap)
+    local pruned, prune_err, gates_pruned, undo_pruned, next_count_cap_cursor = M.prune_terminal(cap, count_cap_cursor)
     if prune_err then return nil, prune_err end
     stats.pruned = pruned :: integer
+    stats.count_cap_cursor = next_count_cap_cursor
     if recover or dataflow_after then
         local after, orphans_removed, orphan_err = sweep_orphans(dataflow_after, cap)
         if orphan_err then return nil, orphan_err end
@@ -724,7 +742,8 @@ function M.worker(args: any): (any?, any?)
     return M.tick(type(args) == "table" and args.limit or nil,
         type(args) == "table" and args.run_id or nil,
         not (type(args) == "table" and args.recover == false),
-        type(args) == "table" and args.dataflow_after or nil)
+        type(args) == "table" and args.dataflow_after or nil,
+        type(args) == "table" and args.count_cap_cursor or nil)
 end
 
 M.new = construct

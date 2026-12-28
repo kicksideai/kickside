@@ -206,7 +206,7 @@ async function installRoutes(page) {
       return route.fulfill({
         json: {
           success: true,
-          version: { version: 2, def_seq: 4, created_at: '2026-12-01T09:00:00Z', interface: null },
+          version: { version: 2, def_seq: 4, created_at: '2026-12-01T09:00:00Z', interface: null, input_schema: null },
         },
       })
     }
@@ -387,6 +387,17 @@ function auditElementShadow({ tag: tagName, selectors }) {
   }
 }
 
+function assertCleanAudit(result, label, minSym = 1) {
+  assert.equal(result.missingRoot, false, `${label}: missing shadow root`)
+  assert.ok(result.auditedSymCount >= minSym,
+    `${label}: expected >= ${minSym} audited elements, got ${result.auditedSymCount}`)
+  assert.deepEqual(result.symmetryFailures, [], `${label}: symmetry failures`)
+  assert.deepEqual(result.overflowFailures, [], `${label}: overflow failures`)
+  assert.deepEqual(result.rectFailures, [], `${label}: invalid rect failures`)
+  assert.deepEqual(result.overlapFailures, [], `${label}: sibling overlap failures`)
+  assert.deepEqual(result.consistencyFailures, [], `${label}: sibling consistency failures`)
+}
+
 for (const theme of ['light', 'dark']) {
   for (const viewport of [{ width: 1280, height: 900 }, { width: 540, height: 900 }]) {
     test(`Real <kickside-workflow-builder> list view maintains crisp geometry (${theme}, ${viewport.width}px)`, async () => {
@@ -409,11 +420,7 @@ for (const theme of ['light', 'dark']) {
             siblingGroups: [],
           },
         })
-        assert.equal(result.missingRoot, false)
-        assert.ok(result.auditedSymCount > 0, `expected real mounted list elements to be audited (${theme}, ${viewport.width}px)`)
-        assert.deepEqual(result.symmetryFailures, [])
-        assert.deepEqual(result.overflowFailures, [])
-        assert.deepEqual(result.rectFailures, [])
+        assertCleanAudit(result, `list view (${theme}, ${viewport.width}px)`)
       } finally {
         await page.close()
       }
@@ -422,7 +429,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 for (const theme of ['light', 'dark']) {
-  test(`Real <kickside-workflow-builder> canvas, inspector, nodeMenu clamping, Escape precedence, and dialogs (${theme})`, async () => {
+  test(`Real <kickside-workflow-builder> canvas, inspector, nodeMenu/paneMenu clamping, Escape precedence, and dialogs (${theme})`, async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     try {
       await mountRealElement(page, {
@@ -448,12 +455,7 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.wf-ins-tabs'],
         },
       })
-      assert.equal(canvasAudit.missingRoot, false)
-      assert.ok(canvasAudit.auditedSymCount > 0, 'expected real mounted canvas/toolbar/inspector elements to be audited')
-      assert.deepEqual(canvasAudit.symmetryFailures, [])
-      assert.deepEqual(canvasAudit.overflowFailures, [])
-      assert.deepEqual(canvasAudit.overlapFailures, [])
-      assert.deepEqual(canvasAudit.consistencyFailures, [])
+      assertCleanAudit(canvasAudit, `canvas/toolbar/inspector (${theme})`)
 
       // 2. Right-click a real WorkflowNode -> real nodeMenu opens INSIDE viewport bounds
       //    and automatically focuses the first enabled menuitem so keyboard navigation works immediately.
@@ -473,11 +475,7 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.wf-ctx'],
         },
       })
-      assert.ok(menuAudit.auditedSymCount > 0, 'expected real mounted nodeMenu items to be audited')
-      assert.deepEqual(menuAudit.symmetryFailures, [])
-      assert.deepEqual(menuAudit.overflowFailures, [])
-      assert.deepEqual(menuAudit.overlapFailures, [])
-      assert.deepEqual(menuAudit.consistencyFailures, [])
+      assertCleanAudit(menuAudit, `nodeMenu (${theme})`)
 
       // 3. Test real onMenuKeyDown directly on the focused [role="menu"]: ArrowDown -> ArrowUp -> Escape.
       const focusedBefore = await page.evaluate(() => {
@@ -531,6 +529,39 @@ for (const theme of ['light', 'dark']) {
       await page.keyboard.press('Escape')
       await menu.waitFor({ state: 'detached', timeout: 5000 })
 
+      // 3c. Real paneMenu: right-click empty canvas pane (.vue-flow__pane) and audit geometry + Escape close.
+      await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        const pane = sr?.querySelector('.vue-flow__pane')
+        if (!pane) throw new Error('missing mounted .vue-flow__pane for paneMenu test')
+        pane.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          button: 2,
+          clientX: 1270,
+          clientY: 888,
+        }))
+      })
+      await menu.waitFor({ timeout: 5000 })
+      const paneMenuBox = await menu.boundingBox()
+      assert.ok(paneMenuBox && paneMenuBox.width > 0 && paneMenuBox.height > 0, 'paneMenu must render')
+      assert.ok(paneMenuBox.x >= 8 && paneMenuBox.x + paneMenuBox.width <= 1280 - 8,
+        `paneMenu violated >=8px horizontal viewport pad: ${JSON.stringify(paneMenuBox)}`)
+      assert.ok(paneMenuBox.y >= 8 && paneMenuBox.y + paneMenuBox.height <= 900 - 8,
+        `paneMenu violated >=8px vertical viewport pad: ${JSON.stringify(paneMenuBox)}`)
+      const paneMenuAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-ctx, .wf-ctx-item',
+          overflow: '.wf-ctx',
+          siblingGroups: ['.wf-ctx'],
+        },
+      })
+      assertCleanAudit(paneMenuAudit, `paneMenu (${theme})`, 3)
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached', timeout: 5000 })
+
       // 4. Open real Past runs dialog (MUST find button & MUST audit non-empty Dialog elements; never silently skip!).
       const runsBtn = root.locator('button[aria-label="Past runs"]')
       assert.equal(await runsBtn.count(), 1, 'Past runs toolbar button must exist')
@@ -545,10 +576,7 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.p-dialog-footer'],
         },
       })
-      assert.ok(runsDialogAudit.auditedSymCount > 0, 'Past runs dialog must have audited geometry elements')
-      assert.deepEqual(runsDialogAudit.symmetryFailures, [])
-      assert.deepEqual(runsDialogAudit.overflowFailures, [])
-      assert.deepEqual(runsDialogAudit.overlapFailures, [])
+      assertCleanAudit(runsDialogAudit, `Past runs dialog (${theme})`)
 
       // 5. Select the real run row -> real RunNodeOutput + RunTimeline render and are audited, then exit run view.
       await runsDialog.locator('.wf-runs-row').first().click()
@@ -561,9 +589,7 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: [],
         },
       })
-      assert.ok(runInspectorAudit.auditedSymCount > 0, 'RunNodeOutput inspector must have audited elements')
-      assert.deepEqual(runInspectorAudit.symmetryFailures, [])
-      assert.deepEqual(runInspectorAudit.overflowFailures, [])
+      assertCleanAudit(runInspectorAudit, `RunNodeOutput inspector (${theme})`)
       await root.locator('button.wf-run-notice-action').click()
       await root.locator('.wf-panel--run').waitFor({ state: 'detached', timeout: 5000 })
 
@@ -581,10 +607,7 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.kx-modal-foot'],
         },
       })
-      assert.ok(connAudit.auditedSymCount > 0, 'ConnectionEditorDialog must have audited elements')
-      assert.deepEqual(connAudit.symmetryFailures, [])
-      assert.deepEqual(connAudit.overflowFailures, [])
-      assert.deepEqual(connAudit.overlapFailures, [])
+      assertCleanAudit(connAudit, `ConnectionEditorDialog (${theme})`)
       await connDialog.locator('.kx-modal-foot button', { hasText: 'Close' }).click()
       await connDialog.waitFor({ state: 'detached', timeout: 5000 })
 
@@ -602,11 +625,28 @@ for (const theme of ['light', 'dark']) {
           siblingGroups: ['.p-dialog-footer'],
         },
       })
-      assert.ok(simAudit.auditedSymCount > 0, 'RunWithInputDialog must have audited elements')
-      assert.deepEqual(simAudit.symmetryFailures, [])
-      assert.deepEqual(simAudit.overflowFailures, [])
-      assert.deepEqual(simAudit.overlapFailures, [])
-      assert.deepEqual(simAudit.consistencyFailures, [])
+      assertCleanAudit(simAudit, `RunWithInputDialog (${theme})`)
+      await simDialog.locator('.p-dialog-footer button', { hasText: 'Cancel' }).click()
+      await simDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 8. Open real PublishedRunPanel (PrimeVue Dialog) and audit header/content/field/footer.
+      const pubRunBtn = root.locator('button[aria-label="Run published"]')
+      assert.equal(await pubRunBtn.count(), 1, 'Run published toolbar button must exist')
+      await pubRunBtn.click()
+      const pubDialog = root.locator('.wf-published-run-dialog[role="dialog"]')
+      await pubDialog.waitFor({ timeout: 5000 })
+      await pubDialog.locator('.wf-sim-field').waitFor({ timeout: 5000 })
+      const pubAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .p-dialog-footer, .wf-sim-field',
+          overflow: '.wf-published-run-dialog',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assertCleanAudit(pubAudit, `PublishedRunPanel (${theme})`, 4)
+      await pubDialog.locator('.p-dialog-footer button', { hasText: 'Close' }).click()
+      await pubDialog.waitFor({ state: 'detached', timeout: 5000 })
     } finally {
       await page.close()
     }
@@ -677,14 +717,7 @@ for (const el of EMBEDDED_ELEMENTS) {
         })
         await page.locator(el.name).locator(el.waitFor).first().waitFor({ timeout: 15000 })
         const result = await page.evaluate(auditElementShadow, { tag: el.name, selectors: el.selectors })
-        assert.equal(result.missingRoot, false)
-        assert.ok(result.auditedSymCount >= el.minAuditedSym,
-          `expected >= ${el.minAuditedSym} real mounted <${el.name}> elements audited (${theme}), got ${result.auditedSymCount}`)
-        assert.deepEqual(result.symmetryFailures, [])
-        assert.deepEqual(result.overflowFailures, [])
-        assert.deepEqual(result.rectFailures, [])
-        assert.deepEqual(result.overlapFailures, [])
-        assert.deepEqual(result.consistencyFailures, [])
+        assertCleanAudit(result, `<${el.name}> (${theme})`, el.minAuditedSym)
       } finally {
         await page.close()
       }

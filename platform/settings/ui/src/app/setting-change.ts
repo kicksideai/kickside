@@ -8,36 +8,67 @@ export interface DestructiveSetting {
   confirm_decrease?: boolean | { zero: number }
 }
 
-// Go's time.ParseDuration uses signed int64 nanoseconds (max ~292.47 years).
-const MAX_GO_DURATION_SECONDS = 9223372036.854775
-const MAX_SAFE_DAY_COUNT = Math.floor(Number.MAX_SAFE_INTEGER / 86400)
+// Go's time.ParseDuration uses signed int64 nanoseconds (max 2^63 - 1 ns).
+// Maximum whole-day shorthand within int64 ns is floor((2^63 - 1) / 86400e9) = 106751d.
+const MAX_GO_POS_DURATION_NS = 9223372036854775807n
+const MAX_GO_NEG_DURATION_NS = 9223372036854775808n
+const MAX_DURATION_DAYS = 106751n
+
+const GO_UNIT_NS: Record<string, bigint> = {
+  ns: 1n,
+  us: 1_000n,
+  'µs': 1_000n,
+  'μs': 1_000n,
+  ms: 1_000_000n,
+  s: 1_000_000_000n,
+  m: 60_000_000_000n,
+  h: 3_600_000_000_000n,
+}
 
 // Match platform/settings/src/defs.lua duration coercion exactly:
-// either a positive integer-day shorthand (`^\d+d$` with count >= 1) OR
-// Go's time.ParseDuration syntax (ns/us/µs/μs/ms/s/m/h, with no `d` unit).
+// either a positive integer-day shorthand (`^\d+d$` with 1 <= count <= 106751) OR
+// Go's time.ParseDuration syntax (ns/us/µs/μs/ms/s/m/h, with no `d` unit) checked
+// with exact BigInt nanosecond bounds matching Go's int64 time.Duration.
 // Compare quantities, never their display strings.
 export function parseDurationSeconds(value: unknown): number {
   if (typeof value !== 'string' || value.length === 0) throw new Error('Invalid retention duration')
   const dayMatch = /^(\d+)d$/.exec(value)
   if (dayMatch) {
-    const days = Number(dayMatch[1])
-    if (!Number.isSafeInteger(days) || days < 1 || days > MAX_SAFE_DAY_COUNT) throw new Error('Invalid retention duration')
-    return days * 86400
+    const trimmed = dayMatch[1].replace(/^0+/, '') || '0'
+    if (trimmed.length > 6) throw new Error('Invalid retention duration')
+    const days = BigInt(trimmed)
+    if (days < 1n || days > MAX_DURATION_DAYS) throw new Error('Invalid retention duration')
+    return Number(days) * 86400
   }
   if (/^[+-]?0$/.test(value)) return 0
-  const sign = value.startsWith('-') ? -1 : 1
+  const neg = value.startsWith('-')
+  const maxNs = neg ? MAX_GO_NEG_DURATION_NS : MAX_GO_POS_DURATION_NS
   const body = value.replace(/^[+-]/, '')
   const part = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h)/gy
-  const units: Record<string, number> = { ns: 1e-9, us: 1e-6, µs: 1e-6, μs: 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600 }
-  let total = 0, end = 0, match: RegExpExecArray | null
+  let totalNs = 0n, end = 0, match: RegExpExecArray | null
   while ((match = part.exec(body))) {
-    total += Number(match[1]) * units[match[2]]
+    const unitNs = GO_UNIT_NS[match[2]]
+    const [intRaw, fracRaw = ''] = match[1].split('.')
+    const intTrimmed = (intRaw || '').replace(/^0+/, '') || '0'
+    if (intTrimmed.length > 20) throw new Error('Invalid retention duration')
+    const intVal = BigInt(intTrimmed)
+    if (intVal > maxNs / unitNs) throw new Error('Invalid retention duration')
+    let partNs = intVal * unitNs
+    if (fracRaw.length > 0) {
+      // Scale fractional digits exactly in nanoseconds (truncating sub-ns digits like Go time.ParseDuration).
+      const kept = fracRaw.slice(0, 18)
+      const scale = 10n ** BigInt(kept.length)
+      partNs += (BigInt(kept) * unitNs) / scale
+    }
+    if (partNs > maxNs - totalNs) throw new Error('Invalid retention duration')
+    totalNs += partNs
     end = part.lastIndex
   }
-  if (!end || end !== body.length || !Number.isFinite(total) || total > MAX_GO_DURATION_SECONDS) {
+  if (!end || end !== body.length) {
     throw new Error('Invalid retention duration')
   }
-  return sign * total
+  const seconds = Number(totalNs) / 1e9
+  return neg ? -seconds : seconds
 }
 
 export async function confirmSettingChange(s: DestructiveSetting, value: unknown, title: string, action: string): Promise<boolean> {

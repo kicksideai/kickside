@@ -20,8 +20,9 @@ local SETTINGS_CHANGES_SCOPE = "kickside.settings:changes"
 local SETTINGS_CHANGE_SUBSCRIBERS = "kickside.settings.subscribers"
 local SETTINGS_CHANGE_TOPIC = "kickside.settings.changed"
 
--- Orphan sweep position returned by the maintenance tick.
+-- Cursors persisted in the singleton owner process across worker dispatches.
 type OrphanCursor = { handler_index: integer, after: string }
+type CountCapCursor = { terminal_runs: integer, workflow_id: string }
 
 local function retry_deadline(time_module: any, settings: any): string
     return (time_module.now():utc():add((settings :: any).completion_initial_ms * time_module.MILLISECOND)
@@ -34,24 +35,35 @@ local function migrations_applied(): (boolean?, error?)
     return migration_await.wait({ namespace = MIGRATIONS_NAMESPACE })
 end
 
-local function subscribe_settings_changes(reg: any, pg_mod: any, log: any): boolean
+local function entry_fingerprint(entry: any): string
+    if type(entry) ~= "table" then return "" end
+    local id = tostring((entry :: any).id or SETTINGS_CHANGES_SCOPE)
+    local ver = (entry :: any).version or (entry :: any).revision or ""
+    return id .. "@" .. tostring(ver)
+end
+
+local function subscribe_settings_changes(reg: any, pg_mod: any, log: any, current_key: string?): (boolean, string?)
     local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
     if lookup_err then
-        if errors.is(lookup_err, errors.NOT_FOUND) then return false end
+        if errors.is(lookup_err, errors.NOT_FOUND) then return false, nil end
         log:warn("workflow maintenance settings change scope lookup failed", {
             scope = SETTINGS_CHANGES_SCOPE,
             error = tostring(lookup_err),
         })
-        return false
+        return false, nil
     end
-    if not scope_entry then return false end
+    if not scope_entry then return false, nil end
+    local key = entry_fingerprint(scope_entry)
+    if current_key ~= nil and current_key == key then
+        return true, current_key
+    end
     local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
     if open_err or not scope then
         log:warn("workflow maintenance settings change scope open failed", {
             scope = SETTINGS_CHANGES_SCOPE,
             error = tostring(open_err or "nil scope"),
         })
-        return false
+        return false, nil
     end
     local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
     if join_err then
@@ -60,9 +72,9 @@ local function subscribe_settings_changes(reg: any, pg_mod: any, log: any): bool
             group = SETTINGS_CHANGE_SUBSCRIBERS,
             error = tostring(join_err),
         })
-        return false
+        return false, nil
     end
-    return true
+    return true, key
 end
 
 local function run(dependencies: any): ()
@@ -79,7 +91,6 @@ local function run(dependencies: any): ()
     local deadlines = dependencies.schedule or schedule
     local wake = dependencies.maintenance_wake or maintenance_wake
     local migrations_ready = dependencies.migrations_ready or migrations_applied
-    local should_subscribe_settings = (not dependencies.process) or dependencies.pg ~= nil or dependencies.registry ~= nil
 
     local subscription, subscribe_err = events.subscribe("registry", "registry.commit")
     if subscribe_err or not subscription then
@@ -103,13 +114,11 @@ local function run(dependencies: any): ()
 
     local inbox = proc.inbox()
     local process_events = proc.events()
-    local settings_subscribed = false
-    if should_subscribe_settings then
-        settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
-    end
+    local settings_subscribed, settings_entry_key = subscribe_settings_changes(reg, pg_mod, log, nil)
     local retry_at: string? = nil
     local retry_recovery = false
     local dataflow_after: OrphanCursor? = nil
+    local count_cap_cursor: CountCapCursor? = nil
 
     local function arm_retry(): ()
         local settings, settings_err = owner_policy.policy()
@@ -123,6 +132,7 @@ local function run(dependencies: any): ()
         local result, tick_err = calls.call("kickside.workflows.runs:maintenance_tick_worker", {
             recover = recover,
             dataflow_after = dataflow_after,
+            count_cap_cursor = count_cap_cursor,
         })
         if tick_err then
             log:warn("workflow maintenance tick failed", { error = tostring(tick_err) })
@@ -140,6 +150,7 @@ local function run(dependencies: any): ()
             retry_at = nil
         end
         dataflow_after = type(result) == "table" and (result :: any).dataflow_after :: OrphanCursor? or nil
+        count_cap_cursor = type(result) == "table" and (result :: any).count_cap_cursor :: CountCapCursor? or nil
         return type(result) == "table" and (result :: any).continue_immediately == true
     end
 
@@ -180,27 +191,13 @@ local function run(dependencies: any): ()
                 end
             elseif selected.channel == registry_channel then
                 if selected.ok == false then error("workflow maintenance registry subscription closed", 0) end
-                if should_subscribe_settings then
-                    if settings_subscribed then
-                        local entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
-                        if not entry or lookup_err then
-                            settings_subscribed = false
-                            if lookup_err and not errors.is(lookup_err, errors.NOT_FOUND) then
-                                log:warn("workflow maintenance settings change scope lookup failed", {
-                                    scope = SETTINGS_CHANGES_SCOPE,
-                                    error = tostring(lookup_err),
-                                })
-                            end
-                        end
-                    end
-                    if not settings_subscribed then
-                        settings_subscribed = subscribe_settings_changes(reg, pg_mod, log)
-                    end
-                end
+                settings_subscribed, settings_entry_key = subscribe_settings_changes(
+                    reg, pg_mod, log, settings_subscribed and settings_entry_key or nil)
                 continue_immediately = run_tick(false)
             elseif selected.channel == inbox then
                 if selected.ok == false then
                     settings_subscribed = false
+                    settings_entry_key = nil
                     error("workflow maintenance inbox channel closed", 0)
                 end
                 local message = selected.value

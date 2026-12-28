@@ -69,6 +69,10 @@ function M.structured_schema(def: settings_types.Definition): any
     return nil
 end
 
+-- Maximum whole-day shorthand within Go's signed int64 nanosecond duration
+-- (floor((2^63 - 1) / 86400e9) = 106751d; 106752d overflows int64 ns).
+local MAX_DURATION_DAYS = 106751
+
 -- Validate + canonicalize a raw value against a declaration. Returns the typed
 -- value or (nil, message).
 function M.coerce(def: settings_types.Definition, value: any): (settings_types.SettingValue?, string?)
@@ -89,7 +93,9 @@ function M.coerce(def: settings_types.Definition, value: any): (settings_types.S
         local days = raw:match("^(%d+)d$")
         if days then
             local count = tonumber(days)
-            if not count or count < 1 then return nil, "invalid duration: day count must be positive" end
+            if not count or count < 1 or count > MAX_DURATION_DAYS then
+                return nil, "invalid duration: day count must be between 1 and " .. tostring(MAX_DURATION_DAYS)
+            end
             return raw
         end
         local parsed, perr = time.parse_duration(raw)

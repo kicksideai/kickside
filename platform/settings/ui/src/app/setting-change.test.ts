@@ -13,19 +13,21 @@ describe('setting-change duration parser parity with platform/settings/src/defs.
     confirmMock.mockReset()
   })
 
-  it('accepts positive integer-day shorthands and valid Go duration syntax', () => {
+  it('accepts positive integer-day shorthands and valid Go duration syntax up to int64 ns', () => {
     expect(parseDurationSeconds('1d')).toBe(86400)
     expect(parseDurationSeconds('7d')).toBe(7 * 86400)
+    expect(parseDurationSeconds('106751d')).toBe(106751 * 86400)
     expect(parseDurationSeconds('72h')).toBe(72 * 3600)
     expect(parseDurationSeconds('15m')).toBe(900)
     expect(parseDurationSeconds('1h30m')).toBe(5400)
     expect(parseDurationSeconds('500ms')).toBe(0.5)
     expect(parseDurationSeconds('0.5h')).toBe(1800)
     expect(parseDurationSeconds('0')).toBe(0)
+    expect(parseDurationSeconds('2562047h47m16.854775807s')).toBeCloseTo(9223372036.854776, 3)
   })
 
   it('rejects compound, fractional, signed, overflowing, or zero day shorthands just like defs.lua', () => {
-    for (const bad of ['0d', '00d', '-3d', '+3d', '0.5d', '3.5d', '1d12h', '12h1d', '3000000h', '99999999999999999999d', 'abc', '', 3, null, undefined]) {
+    for (const bad of ['0d', '00d', '-3d', '+3d', '0.5d', '3.5d', '1d12h', '12h1d', '106752d', '99999999999999999999d', '3000000h', '2562047h47m16.854775808s', 'abc', '', 3, null, undefined]) {
       expect(() => parseDurationSeconds(bad), `expected ${String(bad)} to throw`).toThrow('Invalid retention duration')
     }
   })
