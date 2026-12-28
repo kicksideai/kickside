@@ -24,13 +24,18 @@ function place() {
   placement.value = { left: `${left}px`, top: `${top}px`, visibility: 'visible' }
 }
 
+// The element with the focus. Inside a component, the document knows only its host.
+function focused(): Element | null {
+  const root = layer.value?.getRootNode()
+  return root instanceof ShadowRoot || root instanceof Document ? root.activeElement : document.activeElement
+}
 function enabled(): HTMLButtonElement[] {
   return Array.from(panel.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
 }
 function move(step: number | 'first' | 'last') {
   const list = enabled()
   if (!list.length) return
-  const at = list.indexOf(document.activeElement as HTMLButtonElement)
+  const at = list.indexOf(focused() as HTMLButtonElement)
   const next = step === 'first' ? 0 : step === 'last' ? list.length - 1 : (at + step + list.length) % list.length
   list[next]?.focus()
 }
@@ -46,8 +51,10 @@ function pick(item: KxMenuItem) { item.action(); emit('close') }
 
 watch(() => [props.x, props.y], () => { void nextTick(place) })
 onMounted(() => {
-  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  void nextTick(() => { place(); move('first') })
+  const before = focused()
+  opener = before instanceof HTMLElement ? before : null
+  // A hidden menu takes no focus, so the focus comes after the place is drawn.
+  void nextTick(async () => { place(); await nextTick(); move('first') })
   window.addEventListener('resize', place)
 })
 onBeforeUnmount(() => {
