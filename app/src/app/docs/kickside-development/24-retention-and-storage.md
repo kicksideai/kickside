@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 # Retention And Storage
 
 KickSide defaults are tuned so a standard single-node SQLite installation stays

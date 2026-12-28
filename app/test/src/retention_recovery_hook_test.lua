@@ -63,8 +63,8 @@ local function define_tests()
             local resolved, policy_err = jobs_config.policy()
             test.is_nil(policy_err, tostring(policy_err))
             test.not_nil(resolved)
-            test.eq(resolved.retention_jobs_ms, 30 * 86400000)
-            test.eq(resolved.retention_job_runs_ms, 30 * 86400000)
+            test.eq(resolved.retention_jobs_ms, 3 * 86400000)
+            test.eq(resolved.retention_job_runs_ms, 3 * 86400000)
             local by_type = resolved.retention_by_type
             test.eq(type(by_type), "table")
             local window = by_type["kickside.core.projections:advance"]
