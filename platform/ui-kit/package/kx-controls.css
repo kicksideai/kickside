@@ -125,6 +125,7 @@ textarea.kx-textinput { height: auto; min-height: 120px; padding: 9px 10px; line
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--kx-radius-10);
   box-shadow: 0 10px 30px color-mix(in srgb, var(--p-text-color) 20%, transparent);
 }
+.kx-ctx:focus { outline: none; }
 .kx-ctx-item {
   height: var(--kx-control-height-sm); padding: 0 10px; border: 0; border-radius: var(--kx-radius-6); text-align: start;
   background: transparent; color: var(--p-text-color); font: inherit; font-size: 13px; cursor: pointer;
