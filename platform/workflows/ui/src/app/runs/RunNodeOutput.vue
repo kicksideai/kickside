@@ -9,7 +9,7 @@ import TabList from 'primevue/tablist'
 import Tabs from 'primevue/tabs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
-import { api, loadByTagName } from '@wippy-fe/proxy'
+import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import type { RunNodeHeader, RunRow } from '../api/api'
 import { exportRun, getRunNodeData } from '../api/api'
 import { buildNodeInspection, formatDuration, type NodeInspection } from './run-detail'
@@ -29,12 +29,14 @@ const props = defineProps<{
   nodeStatus?: NodeRunStatus
   nodeHeaders?: RunNodeHeader[]
   pinnedOutput?: boolean
+  answerRoute?: string
 }>()
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'exit-run'): void
   (e: 'rerun'): void
   (e: 'toggle-pin', nodeId: string, value: unknown): void
+  (e: 'select-node', nodeId: string): void
 }>()
 
 const loading = ref(false)
@@ -146,6 +148,10 @@ function runSeverity(status: string): 'success' | 'danger' | 'info' {
   return 'info'
 }
 
+function openAnswerRoute() {
+  if (props.answerRoute) host.navigate(props.answerRoute)
+}
+
 async function downloadExport() {
   if (exportBusy.value) return
   exportBusy.value = true
@@ -188,7 +194,13 @@ async function downloadExport() {
       </TabList>
     </Tabs>
 
-    <RunTimeline v-if="section === 'timeline'" :workflow-id="workflowId" :run-id="run.run_id" :node-headers="nodeHeaders" />
+    <RunTimeline
+      v-if="section === 'timeline'"
+      :workflow-id="workflowId"
+      :run-id="run.run_id"
+      :node-headers="nodeHeaders"
+      @select-node="emit('select-node', $event)"
+    />
     <template v-else-if="!node">
       <p class="wf-panel-hint wf-run-select-hint">Click a step on the canvas to see what it received and produced in this run.</p>
     </template>
@@ -198,6 +210,12 @@ async function downloadExport() {
         <Tag class="wf-run-status-tag" :severity="runSeverity(nodeStatus)" :value="runStatusLabel(nodeStatus)" />
         <span v-if="timingLabel" class="wf-run-timing"><Icon icon="tabler:clock" aria-hidden="true" />{{ timingLabel }}</span>
       </p>
+      <div v-if="nodeStatus === 'awaiting' && answerRoute" class="wf-run-actions">
+        <Button size="small" @click="openAnswerRoute">
+          <Icon icon="tabler:inbox" aria-hidden="true" />
+          <span>Answer in Inbox</span>
+        </Button>
+      </div>
 
       <div v-if="loading" class="wf-panel-note"><ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading step data" /><span>Loading this step’s data…</span></div>
       <Message v-else-if="loadError" severity="error" :closable="false">{{ loadError }}</Message>
@@ -221,7 +239,7 @@ async function downloadExport() {
         <div v-if="showOutput" class="wf-pin-bar">
           <div class="wf-pin-bar-txt">
             <strong>{{ pinnedOutput ? 'Test output pinned' : 'Pin test output' }}</strong>
-            <small>{{ pinnedOutput ? 'Downstream steps reuse this snapshot while editing.' : 'Freeze this output to test downstream steps without re-running.' }}</small>
+            <small>{{ pinnedOutput ? 'Saved locally for inspecting this step while editing. Test runs still execute every step.' : 'Save this output locally to inspect while editing downstream steps.' }}</small>
           </div>
           <button
             type="button"

@@ -13,6 +13,7 @@ export interface TimelineEventView {
   occurredAt?: string
   title: string
   outcome: string
+  defNodeId?: string
 }
 
 const activityLabels: Record<string, string> = {
@@ -41,6 +42,16 @@ export function timelineEventViews(events: RunTimelineEvent[], headers: RunNodeH
     }
     return 'Step'
   }
+  function stepDefNodeId(id: string): string | undefined {
+    const visited = new Set<string>()
+    let node = nodes.get(id)
+    while (node && !visited.has(node.engine_node_id)) {
+      visited.add(node.engine_node_id)
+      if (node.def_node_id) return node.def_node_id
+      node = nodes.get(node.parent_engine_node_id || '')
+    }
+    return undefined
+  }
   return events.map((event, index) => {
     const raw = event.raw && typeof event.raw === 'object' && !Array.isArray(event.raw)
       ? event.raw as Record<string, unknown> : {}
@@ -60,6 +71,9 @@ export function timelineEventViews(events: RunTimelineEvent[], headers: RunNodeH
       occurredAt: event.occurred_at,
       title: event.engine_node_id ? stepTitle(event.engine_node_id) : 'Workflow',
       outcome,
+      ...(event.engine_node_id && stepDefNodeId(event.engine_node_id)
+        ? { defNodeId: stepDefNodeId(event.engine_node_id) }
+        : {}),
     }
   })
 }

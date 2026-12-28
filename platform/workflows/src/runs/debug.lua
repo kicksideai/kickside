@@ -82,6 +82,23 @@ local function execution_identity(run: Map, snapshot: any): Map?
     return { id = tostring(process_id), host = metadata.process_host, pid = metadata.pid }
 end
 
+local function answer_route_for(node: Map, dataflow_id: string): string?
+    local st = tostring(node.status or "")
+    if st ~= "waiting" and st ~= "running" then return nil end
+    local cfg = type(node.config) == "table" and (node.config :: Map) or nil
+    if not cfg then return nil end
+    local arm_id = type(cfg.arm_id) == "string" and cfg.arm_id or ""
+    if arm_id == "" then return nil end
+    local arm, arm_err = registry.get(arm_id)
+    if arm_err or type(arm) ~= "table" then return nil end
+    local meta = type((arm :: Map).meta) == "table" and ((arm :: Map).meta :: Map) or {}
+    local declared = type(meta.answer_route) == "string" and meta.answer_route or ""
+    if declared == "" then return nil end
+    local signal_id = type(cfg.signal_id) == "string" and cfg.signal_id ~= "" and cfg.signal_id or tostring(node.node_id or "")
+    local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
+    return (declared:gsub("{([%w_]+)}", ids))
+end
+
 -- debug_detail augments the established run detail without making old rows fail:
 -- a pre-dataflow run simply has no execution field and an empty node list.
 function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
@@ -120,10 +137,22 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local process = execution_identity(run :: Map, snapshot)
         if process then execution.process = process end
     end
+    local input_at: { [string]: string } = {}
+    for _, raw in ipairs(type(snapshot) == "table" and (((snapshot :: Map).data :: any) or {}) or {}) do
+        local row = type(raw) == "table" and (raw :: Map) or {}
+        if tostring(row.type or "") == "node.input" and type(row.node_id) == "string" and type(row.created_at) == "string" then
+            input_at[row.node_id] = row.created_at
+        end
+    end
+    local dataflow_id = tostring((run :: Map).dataflow_id or "")
     local nodes: { any } = {}
     for _, raw in ipairs(type(snapshot) == "table" and (((snapshot :: Map).nodes :: any) or {}) or {}) do
         local node = type(raw) == "table" and (raw :: Map) or {}
         local metadata = type(node.metadata) == "table" and (node.metadata :: Map) or {}
+        local node_id = tostring(node.node_id or "")
+        local status = tostring(node.status or "")
+        local started_at = status ~= "pending" and (input_at[node_id] or node.created_at) or nil
+        local route = dataflow_id ~= "" and answer_route_for(node, dataflow_id) or nil
         nodes[#nodes + 1] = {
             engine_node_id = node.node_id,
             parent_engine_node_id = node.parent_node_id,
@@ -133,6 +162,8 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
             title = metadata.title,
             created_at = node.created_at,
             updated_at = node.updated_at,
+            started_at = started_at,
+            answer_route = route,
         }
     end
     return { run = run, execution = execution, nodes = nodes, snapshot = snapshot, input = input, error_routed = error_routed }, nil

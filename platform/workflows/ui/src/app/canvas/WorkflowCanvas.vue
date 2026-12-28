@@ -1,10 +1,11 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
+import { host } from '@wippy-fe/proxy'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useVueFlow } from '@vue-flow/core'
-import type { Connection, EdgeTypesObject, NodeDragEvent, NodeTypesObject } from '@vue-flow/core'
+import type { Connection, EdgeMouseEvent, EdgeTypesObject, NodeDragEvent, NodeTypesObject } from '@vue-flow/core'
 import { restoreOverlayFocusAfterHide } from '../overlay-focus'
 import WorkflowNode from '../nodes/WorkflowNode.vue'
 import NoteNode from '../nodes/NoteNode.vue'
@@ -22,11 +23,14 @@ import { idleRunState, type RunState } from '../runs/run-overlay'
 import { humanTitle } from '../domain/labels'
 import type { CatalogItem } from '../catalog/catalog'
 import * as C from '../api/commands'
-import { applyCommands, getRun, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { applyCommands, getRun, getRunNodeData, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { buildNodeInspection } from '../runs/run-detail'
 import { useCanvasConnect } from './canvas-connect'
 import { useCanvasPlacement } from './canvas-placement'
 import { useCanvasKeyboard } from './canvas-keyboard'
 import { useCanvasRun } from './canvas-run'
+import { buildDragSnapCache, findSnapGuides, type DragSnapBox } from './canvas-drag-snap'
+import { buildDuplicateCommands, buildPasteCommands, copySelectionSnapshot, type ClipboardSnapshot } from './canvas-clipboard'
 import { useResponsiveRails } from './use-responsive-rails'
 import { readableFitOptions } from './canvas-fit'
 import { useCanvasAuthoring } from './use-canvas-authoring'
@@ -43,7 +47,7 @@ import { CANVAS_PORT_INTERACTION_KEY, type PortAnchorRect } from './port-interac
 import { loadPinnedOutputs, persistPinnedOutputs } from './pinned-outputs'
 import { classifyEdgeTone } from './edge-routing'
 import { portTone } from '../nodes/node-summary'
-import { isFailedSourcePort, kindDef } from '../domain/node-policy'
+import { isBoundaryKind, isFailedSourcePort, kindDef } from '../domain/node-policy'
 import { nodeDimensionsFor, nodeOutPorts, resolvePositions } from '../mapping/graph-sync'
 import type { PortConnectionTarget, PortRouteOption } from './PortConnectionPopover.vue'
 import type { NodePortEdgeSummary } from '../panels/NodeConfigPanel.vue'
@@ -119,21 +123,33 @@ function togglePinOutput(nodeId: string, value: unknown) {
   rebuild()
 }
 
-// Interactive port popover + node hover spotlighting.
+// Interactive port popover + reactive node/edge hover spotlighting (decoupled from rebuild).
 const hoveredNodeId = ref<string | null>(null)
+const hoveredEdgeId = ref<string | null>(null)
 const openPort = ref<{ nodeId: string; portId: string; rect: PortAnchorRect } | null>(null)
 const activePortKey = computed(() => (openPort.value ? `${openPort.value.nodeId}:${openPort.value.portId}` : null))
 
 function closePortPopover() {
   if (!openPort.value) return
   openPort.value = null
-  rebuild()
 }
 
 function onNodeHover(nodeId: string | null) {
   if (hoveredNodeId.value === nodeId) return
   hoveredNodeId.value = nodeId
-  rebuild()
+}
+
+function onEdgeHover(edgeId: string | null) {
+  if (hoveredEdgeId.value === edgeId) return
+  hoveredEdgeId.value = edgeId
+}
+
+function onEdgeMouseEnter(event: EdgeMouseEvent) {
+  onEdgeHover(String(event.edge.id))
+}
+
+function onEdgeMouseLeave(event: EdgeMouseEvent) {
+  if (hoveredEdgeId.value === String(event.edge.id)) onEdgeHover(null)
 }
 
 // Active drag alignment snap guides + live coordinate HUD.
@@ -193,6 +209,7 @@ const {
   updateNode,
   updateEdge,
   updateNote,
+  removeNodeById,
   removeSelectedNode,
   removeSelectedEdge,
   removeEdge,
@@ -205,6 +222,9 @@ const {
   apply: (commands) => apply(commands),
   openInspector: () => { panelOpen.value = true },
   reportError: (message) => { error.value = message },
+  getMultiSelectedIds: () => getSelectedNodes.value
+    .filter((n) => n.type !== 'wfContainer')
+    .map((n) => String(n.id)),
   confirmNodeRemoval: (node, accept) => {
     confirm.require({
       group: 'node-delete',
@@ -215,18 +235,31 @@ const {
       accept,
     })
   },
+  confirmBatchNodeRemoval: (nodes, accept) => {
+    confirm.require({
+      group: 'node-delete',
+      header: `Delete ${nodes.length} steps?`,
+      message: `Delete ${nodes.length} selected steps and their connections? You can undo this change.`,
+      rejectLabel: 'Cancel',
+      acceptLabel: `Delete ${nodes.length} steps`,
+      accept,
+    })
+  },
 })
 
 function onNodeClick(event: Parameters<typeof authoringNodeClick>[0]) {
   closePortPopover()
+  closeNodeMenu()
   authoringNodeClick(event)
 }
 function onEdgeClick(event: Parameters<typeof authoringEdgeClick>[0]) {
   closePortPopover()
+  closeNodeMenu()
   authoringEdgeClick(event)
 }
 function onPaneClick() {
   closePortPopover()
+  closeNodeMenu()
   authoringPaneClick()
 }
 
@@ -238,14 +271,21 @@ function onPortClick(nodeId: string, portId: string, rect: PortAnchorRect) {
   }
   if (engine.doc.nodes[nodeId]) select('node', nodeId)
   openPort.value = { nodeId, portId, rect }
-  rebuild()
 }
+
+const isCanvasReadOnly = computed(() => !!viewingRun.value)
+let openEdgeInsertHandler: (edgeId: string, point: { x: number; y: number }) => void = () => {}
 
 provide(CANVAS_PORT_INTERACTION_KEY, {
   activePortKey,
   hoveredNodeId,
+  hoveredEdgeId,
+  readOnly: isCanvasReadOnly,
   onPortClick,
   onNodeHover,
+  onEdgeHover,
+  onEdgeInsert: (edgeId, point) => openEdgeInsertHandler(edgeId, point),
+  onOpenAnswerRoute: (route) => { if (route) host.navigate(route) },
 })
 
 const {
@@ -267,7 +307,7 @@ const {
 const nodeTypes = { wfNode: markRaw(WorkflowNode), wfNote: markRaw(NoteNode), wfFrame: markRaw(FrameNode), wfContainer: markRaw(ContainerNode) } as unknown as NodeTypesObject
 const edgeTypes = { 'mapping-completeness': markRaw(MappingCompletenessEdge) } as unknown as EdgeTypesObject
 const flowId = `wf-${props.workflowId}`
-const { fitView, screenToFlowCoordinate, getViewport, onNodesInitialized, findNode, getSelectedNodes } = useVueFlow(flowId)
+const { fitView, screenToFlowCoordinate, getViewport, onNodesInitialized, findNode, getNodes, getSelectedNodes, addSelectedNodes } = useVueFlow(flowId)
 const viewportRev = ref(0)
 function onViewportMove() {
   viewportRev.value++
@@ -397,7 +437,6 @@ const portPopoverModel = computed(() => {
       const bScore = isFailedSourcePort(open.portId) ? (b.kind === 'error' ? 0 : b.kind === 'finish' ? 1 : 2) : (b.kind === 'finish' ? 0 : b.kind === 'error' ? 2 : 1)
       return aScore - bScore
     })
-    .slice(0, 4)
     .map((candidate) => ({
       nodeId: candidate.id,
       title: humanTitle(candidate.title, candidate.ref),
@@ -407,7 +446,6 @@ const portPopoverModel = computed(() => {
 
   const quickSteps = catalog.value
     .filter((item) => item.kind !== 'start' && item.kind !== 'finish' && item.kind !== 'error')
-    .slice(0, 6)
 
   const popW = 260
   const popH = 260
@@ -507,8 +545,6 @@ function rebuild(refit = false) {
     !!viewingRun.value,
     {
       pinnedOutputIds: pinnedOutputIds.value,
-      focusNodeId: hoveredNodeId.value,
-      focusPortKey: activePortKey.value,
     },
   )
   pruneIntent(new Set(built.flowEdges.map((e) => String(e.id))))
@@ -653,37 +689,36 @@ const { onNodeDragStop: commitNodeDragStop, runAutoLayout, toggleDir, fit } = us
   canvasFitOptions,
 })
 
+let dragSnapCache: DragSnapBox[] | null = null
+
+function onNodeDragStart(event: NodeDragEvent) {
+  closePortPopover()
+  closeNodeMenu()
+  const draggedNodes = event.nodes?.length ? event.nodes : (event.node ? [event.node] : [])
+  const exclude = new Set(draggedNodes.map((n) => String(n.id)))
+  dragSnapCache = buildDragSnapCache(engine.doc, layoutDir.value, exclude)
+}
+
 function onNodeDrag(event: NodeDragEvent) {
   const dragged = event.node
   if (!dragged) return
   closePortPopover()
-  const docNode = engine.doc.nodes[String(dragged.id)]
-  const title = docNode ? humanTitle(docNode.title, docNode.ref) : String(dragged.id)
+  const id = String(dragged.id)
+  const docNode = engine.doc.nodes[id]
+  const title = docNode ? humanTitle(docNode.title, docNode.ref) : id
   const x = Math.round(dragged.position.x)
   const y = Math.round(dragged.position.y)
   dragHudText.value = `Dragging “${title}” · x: ${x}, y: ${y}`
 
-  const vp = getViewport()
-  const dims = docNode ? nodeDimensionsFor(docNode) : { width: 268, height: 96 }
-  const cx = dragged.position.x + dims.width / 2
-  const cy = dragged.position.y + dims.height / 2
-  let snapX: number | null = null
-  let snapY: number | null = null
-  const positions = resolvePositions(engine.doc, layoutDir.value)
-  for (const [id, p] of Object.entries(positions)) {
-    if (id === String(dragged.id)) continue
-    const other = engine.doc.nodes[id]
-    if (!other) continue
-    const od = nodeDimensionsFor(other)
-    const ocx = p.x + od.width / 2
-    const ocy = p.y + od.height / 2
-    if (snapX == null && Math.abs(cx - ocx) <= 10) snapX = ocx * vp.zoom + vp.x
-    if (snapY == null && Math.abs(cy - ocy) <= 10) snapY = ocy * vp.zoom + vp.y
+  if (!dragSnapCache) {
+    dragSnapCache = buildDragSnapCache(engine.doc, layoutDir.value, new Set([id]))
   }
-  dragGuideScreen.value = { x: snapX, y: snapY }
+  const dims = docNode ? nodeDimensionsFor(docNode) : { width: 268, height: 96 }
+  dragGuideScreen.value = findSnapGuides(id, dragged.position, dims, getViewport(), dragSnapCache)
 }
 
 function onNodeDragStop(event: NodeDragEvent) {
+  dragSnapCache = null
   dragHudText.value = ''
   dragGuideScreen.value = { x: null, y: null }
   commitNodeDragStop(event)
@@ -699,7 +734,7 @@ function canvasFitOptions(duration = 250) {
 
 const {
   connectStatus, connectMessage, connectXY, connectLineStyle, isValidConnection,
-  onConnect: connectFromDrag, onConnectEnd: settleConnectHint, onCanvasMouseMove,
+  onConnect: connectFromDrag, onEdgeUpdate, onConnectEnd: settleConnectHint, onCanvasMouseMove,
   pendingEdge, autoMapped, intentRev, dismissPending, acceptPending, openPendingMapper,
   dismissAutoMapped, openAutoMapped, clearIntentOverlays, pruneIntent, decorateEdges,
 } = useCanvasConnect({
@@ -738,13 +773,129 @@ const {
 })
 
 const {
+  latestRun,
   runsOpen, runRows, runsLoading, runsError,
   simOpen, simBusy, simInput, simInputKey, simError, simInputValid,
   startInputSchema, startHasFields, canRunSimulate,
-  stopRun, toggleRuns: toggleRunsPanel, viewRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
+  stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
   engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
 })
+
+onMounted(() => { void seedLatestRun() })
+
+// Edit-mode Input/Output tab hydration from the latest run's real recorded step data.
+const latestNodeIO = ref<Record<string, { input?: unknown; output?: unknown }>>({})
+const latestNodeIOGeneration = new Map<string, number>()
+
+watch(() => [props.workflowId, latestRun.value?.run_id], () => {
+  latestNodeIO.value = {}
+  latestNodeIOGeneration.clear()
+})
+
+watch(() => [selectedNode.value?.id, latestRun.value?.run_id, !!viewingRun.value] as const, async ([nodeId, runId, isViewing]) => {
+  if (!nodeId || !runId || isViewing) return
+  const key = `${runId}:${nodeId}`
+  if (key in latestNodeIO.value) return
+  const gen = (latestNodeIOGeneration.get(key) || 0) + 1
+  latestNodeIOGeneration.set(key, gen)
+  try {
+    const rows = await getRunNodeData(props.workflowId, runId, nodeId)
+    if (latestNodeIOGeneration.get(key) !== gen || latestRun.value?.run_id !== runId) return
+    const inspected = buildNodeInspection(rows)
+    latestNodeIO.value = {
+      ...latestNodeIO.value,
+      [key]: { input: inspected.input ?? undefined, output: inspected.output ?? undefined },
+    }
+  } catch {
+    // Keep Input/Output tabs quiet if step data isn't retained or fetch fails.
+  }
+}, { immediate: true })
+
+const selectedNodeLatestInput = computed(() => {
+  const node = selectedNode.value
+  const runId = latestRun.value?.run_id
+  if (!node || !runId) return undefined
+  return latestNodeIO.value[`${runId}:${node.id}`]?.input
+})
+
+const selectedNodeLatestOutput = computed(() => {
+  const node = selectedNode.value
+  const run = latestRun.value
+  if (!node || !run) return undefined
+  const cached = latestNodeIO.value[`${run.run_id}:${node.id}`]?.output
+  if (cached !== undefined) return cached
+  return node.kind === 'finish' ? run.output : undefined
+})
+
+const selectedRunAnswerRoute = computed(() => (
+  selectedNode.value ? runState.value.answerRoute?.[selectedNode.value.id] : undefined
+))
+
+function focusNode(nodeId: string) {
+  if (!engine.doc.nodes[nodeId]) return
+  select('node', nodeId)
+  void nextTick(() => {
+    try { fitView({ nodes: [nodeId], padding: 0.4, duration: 220, maxZoom: 1.2 }) } catch { /* no-op */ }
+  })
+}
+
+// Clipboard & duplicate ergonomics (Cmd+C, Cmd+V, Cmd+D, node context menu).
+const clipboardSnapshot = ref<ClipboardSnapshot | null>(null)
+let pasteOffsetCount = 0
+
+function activeSelectionBuckets(explicitNodeId?: string): { nodeIds: string[]; noteIds: string[] } {
+  if (explicitNodeId) {
+    return engine.doc.nodes[explicitNodeId]
+      ? { nodeIds: [explicitNodeId], noteIds: [] }
+      : engine.doc.notes[explicitNodeId]
+        ? { nodeIds: [], noteIds: [explicitNodeId] }
+        : { nodeIds: [], noteIds: [] }
+  }
+  const multi = getSelectedNodes.value
+    .filter((n) => n.type !== 'wfContainer')
+    .map((n) => String(n.id))
+  const ids = multi.length ? multi : [selectedNodeId.value, selectedNoteId.value].filter((v): v is string => !!v)
+  const nodeIds = ids.filter((id) => id in engine.doc.nodes)
+  const noteIds = ids.filter((id) => id in engine.doc.notes)
+  return { nodeIds, noteIds }
+}
+
+function copySelection(explicitNodeId?: string) {
+  if (viewingRun.value) return
+  const { nodeIds, noteIds } = activeSelectionBuckets(explicitNodeId)
+  const snap = copySelectionSnapshot(engine.doc, layoutDir.value, nodeIds, noteIds)
+  if (!snap) return
+  clipboardSnapshot.value = snap
+  pasteOffsetCount = 0
+}
+
+function applyPastedResult(result: { commands: C.Command[]; newNodeIds: string[]; newNoteIds: string[] }) {
+  if (!result.commands.length) return
+  void apply(result.commands)
+  if (result.newNodeIds.length) select('node', result.newNodeIds[0])
+  else if (result.newNoteIds.length) select('note', result.newNoteIds[0])
+}
+
+function pasteSelection() {
+  if (viewingRun.value || !clipboardSnapshot.value) return
+  pasteOffsetCount += 1
+  applyPastedResult(buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount))
+}
+
+function duplicateSelection(explicitNodeId?: string) {
+  if (viewingRun.value) return
+  const { nodeIds, noteIds } = activeSelectionBuckets(explicitNodeId)
+  const result = buildDuplicateCommands(engine.doc, layoutDir.value, nodeIds, noteIds)
+  if (!result) return
+  applyPastedResult(result)
+}
+
+function selectAllNodes() {
+  const selectable = getNodes.value.filter((n) => n.selectable !== false)
+  if (!selectable.length) return
+  addSelectedNodes(selectable)
+}
 
 const {
   openShare, toggleHistory, closeHistory, openAddTrigger, closeAddTrigger,
@@ -775,8 +926,13 @@ function openPublishedRun(invoker: HTMLElement | null = null) {
 }
 function closePublishedRun() { publishedRunOpen.value = false; void restoreOverlayFocusFallback() }
 
-const { rootEl, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
+const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
   deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
+  copySelection: () => copySelection(),
+  pasteSelection,
+  duplicateSelection: () => duplicateSelection(),
+  selectAll: selectAllNodes,
+  runWorkflow: () => { if (!viewingRun.value) openSim() },
   fit: () => fit(),
   zoomSelection: () => {
     const ids = getSelectedNodes.value.map(n => n.id)
@@ -785,8 +941,9 @@ const { rootEl, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
 })
 
 const {
-  paneMenu, openPaneMenu, onPaneContextMenu, onNodeContextMenu, closePaneMenu,
-  menuAddStep, menuAddNote, menuAddFrame, dropPicker, onConnectStart, onConnect,
+  paneMenu, nodeMenu, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
+  closePaneMenu, closeNodeMenu, menuAddStep, menuAddNote, menuAddFrame,
+  dropPicker, openEdgeInsertPicker, onConnectStart, onConnect,
   onConnectEnd, closeDropPicker, dropPickerPick,
 } = useCanvasCreateMenu({
   viewingRun,
@@ -799,7 +956,34 @@ const {
   focusPaletteSearch,
   onConnect: connectFromDrag,
   settleConnectHint,
+  onSelectNode: (nodeId) => { if (engine.doc.nodes[nodeId]) select('node', nodeId) },
 })
+
+openEdgeInsertHandler = openEdgeInsertPicker
+
+const nodeMenuNode = computed(() => {
+  void rev.value
+  return nodeMenu.value ? engine.doc.nodes[nodeMenu.value.nodeId] || null : null
+})
+const nodeMenuLocked = computed(() => {
+  const node = nodeMenuNode.value
+  return !node || isBoundaryKind(node.kind) || node.pinned === true || !!node.boundary
+})
+function nodeMenuCopy() {
+  const id = nodeMenu.value?.nodeId
+  closeNodeMenu()
+  if (id) copySelection(id)
+}
+function nodeMenuDuplicate() {
+  const id = nodeMenu.value?.nodeId
+  closeNodeMenu()
+  if (id) duplicateSelection(id)
+}
+function nodeMenuDelete() {
+  const id = nodeMenu.value?.nodeId
+  closeNodeMenu()
+  if (id) removeNodeById(id)
+}
 
 const responsiveRails = useResponsiveRails({
   rootEl, panelOpen, paletteOpen, hasSelection, viewingRun,
@@ -858,23 +1042,25 @@ const viewModel = proxyRefs({
   definitionEditSeq, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
   dropPicker, catalog, dropPickerPick, closeDropPicker,
   paneMenu, closePaneMenu, menuAddStep, menuAddNote, menuAddFrame,
-  stopRun,
+  nodeMenu, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
+  stopRun, spacePanning,
   error, errorView, catalogLoading, catalogErrors, placeItem, placeNote, placeFrame,
   onDrop, onDragOver, onCanvasMouseMove, flowId, flowNodes, flowEdges, nodeTypes,
   edgeTypes, connectLineStyle, isValidConnection, onNodeClick, onEdgeClick, onPaneClick,
-  onPaneContextMenu, onNodeContextMenu, onConnectStart, onConnect, onConnectEnd,
-  onNodeDrag, onNodeDragStop, onViewportMove, isEmpty, failedNode, failedNodeTitle, failedReason,
+  onPaneContextMenu, onNodeContextMenu, onConnectStart, onConnect, onEdgeUpdate, onConnectEnd,
+  onNodeDragStart, onNodeDrag, onNodeDragStop, onEdgeMouseEnter, onEdgeMouseLeave, onViewportMove, isEmpty, failedNode, failedNodeTitle, failedReason,
   openFailedDetails, connectStatus, connectHintPosition, connectMessage, autoMapAnchored,
   measureAuto, openAutoMapped, dismissAutoMapped, pendingEdge, pendingAnchor,
   availableSteps, pendingOverlaySize, measurePending, acceptPending, showSuggestedNode,
   openPendingMapper, dismissPending, loading, documentReady, panelOpen, hasSelection, openInspector,
-  narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus,
-  viewingNodeHeaders, clearSelection, rerunSameInput, selectedEdge, selectedNote,
+  narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus, selectedRunAnswerRoute,
+  viewingNodeHeaders, clearSelection, rerunSameInput, focusNode, selectedEdge, selectedNote,
   selectedEdgeUpstream, selectedEdgeDownstream, selectedEdgeSourceTitle, selectedEdgeTargetTitle,
   selectedNodeUpstream, selectedCombineConflict, updateNode, removeSelectedNode,
   updateEdge, removeSelectedEdge, updateNote, removeSelectedNote,
   selectedNodeOutEdges, selectedNodeHasPinnedOutput, selectedNodePinnedOutput,
-  selectedNodeUpstreamTitle, selectedNodeUpstreamPinnedOutput, togglePinOutput, select,
+  selectedNodeUpstreamTitle, selectedNodeUpstreamPinnedOutput,
+  selectedNodeLatestInput, selectedNodeLatestOutput, togglePinOutput, select,
   portPopoverModel, closePortPopover, portJumpToNode, portEditEdge, portDisconnectEdge,
   portConnectExisting, portInsertStep,
   dragHudText, dragGuideScreen,

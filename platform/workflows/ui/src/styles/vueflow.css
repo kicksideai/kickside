@@ -33,8 +33,43 @@
 }
 
 /* Hover / port spotlighting + run inspect untaken branch dimming. */
-.vue-flow__edge.wf-edge--dim .vue-flow__edge-path { opacity: 0.24; }
-.vue-flow__edge.wf-edge--highlight .vue-flow__edge-path { stroke-width: 2.7; opacity: 1; }
+.vue-flow__edge.wf-edge--dim .vue-flow__edge-path,
+.wf-edge--dim .vue-flow__edge-path { opacity: 0.24; }
+.vue-flow__edge.wf-edge--highlight .vue-flow__edge-path,
+.wf-edge--highlight .vue-flow__edge-path { stroke-width: 2.7; opacity: 1; }
+
+/* Subtle mid-edge + insert affordance revealed on hover/selection/focus. */
+.wf-edge-insert-btn {
+  position: absolute;
+  z-index: var(--wf-layer-edge-annotation);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--wf-panel);
+  color: var(--wf-muted);
+  box-shadow: var(--wf-elev-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity .14s var(--wf-ease), border-color .14s var(--wf-ease), color .14s var(--wf-ease), background-color .14s var(--wf-ease);
+}
+.wf-edge-insert-btn svg { width: 13px; height: 13px; }
+.wf-edge-insert-btn.is-visible,
+.wf-edge-insert-btn:hover,
+.wf-edge-insert-btn:focus-visible {
+  opacity: 1;
+}
+.wf-edge-insert-btn:hover,
+.wf-edge-insert-btn:focus-visible {
+  border-color: var(--p-primary-color);
+  color: var(--kx-ink-primary);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--wf-panel));
+}
 
 .vue-flow__edge.selected .vue-flow__edge-path { stroke: var(--p-primary-color); stroke-width: 2.5; }
 .vue-flow__edge:focus-visible .vue-flow__edge-path {
@@ -160,7 +195,7 @@
 
 /* ── Panel: how-it-works blurb, locked identity row, notes ── */
 .wf-panel-how {
-  margin: 2px 2px 4px; padding: 8px 10px;
+  margin: 2px 0 4px; padding: 8px 10px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--p-primary-color) 5%, var(--wf-surface));
   border: 1px solid var(--wf-line-soft);
@@ -175,14 +210,14 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .wf-panel-note {
-  display: flex; align-items: center; gap: 6px; margin: 4px 2px;
+  display: flex; align-items: center; gap: 6px; margin: 4px 0;
   font-size: var(--wf-fs-meta); color: var(--wf-muted);
 }
 .wf-panel-note svg { width: 14px; height: 14px; flex: none; }
 
 /* ── Per-connection assist ── */
 .wf-assist {
-  margin: 8px 2px 4px; padding: 10px;
+  margin: 8px 0 4px; padding: 10px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--p-primary-color) 30%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-primary-color) 7%, var(--wf-surface));
@@ -195,7 +230,7 @@
   border-color: color-mix(in srgb, var(--p-success-500) 34%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-success-500) 8%, var(--wf-surface));
 }
-.wf-assist--neutral { margin: 8px 2px 4px; padding: 0; border: 0; background: transparent; }
+.wf-assist--neutral { margin: 8px 0 4px; padding: 0; border: 0; background: transparent; }
 .wf-assist-row { display: flex; align-items: flex-start; gap: 6px; font-size: var(--wf-fs-meta); color: var(--p-text-color); line-height: 1.45; }
 .wf-assist-row svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--wf-accent-fg); }
 .wf-assist--mismatch .wf-assist-row svg { color: var(--wf-danger); }

@@ -105,7 +105,7 @@
 .wf-panel--run .wf-panel-how { background: var(--wf-surface); }
 .wf-panel-how .wf-runs-badge { margin-right: 6px; vertical-align: middle; }
 .wf-run-output {
-  margin: 6px 2px 0; padding: 10px; border-radius: var(--wf-radius);
+  margin: 6px 0 0; padding: 10px; border-radius: var(--wf-radius);
   border: 1px solid var(--p-content-border-color); background: var(--wf-surface); color: var(--p-text-color);
   font-size: var(--wf-fs-meta); line-height: 1.5; white-space: pre-wrap; word-break: break-word;
   max-height: 360px; overflow: auto;
@@ -152,8 +152,21 @@
 .wf-run-select-hint { margin-top: 16px; }
 .wf-run-timeline { margin-top: 16px; }
 .wf-timeline-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.wf-timeline-event { padding: 8px; border: 1px solid var(--wf-line-soft); border-radius: var(--wf-radius); background: var(--wf-surface); }
-.wf-timeline-head { display: flex; gap: 6px; align-items: baseline; }
+.wf-timeline-event { border: 1px solid var(--wf-line-soft); border-radius: var(--wf-radius); background: var(--wf-surface); overflow: hidden; }
+.wf-timeline-static { padding: 8px 10px; }
+.wf-timeline-btn {
+  display: block; width: 100%; padding: 8px 10px; border: 0; background: transparent;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: background-color .12s var(--wf-ease);
+}
+.wf-timeline-btn:hover { background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
+.wf-timeline-btn:focus-visible {
+  outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color));
+  outline-offset: -2px;
+}
+.wf-timeline-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.wf-timeline-go { width: 13px; height: 13px; flex: none; color: var(--wf-muted); opacity: 0.7; }
+.wf-timeline-btn:hover .wf-timeline-go { color: var(--kx-ink-primary); opacity: 1; }
 .wf-timeline-type { font-size: var(--wf-fs-meta); font-weight: 700; color: var(--p-text-color); overflow-wrap: anywhere; }
 .wf-timeline-outcome { margin: 3px 0; font-size: var(--wf-fs-meta); color: var(--p-text-color); }
 .wf-timeline-when { display: block; margin-top: 3px; font-family: var(--wf-mono); font-size: var(--wf-fs-label); color: var(--wf-muted); overflow-wrap: anywhere; }
@@ -216,7 +229,7 @@
 .wf-container-head {
   position: absolute; top: -1px; left: -1px;
   display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 12px); min-width: 0;
-  padding: 3px 10px 3px 8px;
+  padding: 4px 10px;
   border-radius: 14px 0 8px 0;
   background: color-mix(in srgb, var(--wf-teal) 20%, var(--wf-panel));
   color: color-mix(in srgb, var(--wf-teal) 82%, var(--p-text-color));
@@ -237,7 +250,7 @@
 /* The shared markdown element self-styles its shadow tree; the host is a bordered
    block matching the JSON <pre> so prose and data read as the same surface. */
 .wf-run-md {
-  display: block; margin: 6px 2px 0; padding: 10px;
+  display: block; margin: 6px 0 0; padding: 10px;
   border-radius: var(--wf-radius); border: 1px solid var(--p-content-border-color);
   background: var(--wf-surface); color: var(--p-text-color);
   font-size: var(--wf-fs-meta); max-height: 360px; overflow: auto;
@@ -247,14 +260,14 @@
    status + timing line. */
 .wf-run-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .wf-run-actions .p-button { flex-shrink: 0; white-space: nowrap; }
-.wf-run-status { display: flex; align-items: center; gap: 10px; margin: 14px 2px 0; }
+.wf-run-status { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
 .wf-run-timing { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--wf-fs-meta); color: var(--wf-muted); }
 .wf-run-timing svg { width: 13px; height: 13px; }
 
 /* A step's recorded failure — a calm danger-tinted block, headline then next step,
    never a raw dump as the headline. */
 .wf-run-fail {
-  margin: 14px 2px 0; padding: 11px 12px; border-radius: 10px;
+  margin: 14px 0 0; padding: 11px 12px; border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--wf-danger) 30%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--wf-danger) 6%, var(--wf-surface));
 }
@@ -287,13 +300,13 @@
 .wf-payload-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wf-payload-copy, .wf-payload-more { flex: none; }
 .wf-payload-copy svg, .wf-payload-more svg { width: 12px; height: 12px; }
-.wf-payload-more { margin: 6px 2px 0; }
+.wf-payload-more { margin: 6px 0 0; }
 
 /* On-canvas failure strip: the run's failing step named, one line, with a details jump. */
 .wf-run-fail-strip {
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: var(--wf-layer-canvas-status);
   display: inline-flex; align-items: center; gap: 10px; max-width: min(560px, calc(100% - 32px));
-  padding: 9px 10px 9px 12px; border-radius: 10px;
+  padding: 9px 12px; border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--wf-danger) 34%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--wf-danger) 10%, var(--wf-panel));
   box-shadow: 0 6px 20px color-mix(in srgb, var(--p-text-color) 12%, transparent);

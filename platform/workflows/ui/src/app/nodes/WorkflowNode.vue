@@ -186,6 +186,10 @@ function onMouseLeave() {
     portInteraction.onNodeHover(null)
   }
 }
+
+function openAnswerRoute() {
+  if (props.data.answerRoute) portInteraction?.onOpenAnswerRoute?.(props.data.answerRoute)
+}
 </script>
 
 <template>
@@ -252,7 +256,7 @@ function onMouseLeave() {
               <span v-if="data.runStatus === 'awaiting'" class="wfn-await-pulse" aria-hidden="true"></span>
               <span>{{ runInlineBadge.label }}</span>
             </span>
-            <span v-if="data.pinnedOutput" class="wfn-pin-chip" title="Test output pinned">
+            <span v-if="data.pinnedOutput" class="wfn-pin-chip" title="Sample output pinned locally">
               <Icon icon="tabler:pin-filled" aria-hidden="true" />
               <span>Pinned</span>
             </span>
@@ -263,6 +267,16 @@ function onMouseLeave() {
         </div>
         <div class="wfn-title">{{ data.title }}</div>
         <div v-if="summaryLine" class="wfn-sub" :title="summaryLine">{{ summaryLine }}</div>
+        <button
+          v-if="data.runStatus === 'awaiting' && data.answerRoute"
+          type="button"
+          class="wfn-await-action"
+          @click.stop="openAnswerRoute"
+        >
+          <Icon icon="tabler:inbox" aria-hidden="true" />
+          <span>Answer in Inbox</span>
+          <Icon icon="tabler:arrow-up-right" aria-hidden="true" />
+        </button>
       </div>
     </div>
 

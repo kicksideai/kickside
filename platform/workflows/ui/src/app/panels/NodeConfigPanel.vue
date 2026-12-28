@@ -71,10 +71,27 @@ const emit = defineEmits<{
 }>()
 
 const SCHEMA_FORM_TAG = 'wc-schema-form'
+const INSPECTOR_TABS: readonly InspectorTab[] = ['settings', 'input', 'output', 'retries']
 const activeTab = ref<InspectorTab>('settings')
+const tablistEl = ref<HTMLElement | null>(null)
 const pinDraftOpen = ref(false)
 const pinDraftText = ref('{\n  "ok": true\n}')
 const pinDraftError = ref('')
+
+function onTabKeydown(event: KeyboardEvent, current: InspectorTab) {
+  const index = INSPECTOR_TABS.indexOf(current)
+  if (index < 0) return
+  let nextIndex = -1
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % INSPECTOR_TABS.length
+  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + INSPECTOR_TABS.length) % INSPECTOR_TABS.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = INSPECTOR_TABS.length - 1
+  if (nextIndex < 0) return
+  event.preventDefault()
+  activeTab.value = INSPECTOR_TABS[nextIndex]
+  const buttons = tablistEl.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+  buttons?.[nextIndex]?.focus()
+}
 
 watch(() => props.node?.id, () => {
   activeTab.value = 'settings'
@@ -297,14 +314,16 @@ function savePinDraft() {
       <p class="wf-panel-how">{{ def.blurb }}</p>
 
       <!-- 4-Tab Inspector Navigation: Settings | Input | Output | Retries -->
-      <nav class="wf-ins-tabs" role="tablist" aria-label="Step inspector tabs">
+      <nav ref="tablistEl" class="wf-ins-tabs" role="tablist" aria-label="Step inspector tabs">
         <button
           type="button"
           role="tab"
           class="wf-ins-tab"
           :class="activeTab === 'settings' && 'is-active'"
           :aria-selected="activeTab === 'settings'"
+          :tabindex="activeTab === 'settings' ? 0 : -1"
           @click="activeTab = 'settings'"
+          @keydown="onTabKeydown($event, 'settings')"
         >Settings</button>
         <button
           type="button"
@@ -312,7 +331,9 @@ function savePinDraft() {
           class="wf-ins-tab"
           :class="activeTab === 'input' && 'is-active'"
           :aria-selected="activeTab === 'input'"
+          :tabindex="activeTab === 'input' ? 0 : -1"
           @click="activeTab = 'input'"
+          @keydown="onTabKeydown($event, 'input')"
         >Input</button>
         <button
           type="button"
@@ -320,10 +341,12 @@ function savePinDraft() {
           class="wf-ins-tab"
           :class="activeTab === 'output' && 'is-active'"
           :aria-selected="activeTab === 'output'"
+          :tabindex="activeTab === 'output' ? 0 : -1"
           @click="activeTab = 'output'"
+          @keydown="onTabKeydown($event, 'output')"
         >
           <span>Output</span>
-          <span v-if="hasPinnedOutput" class="wf-ins-tab-dot" title="Test output pinned" aria-hidden="true"></span>
+          <span v-if="hasPinnedOutput" class="wf-ins-tab-dot" title="Sample output pinned locally" aria-hidden="true"></span>
         </button>
         <button
           type="button"
@@ -331,7 +354,9 @@ function savePinDraft() {
           class="wf-ins-tab"
           :class="activeTab === 'retries' && 'is-active'"
           :aria-selected="activeTab === 'retries'"
+          :tabindex="activeTab === 'retries' ? 0 : -1"
           @click="activeTab = 'retries'"
+          @keydown="onTabKeydown($event, 'retries')"
         >Retries</button>
       </nav>
 
@@ -439,7 +464,7 @@ function savePinDraft() {
             <span v-if="upstreamSourceTitle" class="wf-ins-card-meta">{{ upstreamSourceTitle }}</span>
           </div>
           <JsonHighlight v-if="inputPreview != null" :text="stringifyPayload(inputPreview)" />
-          <p v-else class="wf-panel-hint">Run this workflow or pin an upstream step’s output to inspect live incoming data.</p>
+          <p v-else class="wf-panel-hint">Run this workflow or pin an upstream step’s sample output to preview incoming data here.</p>
         </div>
 
         <div class="wf-ins-card">
@@ -454,12 +479,12 @@ function savePinDraft() {
         </div>
       </div>
 
-      <!-- TAB 3: Output + Pin test output -->
+      <!-- TAB 3: Output + Pin sample output -->
       <div v-show="activeTab === 'output'" class="wf-ins-pane" role="tabpanel" aria-label="Output">
         <div class="wf-pin-bar">
           <div class="wf-pin-bar-txt">
             <strong>{{ hasPinnedOutput ? 'Test output pinned' : 'Pin test output' }}</strong>
-            <small>{{ hasPinnedOutput ? 'Downstream steps reuse this snapshot without re-calling this step.' : 'Freeze a sample output to iterate downstream steps quickly.' }}</small>
+            <small>{{ hasPinnedOutput ? 'Saved locally for inspecting this step and downstream Input tabs while editing. Test runs still execute every step.' : 'Save a local sample output to inspect here and in downstream Input tabs while editing.' }}</small>
           </div>
           <button
             type="button"

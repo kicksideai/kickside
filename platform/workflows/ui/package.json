@@ -33,6 +33,7 @@
     "@wippy-fe/proxy": "0.0.71",
     "@wippy-fe/vite-plugin": "0.0.71",
     "happy-dom": "^20.10.6",
+    "playwright-core": "1.59.1",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.0.0",
@@ -89,7 +90,8 @@
     "prebuild": "node ../scripts/generate-vocabulary.mjs --check",
     "pretest": "node ../scripts/generate-vocabulary.mjs --check",
     "pretype-check": "node ../scripts/generate-vocabulary.mjs --check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "node --test test/workflows-geometry.browser.mjs"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"

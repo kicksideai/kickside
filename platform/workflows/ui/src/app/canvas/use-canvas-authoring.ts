@@ -11,6 +11,8 @@ interface CanvasAuthoringOptions {
   openInspector: () => void
   reportError: (message: string) => void
   confirmNodeRemoval: (node: WfNode, accept: () => void) => void
+  confirmBatchNodeRemoval?: (nodes: WfNode[], accept: () => void) => void
+  getMultiSelectedIds?: () => string[]
 }
 
 export function useCanvasAuthoring(options: CanvasAuthoringOptions) {
@@ -81,8 +83,8 @@ export function useCanvasAuthoring(options: CanvasAuthoringOptions) {
       || !!node.boundary
   }
 
-  function removeSelectedNode() {
-    const node = selectedNode.value
+  function removeNodeById(nodeId: string) {
+    const node = options.doc().nodes[nodeId]
     if (!node) return
     if (isPinnedNode(node)) {
       options.reportError('Start, Finish, and Error steps are locked and can’t be deleted.')
@@ -93,6 +95,11 @@ export function useCanvasAuthoring(options: CanvasAuthoringOptions) {
       if (selectedNodeId.value === node.id) clearSelection()
       void options.apply([C.removeNode(node.id)])
     })
+  }
+
+  function removeSelectedNode() {
+    if (!selectedNode.value) return
+    removeNodeById(selectedNode.value.id)
   }
 
   function removeSelectedEdge() {
@@ -117,6 +124,46 @@ export function useCanvasAuthoring(options: CanvasAuthoringOptions) {
 
   function deleteSelection() {
     if (options.readOnly()) return
+    const doc = options.doc()
+    const multiIds = [...new Set(options.getMultiSelectedIds?.() || [])]
+    if (multiIds.length > 1) {
+      const deletableNodes: WfNode[] = []
+      const pinnedCount = multiIds.filter((id) => doc.nodes[id] && isPinnedNode(doc.nodes[id])).length
+      const deletableNoteIds: string[] = []
+      for (const id of multiIds) {
+        const node = doc.nodes[id]
+        if (node) {
+          if (!isPinnedNode(node)) deletableNodes.push(node)
+          continue
+        }
+        if (doc.notes[id]) deletableNoteIds.push(id)
+      }
+      if (!deletableNodes.length && !deletableNoteIds.length) {
+        if (pinnedCount > 0) options.reportError('Start, Finish, and Error steps are locked and can’t be deleted.')
+        return
+      }
+      const commitBatch = () => {
+        if (options.readOnly()) return
+        const current = options.doc()
+        const cmds: C.Command[] = []
+        for (const n of deletableNodes) {
+          if (current.nodes[n.id]) cmds.push(C.removeNode(n.id))
+        }
+        for (const id of deletableNoteIds) {
+          if (current.notes[id]) cmds.push(C.removeNote(id))
+        }
+        clearSelection()
+        if (cmds.length) void options.apply(cmds)
+      }
+      if (deletableNodes.length > 1 && options.confirmBatchNodeRemoval) {
+        options.confirmBatchNodeRemoval(deletableNodes, commitBatch)
+      } else if (deletableNodes.length >= 1) {
+        options.confirmNodeRemoval(deletableNodes[0], commitBatch)
+      } else {
+        commitBatch()
+      }
+      return
+    }
     if (selectedEdge.value) removeSelectedEdge()
     else if (selectedNote.value) removeSelectedNote()
     else if (selectedNode.value) removeSelectedNode()
@@ -138,6 +185,7 @@ export function useCanvasAuthoring(options: CanvasAuthoringOptions) {
     updateNode,
     updateEdge,
     updateNote,
+    removeNodeById,
     removeSelectedNode,
     removeSelectedEdge,
     removeEdge,

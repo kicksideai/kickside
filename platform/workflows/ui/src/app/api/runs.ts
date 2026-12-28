@@ -17,6 +17,12 @@ export interface RunNodeHeader {
   type: string
   status: string
   title: string
+  created_at?: string
+  updated_at?: string
+  started_at?: string
+  finished_at?: string
+  duration_ms?: number
+  answer_route?: string
 }
 
 export interface FlowRunRef { kind: 'flow'; id: string; version: number }
@@ -86,6 +92,12 @@ export async function getRun(id: string, runId: string): Promise<{ run: RunRow; 
     type: String(n.type || ''),
     status: String(n.status || ''),
     title: String(n.title || ''),
+    ...(n.created_at != null ? { created_at: String(n.created_at) } : {}),
+    ...(n.updated_at != null ? { updated_at: String(n.updated_at) } : {}),
+    ...(n.started_at != null ? { started_at: String(n.started_at) } : {}),
+    ...(n.finished_at != null ? { finished_at: String(n.finished_at) } : {}),
+    ...(typeof n.duration_ms === 'number' && Number.isFinite(n.duration_ms) ? { duration_ms: n.duration_ms } : {}),
+    ...(typeof n.answer_route === 'string' && n.answer_route ? { answer_route: n.answer_route } : {}),
   }))
   const input = data.input && typeof data.input === 'object' && !Array.isArray(data.input)
     ? data.input as Record<string, unknown>

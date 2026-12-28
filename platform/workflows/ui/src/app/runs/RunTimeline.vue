@@ -9,6 +9,7 @@ import { relativeTime } from './run-history'
 import { timelineEventViews } from './run-debug'
 
 const props = defineProps<{ workflowId: string; runId: string; nodeHeaders?: RunNodeHeader[] }>()
+const emit = defineEmits<{ (e: 'select-node', nodeId: string): void }>()
 
 const loading = ref(false)
 const loadingMore = ref(false)
@@ -45,12 +46,28 @@ onMounted(() => { void load() })
     </Message>
     <p v-else-if="!timeline?.events.length" class="wf-panel-hint">No activity was recorded for this run.</p>
     <ol v-else class="wf-timeline-list">
-      <li v-for="event in timelineEventViews(timeline.events, nodeHeaders)" :key="event.key" class="wf-timeline-event">
-        <div class="wf-timeline-head">
-          <span class="wf-timeline-type">{{ event.title }}</span>
+      <li v-for="event in timelineEventViews(timeline.events, nodeHeaders)" :key="event.key" class="wf-timeline-event" :class="{ 'is-link': !!event.defNodeId }">
+        <button
+          v-if="event.defNodeId"
+          type="button"
+          class="wf-timeline-btn"
+          :title="`Focus ${event.title} on canvas`"
+          @click="emit('select-node', event.defNodeId)"
+        >
+          <div class="wf-timeline-head">
+            <span class="wf-timeline-type">{{ event.title }}</span>
+            <Icon icon="tabler:focus-2" class="wf-timeline-go" aria-hidden="true" />
+          </div>
+          <span class="wf-timeline-when">{{ relativeTime(event.occurredAt) }}</span>
+          <p class="wf-timeline-outcome">{{ event.outcome }}</p>
+        </button>
+        <div v-else class="wf-timeline-static">
+          <div class="wf-timeline-head">
+            <span class="wf-timeline-type">{{ event.title }}</span>
+          </div>
+          <span class="wf-timeline-when">{{ relativeTime(event.occurredAt) }}</span>
+          <p class="wf-timeline-outcome">{{ event.outcome }}</p>
         </div>
-        <span class="wf-timeline-when">{{ relativeTime(event.occurredAt) }}</span>
-        <p class="wf-timeline-outcome">{{ event.outcome }}</p>
       </li>
     </ol>
     <Button v-if="timeline?.next_offset != null" severity="secondary" outlined :disabled="loadingMore" :loading="loadingMore" @click="load(false)">

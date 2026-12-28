@@ -126,6 +126,28 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       </div>
     </template>
 
+    <template v-if="model.nodeMenu">
+      <div class="wf-ctx-backdrop" @click="model.closeNodeMenu" @contextmenu.prevent="model.closeNodeMenu" />
+      <div class="wf-ctx" role="menu" aria-label="Step actions" :style="{ left: model.nodeMenu.x + 'px', top: model.nodeMenu.y + 'px' }">
+        <button type="button" class="wf-ctx-item" role="menuitem" :disabled="model.nodeMenuLocked" @click="model.nodeMenuCopy">
+          <Icon icon="tabler:copy" aria-hidden="true" />
+          <span>Copy</span>
+          <kbd class="wf-ctx-kbd">⌘C</kbd>
+        </button>
+        <button type="button" class="wf-ctx-item" role="menuitem" :disabled="model.nodeMenuLocked" @click="model.nodeMenuDuplicate">
+          <Icon icon="tabler:squares-diagonal" aria-hidden="true" />
+          <span>Duplicate</span>
+          <kbd class="wf-ctx-kbd">⌘D</kbd>
+        </button>
+        <div class="wf-ctx-sep" role="separator" />
+        <button type="button" class="wf-ctx-item wf-ctx-item--danger" role="menuitem" :disabled="model.nodeMenuLocked" @click="model.nodeMenuDelete">
+          <Icon icon="tabler:trash" aria-hidden="true" />
+          <span>Delete</span>
+          <kbd class="wf-ctx-kbd">⌫</kbd>
+        </button>
+      </div>
+    </template>
+
     <Toast position="top-center" />
 
     <Message v-if="model.viewingRun" class="wf-banner wf-banner--run" :pt="{ content: { class: 'wf-run-notice-content' }, text: { class: 'wf-run-notice-body' } }" severity="info" :closable="false">
@@ -150,7 +172,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
         @place-frame="() => model.placeFrame()"
       />
 
-      <main ref="canvasEl" class="wf-canvas" @drop="model.onDrop" @dragover="model.onDragOver" @mousemove="model.onCanvasMouseMove">
+      <main ref="canvasEl" class="wf-canvas" :class="{ 'wf--space-pan': model.spacePanning }" @drop="model.onDrop" @dragover="model.onDragOver" @mousemove="model.onCanvasMouseMove">
         <svg v-if="model.dragGuideScreen && (model.dragGuideScreen.x != null || model.dragGuideScreen.y != null)" class="wf-snap-guides" aria-hidden="true">
           <line v-if="model.dragGuideScreen.x != null" class="wf-snap-guide" :x1="model.dragGuideScreen.x" y1="0" :x2="model.dragGuideScreen.x" y2="100%" />
           <line v-if="model.dragGuideScreen.y != null" class="wf-snap-guide" x1="0" :y1="model.dragGuideScreen.y" x2="100%" :y2="model.dragGuideScreen.y" />
@@ -164,7 +186,9 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :edge-types="model.edgeTypes"
           :connection-line-style="model.connectLineStyle()"
           :is-valid-connection="model.isValidConnection"
-          :selection-key-code="'Shift'"
+          :only-render-visible-elements="true"
+          :edges-updatable="!model.viewingRun"
+          :selection-key-code="model.spacePanning ? null : 'Shift'"
           :multi-selection-key-code="'Shift'"
           :delete-key-code="null"
           :nodes-focusable="true"
@@ -184,9 +208,13 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @node-context-menu="model.onNodeContextMenu"
           @connect-start="model.onConnectStart"
           @connect="model.onConnect"
+          @edge-update="model.onEdgeUpdate"
           @connect-end="model.onConnectEnd"
+          @node-drag-start="model.onNodeDragStart"
           @node-drag="model.onNodeDrag"
           @node-drag-stop="model.onNodeDragStop"
+          @edge-mouse-enter="model.onEdgeMouseEnter"
+          @edge-mouse-leave="model.onEdgeMouseLeave"
           @move="model.onViewportMove"
         >
           <Background pattern-color="var(--wf-dot)" :gap="20" :size="1.25" />
@@ -288,10 +316,12 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-status="model.selectedRunStatus"
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
+          :answer-route="model.selectedRunAnswerRoute"
           @close="model.clearSelection"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
+          @select-node="model.focusNode"
         />
         <NodeConfigPanel
           v-else-if="model.hasSelection"
@@ -311,6 +341,8 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :pinned-output="model.selectedNodePinnedOutput"
           :upstream-source-title="model.selectedNodeUpstreamTitle"
           :upstream-pinned-output="model.selectedNodeUpstreamPinnedOutput"
+          :latest-run-input="model.selectedNodeLatestInput"
+          :latest-run-output="model.selectedNodeLatestOutput"
           @update-node="model.updateNode"
           @remove-node="model.removeSelectedNode"
           @update-edge="model.updateEdge"
@@ -332,10 +364,12 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-status="model.selectedRunStatus"
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
+          :answer-route="model.selectedRunAnswerRoute"
           @close="model.clearSelection"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
+          @select-node="model.focusNode"
         />
         <NodeConfigPanel
           v-else-if="model.panelOpen && model.hasSelection"
@@ -355,6 +389,8 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :pinned-output="model.selectedNodePinnedOutput"
           :upstream-source-title="model.selectedNodeUpstreamTitle"
           :upstream-pinned-output="model.selectedNodeUpstreamPinnedOutput"
+          :latest-run-input="model.selectedNodeLatestInput"
+          :latest-run-output="model.selectedNodeLatestOutput"
           @update-node="model.updateNode"
           @remove-node="model.removeSelectedNode"
           @update-edge="model.updateEdge"

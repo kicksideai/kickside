@@ -90,6 +90,9 @@
 .wf-body { flex: 1; min-height: 0; display: flex; background: var(--p-content-background); position: relative; }
 
 .wf-canvas { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+.wf-canvas.wf--space-pan { cursor: grab; }
+.wf-canvas.wf--space-pan:active { cursor: grabbing; }
+.wf-canvas.wf--space-pan .vue-flow__node { pointer-events: none; }
 .wf-flow { width: 100%; height: 100%; }
 .wf-canvas-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--wf-muted); pointer-events: none; }
 .wf-canvas-loading svg { width: 26px; height: 26px; }
@@ -262,13 +265,72 @@
 .wf-pp-back:hover { color: var(--p-text-color); }
 .wf-pp-back svg { width: 13px; height: 13px; }
 
+.wf-pp-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--wf-surface);
+}
+.wf-pp-search svg { width: 13px; height: 13px; flex: none; color: var(--wf-muted); }
+.wf-pp-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.wf-pp-conn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-bottom: 6px;
+}
 .wf-pp-conn {
-  padding: 7px 9px;
+  padding: 8px 10px;
   border-radius: 8px;
   background: var(--wf-surface);
   border: 1px solid var(--p-content-border-color);
   margin-bottom: 7px;
 }
+.wf-pp-conn--multi { margin-bottom: 0; }
+.wf-pp-conn-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--wf-line-soft);
+}
+.wf-pp-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
+  background: var(--wf-panel);
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wf-pp-mini-btn:hover { background: color-mix(in srgb, var(--p-text-color) 8%, var(--wf-panel)); }
+.wf-pp-mini-btn svg { width: 12px; height: 12px; flex: none; color: var(--wf-muted); }
+.wf-pp-mini-btn--danger { margin-left: auto; color: var(--kx-ink-danger); border-color: color-mix(in srgb, var(--p-danger-500) 32%, var(--p-content-border-color)); }
+.wf-pp-mini-btn--danger svg { color: var(--kx-ink-danger); }
+.wf-pp-mini-btn--danger:hover { background: color-mix(in srgb, var(--p-danger-500) 12%, var(--wf-panel)); }
 .wf-pp-conn-to { font-size: 12px; font-weight: 650; color: var(--p-text-color); }
 .wf-pp-conn-map {
   margin-top: 2px;
@@ -291,7 +353,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6.5px 8px;
+  padding: 7px 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -386,7 +448,7 @@
   animation: wf-automap-in 180ms var(--wf-ease);
 }
 .wf-intent-x { position: absolute; top: 8px; right: 8px; }
-.wf-intent-hd { display: flex; align-items: center; gap: 6px; padding-right: 20px; font-size: var(--wf-fs-body); font-weight: 700; color: var(--p-text-color); }
+.wf-intent-hd { display: flex; align-items: center; gap: 6px; margin-right: 24px; font-size: var(--wf-fs-body); font-weight: 700; color: var(--p-text-color); }
 .wf-intent-hd svg { width: 15px; height: 15px; flex: none; color: var(--wf-accent-fg); }
 .wf-intent-hd--err svg { color: var(--wf-danger); }
 .wf-intent-needs { margin: 6px 0 0; min-width: 0; font-size: var(--wf-fs-meta); color: var(--wf-muted); overflow-wrap: anywhere; }
@@ -477,7 +539,7 @@
 .wf-connections-existing ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .wf-connections-existing li {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0;
-  padding: 4px 6px 4px 11px; border: 1px solid var(--p-content-border-color); border-radius: 8px;
+  padding: 6px 10px; border: 1px solid var(--p-content-border-color); border-radius: 8px;
   background: color-mix(in srgb, var(--p-text-color) 3%, transparent);
 }
 .wf-connections-existing li > span { min-width: 0; font-size: 12.5px; color: var(--p-text-color); overflow-wrap: anywhere; }

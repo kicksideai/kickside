@@ -179,6 +179,44 @@ export function planSplice(doc: WfDoc, edgeId: string, stepId: string, placement
   return [...cmds, ...inbound.cmds, ...outbound.cmds]
 }
 
+// Reconnect an existing edge's source or target endpoint in one atomic command batch.
+// Removes the old edge and plans the replacement through planConnect so auto-mapping,
+// Finish schema adoption, and container body-join placement all apply consistently.
+export function planEdgeReconnect(
+  doc: WfDoc,
+  edgeId: string,
+  newConnection: Connection,
+  layoutDir: 'TB' | 'LR',
+): ConnectPlan | null {
+  const existing = doc.edges[edgeId]
+  if (!existing) return null
+  const sourceNode = doc.nodes[newConnection.source as string]
+  const targetNode = doc.nodes[newConnection.target as string]
+  const sourcePort = isPresentationHandle(newConnection.sourceHandle) && sourceNode?.kind === 'start'
+    ? 'out'
+    : semanticPort(newConnection.sourceHandle)
+  const targetPort = isPresentationHandle(newConnection.targetHandle) && (targetNode?.kind === 'finish' || targetNode?.kind === 'error')
+    ? 'in'
+    : semanticPort(newConnection.targetHandle)
+  if (
+    newConnection.source === existing.source_id
+    && newConnection.target === existing.target_id
+    && (sourcePort || undefined) === (existing.source_port || undefined)
+    && (targetPort || undefined) === (existing.target_port || undefined)
+  ) {
+    return null
+  }
+  const edgesWithoutOld = { ...doc.edges }
+  delete edgesWithoutOld[edgeId]
+  const draft: WfDoc = { ...doc, edges: edgesWithoutOld }
+  const plan = planConnect(draft, newConnection, layoutDir)
+  if (!plan) return null
+  return {
+    ...plan,
+    cmds: [C.removeEdge(edgeId), ...plan.cmds],
+  }
+}
+
 export function useCanvasConnect(ctx: ConnectCtx) {
   const { engine, apply, select, layoutDir, viewingRun } = ctx
 
@@ -253,11 +291,7 @@ export function useCanvasConnect(ctx: ConnectCtx) {
     connectXY.value = null
   }
 
-  function onConnect(conn: Connection) {
-    resetConnectHint()
-    if (viewingRun.value) return
-    const plan = planConnect(engine.doc, conn, layoutDir.value)
-    if (!plan) return
+  function commitConnectPlan(plan: ConnectPlan) {
     autoMapped.clear()
     pendingEdge.value = null
     apply(plan.cmds)
@@ -281,6 +315,22 @@ export function useCanvasConnect(ctx: ConnectCtx) {
     } else if (plan.action === 'plain' || plan.action === 'contract-unavailable') {
       select('edge', plan.edgeId)
     }
+  }
+
+  function onConnect(conn: Connection) {
+    resetConnectHint()
+    if (viewingRun.value) return
+    const plan = planConnect(engine.doc, conn, layoutDir.value)
+    if (!plan) return
+    commitConnectPlan(plan)
+  }
+
+  function onEdgeUpdate(payload: { edge: { id: string }; connection: Connection }) {
+    resetConnectHint()
+    if (viewingRun.value || !payload?.edge?.id || !payload?.connection) return
+    const plan = planEdgeReconnect(engine.doc, String(payload.edge.id), payload.connection, layoutDir.value)
+    if (!plan) return
+    commitConnectPlan(plan)
   }
 
   // ── Intent flow controls (consumed by the popover + reveal) ──
@@ -360,6 +410,7 @@ export function useCanvasConnect(ctx: ConnectCtx) {
     isValidConnection,
     resetConnectHint,
     onConnect,
+    onEdgeUpdate,
     onConnectEnd,
     onCanvasMouseMove,
     // intent-edge

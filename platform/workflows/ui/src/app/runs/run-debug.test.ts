@@ -10,9 +10,9 @@ describe('run activity presentation', () => {
   it('uses the recorded step title and plain outcomes without diagnostic data', () => {
     expect(timelineEventViews([event('node.created'), event('node.updated', { status: 'completed', private: 'hidden' }), event('data.node.result')], headers))
       .toEqual([
-        { key: '1:node.created:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Ready' },
-        { key: '1:node.updated:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Completed' },
-        { key: '1:data.node.result:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Output recorded' },
+        { key: '1:node.created:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Ready', defNodeId: 'step' },
+        { key: '1:node.updated:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Completed', defNodeId: 'step' },
+        { key: '1:data.node.result:engine-step', occurredAt: undefined, title: 'Check inventory', outcome: 'Output recorded', defNodeId: 'step' },
       ])
   })
 

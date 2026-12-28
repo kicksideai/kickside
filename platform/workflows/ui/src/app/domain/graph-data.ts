@@ -22,6 +22,7 @@ export interface WfNodeData {
   direction?: 'TB' | 'LR'
   awaitingLabel?: string
   awaitingIcon?: string
+  answerRoute?: string
   sub?: string
   summary?: string
   issue?: string
@@ -31,6 +32,7 @@ export interface GraphRunState {
   node: Record<string, string>
   edge: Record<string, string>
   durationMs?: Record<string, number>
+  answerRoute?: Record<string, string>
 }
 
 export interface WfNoteData {
