@@ -24,14 +24,31 @@ function place() {
   placement.value = { left: `${left}px`, top: `${top}px`, visibility: 'visible' }
 }
 
+// The element with the focus. Inside a component, the document knows only its host.
+function focused(): Element | null {
+  const root = layer.value?.getRootNode()
+  if (root instanceof ShadowRoot) {
+    return root.activeElement ?? (document.activeElement !== root.host ? document.activeElement : null)
+  }
+  return root instanceof Document ? root.activeElement : document.activeElement
+}
 function enabled(): HTMLButtonElement[] {
   return Array.from(panel.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
 }
 function move(step: number | 'first' | 'last') {
   const list = enabled()
-  if (!list.length) return
-  const at = list.indexOf(document.activeElement as HTMLButtonElement)
-  const next = step === 'first' ? 0 : step === 'last' ? list.length - 1 : (at + step + list.length) % list.length
+  if (!list.length) {
+    panel.value?.focus()
+    return
+  }
+  const at = list.indexOf(focused() as HTMLButtonElement)
+  const next = step === 'first'
+    ? 0
+    : step === 'last'
+      ? list.length - 1
+      : at < 0
+        ? (step > 0 ? 0 : list.length - 1)
+        : (at + step + list.length) % list.length
   list[next]?.focus()
 }
 function onKeydown(event: KeyboardEvent) {
@@ -42,23 +59,36 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); emit('close') }
   else if (event.key === 'Tab') { event.preventDefault(); move(event.shiftKey ? -1 : 1) }
 }
+function onWindowKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  event.preventDefault()
+  event.stopPropagation()
+  emit('close')
+}
 function pick(item: KxMenuItem) { item.action(); emit('close') }
 
 watch(() => [props.x, props.y], () => { void nextTick(place) })
 onMounted(() => {
-  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  void nextTick(() => { place(); move('first') })
+  const before = focused()
+  opener = before instanceof HTMLElement ? before : null
+  // A hidden menu takes no focus, so the focus comes after the place is drawn.
+  void nextTick(async () => { place(); await nextTick(); move('first') })
   window.addEventListener('resize', place)
+  window.addEventListener('keydown', onWindowKeydown, true)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', place)
-  opener?.focus?.()
+  window.removeEventListener('keydown', onWindowKeydown, true)
+  const cur = focused()
+  if (cur == null || cur === document.body || cur === document.documentElement || (panel.value && panel.value.contains(cur))) {
+    opener?.focus?.()
+  }
 })
 </script>
 
 <template>
   <div ref="layer" class="kx-ctx-overlay" @click="emit('close')" @contextmenu.prevent="emit('close')">
-    <div ref="panel" class="kx-ctx" role="menu" :style="placement" @click.stop @contextmenu.prevent.stop @keydown="onKeydown">
+    <div ref="panel" class="kx-ctx" role="menu" tabindex="-1" :style="placement" @click.stop @contextmenu.prevent.stop @keydown="onKeydown">
       <button
         v-for="(item, i) in items"
         :key="i"
