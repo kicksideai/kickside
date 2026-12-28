@@ -68,7 +68,7 @@
 .wf-edge-insert-btn:focus-visible {
   border-color: var(--p-primary-color);
   color: var(--kx-ink-primary);
-  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--wf-panel));
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--kx-tint-ground));
 }
 
 .vue-flow__edge.selected .vue-flow__edge-path { stroke: var(--p-primary-color); stroke-width: 2.5; }
