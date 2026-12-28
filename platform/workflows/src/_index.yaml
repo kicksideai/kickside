@@ -29,7 +29,9 @@ entries:
         command_bytes: 65536
         max_row_bytes: 4194304
       retention:
-        runs: 30d
+        runs: 3d
+        max_runs_per_workflow: 200
+        count_cap_min_age: 15m
       launch:
         admission_timeout: 5m
         completion_check:
@@ -42,7 +44,7 @@ entries:
     meta:
       comment: Validated runtime reader for the single workflows owner policy.
     source: file://policy.lua
-    modules: [registry, time]
+    modules: [registry, time, funcs]
 
   - name: definition
     kind: ns.definition
@@ -143,6 +145,8 @@ entries:
       - entry: kickside.workflows.migrations:14_workload_identity
         path: .meta.target_db
       - entry: kickside.workflows.migrations:15_workflow_groups
+        path: .meta.target_db
+      - entry: kickside.workflows.migrations:16_workflow_run_count_retention_index
         path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources

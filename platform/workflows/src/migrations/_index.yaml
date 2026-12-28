@@ -177,3 +177,15 @@ entries:
     method: migration
     imports:
       migration: wippy.migration:migration
+
+  - name: 16_workflow_run_count_retention_index
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Partial index on workflow_runs(workflow_id, COALESCE(finished_at, started_at), run_id) for per-workflow count-cap retention.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-28T00:00:00Z"
+    source: file://16_workflow_run_count_retention_index.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration

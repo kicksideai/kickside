@@ -50,7 +50,7 @@ settings are edited by an admin at runtime and persist in the database.
     A reduction opens the existing host confirmation dialog, naming the setting,
     old/new windows and the risk of permanent deletion of existing data. Cancel
     sends no write. Equal or larger windows save normally. Durations compare Go
-    duration quantities (`1h30m`, `90m`), not strings. Zero is finite, never
+    duration quantities (`1h30m`, `90m`, `3d`, `72h`), not strings. Zero is finite, never
     treated as unlimited. If a numeric setting uses zero to select a finite
     window, declare that meaning in this same field, e.g.
     `confirm_decrease: { zero: 365 }`; the dialog shows both zero and its effective

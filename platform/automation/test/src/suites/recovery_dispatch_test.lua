@@ -359,7 +359,7 @@ local function define_tests()
 
         test.it("arms the event receipt expiry and drains aged mappings on the existing dispatcher", function()
             local id = uuid.v7()
-            local age = 30 * 24 * 60 * 60 * 1000
+            local age = 3 * 24 * 60 * 60 * 1000
             local updated = drive.utc_after(-age + 60000)
             local parsed = assert(time.parse(time.RFC3339, updated))
             local expiry = parsed:utc():add(age * time.MILLISECOND):format(time.RFC3339)
@@ -431,7 +431,7 @@ local function define_tests()
         test.it("arms and prunes delivery history with the existing dispatcher retention budget",function()
             local id=uuid.v7()
             local expiry=drive.utc_after(5000)
-            local live_at=time.parse(time.RFC3339,expiry):add(-7*24*60*60*time.SECOND):format(time.RFC3339)
+            local live_at=time.parse(time.RFC3339,expiry):add(-3*24*60*60*time.SECOND):format(time.RFC3339)
             local db=open_db()
             for _,key in ipairs({"expired","live"}) do
                 local _,insert_err=db:execute([[INSERT INTO kickside_automation_delivery_history

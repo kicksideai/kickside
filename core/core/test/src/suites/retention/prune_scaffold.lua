@@ -62,7 +62,7 @@ local function add_events(thread_id: string, seqs: { integer }, age_days: number
 end
 
 local function add_bulk_events(thread_id: string, count: integer, age_days: number?, database_id: string?): ()
-    local created_at = ts(-(age_days or 10), database_id)
+    local created_at = ts(-(age_days or 2), database_id)
     if dialect(database_id) == sql.type.POSTGRES then
         exec([[INSERT INTO kickside_event (id,thread_id,type,role,body,seq,created_at)
             SELECT md5($1::text || ':' || n::text)::uuid,$2::uuid,'test.bulk','user','{}',n,$3

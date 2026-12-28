@@ -24,6 +24,9 @@ files).
 [Security And Module Access](23-security-and-module-access.md) describes group
 composition, the signed-in baseline, default membership, module policies and
 the authorization surfaces every module declares and tests.
+[Retention And Storage](24-retention-and-storage.md) documents all default
+retention windows, live Settings UI overrides, host/deployment overrides, and
+SQLite/PostgreSQL storage reclamation.
 
 ## Reading Order
 
@@ -66,7 +69,12 @@ the authorization surfaces every module declares and tests.
 21. [Automations And Dataflows](21-automations-and-dataflows.md) - drives,
     rounds, source/transform/sink, receipts, and Workflow admission.
 22. [Worked Deals CRM](22-deals-crm.md) - one complete cross-module build path.
-23. [Checklists](09-checklists.md) - review gates before publishing.
+23. [Security And Module Access](23-security-and-module-access.md) - groups,
+    default membership, module policies, and endpoint authorization.
+24. [Retention And Storage](24-retention-and-storage.md) - default retention
+    windows, Settings UI overrides, host overrides, and SQLite/PostgreSQL
+    storage reclamation.
+25. [Checklists](09-checklists.md) - review gates before publishing.
 
 ## Quick Index
 
@@ -124,6 +132,9 @@ the authorization surfaces every module declares and tests.
 - **Admin-editable settings, blocks, System tabs**
   - **Start here:** [Settings](17-settings.md)
   - **Canonical owner:** `kickside.settings` + `ui.settings_tab`
+- **Retention windows, workflow run caps, SQLite reclamation**
+  - **Start here:** [Retention And Storage](24-retention-and-storage.md)
+  - **Canonical owner:** per-module policies + `kickside.settings`
 
 ## Source Map
 

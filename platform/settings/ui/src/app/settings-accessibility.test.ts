@@ -98,7 +98,7 @@ for (const view of ['namespace', 'all', 'provider']) {
       await button('Reset').trigger('click'); await flushPromises()
       expect(api.put).toHaveBeenCalledExactlyOnceWith('/api/v1/settings', { namespace: setting.namespace, key: setting.key, value: null })
     })
-    for (const value of ['43200m', '800h']) {
+    for (const value of ['43200m', '800h', '30d', '31d']) {
       it(`does not confirm an equal or greater duration (${value})`, async () => {
         await render(view)
         await wrapper.get('input[type=text]').setValue(value)
@@ -108,6 +108,14 @@ for (const view of ['namespace', 'all', 'provider']) {
         expect(api.put).toHaveBeenCalledTimes(1)
       })
     }
+    it('confirms when a day-shorthand duration reduces the current window', async () => {
+      Object.assign(setting, { value: '7d', default: '3d' })
+      await render(view)
+      await wrapper.get('input[type=text]').setValue('3d')
+      await button('Save').trigger('click'); await flushPromises()
+      expect(host.confirm).toHaveBeenCalledTimes(1)
+      expect(api.put).not.toHaveBeenCalled()
+    })
     it('treats zero as a finite integer retention window', async () => {
       Object.assign(setting, { value_type: 'int', value: 365, default: 365, schema: { type: 'integer', minimum: 0 } })
       await render(view)

@@ -66,6 +66,9 @@
 - **Add an admin setting**
   - **Use:** `kickside.settings:definition` entry
   - **Avoid:** env var only
+- **Configure retention windows or reclaim SQLite disk space**
+  - **Use:** Settings UI (**Application** blocks) or `.wippy.yaml` / `-o` overrides ([Retention And Storage](24-retention-and-storage.md))
+  - **Avoid:** deleting rows directly from SQLite/PostgreSQL tables
 - **Add a System page tab**
   - **Use:** `ui.settings_tab` + web component
   - **Avoid:** hardcoding into the shell
@@ -135,5 +138,6 @@ For the lookup and context decision before any of these steps, follow
 - **Build a CRM or other large workspace app:** [Worked Deals CRM](22-deals-crm.md)
 - **Choose a durable principal or deadline:** [Execution Identity And Deadline Jobs](20-execution-identity-and-jobs.md)
 - **Connect a source, transform, sink, or Workflow:** [Automations And Dataflows](21-automations-and-dataflows.md)
+- **Tune retention windows and storage reclamation:** [Retention And Storage](24-retention-and-storage.md)
 - **Create and publish a module:** [Module Layout](12-module-layout.md), [Testing](13-testing.md), [Publishing](15-publishing.md)
 - **Build live UI:** [Frontend And Web Components](07-frontend-and-web-components.md) and its current official Wippy links

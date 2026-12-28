@@ -32,7 +32,7 @@ return test.run_cases(function()
             end
             local inherited, inherited_err = repo.upsert(db,id,{archive_mode="hard_delete"})
             test.is_nil(inherited_err)
-            test.eq(inherited.event_hot_retention_days,30)
+            test.eq(inherited.event_hot_retention_days,7)
             local stored = assert(db:query("SELECT event_hot_retention_days FROM kickside_retention_policy WHERE thread_id=$1",{id}))
             test.is_nil(stored[1].event_hot_retention_days)
             local chosen, chosen_err = repo.upsert(db,provisioned,{event_hot_retention_days=90})

@@ -23,6 +23,8 @@ entries:
     - kickside.automation.mcp:*
     - kickside.automation.migrations:*
     - kickside.automation.manual:*
+    - kickside.automation.policy:*
+    - kickside.automation.policy.settings:*
     - kickside.automation.recurring:*
     - kickside.automation.security:*
     - kickside.automation.traits:*
@@ -75,6 +77,8 @@ entries:
     - kickside.automation.mcp:*
     - kickside.automation.migrations:*
     - kickside.automation.manual:*
+    - kickside.automation.policy:*
+    - kickside.automation.policy.settings:*
     - kickside.automation.recurring:*
     - kickside.automation.security:*
     - kickside.automation.traits:*

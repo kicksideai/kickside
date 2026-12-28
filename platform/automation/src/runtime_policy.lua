@@ -7,10 +7,31 @@
 -- typed error, never replaced by a code default.
 
 local registry = require("registry")
+local funcs = require("funcs")
 
 local M = {}
 
 M.ENTRY = "kickside.automation:policy"
+local SETTINGS_OVERRIDES_FN = "kickside.automation.policy:settings_overrides"
+
+local EDITABLE_KEYS: { [string]: boolean } = {
+    ["retention.history"] = true,
+    ["retention.ledger_resolved"] = true,
+    ["retention.receipts"] = true,
+    ["retention.prepared"] = true,
+    ["retention.ops"] = true,
+}
+
+local function copy_table(value: any): any
+    if type(value) ~= "table" then return value end
+    local out: { [any]: any } = {}
+    for key, item in pairs(value) do out[key] = copy_table(item) end
+    return out
+end
+
+function M.editable(key: any): boolean
+    return type(key) == "string" and EDITABLE_KEYS[key :: string] == true
+end
 
 type Map = { [string]: any }
 
@@ -113,7 +134,7 @@ function M.resolve(meta: any): (Resolved?, error?)
     if (round_max :: integer) < (round_retry :: integer) or (delivery_max :: integer) < (delivery_retry :: integer) then
         return nil, invalid("a max_delay_ms must not be shorter than its retry_after_ms")
     end
-    local history_ms, history_err = duration_ms(retention.history == nil and "7d" or retention.history, "retention.history")
+    local history_ms, history_err = duration_ms(retention.history == nil and "3d" or retention.history, "retention.history")
     if history_err then return nil, history_err end
     local resolved_ms, e11 = duration_ms(retention.ledger_resolved, "retention.ledger_resolved")
     if e11 then return nil, e11 end
@@ -231,13 +252,43 @@ function M.drive_policy(declared: any): (Map?, error?)
     return resolved, nil
 end
 
--- policy() -> the registered policy, validated.
-function M.policy(): (Resolved?, error?)
+-- runtime(overrides) resolves the registered policy with admin Settings
+-- overrides laid over the editable retention keys.
+function M.runtime(overrides: table?): (Resolved?, error?)
     local entry, get_err = registry.get(M.ENTRY)
     if get_err or not entry then
         return nil, (errors.new({ message = M.ENTRY .. " is not registered: " .. tostring(get_err), kind = errors.INTERNAL }) :: error)
     end
-    return M.resolve((entry :: any).meta)
+    if type(overrides) ~= "table" or next(overrides) == nil then
+        return M.resolve((entry :: any).meta)
+    end
+    local meta = copy_table((entry :: any).meta)
+    if type(meta) ~= "table" then return nil, invalid("meta must be an object") end
+    for key, value in pairs(overrides) do
+        if not M.editable(key) then
+            return nil, invalid("key is not live-editable: " .. tostring(key))
+        end
+        local group, field = tostring(key):match("^([^.]+)%.(.+)$")
+        if not group or not field or type(meta[group]) ~= "table" then
+            return nil, invalid(tostring(group or key) .. " is required")
+        end
+        meta[group][field] = copy_table(value)
+    end
+    return M.resolve(meta)
+end
+
+-- policy() -> the registered policy with any committed Settings overrides, validated.
+function M.policy(): (Resolved?, error?)
+    local overrides: table? = nil
+    local result, call_err = funcs.call(SETTINGS_OVERRIDES_FN)
+    if call_err then
+        if not errors.is(call_err, errors.NOT_FOUND) and not errors.is(call_err, errors.PERMISSION_DENIED) then
+            return nil, errors.wrap(call_err, "Automation policy settings read failed")
+        end
+    elseif type(result) == "table" and next(result) ~= nil then
+        overrides = result
+    end
+    return M.runtime(overrides)
 end
 
 return M

@@ -132,8 +132,12 @@ read and write:
 - `int` - `tonumber`, rejected unless whole, then `math.floor`; numeric
   strings such as `"5"` are accepted
 - `bool` - must be a real boolean, not `"true"`
-- `duration` - a string `time.parse_duration` accepts (`24h`); stored as
-  the original string
+- `duration` - a string `time.parse_duration` accepts (`15m`, `24h`, `1h30m`)
+  or a positive whole-day shorthand (`1d`, `3d`, `7d`); stored as the original
+  string. Retention windows also set `confirm_decrease: true` (or
+  `confirm_decrease: { zero: N }` when `0` disables a cap) so the admin UI
+  confirms reductions before saving; see
+  [Retention And Storage](24-retention-and-storage.md).
 - `json` - must be a table (object or array)
 - `secret` - a string, AES-encrypted at rest (see Secrets)
 
@@ -512,9 +516,9 @@ fails, and it never returns partial data.
 1. Custom fields go at the top level of the entry, not under `meta:`.
    Misplacing `namespace`/`key`/`value_type` silently drops the entry.
 2. A `value_type` outside `TYPES` silently drops the whole definition.
-3. `duration` must be a string `time.parse_duration` accepts; `json` must
-   be a table; `bool` must be a real boolean. Mismatches fail the write
-   with the coercion message.
+3. `duration` must be a string `time.parse_duration` accepts (`15m`, `24h`) or a
+   positive whole-day shorthand (`3d`, `7d`); `json` must be a table; `bool`
+   must be a real boolean. Mismatches fail the write with the coercion message.
 4. The DB stores overrides only; never persist the default as an override.
 5. A cold cache is a loud error; boot-time readers wait for the cache-warm
    barrier or fail clearly.

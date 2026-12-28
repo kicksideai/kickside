@@ -14,4 +14,7 @@ return {
     { key = "retry.retry_after_ms", min = 1, max = 86400000, unit = "ms" },
     { key = "retry.max_delay_ms", min = 1000, max = 86400000, unit = "ms" },
     { key = "proc.max_execution", unit = "duration" },
+    { key = "retention.jobs", unit = "duration" },
+    { key = "retention.job_runs", unit = "duration" },
+    { key = "retention.thread_cleanup_receipts", unit = "duration" },
 }

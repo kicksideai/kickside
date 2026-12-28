@@ -113,7 +113,12 @@ local function actor_seam(args: Map): Map
         local _, create_err = cli:create_workflow(commands, {
             dataflow_id = dataflow_id,
             type = "workflow",
-            metadata = { run_id = run_id, origin = "published", flow_ref = { kind = "flow", id = wid, version = version_num } },
+            metadata = {
+                run_id = run_id,
+                origin = "published",
+                resume_handler = "kickside.workflows.runs:resume",
+                flow_ref = { kind = "flow", id = wid, version = version_num },
+            },
         })
         if create_err then return { ok = false, err = tostring(create_err) } end
         local exec_res, exec_err = cli:execute(dataflow_id, {})

@@ -563,6 +563,20 @@ entries:
     visible: false
     validate_func: app:validate_false_transition
 
+  - name: setting_retention_window
+    kind: registry.entry
+    meta:
+      type: kickside.settings:definition
+      comment: Duration fixture used to verify Go and day-shorthand duration coercion.
+    namespace: kickside.settings.test
+    key: retention_window
+    value_type: duration
+    default: "3d"
+    description: Retention duration fixture accepting Go durations and whole-day shorthands.
+    scope: global
+    editable: true
+    visible: false
+
   # ─── Settings block fixture ──────────────────────────────────────────
 
   - name: block.fixture_composite

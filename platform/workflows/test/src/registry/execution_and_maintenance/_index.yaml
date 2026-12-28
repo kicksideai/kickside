@@ -394,7 +394,7 @@ entries:
       comment: Deterministic maintenance wake, deadline, idle, boot publication coverage.
     source: file://../../suites/maintenance_process_test.lua
     method: run
-    modules: [uuid, json, process, channel]
+    modules: [uuid, json, process, channel, sql, time, registry]
     imports:
       test: wippy.test:test
       store: kickside.workflows.store:store

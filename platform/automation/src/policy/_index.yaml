@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.automation.policy
+entries:
+- name: settings_overrides_call
+  kind: security.policy
+  meta:
+    private: true
+    comment: Lets Automation runtime workers read committed Settings overrides.
+  policy:
+    resources:
+    - kickside.automation.policy:settings_overrides
+    actions:
+    - funcs.call
+    effect: allow
+- name: settings_reader
+  kind: security.policy
+  meta:
+    private: true
+    comment: The override reader opens the Settings contract and checks whether Settings is installed.
+  policy:
+    resources:
+    - kickside.settings:settings
+    actions:
+    - registry.get
+    - contract.get
+    effect: allow
+- name: settings_read_binding
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: kickside.settings:settings_binding
+    actions: contract.open
+    effect: allow
+- name: settings_read_method
+  kind: security.policy
+  meta:
+    private: true
+  policy:
+    resources: get_namespace
+    actions: contract.call
+    effect: allow
+- name: legacy_settings_list_method
+  kind: security.policy
+  meta:
+    private: true
+    comment: Allows the Automation policy reader to obtain override provenance from older Settings contracts.
+  policy:
+    resources: list
+    actions: contract.call
+    effect: allow
+- name: legacy_settings_list_access
+  kind: security.policy
+  meta:
+    private: true
+    comment: Older Settings gates its contract list on this endpoint permission.
+  policy:
+    resources: kickside.settings.api:list_settings.endpoint
+    actions: access
+    effect: allow
+- name: settings_overrides
+  kind: function.lua
+  meta:
+    comment: Returns the Automation retention policy values an administrator overrode in Settings.
+  source: file://settings_overrides.lua
+  method: run
+  modules:
+  - registry
+  - contract
+  imports:
+    runtime_policy: kickside.automation:runtime_policy
+  security:
+    policies:
+    - kickside.automation.policy:settings_reader
+    - kickside.automation.policy:settings_read_binding
+    - kickside.automation.policy:settings_read_method
+    - kickside.automation.policy:legacy_settings_list_method
+    - kickside.automation.policy:legacy_settings_list_access
+- name: settings_overrides_lib
+  kind: library.lua
+  meta:
+    comment: The override reader as a library for the Settings validator.
+  source: file://settings_overrides.lua
+  modules:
+  - registry
+  - contract
+  imports:
+    runtime_policy: kickside.automation:runtime_policy
+- name: validate
+  kind: function.lua
+  meta:
+    comment: Settings validate_func for Automation retention policy values.
+  source: file://validate.lua
+  method: run
+  imports:
+    runtime_policy: kickside.automation:runtime_policy
+    policy_settings_overrides: kickside.automation.policy:settings_overrides_lib
+  security:
+    policies:
+    - kickside.automation.policy:settings_reader
+    - kickside.automation.policy:settings_read_binding
+    - kickside.automation.policy:settings_read_method
+    - kickside.automation.policy:legacy_settings_list_method
+    - kickside.automation.policy:legacy_settings_list_access

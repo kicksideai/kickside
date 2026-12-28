@@ -93,40 +93,48 @@ is the earlier of its start plus `round.timeout` and `input.job.deadline`, minus
 `round.commit_reserve`; pull, transform, delivery, and blocking sink waits use
 that deadline, leaving the reserve for commit.
 
-Stored data is bounded by age-based retention windows, with no volume caps.
-The remaining size limits are `max_row_bytes`, `prepared_bytes_per_item`, and
-`destination_slots_per_item`; oversized rows are refused with reason
-`row_too_large`. A module should expose operational `status` and
-`health` and honor `pause`, `resume`, `reconfigure`, `resync`, `replay`,
-`run_now`, and `set_execution_identity` through `kickside.automation:automation` where
-the kind declares them. A disabled or unhealthy drive is visible through its
-owner; it is never repaired by an app-side polling loop.
+Stored automation data is bounded by age-based retention windows (`3d` by
+default for round history, resolved delivery ledger entries, and receipts), and
+Workflows additionally enforce a per-workflow settled run cap (`200` runs by
+default with a `15m` grace period alongside a `3d` age window). All of these
+windows are admin-editable in **Settings** without restarting KickSide; see
+[Retention And Storage](24-retention-and-storage.md) for the complete defaults
+table and override paths. The per-row size limits are `max_row_bytes`,
+`prepared_bytes_per_item`, and `destination_slots_per_item`; oversized rows are
+refused with reason `row_too_large`. A module should expose operational `status`
+and `health` and honor `pause`, `resume`, `reconfigure`, `resync`, `replay`,
+`run_now`, and `set_execution_identity` through `kickside.automation:automation`
+where the kind declares them. A disabled or unhealthy drive is visible through
+its owner; it is never repaired by an app-side polling loop.
 
 Kickside enables Dataflow retention by default, including after an
 application update and restart. The dependency parameters set
 `userspace.dataflow:retention_enabled` to `true`,
-`userspace.dataflow:finished_retention_days` to `30`, and
-`userspace.dataflow:retention_batch_size` to `1000`. The engine defaults remain
-30 days for `userspace.dataflow:diagnostic_retention_days` and 3600 seconds for
-`userspace.dataflow:retention_interval_seconds`.
+`userspace.dataflow:diagnostic_retention_days` to `"2"`,
+`userspace.dataflow:finished_retention_days` to `"3"`,
+`userspace.dataflow:retention_interval_seconds` to `"300"` (5 minutes), and
+`userspace.dataflow:retention_batch_size` to `"1000"`.
 When every member of a terminal flow family has its last update older than the
-window, the engine deletes expired intermediate diagnostics (including node
-inputs and referenced step outputs) and eligible applied commits. Public flow
-inputs and final outputs, flow and node summaries, durable results, agent
-evidence, pending commits and the commit referenced by `last_commit_id` remain;
-active families and recent history remain intact. When a terminal run references
-missing step data, the inspector shows “Step data is no longer available” and,
-when retention is enabled with a positive window, “Step data is kept for N days.”
-The window is informational; the separate workflow run-summary retention policy
-still applies.
+diagnostic window, the engine deletes expired intermediate diagnostics
+(including node inputs, iteration results/errors, and referenced step outputs)
+and eligible applied commits. Public flow inputs and final outputs, flow and
+node summaries, durable results, agent evidence, pending commits and the commit
+referenced by `last_commit_id` remain; active families and recent history remain
+intact. When a terminal run references missing step data, the inspector shows
+“Step data is no longer available” and, when retention is enabled with a
+positive window, “Step data is kept for N days.” The window is informational;
+the separate workflow run-summary retention policy still applies.
 
 The same service deletes entire finished Dataflow families, including durable
 inputs, outputs, nodes and commits, once every member is terminal and last
-updated more than 30 days ago and the root has neither a `resume_handler` nor
-an `on_complete` handler. A family with an owner handler remains subject to
-its owner's deletion policy. Each pass continues through pages of up to 1,000
-diagnostic rows per table or candidate roots per page, then waits an hour
-before starting the next pass.
+updated more than `finished_retention_days` ago (`3` days by default) and the
+root has neither a `resume_handler` nor an `on_complete` handler. A family with
+an owner handler remains subject to its owner's deletion policy (for Workflows,
+`3d` age cap and `200` settled runs per workflow). Each pass continues through
+pages of up to 1,000 diagnostic rows per table or candidate roots per page, then
+waits `retention_interval_seconds` (`300` seconds by default) before starting
+the next pass. See [Retention And Storage](24-retention-and-storage.md) for
+override instructions.
 
 ## Answer a round
 

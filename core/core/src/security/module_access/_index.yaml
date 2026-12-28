@@ -25,7 +25,9 @@ entries:
     - kickside.core.retention:*
     - kickside.core.retention.api:*
     - kickside.core.retention.persist:*
+    - kickside.core.retention.policy:*
     - kickside.core.retention.service:*
+    - kickside.core.retention.settings:*
     - kickside.core.security:*
     - kickside.core.threads:*
     - kickside.core.threads.api:*
@@ -77,7 +79,9 @@ entries:
     - kickside.core.retention:*
     - kickside.core.retention.api:*
     - kickside.core.retention.persist:*
+    - kickside.core.retention.policy:*
     - kickside.core.retention.service:*
+    - kickside.core.retention.settings:*
     - kickside.core.security:*
     - kickside.core.threads:*
     - kickside.core.threads.api:*

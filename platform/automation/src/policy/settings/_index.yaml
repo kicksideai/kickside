@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.automation.policy.settings
+# Editable Automation retention windows. Settings stores only administrator
+# overrides; a value without one comes from kickside.automation:policy.
+entries:
+- name: block
+  kind: registry.entry
+  meta:
+    type: kickside.settings:block
+    comment: Lists the Automation retention windows as one entry of the Settings page.
+  key: kickside.automation
+  title: Automations
+  icon: tabler:bolt
+  group: Application
+  order: 115
+  namespace: kickside.automation
+  config:
+    description: Retention windows for automation round history, resolved ledger entries, prepared payloads, and delivery receipts.
+- name: retention_history
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.automation
+  key: retention.history
+  value_type: duration
+  default: "3d"
+  title: "Round history retention"
+  description: "How long per-round automation history entries remain before retention removes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 10
+  owner: Automation
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.automation.policy:validate
+- name: retention_ledger_resolved
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.automation
+  key: retention.ledger_resolved
+  value_type: duration
+  default: "3d"
+  title: "Resolved delivery ledger retention"
+  description: "How long settled or dead delivery ledger tombstones remain before retention removes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 20
+  owner: Automation
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.automation.policy:validate
+- name: retention_receipts
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.automation
+  key: retention.receipts
+  value_type: duration
+  default: "3d"
+  title: "Delivery receipt retention"
+  description: "How long settled or orphan automation delivery receipts remain before retention removes them (for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 30
+  owner: Automation
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.automation.policy:validate
+- name: retention_prepared
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.automation
+  key: retention.prepared
+  value_type: duration
+  default: "7d"
+  title: "Prepared payload retention"
+  description: "How long settled or discarded prepared item payloads remain before retention removes them (for example 7d or 168h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 40
+  owner: Automation
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.automation.policy:validate
+- name: retention_ops
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.automation
+  key: retention.ops
+  value_type: duration
+  default: "30d"
+  title: "Operation ledger retention"
+  description: "How long completed automation control operations remain before retention removes them (for example 30d or 720h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 50
+  owner: Automation
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.automation.policy:validate

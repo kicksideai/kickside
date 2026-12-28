@@ -50,7 +50,7 @@ local function continue_after_cap(): table
 end
 
 local function add_event(id: string, seq: integer, due_seconds: integer, stored_at: string?): ()
-    local at = fixture.now():add((due_seconds - 30 * 86400) * time.SECOND):utc()
+    local at = fixture.now():add((due_seconds - 7 * 86400) * time.SECOND):utc()
     local stamp = seed.dialect() == "postgres" and at:format(time.RFC3339)
         or at:format("2006-01-02 15:04:05.000000")
     seed.exec([[INSERT INTO kickside_event (id,thread_id,type,role,body,seq,created_at)
@@ -308,7 +308,7 @@ return {run = test.run_cases(function()
             fixture.at = assert(time.parse(time.RFC3339, "2025-01-01T00:00:00Z"))
             seed.exec("INSERT INTO kickside_thread(id,thread_class) VALUES ($1,'review_retention')", {first})
             add_event(first, 1, 120)
-            local completed_at = fixture.now():add((-30 * 86400 + 60) * time.SECOND):utc():format(time.RFC3339)
+            local completed_at = fixture.now():add((-3 * 86400 + 60) * time.SECOND):utc():format(time.RFC3339)
             seed.exec([[INSERT INTO kickside_write_receipt
                 (sink_id,idempotency_key,identity_key,payload_hash,status,created_at,completed_at)
                 VALUES ('review-retention','key','identity','hash','committed',$1,$2)]], {completed_at, completed_at})
@@ -330,7 +330,7 @@ return {run = test.run_cases(function()
 
         test.it("purges a receipt at its exact deadline and then sleeps", function()
             isolate({first})
-            local completed_at = fixture.now():add(-30 * 86400 * time.SECOND):utc():format(time.RFC3339)
+            local completed_at = fixture.now():add(-3 * 86400 * time.SECOND):utc():format(time.RFC3339)
             seed.exec([[INSERT INTO kickside_write_receipt
                 (sink_id,idempotency_key,identity_key,payload_hash,status,created_at,completed_at)
                 VALUES ('review-retention','key','identity','hash','committed',$1,$2)]], {completed_at, completed_at})
@@ -476,7 +476,7 @@ return {run = test.run_cases(function()
                         test.eq(wake.kind, "events_appended")
                         return wake
                     end
-                    test.is_true(delay >= 30 * 86400000, "the producer wake arms the new lifecycle head deadline")
+                    test.is_true(delay >= 7 * 86400000, "the producer wake arms the new lifecycle head deadline")
                     return nil
                 end
                 local _, err = source.main()
@@ -488,7 +488,7 @@ return {run = test.run_cases(function()
 
         test.it("arms a receipt committed on the caller transaction during owner work", function()
             isolate({first})
-            local completed = fixture.now():add(-29 * 86400 * time.SECOND):utc():format(time.RFC3339)
+            local completed = fixture.now():add(-2 * 86400 * time.SECOND):utc():format(time.RFC3339)
             local args = {sink_id = "review-retention", idempotency_key = "transactional", identity_key = "identity",
                 payload_hash = "hash", created_at = completed, completed_at = completed, dest_refs = {}, outcome = {}}
             local db = seed.open_db()
@@ -659,7 +659,7 @@ return {run = test.run_cases(function()
                 fixture.before_select = function(delay: integer?): table?
                     if fixture.hooks == 1 then
                         test.eq(delay, 60001)
-                        assert(retention_repo.upsert(db, first, {event_hot_retention_days = 31,
+                        assert(retention_repo.upsert(db, first, {event_hot_retention_days = 8,
                             archive_mode = "tombstone_only", enabled = true}))
                         return receive_wake(mailbox)
                     end

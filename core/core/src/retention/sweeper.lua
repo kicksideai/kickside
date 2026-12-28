@@ -609,11 +609,44 @@ function sweeper.run_for_thread(db: DB, thread_id: string): (table?, error?)
     return { events = deleted }, nil
 end
 
-local SQLITE_VACUUM_PAGES = 256
+local SQLITE_VACUUM_PAGES = 1024
+local SQLITE_FREELIST_RECLAIM_THRESHOLD = 4096
 
--- Reclaim a bounded slice of SQLite freelist pages after a deletion pass.
--- Safe no-op on PostgreSQL and on SQLite databases with auto_vacuum = NONE.
-function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, error?)
+sweeper.SQLITE_VACUUM_PAGES = SQLITE_VACUUM_PAGES
+sweeper.SQLITE_FREELIST_RECLAIM_THRESHOLD = SQLITE_FREELIST_RECLAIM_THRESHOLD
+
+-- Inspect SQLite auto_vacuum mode and page counts once at startup so operators
+-- get an actionable warning on upgraded databases still using auto_vacuum = 0.
+-- Safe no-op on PostgreSQL.
+function sweeper.check_sqlite_auto_vacuum(db: DB): (table?, error?)
+    local dbtype, dbtype_err = database_type(db)
+    if dbtype_err then return nil, dbtype_err end
+    if dbtype ~= sql.type.SQLITE then return nil, nil end
+    local av_rows, av_err = db:query("PRAGMA auto_vacuum")
+    if av_err then return nil, errors.wrap(av_err, "SQLite PRAGMA auto_vacuum failed") end
+    local pc_rows, pc_err = db:query("PRAGMA page_count")
+    if pc_err then return nil, errors.wrap(pc_err, "SQLite PRAGMA page_count failed") end
+    local fl_rows, fl_err = db:query("PRAGMA freelist_count")
+    if fl_err then return nil, errors.wrap(fl_err, "SQLite PRAGMA freelist_count failed") end
+    local auto_vacuum = type(av_rows) == "table" and type(av_rows[1]) == "table"
+        and tonumber(av_rows[1].auto_vacuum) or 0
+    local page_count = type(pc_rows) == "table" and type(pc_rows[1]) == "table"
+        and tonumber(pc_rows[1].page_count) or 0
+    local freelist_count = type(fl_rows) == "table" and type(fl_rows[1]) == "table"
+        and tonumber(fl_rows[1].freelist_count) or 0
+    return {
+        auto_vacuum = auto_vacuum :: integer,
+        page_count = page_count :: integer,
+        freelist_count = freelist_count :: integer,
+        needs_offline_vacuum = auto_vacuum ~= 2,
+    }, nil
+end
+
+-- Reclaim a bounded slice of SQLite freelist pages after a deletion pass or
+-- when freelist_count exceeds opts.only_if_freelist_above (e.g. pages freed by
+-- Dataflow, Workflows, or Jobs). Safe no-op on PostgreSQL and on SQLite
+-- databases with auto_vacuum = NONE.
+function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?, opts: table?): (boolean, error?)
     local dbtype, dbtype_err = database_type(db)
     if dbtype_err then return false, dbtype_err end
     if dbtype ~= sql.type.SQLITE then return false, nil end
@@ -624,6 +657,20 @@ function sweeper.reclaim_sqlite_pages(db: DB, max_pages: integer?): (boolean, er
                 kind = errors.INVALID, retryable = false }) :: error)
         end
         pages = max_pages :: integer
+    end
+    if type(opts) == "table" and opts.only_if_freelist_above ~= nil then
+        local threshold = tonumber(opts.only_if_freelist_above)
+        if not threshold or threshold < 0 or threshold ~= math.floor(threshold) then
+            return false, (errors.new({ message = "only_if_freelist_above must be a non-negative integer",
+                kind = errors.INVALID, retryable = false }) :: error)
+        end
+        local fl_rows, fl_err = db:query("PRAGMA freelist_count")
+        if fl_err then return false, errors.wrap(fl_err, "SQLite PRAGMA freelist_count failed") end
+        local freelist_count = type(fl_rows) == "table" and type(fl_rows[1]) == "table"
+            and tonumber(fl_rows[1].freelist_count) or 0
+        if (freelist_count :: number) <= threshold then
+            return false, nil
+        end
     end
     local _, err = db:execute("PRAGMA incremental_vacuum(" .. tostring(pages) .. ")")
     if err then return false, errors.wrap(err, "SQLite incremental_vacuum failed") end

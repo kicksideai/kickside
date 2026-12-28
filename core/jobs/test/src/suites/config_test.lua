@@ -19,8 +19,8 @@ local function policy(overrides: table?): table
         fairness = { shares = { live = 6, backfill = 2, maintenance = 2 } },
         wake = { fanout_batch = 200 },
         limits = { max_row_bytes = 4194304 },
-        retention = { jobs = "30d", job_runs = "30d",
-            thread_cleanup_receipts = "30d", sweep_interval = "1h",
+        retention = { jobs = "3d", job_runs = "3d",
+            thread_cleanup_receipts = "3d", sweep_interval = "1h",
             batch = 500, thread_cleanup_batch = 100, by_type = {} },
     }
     for section, values in pairs(overrides or {}) do
@@ -121,12 +121,24 @@ local function define_tests()
             for key in pairs(resolved :: any) do
                 test.is_nil((tostring(key):find("_per_owner", 1, true)), tostring(key))
             end
-            test.eq(resolved.retention_jobs_ms, 2592000000)
-            test.eq(resolved.retention_job_runs_ms, 2592000000)
-            test.eq(resolved.retention_thread_cleanup_receipts_ms, 2592000000)
+            test.eq(resolved.retention_jobs_ms, 259200000)
+            test.eq(resolved.retention_job_runs_ms, 259200000)
+            test.eq(resolved.retention_thread_cleanup_receipts_ms, 259200000)
             test.eq(resolved.retention_interval_ms, 3600000)
             test.eq(resolved.retention_batch, 500)
             test.eq(resolved.thread_cleanup_batch, 100)
+            test.is_true(config.editable("retention.jobs"))
+            test.is_true(config.editable("retention.job_runs"))
+            test.is_true(config.editable("retention.thread_cleanup_receipts"))
+            local overridden, override_err = config.runtime({
+                ["retention.jobs"] = "10d",
+                ["retention.job_runs"] = "5d",
+                ["retention.thread_cleanup_receipts"] = "48h",
+            })
+            test.is_nil(override_err)
+            test.eq(overridden.retention_jobs_ms, 10 * 86400000)
+            test.eq(overridden.retention_job_runs_ms, 5 * 86400000)
+            test.eq(overridden.retention_thread_cleanup_receipts_ms, 48 * 3600000)
         end)
 
         test.it("allows two SQLite execution slots so provider waits do not block another owner", function()

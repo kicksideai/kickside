@@ -1323,7 +1323,7 @@ local function define_tests()
             local policy = required(config.policy())
             test.eq(policy.retention_batch, 500)
             test.eq(policy.retention_interval_ms, 3600000)
-            test.eq(policy.retention_job_runs_ms, 30 * 24 * 3600000)
+            test.eq(policy.retention_job_runs_ms, 3 * 24 * 3600000)
             local rate = 2000
             local owner = uuid.v7()
             local job_id = seed_job(db, owner)

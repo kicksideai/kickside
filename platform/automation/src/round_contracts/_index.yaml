@@ -19,6 +19,7 @@ entries:
         - kickside.automation.security:round_worker_defer
         - kickside.automation.security:round_worker_actor
         - kickside.automation.security:execution_scope
+        - kickside.automation.policy:settings_overrides_call
     imports:
       round_runner: kickside.automation:round_runner
 

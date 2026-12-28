@@ -235,6 +235,7 @@ entries:
     imports:
       run_status: kickside.core.jobs:run_status
       config: kickside.core.jobs:config
+      runtime_policy: kickside.core.jobs.policy:runtime
       clock: kickside.core.jobs:clock
       thread_teardown: kickside.core.jobs.persist:thread_teardown
       sql_boundary: kickside.core.jobs.persist:sql_boundary

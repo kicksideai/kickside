@@ -273,6 +273,16 @@ entries:
     document_kind: guide
     status: stable
     content: file://docs/kickside-development/23-security-and-module-access.md
+- name: documentation.retention-and-storage
+  kind: registry.entry
+  meta:
+    type: wippy.documentation.page
+  data:
+    path: docs/kickside-development/24-retention-and-storage.md
+    title: Retention And Storage
+    document_kind: guide
+    status: stable
+    content: file://docs/kickside-development/24-retention-and-storage.md
 - name: documentation.frontend-handbook
   kind: registry.entry
   meta:

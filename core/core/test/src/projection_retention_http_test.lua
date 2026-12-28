@@ -92,7 +92,7 @@ return test.run_cases(function()
             test.eq(releases, 1)
             test.is_true(captured.body.success)
             test.is_true(captured.body.is_default)
-            test.eq(captured.body.policy.event_hot_retention_days, 30)
+            test.eq(captured.body.policy.event_hot_retention_days, 7)
         end)
 
         test.it("renders plain strings without calling error methods", function()

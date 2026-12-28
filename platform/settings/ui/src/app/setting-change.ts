@@ -8,15 +8,16 @@ export interface DestructiveSetting {
   confirm_decrease?: boolean | { zero: number }
 }
 
-// Wippy durations use Go's duration syntax: signed, compound decimal quantities
-// in ns/us/µs/μs/ms/s/m/h. Compare quantities, never their display strings.
+// Wippy durations accept Go's duration syntax (ns/us/µs/μs/ms/s/m/h) as well as
+// whole-day shorthands (d = 24h) used by retention policies. Compare quantities,
+// never their display strings.
 function duration(value: unknown): number {
   const text = String(value)
   if (/^[+-]?0$/.test(text)) return 0
   const sign = text.startsWith('-') ? -1 : 1
   const body = text.replace(/^[+-]/, '')
-  const part = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h)/gy
-  const units: Record<string, number> = { ns: 1e-9, us: 1e-6, µs: 1e-6, μs: 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600 }
+  const part = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h|d)/gy
+  const units: Record<string, number> = { ns: 1e-9, us: 1e-6, µs: 1e-6, μs: 1e-6, ms: 1e-3, s: 1, m: 60, h: 3600, d: 86400 }
   let total = 0, end = 0, match: RegExpExecArray | null
   while ((match = part.exec(body))) {
     total += Number(match[1]) * units[match[2]]

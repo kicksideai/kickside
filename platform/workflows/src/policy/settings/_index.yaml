@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.workflows.policy.settings
+# Editable Workflows retention policy values. Settings stores only administrator
+# overrides; a value without one comes from kickside.workflows:policy.
+entries:
+- name: block
+  kind: registry.entry
+  meta:
+    type: kickside.settings:block
+    comment: Lists the Workflows retention values as one entry of the Settings page.
+  key: kickside.workflows
+  title: Workflows
+  icon: tabler:route
+  group: Application
+  order: 120
+  namespace: kickside.workflows
+  config:
+    description: Run history retention windows and per-workflow settled run caps.
+- name: retention_runs
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.workflows
+  key: retention.runs
+  value_type: duration
+  default: "3d"
+  title: "Run history retention"
+  description: "Maximum age for settled workflow runs before retention removes them (1d to 3650d, for example 3d or 72h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 10
+  owner: Workflows
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.workflows.policy:validate
+- name: retention_max_runs_per_workflow
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.workflows
+  key: retention.max_runs_per_workflow
+  value_type: int
+  default: 200
+  title: "Max retained runs per workflow"
+  description: "Maximum settled terminal runs kept per workflow; oldest runs past the grace period are pruned first. Set to 0 to disable the per-workflow count cap."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 20
+  owner: Workflows
+  confirm_decrease: { zero: 100000 }
+  schema: {"type": "integer", "minimum": 0, "maximum": 100000}
+  validate_func: kickside.workflows.policy:validate
+- name: retention_count_cap_min_age
+  kind: registry.entry
+  meta:
+    type: kickside.settings:definition
+  namespace: kickside.workflows
+  key: retention.count_cap_min_age
+  value_type: duration
+  default: "15m"
+  title: "Count-cap grace period"
+  description: "Minimum age a settled run keeps before the per-workflow count cap may evict it, protecting in-flight deduplication and UI polls (1m to 24h)."
+  scope: global
+  editable: true
+  visible: true
+  category: Retention
+  order: 30
+  owner: Workflows
+  confirm_decrease: true
+  schema: {"type": "string"}
+  validate_func: kickside.workflows.policy:validate

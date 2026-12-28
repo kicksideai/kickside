@@ -6,6 +6,8 @@ local logger = require("logger")
 local funcs = require("funcs")
 local process = require("process")
 local registry_events = require("events")
+local pg = require("pg")
+local registry = require("registry")
 local policy = require("policy")
 local run_time = require("run_time")
 local schedule = require("maintenance_schedule")
@@ -13,6 +15,10 @@ local maintenance_wake = require("maintenance_wake")
 local migration_await = require("migration_await")
 
 local M = {}
+
+local SETTINGS_CHANGES_SCOPE = "kickside.settings:changes"
+local SETTINGS_CHANGE_SUBSCRIBERS = "kickside.settings.subscribers"
+local SETTINGS_CHANGE_TOPIC = "kickside.settings.changed"
 
 -- Orphan sweep position returned by the maintenance tick.
 type OrphanCursor = { handler_index: integer, after: string }
@@ -63,6 +69,15 @@ local function run(dependencies: any): ()
 
     local inbox = proc.inbox()
     local process_events = proc.events()
+    if not dependencies.process then
+        local scope_entry = registry.get(SETTINGS_CHANGES_SCOPE)
+        if scope_entry then
+            local scope = pg.open(SETTINGS_CHANGES_SCOPE)
+            if scope then
+                pcall(function() (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS) end)
+            end
+        end
+    end
     local retry_at: string? = nil
     local retry_recovery = false
     local dataflow_after: OrphanCursor? = nil
@@ -139,7 +154,10 @@ local function run(dependencies: any): ()
                 continue_immediately = run_tick(false)
             elseif selected.channel == inbox then
                 local message = selected.value
-                if message:topic() == wake.TOPIC then continue_immediately = run_tick(false) end
+                local topic = message:topic()
+                if topic == wake.TOPIC or topic == SETTINGS_CHANGE_TOPIC then
+                    continue_immediately = run_tick(false)
+                end
             elseif timer and selected.channel == timer then
                 local recover = false
                 if retry_at then
