@@ -72,20 +72,22 @@ local function handler()
 
     local out: { any } = {}
     for _, comp in ipairs((rows or {}) :: { any }) do
-        local impl_id: any = (comp :: any).impl_id
-        local exp: any = (type(impl_id) == "string") and impls[impl_id] or nil
-        if exp then
-            local m: any = (comp :: any).meta or {}
-            local title: any = m.title or m.name or (comp :: any).component_id
-            if q == "" or (type(title) == "string" and string.find(string.lower(title :: string), q, 1, true) ~= nil) then
-                out[#out + 1] = {
-                    component_id = (comp :: any).component_id,
-                    impl_id = impl_id,
-                    title = title,
-                    class = m.class,
-                    icon = m.icon,
-                    has_data = exp.has_data == true,
-                }
+        if (comp :: any).deleting_at == nil then
+            local impl_id: any = (comp :: any).impl_id
+            local exp: any = (type(impl_id) == "string") and impls[impl_id] or nil
+            if exp then
+                local m: any = (comp :: any).meta or {}
+                local title: any = m.title or m.name or (comp :: any).component_id
+                if q == "" or (type(title) == "string" and string.find(string.lower(title :: string), q, 1, true) ~= nil) then
+                    out[#out + 1] = {
+                        component_id = (comp :: any).component_id,
+                        impl_id = impl_id,
+                        title = title,
+                        class = m.class,
+                        icon = m.icon,
+                        has_data = exp.has_data == true,
+                    }
+                end
             end
         end
     end

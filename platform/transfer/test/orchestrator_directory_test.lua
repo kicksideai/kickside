@@ -197,6 +197,47 @@ local function define_tests()
             test.eq((imp_err :: error):retryable(), false)
             test.eq(((imp_err :: error):details() or {}).code, "impl_missing")
         end)
+
+        test.it("rejects truncated bundles before creating any component", function()
+            state.allow_mkdir()
+            state.data_offset(64)
+            state.part_lens({ 100 })
+            state.bundle_size(120) -- 64 + 100 = 164 required, truncated mid-part at 120
+            local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+            test.is_nil(result)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            test.eq((err :: error):retryable(), false)
+            test.eq(((err :: error):details() or {}).code, "transfer_truncated_bundle")
+            test.eq(state.counters().created, 0)
+            test.eq(state.counters().extracted, 0)
+            test.eq(state.counters().deleted, 0)
+        end)
+
+        for _, case in ipairs({
+            { label = "negative part length", names = { "data/nodes.jsonl" }, lens = { -1 } },
+            { label = "fractional part length", names = { "data/nodes.jsonl" }, lens = { 1.5 } },
+            { label = "string part length", names = { "data/nodes.jsonl" }, lens = { "12" } },
+            { label = "NaN part length", names = { "data/nodes.jsonl" }, lens = { 0 / 0 } },
+            { label = "infinite part length", names = { "data/nodes.jsonl" }, lens = { math.huge } },
+            { label = "exceeding safe integer bound", names = { "data/nodes.jsonl" }, lens = { 9007199254740992 } },
+            { label = "cumulative part length overflow", names = { "data/a.jsonl", "data/b.jsonl" }, lens = { 9007199254740990, 10 } },
+        }) do
+            test.it("rejects invalid part length before creating any component: " .. case.label, function()
+                state.allow_mkdir()
+                state.tree(case.names)
+                state.part_lens(case.lens)
+                state.bundle_size(1024)
+                local result, err = orchestrator.import_file(state.storage(), "fixture.kxb", {})
+                test.is_nil(result)
+                test.not_nil(err)
+                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+                test.eq((err :: error):retryable(), false)
+                test.eq(((err :: error):details() or {}).code, "transfer_invalid_part_len")
+                test.eq(state.counters().created, 0)
+                test.eq(state.counters().extracted, 0)
+            end)
+        end
     end)
 end
 

@@ -377,11 +377,13 @@ entries:
     meta:
       type: test
       suite: transfer
-      comment: End-to-end ACL and HTTP error classification regression tests for GET /transfer/exportable and POST /transfer/export.
+      comment: End-to-end ACL, truncated-bundle atomicity, deleting_at filter, and HTTP error classification regression tests.
     source: file://transfer_acl_http_test.lua
     method: run
-    modules: [contract, security, funcs, json, uuid]
+    modules: [contract, security, funcs, json, uuid, sql, fs]
     imports:
       test: wippy.test:test
       component: kickside.component:component
       bundle: kickside.transfer:bundle
+      orchestrator: kickside.transfer:orchestrator
+      http_errors: kickside.contract:http_errors

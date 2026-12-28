@@ -196,6 +196,80 @@ describe('SettingsRail single scroll on phone (390x700)', () => {
     await context.close()
   })
 
+  for (const framed of [false, true]) {
+    test(`renders a 4-item Application section in a 2x2 grid with zero alone-on-row at 390px (${framed ? 'framed' : 'standalone'})`, async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 700 } })
+      const page = await context.newPage()
+      const labels = ['About', 'Core retention', 'Background jobs', 'Automations']
+      const items = labels.map((label, index) => {
+        const current = index === 0 ? ' aria-current="true"' : ''
+        return `<button type="button" class="kx-settings-rail-item"${current}><span class="kx-settings-rail-label">${label}</span></button>`
+      }).join('')
+      const section = `<div class="kx-settings-rail-section" data-section="application"><div class="kx-settings-rail-group">Application</div>${items}</div>`
+      const nav = `<nav class="kx-settings-rail${framed ? ' kx-settings-rail-framed' : ''}" aria-label="Settings sections">${section}</nav>`
+      const rail = framed
+        ? `<aside class="kx-rail kx-settings-list-rail"><div class="kx-railhead"><span class="kx-railhead-title">Settings</span></div><div class="kx-rail-body">${nav}</div></aside>`
+        : `<div class="kx-settings-rail-standalone">${nav}</div>`
+      const body = framed
+        ? `<div class="app-frame"><main class="kx-shell kx-settings-shell">${rail}<div class="kx-main"><div class="kx-main-scroll">${cardsMarkup(4)}</div></div></main></div>`
+        : `<div class="app-frame"><div class="demo-shell kx-settings-shell">${rail}<section class="demo-pane kx-settings-pane">${cardsMarkup(4)}</section></div></div>`
+      await page.setContent(buildHtml(body, 'light'))
+
+      const layout = await page.evaluate(() => {
+        const sec = document.querySelector('[data-section="application"]')
+        const group = sec.querySelector('.kx-settings-rail-group')
+        const buttons = [...sec.querySelectorAll('.kx-settings-rail-item')]
+        const secStyle = getComputedStyle(sec)
+        const secBox = sec.getBoundingClientRect()
+        const groupBox = group.getBoundingClientRect()
+        const boxes = buttons.map(button => {
+          const rect = button.getBoundingClientRect()
+          return {
+            label: button.textContent.trim(),
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+          }
+        })
+        return {
+          display: secStyle.display,
+          overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          secWidth: secBox.width,
+          groupWidth: groupBox.width,
+          groupBottom: groupBox.bottom,
+          boxes,
+        }
+      })
+
+      assert.equal(layout.display, 'grid')
+      assert.equal(layout.overflowX, false)
+      assert.equal(layout.boxes.length, 4)
+      assert.ok(layout.secWidth > 300, `section should span the rail width, got ${layout.secWidth}`)
+
+      // Group heading sits above the 2x2 item rows.
+      for (const box of layout.boxes) {
+        assert.ok(box.y >= layout.groupBottom - 1, `${box.label} overlaps heading`)
+        assert.ok(box.height >= 40, `${box.label} shorter than 40px touch target: ${box.height}`)
+      }
+
+      // Group items by row (y within 2px) and prove a clean 2x2 grid with zero alone-on-row.
+      const rows = []
+      for (const box of layout.boxes) {
+        const existing = rows.find(row => Math.abs(row.y - box.y) <= 2)
+        if (existing) existing.items.push(box)
+        else rows.push({ y: box.y, items: [box] })
+      }
+      assert.equal(rows.length, 2, `expected 2 rows for 4 items, got ${JSON.stringify(rows)}`)
+      for (const row of rows) {
+        assert.equal(row.items.length, 2, `found alone-on-row item: ${JSON.stringify(row)}`)
+        assert.ok(Math.abs(row.items[0].width - row.items[1].width) <= 1, `unequal column widths: ${JSON.stringify(row)}`)
+      }
+
+      await context.close()
+    })
+  }
+
   if (SCREENSHOTS) {
     for (const scheme of ['light', 'dark']) {
       test(`captures standalone and framed 390x700 ${scheme} screenshots`, async () => {

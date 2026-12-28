@@ -67,14 +67,19 @@ it('keeps the directory heading and actions outside the scrolling section naviga
   expect(navigation.get('[aria-current="true"]').text()).toBe('Images')
 })
 
-// On a phone the rail is rows of entries, a group heading above its own: an entry as wide as the rail
-// takes a line of its own and pushes the open page out of the rail's height.
-it('lays the entries of a group side by side on phones, under the group heading', () => {
+// On a phone the rail is a two-column grid of entries under each group heading: an entry as wide as
+// the rail takes a line of its own and pushes the open page out of the rail's height, while flex-wrap
+// strands the last item alone on a trailing row.
+it('lays the entries of a group in a two-column grid on phones, under the group heading', () => {
   const css = readFileSync(resolve(__dirname, '../package/kx-settings-rail.css'), 'utf8')
   const start = css.indexOf('@media (max-width: 640px)')
   const phone = css.slice(start, css.indexOf('\n}\n', start))
-  expect(phone).toMatch(/\.kx-settings-rail-item\s*{[^}]*width:\s*auto/)
-  expect(phone).toMatch(/\.kx-settings-rail-group\s*{[^}]*flex-basis:\s*100%/)
+  expect(phone).toMatch(/\.kx-settings-rail-section\s*{[^}]*display:\s*grid/)
+  expect(phone).toMatch(/\.kx-settings-rail-section\s*{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+  expect(phone).toMatch(/\.kx-settings-rail-item\s*{[^}]*width:\s*100%/)
+  expect(phone).toMatch(/\.kx-settings-rail-item\s*{[^}]*min-width:\s*0/)
+  expect(phone).toMatch(/\.kx-settings-rail-group\s*{[^}]*grid-column:\s*1\s*\/\s*-1/)
+  expect(phone).toMatch(/\.kx-settings-rail:not\(\.kx-settings-rail-framed\)\s+\.kx-settings-rail-section\s*{[^}]*display:\s*grid/)
 })
 
 it('names its entries in text alone on phones, tall enough for a finger', () => {

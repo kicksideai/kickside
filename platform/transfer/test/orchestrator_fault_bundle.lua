@@ -7,8 +7,12 @@ return {
     end,
     read_header = function(_storage, _path)
         local parts = {}
-        for _, name in ipairs(state.part_names()) do parts[#parts + 1] = { name = name, len = 2 } end
-        return { data_offset = 0, components = {
+        local lens = state.get_part_lens()
+        for i, name in ipairs(state.part_names()) do
+            local len = (lens ~= nil) and lens[i] or 2
+            parts[#parts + 1] = { name = name, len = len }
+        end
+        return { data_offset = state.get_data_offset(), components = {
             { component_id = "original-component", shell = {}, has_portable = state.has_portable(),
                 parts = parts },
         } }, nil

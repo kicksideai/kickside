@@ -6,8 +6,12 @@ local security = require("security")
 local funcs = require("funcs")
 local json = require("json")
 local uuid = require("uuid")
+local sql = require("sql")
+local fs = require("fs")
 local component = require("component")
 local bundle = require("bundle")
+local orchestrator = require("orchestrator")
+local http_errors = require("http_errors")
 
 local COMPONENT_SERVICE = "kickside.component:component_service"
 local EXPORTABLE_IMPL = "app:test_exportable_binding"
@@ -142,6 +146,94 @@ local function define_tests()
                 test.eq(parsed.components[1].component_id, comp_id)
                 test.eq(parsed.components[1].impl_id, EXPORTABLE_IMPL)
             end
+        end)
+
+        test.it("rejects a truncated KXB1 bundle with HTTP 400 and creates zero components", function()
+            local export_res = invoke_http(owner_id, {
+                action = "export",
+                body = json.encode({ component_ids = { comp_id } }),
+            })
+            test.eq(export_res.status, 200)
+            local parsed, perr = bundle.parse(export_res.body)
+            test.is_nil(perr)
+            test.not_nil(parsed)
+
+            -- Build a valid KXB1 bundle with a 64-byte data part, then truncate it mid-part.
+            local full_bytes = bundle.build({
+                {
+                    component_id = parsed.components[1].component_id,
+                    impl_id = parsed.components[1].impl_id,
+                    shell = parsed.components[1].shell,
+                    has_portable = true,
+                    parts = { { name = "data/nodes.jsonl", bytes = string.rep("x", 64) } },
+                },
+            })
+            local truncated = string.sub(full_bytes, 1, #full_bytes - 32)
+
+            local storage, ferr = fs.get("app:uploads")
+            test.is_nil(ferr)
+            test.not_nil(storage)
+            local stg: any = storage
+            local path = "truncated-" .. uuid.v7() .. ".kxb"
+            local f, oerr = stg:open(path, "w")
+            test.is_nil(oerr)
+            test.not_nil(f)
+            local fh: any = f
+            fh:write(truncated)
+            fh:close()
+
+            local db, derr = sql.get("app:db")
+            test.is_nil(derr)
+            local conn: any = db
+            local before_rows, berr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
+            test.is_nil(berr)
+            local before_count = tonumber(before_rows[1].cnt)
+
+            local result, ierr = orchestrator.import_file(storage, path, { storage_id = "app:uploads" })
+            local _, rerr = stg:remove(path)
+            test.is_nil(rerr)
+
+            test.is_nil(result)
+            test.not_nil(ierr)
+            test.is_true(errors.is(ierr, errors.INVALID), tostring(ierr))
+            test.eq(http_errors.classify(ierr), 400)
+            test.eq(((ierr :: error):details() or {}).code, "transfer_truncated_bundle")
+
+            local after_rows, aerr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
+            conn:release()
+            test.is_nil(aerr)
+            test.eq(tonumber(after_rows[1].cnt), before_count)
+        end)
+
+        test.it("omits components with deleting_at set from GET /transfer/exportable", function()
+            local deleting_reg = component_call(owner_id, "register", {
+                impl_id = EXPORTABLE_IMPL,
+                private_context = { note = "deleting-filter-test" },
+                meta = { title = "Deleting Exportable Component " .. suffix },
+            })
+            assert(deleting_reg and deleting_reg.success, "register deleting component failed")
+            local deleting_id = tostring(deleting_reg.component_id)
+
+            local before = invoke_http(owner_id, { action = "list_exportable" })
+            test.eq(before.status, 200)
+            test.is_true(has_component(before.body.components, deleting_id))
+            test.is_true(has_component(before.body.components, comp_id))
+
+            local db, derr = sql.get("app:db")
+            test.is_nil(derr)
+            local conn: any = db
+            local _, uerr = conn:execute(
+                "UPDATE kickside_components SET deleting_at = $1 WHERE component_id = $2",
+                { "2026-12-28T20:00:00Z", deleting_id }
+            )
+            conn:release()
+            test.is_nil(uerr)
+
+            local after = invoke_http(owner_id, { action = "list_exportable" })
+            test.eq(after.status, 200)
+            test.is_true(after.body.success)
+            test.is_false(has_component(after.body.components, deleting_id))
+            test.is_true(has_component(after.body.components, comp_id))
         end)
     end)
 end

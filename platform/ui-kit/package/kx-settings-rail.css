@@ -37,14 +37,17 @@
     flex: 0 0 auto; overflow: visible; flex-direction: row; flex-wrap: wrap; gap: 6px;
     border-right: none; border-bottom: 1px solid var(--p-content-border-color);
   }
-  .kx-settings-rail-section { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
-  /* The heading takes its own line and the entries share the next one. */
-  .kx-settings-rail-group { flex-basis: 100%; margin: 0 6px 0 10px; }
-  .kx-settings-rail-item { width: auto; min-height: 40px; }
+  .kx-settings-rail-section {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 6px;
+    flex: 0 0 100%;
+  }
+  /* The heading takes its own line and the entries share a two-column grid below it. */
+  .kx-settings-rail-group { grid-column: 1 / -1; margin: 0 6px 0 10px; }
+  .kx-settings-rail-item { width: 100%; min-width: 0; min-height: 40px; }
   /* The width of a phone goes to the names. */
   .kx-settings-rail-icon { display: none; }
   .kx-settings-rail:not(.kx-settings-rail-framed) .kx-settings-rail-section {
-    display: flex; flex: 0 0 100%;
+    display: grid; flex: 0 0 100%;
   }
   /* One scroll area on a phone: the settings shell scrolls, the rail and its content pane match their content height. */
   .kx-settings-shell:has(> .kx-settings-rail-standalone > .kx-settings-rail, > .kx-rail.kx-settings-list-rail) {
@@ -64,9 +67,11 @@
   .kx-settings-shell.kx-shell { grid-template-columns: minmax(0, 1fr); }
   .kx-rail.kx-settings-list-rail { flex: 0 0 auto; }
   .kx-settings-rail-framed { gap: 8px; }
-  .kx-settings-rail-framed .kx-settings-rail-section { flex-flow: row wrap; gap: 4px; }
-  .kx-settings-rail-framed .kx-settings-rail-group { flex-basis: 100%; }
-  .kx-settings-rail-framed .kx-settings-rail-item { width: auto; }
+  .kx-settings-rail-framed .kx-settings-rail-section {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 4px;
+  }
+  .kx-settings-rail-framed .kx-settings-rail-group { grid-column: 1 / -1; }
+  .kx-settings-rail-framed .kx-settings-rail-item { width: 100%; min-width: 0; }
 }
 
 /* System directory rows follow the Security roles list. ListRail supplies the shared shell and header. */

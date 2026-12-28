@@ -6,8 +6,8 @@ modules:
       version: 0.5.139
       hash: 6b4913349bf431b85c977404d3a290f0088c82b12eca34dec024f44cc65e0568
     - name: kickside/agent-onboarding
-      version: 0.1.18
-      hash: ad6b9f563c762a256e99561e5561630a9a1c48212d51aa307df31c59bbce0533
+      version: 0.1.22
+      hash: 855396a4cc28bf360791b3d83d36dff1a7dea1ab923b324e9319853faa8a05e2
     - name: kickside/agents
       version: 0.2.38
       hash: 77c298bfd6ce43d51a28ac490ee830b3cc5a4c8a68b18fba84b677d37748a2d9
@@ -114,14 +114,14 @@ modules:
       version: 0.3.58
       hash: 6af93b42bb9d30cee853f317e63060ef9f1233fdc5ca5ca02ce42653dbe63578
     - name: kickside/users
-      version: 0.2.52
-      hash: 583be654c78343020dfe6821d389705dbbe9c728383849e88d9ab39872b691b9
+      version: 0.2.62
+      hash: c046d0b896365762f60ffbe1d3967f84b687b6de9f7bb2d00f918ac6cbdc7f21
     - name: kickside/widgets
       version: 0.1.83
       hash: 6c501484ec5b092ab1221a6e878cbbd0e2ba854d894c5745011e0ea103f51b3e
     - name: wippy/agent
-      version: 0.5.24
-      hash: a1a598c2f2016965ceb86efcdbca60542555c6375568c10246084bca2499294f
+      version: 0.5.25
+      hash: 1874d99af71d2c9cfc16d4e302223ee49f7003a0362e34370aa0dbf1a79c29b8
     - name: wippy/bootloader
       version: 0.3.18
       hash: c7e71b358539b450b49b55e725f60f2dac8218e1c596cf3a473ce71e36b10a9b
