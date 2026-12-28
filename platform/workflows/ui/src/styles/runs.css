@@ -161,8 +161,8 @@
 }
 .wf-timeline-btn:hover { background: color-mix(in srgb, var(--p-text-color) 6%, transparent); }
 .wf-timeline-btn:focus-visible {
-  outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color));
-  outline-offset: -2px;
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: calc(-1 * var(--p-focus-ring-offset));
 }
 .wf-timeline-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .wf-timeline-go { width: 13px; height: 13px; flex: none; color: var(--wf-muted); opacity: 0.7; }

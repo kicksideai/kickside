@@ -38,8 +38,8 @@
 }
 .wf-ins-tab:hover { color: var(--p-text-color); }
 .wf-ins-tab:focus-visible {
-  outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color));
-  outline-offset: -2px;
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: calc(-1 * var(--p-focus-ring-offset));
   border-radius: 5px 5px 0 0;
 }
 .wf-ins-tab.is-active {
