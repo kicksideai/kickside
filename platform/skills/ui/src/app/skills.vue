@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ComponentDeletion from '@kickside/ui-kit/ComponentDeletion.vue'
 import { useComponentDeletion } from '@kickside/ui-kit/useComponentDeletion'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useHostVisibilityRefresh } from '@wippy-fe/webcomponent-vue'
 import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
@@ -103,6 +103,7 @@ const form = ref({ name: '', description: '', body: '', status: 'active', icon: 
 
 // ── version history (edit mode) ──
 const versions = ref<SkillVersion[]>([])
+const versionsError = ref('')
 const previewVersion = ref<number | null>(null)
 const previewBody = ref('')
 const previewMeta = ref<Skill | null>(null)
@@ -113,6 +114,7 @@ function openCreate() {
   head.value = null
   editFiles.value = []
   versions.value = []
+  versionsError.value = ''
   resetPreview()
   form.value = { name: '', description: '', body: '', status: 'active', icon: DEFAULT_ICON }
   formError.value = ''
@@ -124,6 +126,7 @@ async function openEdit(s: Skill) {
   head.value = null
   editFiles.value = []
   versions.value = []
+  versionsError.value = ''
   resetPreview()
   formError.value = ''
   form.value = {
@@ -145,8 +148,9 @@ async function openEdit(s: Skill) {
   }
   try {
     versions.value = await fetchVersions(s.skill_id)
-  } catch {
+  } catch (e) {
     versions.value = []
+    versionsError.value = errMsg(e, 'could not load version history')
   }
 }
 
@@ -205,6 +209,7 @@ function closeEdit() {
   editing.value = null
   head.value = null
   versions.value = []
+  versionsError.value = ''
   resetPreview()
   formError.value = ''
 }
@@ -219,7 +224,7 @@ async function save() {
   formError.value = ''
   try {
     if (editing.value) {
-      const { data } = await api.patch(`/api/v1/skills/${editing.value.skill_id}`, {
+      const { data } = await api.patch(`/api/v1/skills/${encodeURIComponent(editing.value.skill_id)}`, {
         body: form.value.body,
         description: form.value.description,
         status: form.value.status,
@@ -255,22 +260,47 @@ const shareOpen = ref(false)
 const shareTarget = ref<Skill | null>(null)
 const shareHost = ref<HTMLElement | null>(null)
 let shareEl: HTMLElement | null = null
+let shareMountSeq = 0
+let shareMounted = true
+
+function teardownShare() {
+  shareMountSeq++
+  if (shareEl) {
+    shareEl.removeEventListener('close', closeShare)
+    shareEl.remove()
+    shareEl = null
+  }
+}
 
 function openShare(s: Skill) {
   shareTarget.value = s
   shareOpen.value = true
 }
 function closeShare() {
+  teardownShare()
   shareOpen.value = false
   shareTarget.value = null
 }
 
 async function mountShare() {
   const s = shareTarget.value
-  if (!shareHost.value || !s) return
-  shareHost.value.innerHTML = ''
+  const hostEl = shareHost.value
+  if (!hostEl || !s) return
+  teardownShare()
+  const seq = shareMountSeq
+  hostEl.innerHTML = ''
   if (!customElements.get('kickside-share')) {
-    try { await loadByTagName('kickside-share', { timeoutMs: 8000 }) } catch { /* inert if undefined */ }
+    try {
+      await loadByTagName('kickside-share', { timeoutMs: 8000 })
+    } catch (e) {
+      if (!shareMounted || seq !== shareMountSeq) return
+      error.value = errMsg(e, 'Could not load sharing dialog.')
+      closeShare()
+      return
+    }
+  }
+  if (!shareMounted || seq !== shareMountSeq || !shareOpen.value || !shareHost.value || shareTarget.value?.skill_id !== s.skill_id) {
+    return
   }
   const el = document.createElement('kickside-share')
   el.setAttribute('config', JSON.stringify({
@@ -286,7 +316,12 @@ async function mountShare() {
 
 watch([shareOpen, shareHost], async () => {
   if (shareOpen.value && shareHost.value) await mountShare()
-  else if (!shareOpen.value && shareEl) { shareEl = null }
+  else if (!shareOpen.value) teardownShare()
+})
+
+onBeforeUnmount(() => {
+  shareMounted = false
+  teardownShare()
 })
 
 // ─── delete (host confirm) ──────────────────────────────────────────────
@@ -301,7 +336,7 @@ async function askRemove(s: Skill) {
   })
   if (!ok) return
   try {
-    const { data } = await api.delete(`/api/v1/skills/${s.skill_id}`)
+    const { data } = await api.delete(`/api/v1/skills/${encodeURIComponent(s.skill_id)}`)
     if (!data?.success) throw new Error(data?.error || 'delete failed')
     acceptDeletion(s.skill_id, data)
     host.toast({ severity: 'success', summary: 'Deletion accepted', detail: s.name || 'skill' })
@@ -463,6 +498,10 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
                 <p v-if="fileError" role="alert">{{ fileError }}</p>
                 <pre v-if="fileContent" class="kx-file-content">{{ fileContent }}</pre>
               </div>
+            </div>
+
+            <div v-if="editing && versionsError" class="kx-err inline" role="alert" data-testid="skills-versions-error">
+              {{ versionsError }}
             </div>
 
             <div v-if="editing && versions.length" class="kx-field">

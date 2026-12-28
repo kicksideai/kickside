@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
 import Select from 'primevue/select'
 import { loadByTagName } from '@wippy-fe/proxy'
@@ -81,6 +81,12 @@ function seedFromTransform(t: Transform | undefined): void {
 seedFromTransform(asObject(p.value?.value) as Transform | undefined)
 
 onMounted(() => { loadByTagName(MODEL_TAG, { timeoutMs: 8000 }).catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause) }) })
+onBeforeUnmount(() => {
+  if (validateTimer) {
+    clearTimeout(validateTimer)
+    validateTimer = undefined
+  }
+})
 
 // The live transform config for the current choice.
 function buildTransform(): Transform {

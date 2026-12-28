@@ -14,12 +14,21 @@ interface AutomationDataOptions {
 }
 
 export function useAutomationData({ automations, types, loading, error, parentId, syncRealtimeSubscriptions }: AutomationDataOptions) {
+  let typesError = ''
+
   async function fetchTypes() {
+    typesError = ''
     try {
       const { data } = await api.get('/api/v1/automations/types')
-      types.value = data?.success ? (data.types || []) : []
-    } catch {
+      if (!data?.success) throw new Error(errMsg({ response: { data } }, 'failed to load automation types'))
+      types.value = data.types || []
+    } catch (e) {
       types.value = []
+      const status = (e as { response?: { status?: number } } | null)?.response?.status
+      if (status !== 404) {
+        typesError = errMsg(e, 'failed to load automation types')
+        error.value = typesError
+      }
     }
   }
 
@@ -46,6 +55,7 @@ export function useAutomationData({ automations, types, loading, error, parentId
   async function reload() {
     await fetchTypes()
     await fetchAutomations()
+    if (!error.value && typesError) error.value = typesError
   }
 
   return { fetchTypes, fetchAutomations, reload }

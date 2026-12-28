@@ -1,4 +1,4 @@
-import { ref, nextTick } from 'vue'
+import { getCurrentInstance, nextTick, onUnmounted, ref } from 'vue'
 import type { useApi, useHost, useWippy } from '../composables/useWippy'
 
 export interface AccountItem {
@@ -18,24 +18,50 @@ export function useShellAccount(
   const profileWcOpen = ref(false)
   const profileWcHost = ref<HTMLElement | null>(null)
   let profileEl: HTMLElement | null = null
+  let modalSeq = 0
+
+  function handleUpdated() {
+    void fetchMe()
+  }
 
   function teardownProfile() {
-    if (profileEl) { profileEl.remove(); profileEl = null }
+    if (profileEl) {
+      profileEl.removeEventListener('close', closeProfile)
+      profileEl.removeEventListener('updated', handleUpdated)
+      profileEl.remove()
+      profileEl = null
+    }
   }
-  function closeProfile() { teardownProfile(); profileWcOpen.value = false }
+  function closeProfile() {
+    modalSeq++
+    teardownProfile()
+    profileWcOpen.value = false
+  }
 
   async function openComponentModal(tag: string) {
+    const seq = ++modalSeq
+    teardownProfile()
     profileWcOpen.value = true
     await nextTick()
-    if (!profileWcHost.value) return
+    if (seq !== modalSeq || !profileWcOpen.value || !profileWcHost.value) return
     try {
       await instance.loadByTagName(tag)
+      if (seq !== modalSeq || !profileWcOpen.value || !profileWcHost.value) return
       const element = document.createElement(tag)
       element.addEventListener('close', closeProfile)
-      element.addEventListener('updated', () => { void fetchMe() })
+      element.addEventListener('updated', handleUpdated)
       profileWcHost.value.replaceChildren(element)
       profileEl = element
-    } catch { closeProfile() }
+    } catch {
+      if (seq === modalSeq) closeProfile()
+    }
+  }
+
+  if (getCurrentInstance()) {
+    onUnmounted(() => {
+      modalSeq++
+      teardownProfile()
+    })
   }
 
   function openProfile() { return openComponentModal('kickside-profile') }

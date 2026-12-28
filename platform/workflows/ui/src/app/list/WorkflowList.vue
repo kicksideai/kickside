@@ -7,7 +7,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import Dialog from 'primevue/dialog'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useHostVisibilityRefresh, useProps } from '@wippy-fe/webcomponent-vue'
 import {
@@ -34,7 +34,7 @@ import WorkflowListHeader from './WorkflowListHeader.vue'
 import WorkflowTable from './WorkflowTable.vue'
 import WorkflowCards from './WorkflowCards.vue'
 import ImportModal from './ImportModal.vue'
-import { mountWorkflowShare } from '../share'
+import { mountWorkflowShare, type WorkflowShareHandle } from '../share'
 
 const emit = defineEmits<{ (e: 'open', id: string, title?: string): void }>()
 
@@ -459,18 +459,42 @@ async function confirmDelete() {
   }
 }
 
+let shareHandle: WorkflowShareHandle | null = null
+let shareSeq = 0
+let shareAlive = true
+
 async function openShare(row: WorkflowRow) {
   const actions = Array.from(rootEl.value?.querySelectorAll<HTMLElement>('button[aria-label]') ?? [])
     .find((button) => button.getAttribute('aria-label') === `Actions for ${row.title}`) ?? null
   rememberOverlayInvoker(actions)
+  shareHandle?.dispose()
+  shareHandle = null
+  const seq = ++shareSeq
   shareTarget.value = row
   await nextTick()
-  if (shareHost.value) await mountWorkflowShare(shareHost.value, row.id, row.title, closeShare)
+  if (!shareAlive || seq !== shareSeq || !shareHost.value) return
+  const handle = await mountWorkflowShare(shareHost.value, row.id, row.title, closeShare, (msg) => {
+    error.value = msg
+  })
+  if (!shareAlive || seq !== shareSeq || !shareTarget.value) {
+    handle?.dispose()
+    return
+  }
+  shareHandle = handle
 }
 function closeShare() {
+  shareSeq++
+  shareHandle?.dispose()
+  shareHandle = null
   shareTarget.value = null
   void restoreOverlayFocusFallback()
 }
+onBeforeUnmount(() => {
+  shareAlive = false
+  shareSeq++
+  shareHandle?.dispose()
+  shareHandle = null
+})
 
 function openRow(id: string) {
   const hit = rows.value.find((r) => r.id === id)

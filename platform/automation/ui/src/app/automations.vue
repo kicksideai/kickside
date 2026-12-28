@@ -246,7 +246,7 @@ async function runAction(a: Automation, method: string) {
     : ''
   if (control) pendingControlIds.set(requestKey, requestId)
   try {
-    const { data } = await api.post(`/api/v1/automations/${a.id}/actions/${method}`,
+    const { data } = await api.post(`/api/v1/automations/${encodeURIComponent(a.id)}/actions/${encodeURIComponent(method)}`,
       control ? { request_id: requestId } : {})
     if (!data?.success) {
       error.value = errMsg({ response: { data } }, `${method} failed`)
@@ -307,7 +307,7 @@ async function doRemove() {
   try {
     const opts = deleteOptions(a)
     const body = opts.length ? { options: { ...deleteChoices.value } } : {}
-    const { data } = await api.delete(`/api/v1/automations/${a.id}`, { data: body })
+    const { data } = await api.delete(`/api/v1/automations/${encodeURIComponent(a.id)}`, { data: body })
     if (data?.success) {
       if (drawerId.value === a.id) drawerId.value = ''
       acceptDeletion(a.id, data)

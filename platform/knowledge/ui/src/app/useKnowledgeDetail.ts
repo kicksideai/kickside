@@ -122,7 +122,7 @@ export function useKnowledgeDetail({ detail, detailUnsub, kbs, engines, engineFo
     unmountDetailWc()
     if (pushUrl) pushRoute(id)
     try {
-      const { data } = await api.get(`/api/v1/knowledge/${id}`)
+      const { data } = await api.get(`/api/v1/knowledge/${encodeURIComponent(id)}`)
       if (!isActiveDetail(seq, id)) return
       if (data?.success) {
         const snapshot = { ...detail.value, ...data } as KbDetail
@@ -148,7 +148,7 @@ export function useKnowledgeDetail({ detail, detailUnsub, kbs, engines, engineFo
     const seq = ++detailRequestSeq
     detailError.value = ''
     try {
-      const { data } = await api.get(`/api/v1/knowledge/${id}`)
+      const { data } = await api.get(`/api/v1/knowledge/${encodeURIComponent(id)}`)
       if (!isActiveDetail(seq, id)) return
       if (data?.success) {
         const snapshot = { ...detail.value, ...data } as KbDetail

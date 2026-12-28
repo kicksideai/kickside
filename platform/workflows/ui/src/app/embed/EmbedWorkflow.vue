@@ -51,12 +51,12 @@ let visibilityOff: (() => void) | null = null
 let refreshInFlight = false
 
 // ── Derived ─────────────────────────────────────────────────────────────────
-const editorHref = computed(() => (selected.value ? `/workflows/${selected.value.id}` : ''))
+const editorHref = computed(() => (selected.value ? `/workflows/${encodeURIComponent(selected.value.id)}` : ''))
 // A bare anchor to /workflows/<id> leaves the app shell (views serve under
 // /c/<view>/…) and renders blank. Keep the href for accessibility, but route the
 // click through the shell's navigate channel so it resolves the canonical route in place.
 function openEditor() {
-  if (selected.value) emit('navigate', { route: `/workflows/${selected.value.id}` })
+  if (selected.value) emit('navigate', { route: `/workflows/${encodeURIComponent(selected.value.id)}` })
 }
 const inputSchema = computed(() => selected.value?.input_schema)
 const startHasFields = computed(() => schemaHasProps(inputSchema.value))

@@ -1,5 +1,5 @@
 import { W as o, l as i, P as s } from "./wc-runtime-DYOSFvWw.js";
-import { s as r } from "./styles-Zqsyw_DM.js";
+import { s as r } from "./styles-B2geiTKw.js";
 import { define as n } from "@wippy-fe/proxy";
 class e extends o {
   static get wippyConfig() {
@@ -10,7 +10,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./ModelSetup-BTlovrZQ.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading model setup…", failed: "Could not load the model setup. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./ModelSetup-D4zSvp2Q.js").then((t) => ({ rootComponent: t.default, plugins: [s] })), { surface: "compact", loading: "Loading model setup…", failed: "Could not load the model setup. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

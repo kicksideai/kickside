@@ -1,5 +1,5 @@
-import { nextTick, type Ref } from 'vue'
-import { mountWorkflowShare } from '../share'
+import { nextTick, onBeforeUnmount, getCurrentInstance, type Ref } from 'vue'
+import { mountWorkflowShare, type WorkflowShareHandle } from '../share'
 import { ADD_TRIGGER_PUBLISH_FIRST, canAddTrigger } from '../panels/add-trigger'
 
 interface CanvasOverlayActionsOptions {
@@ -27,16 +27,43 @@ export function useCanvasOverlayActions(options: CanvasOverlayActionsOptions) {
     restoreOverlayFocusFallback, openRunDialog, closeSim, toggleRunsPanel,
   } = options
 
+  let shareHandle: WorkflowShareHandle | null = null
+  let shareSeq = 0
+  let shareAlive = true
+
   async function openShare(invoker: HTMLElement | null = null) {
     clearIntentOverlays()
     rememberOverlayInvoker(invoker)
+    shareHandle?.dispose()
+    shareHandle = null
+    const seq = ++shareSeq
     shareOpen.value = true
     await nextTick()
-    if (shareHost.value) await mountWorkflowShare(shareHost.value, workflowId, 'Workflow', closeShare)
+    if (!shareAlive || seq !== shareSeq || !shareHost.value) return
+    const handle = await mountWorkflowShare(shareHost.value, workflowId, 'Workflow', closeShare, (msg) => {
+      error.value = msg
+    })
+    if (!shareAlive || seq !== shareSeq || !shareOpen.value) {
+      handle?.dispose()
+      return
+    }
+    shareHandle = handle
   }
   function closeShare() {
+    shareSeq++
+    shareHandle?.dispose()
+    shareHandle = null
     shareOpen.value = false
     void restoreOverlayFocusFallback()
+  }
+
+  if (getCurrentInstance()) {
+    onBeforeUnmount(() => {
+      shareAlive = false
+      shareSeq++
+      shareHandle?.dispose()
+      shareHandle = null
+    })
   }
 
   function toggleHistory(invoker: HTMLElement | null = null) {

@@ -74,7 +74,7 @@ export async function createCredential(args: CreateArgs): Promise<MintedCredenti
 // untouched on the server.
 export async function updateCredential(id: string, args: { label?: string }): Promise<void> {
   try {
-    const { data } = await api.patch(`/api/v1/mcp/credentials/${id}`, args)
+    const { data } = await api.patch(`/api/v1/mcp/credentials/${encodeURIComponent(id)}`, args)
     if (!data?.success) throw new Error(data?.error || 'update failed')
   } catch (e) {
     throw new Error(errMsg(e, 'could not update credential'))
@@ -83,7 +83,7 @@ export async function updateCredential(id: string, args: { label?: string }): Pr
 
 export async function deleteCredential(id: string): Promise<void> {
   try {
-    const { data } = await api.delete('/api/v1/mcp/credentials/' + id)
+    const { data } = await api.delete(`/api/v1/mcp/credentials/${encodeURIComponent(id)}`)
     if (!data?.success) throw new Error(data?.error || 'delete failed')
   } catch (e) {
     throw new Error(errMsg(e, 'could not delete credential'))

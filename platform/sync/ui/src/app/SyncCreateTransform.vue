@@ -21,7 +21,6 @@ const props = defineProps<{
   inputShape: string
   hint: string
   value: string
-  generationPolicy?: string | Record<string, unknown>
 }>()
 const emit = defineEmits<{
   (e: 'transform-confirmed', ev: Event): void
@@ -52,7 +51,6 @@ function onConfirmed(e: Event) { emit('transform-confirmed', e) }
         :input-shape="props.inputShape"
         :hint="props.hint"
         :value="props.value"
-        :generation-policy="props.generationPolicy"
         @transform-confirmed="onConfirmed"
       />
     </template>

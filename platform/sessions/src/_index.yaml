@@ -80,6 +80,10 @@ entries:
           active-session-id:
             type: string
             description: Session currently selected in the app-owned chat panel.
+          artifacts-active:
+            type: boolean
+            default: false
+            description: Whether the cross-session artifact gallery owns the adjacent workspace.
 
   - name: artifacts_view
     kind: registry.entry

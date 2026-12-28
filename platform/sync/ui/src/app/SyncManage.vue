@@ -60,6 +60,18 @@ async function load() {
     loading.value = false
     return
   }
+  try {
+    await Promise.all([
+      loadByTagName(SCHEMA_FORM_TAG, { timeoutMs: 8000 }),
+      loadByTagName(TRANSFORM_ASSIST_TAG, { timeoutMs: 8000 }),
+    ])
+  } catch (e) {
+    const msg = errMsg(e, 'Unable to load required sync editor components.')
+    error.value = msg
+    emit('error', { message: msg, error: e })
+    loading.value = false
+    return
+  }
   const catalogError = await form.loadCatalog()
   if (catalogError) {
     error.value = catalogError
@@ -147,8 +159,6 @@ async function submit(input: SyncInput) {
 function cancel() { emit('close', {}) }
 
 onMounted(() => {
-  loadByTagName(SCHEMA_FORM_TAG, { timeoutMs: 8000 }).catch(() => {})
-  loadByTagName(TRANSFORM_ASSIST_TAG, { timeoutMs: 8000 }).catch(() => {})
   void load()
 })
 watch(automationId, (next, prev) => { if (next !== prev) void load() })

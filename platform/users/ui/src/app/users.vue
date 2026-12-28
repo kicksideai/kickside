@@ -232,7 +232,7 @@ async function saveUser() {
     if (editForm.value.full_name) updateData.full_name = editForm.value.full_name
     if (editForm.value.status) updateData.status = editForm.value.status
     if (!editingBot.value && editForm.value.password) updateData.password = editForm.value.password
-    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${userId}`, { ...updateData, groups: editForm.value.groups })
+    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${encodeURIComponent(userId)}`, { ...updateData, groups: editForm.value.groups })
     if (data.success) {
       showEdit.value = false
       if (data.reauthentication_required) {
@@ -269,7 +269,7 @@ async function askDelete(user: User) {
   error.value = ''
   try {
     const { data } = await api.delete<{ success?: boolean; error?: string; result?: { deletion_queued?: boolean } }>(
-      `/api/v1/users/${user.user_id}`)
+      `/api/v1/users/${encodeURIComponent(user.user_id)}`)
     if (data.success) {
       await fetchUsers(data.result?.deletion_queued ? user.user_id : undefined)
     } else {

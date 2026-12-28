@@ -218,4 +218,35 @@ describe('upload delivery URLs', () => {
     await state.openActive()
     expect(get).toHaveBeenLastCalledWith(part.raw_url, {responseType: 'blob'})
   })
+
+  it('surfaces a popup-blocked notice and revokes the blob URL when window.open returns null', async () => {
+    const deliveryError = ref('')
+    const state = useUploadArtifacts(deliveryError)
+    state.preview.value = original
+    get.mockResolvedValueOnce({ data: new Blob(['bytes']) } as never)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:blocked')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(window, 'open').mockReturnValueOnce(null)
+
+    await state.openActive()
+    expect(deliveryError.value).toContain('Pop-up was blocked')
+    expect(revoke).toHaveBeenCalledWith('blob:blocked')
+
+    get.mockResolvedValueOnce({ data: new Blob(['bytes']) } as never)
+    vi.spyOn(window, 'open').mockReturnValueOnce({} as Window)
+    await state.openActive()
+    expect(deliveryError.value).toBe('')
+  })
+
+  it('percent-encodes upload uuid when loading artifacts', async () => {
+    const state = useUploadArtifacts(ref(''))
+    const encodedUpload = { ...original, uuid: 'ns:id/a?b#c' }
+    get.mockResolvedValueOnce({ data: { success: true, artifacts: [] } } as never)
+    state.openPreview(encodedUpload)
+    await flushPromises()
+    expect(get).toHaveBeenCalledWith(
+      '/api/v1/uploads/ns%3Aid%2Fa%3Fb%23c/artifacts',
+      { params: { limit: 30, offset: 0 } },
+    )
+  })
 })

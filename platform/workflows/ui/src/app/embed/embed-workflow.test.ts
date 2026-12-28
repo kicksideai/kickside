@@ -53,4 +53,18 @@ describe('EmbedWorkflow mount', () => {
     expect(emit).toHaveBeenCalledWith('navigate', { route: '/workflows/wf-1' })
     wrapper.unmount()
   })
+
+  it('percent-encodes workflow ids in the editor link and navigate route', async () => {
+    emit.mockClear()
+    const id = 'ns:id/a?b#c'
+    propsRef.value = { flowId: id }
+    get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id, title: 'Encoded Flow', published_version: 2 } as unknown] } })
+    const wrapper = mount(EmbedWorkflow)
+    await flushPromises()
+    const link = wrapper.find('.wf-embed-open')
+    expect(link.attributes('href')).toBe('/workflows/ns%3Aid%2Fa%3Fb%23c')
+    await link.trigger('click')
+    expect(emit).toHaveBeenCalledWith('navigate', { route: '/workflows/ns%3Aid%2Fa%3Fb%23c' })
+    wrapper.unmount()
+  })
 })

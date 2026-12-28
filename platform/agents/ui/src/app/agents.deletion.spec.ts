@@ -38,7 +38,7 @@ it('clears a failed list read once a finished deletion is read back', async () =
     if (url === '/api/v1/components/agent') {
       return { data: { success: true, deleting_at: 'marked', deletion_job_id: 'job', deletion_job: { status: 'running', attempts: 1 } } } as never
     }
-    return { data: { success: false } } as never
+    return { data: { success: true } } as never
   })
   vi.mocked(api.delete).mockResolvedValue({ data: { success: true, in_progress: true, job_id: 'job' } } as never)
   vi.mocked(host.confirm).mockResolvedValue(true as never)
@@ -76,7 +76,7 @@ it('keeps the latest list read when an earlier read fails after it', async () =>
     if (url === '/api/v1/components/agent') {
       return { data: { success: true, deleting_at: 'marked', deletion_job_id: 'job', deletion_job: { status: 'running', attempts: 1 } } } as never
     }
-    return { data: { success: false } } as never
+    return { data: { success: true } } as never
   })
   vi.mocked(api.delete).mockResolvedValue({ data: { success: true, in_progress: true, job_id: 'job' } } as never)
   vi.mocked(host.confirm).mockResolvedValue(true as never)

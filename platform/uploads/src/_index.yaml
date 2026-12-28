@@ -255,6 +255,13 @@ entries:
       tag_name: kickside-uploads
       base_path: kickside-uploads
       entry_point: index.js
+      props:
+        type: object
+        properties:
+          route:
+            type: string
+            default: ""
+            description: "Path after the Uploads navigation base: empty for the list, or an upload UUID for its preview."
 
   - name: settings_storage_view
     kind: registry.entry

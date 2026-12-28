@@ -26,7 +26,7 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
     loading.value = true
     form.value = blank(false)
     try {
-      const { data } = await api.get(`/api/v1/user-agents/${id}`)
+      const { data } = await api.get(`/api/v1/user-agents/${encodeURIComponent(id)}`)
       if (data?.success && data.agent) {
         const d = data.agent
         form.value = {
@@ -101,7 +101,7 @@ export function useAgentFormPersistence({ form, maxTokens, valid, tab, blank, ag
     try {
       let savedId = currentId || ''
       if (currentId) {
-        const { data } = await api.put(`/api/v1/user-agents/${currentId}`, payload)
+        const { data } = await api.put(`/api/v1/user-agents/${encodeURIComponent(currentId)}`, payload)
         if (!data?.success) throw new Error(data?.error || 'save failed')
       } else {
         // Without the catalog the form shows no traits; the server then gives the agent its defaults.

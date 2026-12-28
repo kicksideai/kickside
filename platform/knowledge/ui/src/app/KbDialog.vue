@@ -4,7 +4,7 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
-import { api as proxyApi, loadByTagName } from '@wippy-fe/proxy'
+import { api as proxyApi, host, loadByTagName } from '@wippy-fe/proxy'
 import IconField from '@kickside/ui-kit/IconField.vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { errMsg } from '@kickside/ui-kit/errMsg'
@@ -59,6 +59,7 @@ const saving = ref(false)
 const formError = ref('')
 const modelRefused = ref(false)
 const fastReady = ref<boolean | null>(null)
+const canOpenModelsSettings = ref(false)
 const search = ref('')
 const form = ref({ name: '', description: '', icon: '', kb_type: '' })
 
@@ -246,6 +247,28 @@ watch(() => props.open && !isEdit.value && extractionModel.value === 'class:fast
     // Readiness may be inaccessible. Creation still reports the model requirement.
   }
 }, { immediate: true })
+watch(() => props.open && !isEdit.value && (fastModelMissing.value || modelRefused.value), async (showHint, _, onCleanup) => {
+  canOpenModelsSettings.value = false
+  if (!showHint) return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    const { data } = await props.api.get<{ success?: boolean; tabs?: { key?: string }[] }>('/api/v1/settings/tabs')
+    if (active && data?.success && Array.isArray(data.tabs)) {
+      canOpenModelsSettings.value = data.tabs.some((tab: { key?: string }) => tab?.key === 'models')
+    }
+  } catch {
+    if (active) canOpenModelsSettings.value = false
+  }
+}, { immediate: true })
+
+function openModelsSettings(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  close()
+  host.navigate('/system/models')
+}
+
 onBeforeUnmount(unmountCustomUi)
 
 onMounted(() => {
@@ -283,7 +306,7 @@ async function save() {
   modelRefused.value = false
   try {
     if (isEdit.value && props.target) {
-      const { data } = await props.api.put(`/api/v1/knowledge/${props.target.id}`, {
+      const { data } = await props.api.put(`/api/v1/knowledge/${encodeURIComponent(props.target.id)}`, {
         name: form.value.name,
         description: form.value.description,
         icon: form.value.icon,
@@ -476,7 +499,9 @@ function isEngineMissing(msg: string): boolean {
 
       <template #footer>
         <div v-if="!isEdit && (fastModelMissing || modelRefused)" class="kx-err inline kx-foot-err" role="status">
-          A model is required to create this knowledge base. Set one up in <a href="/system/models"><u>System → Models</u></a>.
+          A model is required to create this knowledge base. Set one up in
+          <a v-if="canOpenModelsSettings" href="/system/models" @click="openModelsSettings"><u>System → Models</u></a>
+          <span v-else>System → Models</span>.
         </div>
         <div v-else-if="formError" class="kx-err inline kx-foot-err">{{ formError }}</div>
         <Button type="button" label="Cancel" severity="secondary" outlined :disabled="saving" @click="close" />

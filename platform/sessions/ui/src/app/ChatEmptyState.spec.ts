@@ -203,20 +203,40 @@ describe('empty chat start', () => {
 })
 
 describe('empty chat start without agents', () => {
-  async function renderEmpty(isAdmin: boolean) {
+  async function renderEmpty(
+    isAdmin: boolean,
+    options: { navPaths?: string[]; settingsTabs?: string[] } = { navPaths: ['/system', '/agents'], settingsTabs: ['models'] },
+  ) {
     mocks.load.mockResolvedValue({ screen: defaultChatScreen('sessions'), groups: [] })
-    mocks.get.mockResolvedValue({ data: { security: { is_admin: isAdmin } } })
+    mocks.get.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/user/me') return { data: { security: { is_admin: isAdmin } } }
+      if (url === '/api/v1/nav/list') {
+        return { data: { success: true, items: (options.navPaths ?? []).map(path => ({ path })) } }
+      }
+      if (url === '/api/v1/settings/tabs') {
+        return { data: { success: true, tabs: (options.settingsTabs ?? []).map(key => ({ key })) } }
+      }
+      return { data: {} }
+    })
     const wrapper = mount(ChatEmptyState, { global: { plugins: [PrimeVue] } })
     await flushPromises()
     return wrapper
   }
 
-  it('tells an administrator to set up a model and create an agent, with links', async () => {
+  it('tells an administrator to set up a model and create an agent, with links when surfaces are available', async () => {
     const wrapper = await renderEmpty(true)
     expect(wrapper.text()).toContain('No agents yet')
     expect(wrapper.text()).not.toContain('contact your administrator')
     expect(wrapper.get('a[href="/system/models"]').text()).toContain('Models')
     expect(wrapper.get('a[href="/agents"]').text()).toContain('Agents')
+  })
+
+  it('degrades /system/models and /agents links to plain text when nav/settings surfaces are absent', async () => {
+    const wrapper = await renderEmpty(true, { navPaths: [], settingsTabs: [] })
+    expect(wrapper.text()).toContain('System → Models')
+    expect(wrapper.text()).toContain('Agents')
+    expect(wrapper.find('a[href="/system/models"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/agents"]').exists()).toBe(false)
   })
 
   it('keeps the contact line for a user who is not an administrator', async () => {

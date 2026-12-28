@@ -143,6 +143,12 @@ entries:
       base_path: kickside-skills
       entry_point: picker.js
       auto_register: false
+      props:
+        type: object
+        properties:
+          config:
+            type: object
+            description: "Capability context: { skill_ids: string[] }"
 
   # Module-owned nav entry: installing this module adds the Skills surface to the
   # nav; uninstalling removes it. The host bundle renders route_name "skills" by

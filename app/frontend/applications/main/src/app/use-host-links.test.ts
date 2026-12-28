@@ -106,12 +106,26 @@ describe('shell host links', () => {
     expect(host.navigate).not.toHaveBeenCalled()
   })
 
-  it.each(['/', '/sessions', '/sessions/abc', '/system/settings/profile', '/connections', '/inbox'])(
+  it.each(['/', '/sessions', '/sessions/abc', '/system/settings/profile'])(
     'pushes the named shell route %s without nav items', (href) => {
       navItems.value = []
       const { host, router } = setup()
       expect(click(anchor(href).label).defaultPrevented).toBe(true)
       expect(host.classifyLink.mock.results[0]?.value.kind).toBe('child-nav')
+      expect(router.push).toHaveBeenCalledExactlyOnceWith(href)
+      expect(host.navigate).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['/connections', '/inbox'])(
+    'only intercepts module-owned surface %s when present in nav items', (href) => {
+      navItems.value = []
+      const { host, router } = setup()
+      const { label } = anchor(href)
+      expect(click(label).defaultPrevented).toBe(false)
+      expect(router.push).not.toHaveBeenCalled()
+      navItems.value = [navItem(href)]
+      expect(click(label).defaultPrevented).toBe(true)
       expect(router.push).toHaveBeenCalledExactlyOnceWith(href)
       expect(host.navigate).not.toHaveBeenCalled()
     },

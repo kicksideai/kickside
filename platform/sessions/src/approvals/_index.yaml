@@ -88,3 +88,13 @@ entries:
       auto_register: false
       secure: false
       announced: true
+      props:
+        type: object
+        properties:
+          item-id: { type: string }
+          content: { type: string }
+          data-meta: { type: string }
+          data-status: { type: string }
+          data-action: { type: string }
+          data-created-at: { type: string }
+          data-resolved-at: { type: string }

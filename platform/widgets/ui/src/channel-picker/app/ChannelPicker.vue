@@ -26,6 +26,7 @@ interface Node {
   loaded: boolean
   loading: boolean
   expanded: boolean
+  error: string
   children: Node[]
 }
 interface Row { [k: string]: unknown }
@@ -39,6 +40,7 @@ const placeholder = computed(() => props.value?.placeholder || 'Select a channel
 const roots = ref<Node[]>([])
 const rootsLoaded = ref(false)
 const rootsLoading = ref(false)
+const loadError = ref('')
 const open = ref(false)
 const selected = ref<{ connection_id: string; channel_id: string } | null>(null)
 // The tree node behind the current selection, once resolved. Null while
@@ -60,6 +62,7 @@ function itemsOf(data: any): Row[] {
 async function loadRoots() {
   if (rootsLoading.value) return
   rootsLoading.value = true
+  loadError.value = ''
   try {
     const lists = providers.value.length ? providers.value : ['']
     const seen = new Set<string>()
@@ -67,6 +70,7 @@ async function loadRoots() {
     for (const p of lists) {
       const url = p ? `${connectionsSource.value}?provider=${encodeURIComponent(p)}&limit=100` : `${connectionsSource.value}?limit=100`
       const { data } = await api.get(url)
+      if (data?.success === false) throw new Error(String(data.error || 'Could not load connections.'))
       for (const r of itemsOf(data)) {
         // Only connections that expose channels (bind reply_provider) can host a
         // responder; skip dataflow connections so their resource trees never load.
@@ -79,14 +83,16 @@ async function loadRoots() {
         out.push({
           key: `c:${id}`, kind: 'connection', label: str(r.label) || id,
           connection_id: id, channel_id: '', resource_id: '',
-          expandable: true, loaded: false, loading: false, expanded: false, children: [],
+          expandable: true, loaded: false, loading: false, expanded: false, error: '', children: [],
         })
       }
     }
     roots.value = out
     rootsLoaded.value = true
+    loadError.value = ''
     emit('load', undefined)
   } catch (e) {
+    loadError.value = e instanceof Error && e.message ? e.message : 'Could not load connections.'
     emit('error', { message: 'failed to list connections', error: e })
   } finally {
     rootsLoading.value = false
@@ -138,6 +144,7 @@ function buildNodes(connectionId: string, parentKey: string, resources: Row[]): 
       loaded: hasKids || (isContainer && !drillable),
       loading: false,
       expanded: false,
+      error: '',
       children: childNodes,
     }
   }
@@ -147,13 +154,17 @@ function buildNodes(connectionId: string, parentKey: string, resources: Row[]): 
 async function loadChildren(node: Node) {
   if (node.loaded || node.loading) return
   node.loading = true
+  node.error = ''
   try {
     const body: Record<string, string> = {}
     if (node.kind !== 'connection' && node.resource_id) body[childArg.value] = node.resource_id
     const { data } = await api.post(discoverUrl(node.connection_id), body)
+    if (data?.success === false) throw new Error(String(data.error || 'Could not load channels.'))
     node.children = buildNodes(node.connection_id, node.key, itemsOf(data))
     node.loaded = true
+    node.error = ''
   } catch (e) {
+    node.error = e instanceof Error && e.message ? e.message : 'Could not load channels.'
     emit('error', { message: 'failed to load channels', error: e })
   } finally {
     node.loading = false
@@ -276,29 +287,49 @@ function toggleOpen() {
   <AnchoredPanel v-model:open="open" :anchor="ctrl" :min-width="280" :max-height="360">
     <div class="cp-pop">
     <div v-if="rootsLoading" class="cp-state"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading connections…</div>
+    <div v-else-if="loadError" class="cp-state cp-state--stack" role="alert" data-test="cp-load-err">
+      <span class="cp-err-text">{{ loadError }}</span>
+      <button type="button" class="cp-retry-btn" data-test="cp-retry" @click.stop="loadRoots">
+        <Icon icon="tabler:refresh" aria-hidden="true" />
+        <span>Retry</span>
+      </button>
+    </div>
     <div v-else-if="!roots.length" class="cp-state">No connections.</div>
     <div v-else class="cp-tree">
-      <button
-        v-for="row in visible"
-        :key="row.node.key"
-        type="button"
-        class="cp-row"
-        :class="[`cp-${row.node.kind}`, isSelected(row.node) && 'cp-row-on']"
-        :style="{ '--cp-depth': `${row.depth * 16}px` }"
-        @click="rowClick(row.node)"
-      >
-        <Icon
-          v-if="row.node.expandable"
-          :icon="row.node.loading ? 'tabler:loader-2' : (row.node.expanded ? 'tabler:chevron-down' : 'tabler:chevron-right')"
-          class="cp-twist"
-          :class="row.node.loading && 'spin'"
-          aria-hidden="true"
-        />
-        <span v-else class="cp-twist cp-twist-empty" aria-hidden="true" />
-        <Icon :icon="iconFor(row.node.kind)" class="cp-ico" aria-hidden="true" />
-        <span class="cp-label">{{ row.node.label }}</span>
-        <Icon v-if="isSelected(row.node)" icon="tabler:check" class="cp-check" aria-hidden="true" />
-      </button>
+      <template v-for="row in visible" :key="row.node.key">
+        <button
+          type="button"
+          class="cp-row"
+          :class="[`cp-${row.node.kind}`, isSelected(row.node) && 'cp-row-on']"
+          :style="{ '--cp-depth': `${row.depth * 16}px` }"
+          @click="rowClick(row.node)"
+        >
+          <Icon
+            v-if="row.node.expandable"
+            :icon="row.node.loading ? 'tabler:loader-2' : (row.node.expanded ? 'tabler:chevron-down' : 'tabler:chevron-right')"
+            class="cp-twist"
+            :class="row.node.loading && 'spin'"
+            aria-hidden="true"
+          />
+          <span v-else class="cp-twist cp-twist-empty" aria-hidden="true" />
+          <Icon :icon="iconFor(row.node.kind)" class="cp-ico" aria-hidden="true" />
+          <span class="cp-label">{{ row.node.label }}</span>
+          <Icon v-if="isSelected(row.node)" icon="tabler:check" class="cp-check" aria-hidden="true" />
+        </button>
+        <div
+          v-if="row.node.expanded && row.node.error"
+          class="cp-state cp-state--stack cp-branch-err"
+          role="alert"
+          data-test="cp-branch-err"
+          :style="{ '--cp-depth': `${(row.depth + 1) * 16}px` }"
+        >
+          <span class="cp-err-text">{{ row.node.error }}</span>
+          <button type="button" class="cp-retry-btn" data-test="cp-branch-retry" @click.stop="loadChildren(row.node)">
+            <Icon icon="tabler:refresh" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      </template>
     </div>
     </div>
   </AnchoredPanel>

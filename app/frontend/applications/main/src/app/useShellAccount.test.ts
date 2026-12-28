@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { useShellAccount } from './useShellAccount'
 
-function setup(post: () => Promise<unknown>) {
+function setup(post: () => Promise<unknown>, loadByTagName: (tag: string) => Promise<void> = vi.fn(async () => {})) {
   const order: string[] = []
   const api = {
-    get: vi.fn(),
+    get: vi.fn(async () => ({ data: { success: true, user: { id: 'u1', email: 'a@b.com', full_name: 'A B' } } })),
     post: vi.fn(async (...args: unknown[]) => { order.push('post'); return post.apply(null, args as []) }),
   }
   const host = {
@@ -13,8 +14,9 @@ function setup(post: () => Promise<unknown>) {
     toast: vi.fn(),
     handleError: vi.fn(),
   }
-  const account = useShellAccount(api as never, host as never, {} as never)
-  return { account, api, host, order }
+  const instance = { loadByTagName }
+  const account = useShellAccount(api as never, host as never, instance as never)
+  return { account, api, host, instance, order }
 }
 
 describe('Sign out', () => {
@@ -39,5 +41,58 @@ describe('Sign out', () => {
     await account.logout()
     expect(order).toEqual(['post', 'host.logout'])
     expect(host.toast).not.toHaveBeenCalled()
+  })
+})
+
+describe('Account component modal', () => {
+  it('ignores a stale out-of-order modal load when a newer modal opens first', async () => {
+    const resolvers: Record<string, () => void> = {}
+    const loadByTagName = vi.fn((tag: string) => new Promise<void>((resolve) => { resolvers[tag] = resolve }))
+    const { account } = setup(async () => ({}), loadByTagName)
+    const hostEl = document.createElement('div')
+    account.profileWcHost.value = hostEl
+
+    const first = account.openComponentModal('kickside-first-modal')
+    const second = account.openComponentModal('kickside-second-modal')
+    await Promise.resolve()
+    await Promise.resolve()
+
+    resolvers['kickside-second-modal']?.()
+    await second
+    expect(hostEl.children.length).toBe(1)
+    expect(hostEl.firstElementChild?.tagName.toLowerCase()).toBe('kickside-second-modal')
+
+    resolvers['kickside-first-modal']?.()
+    await first
+    expect(hostEl.children.length).toBe(1)
+    expect(hostEl.firstElementChild?.tagName.toLowerCase()).toBe('kickside-second-modal')
+  })
+
+  it('does not mount or throw when closed before loadByTagName resolves, and removes listeners on close', async () => {
+    let resolveLoad: (() => void) | undefined
+    const loadByTagName = vi.fn(() => new Promise<void>((resolve) => { resolveLoad = resolve }))
+    const { account, api } = setup(async () => ({}), loadByTagName)
+    const hostEl = document.createElement('div')
+    account.profileWcHost.value = hostEl
+
+    const pending = account.openComponentModal('kickside-profile')
+    await Promise.resolve()
+    await Promise.resolve()
+    account.closeProfile()
+    account.profileWcHost.value = null
+    resolveLoad?.()
+    await pending
+    expect(hostEl.children.length).toBe(0)
+    expect(account.profileWcOpen.value).toBe(false)
+
+    // Mount cleanly, then close and confirm event listeners are removed
+    loadByTagName.mockResolvedValueOnce(undefined)
+    account.profileWcHost.value = hostEl
+    await account.openComponentModal('kickside-profile')
+    const mounted = hostEl.firstElementChild!
+    account.closeProfile()
+    api.get.mockClear()
+    mounted.dispatchEvent(new Event('updated'))
+    expect(api.get).not.toHaveBeenCalled()
   })
 })

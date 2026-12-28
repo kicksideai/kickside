@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, ref } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
 import { api, on } from '@wippy-fe/proxy'
 import { useKnowledgeCatalog } from './useKnowledgeCatalog'
 import type { KbDetail } from './knowledge.types'
@@ -205,4 +205,51 @@ it('ignores unrelated components and surfaces a failed discovery read', async ()
   await flushPromises()
   expect(controller.catalogError.value).toBe('Catalog unavailable')
   expect(controller.kbs.value.map(kb => kb.id)).toEqual(['first'])
+})
+
+it('surfaces 5xx errors from loadEngines instead of silently collapsing to an empty list', async () => {
+  const { controller } = catalog()
+  vi.mocked(api.get).mockRejectedValueOnce({ response: { status: 500, data: { error: 'Engine registry failed' } } })
+  await controller.loadEngines()
+  expect(controller.engines.value).toEqual([])
+  expect(controller.error.value).toBe('Engine registry failed')
+
+  controller.error.value = ''
+  vi.mocked(api.get).mockRejectedValueOnce({ response: { status: 404, data: { error: 'not found' } } })
+  await controller.loadEngines()
+  expect(controller.engines.value).toEqual([])
+  expect(controller.error.value).toBe('')
+})
+
+it('percent-encodes knowledge base ids in useKnowledgeDetail requests', async () => {
+  const { useKnowledgeDetail } = await import('./useKnowledgeDetail')
+  const detail = ref<KbDetail | null>(null)
+  const detailUnsub = ref<(() => void) | null>(null)
+  const kbs = ref([])
+  const engines = ref([{ kb_type: 'records', label: 'Records' }])
+  let detailCtrl!: ReturnType<typeof useKnowledgeDetail>
+  const w = mount(defineComponent({
+    setup() {
+      detailCtrl = useKnowledgeDetail({
+        detail,
+        detailUnsub,
+        kbs,
+        engines,
+        engineFor: () => engines.value[0],
+        applyComponentMetaEvent: () => {},
+        route: computed(() => ''),
+        navigate: () => {},
+        loadEngines: async () => {},
+      })
+      return () => null
+    },
+  }))
+  vi.mocked(api.get).mockResolvedValueOnce({ data: { success: true, id: 'ns:id/a?b#c', name: 'Encoded' } } as never)
+  await detailCtrl.openDetail({ id: 'ns:id/a?b#c' }, false)
+  expect(api.get).toHaveBeenCalledWith('/api/v1/knowledge/ns%3Aid%2Fa%3Fb%23c')
+
+  vi.mocked(api.get).mockResolvedValueOnce({ data: { success: true, id: 'ns:id/a?b#c', name: 'Encoded 2' } } as never)
+  await detailCtrl.refreshOpenDetail()
+  expect(api.get).toHaveBeenCalledWith('/api/v1/knowledge/ns%3Aid%2Fa%3Fb%23c')
+  w.unmount()
 })

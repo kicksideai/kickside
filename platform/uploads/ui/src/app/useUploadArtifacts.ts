@@ -188,7 +188,12 @@ export function useUploadArtifacts(deliveryError: Ref<string>) {
     try {
       const url = await fetchBlobUrl(activeRawUrl(), activeName(), activePreviewSource(preview.value))
       if (url) {
-        window.open(url, '_blank', 'noopener')
+        const opened = window.open(url, '_blank', 'noopener')
+        if (!opened) {
+          URL.revokeObjectURL(url)
+          deliveryError.value = 'Pop-up was blocked by your browser. Allow pop-ups or use Download instead.'
+          return
+        }
         setTimeout(() => URL.revokeObjectURL(url), 60000)
       }
     } finally { busyAction.value = false }
@@ -200,7 +205,7 @@ export function useUploadArtifacts(deliveryError: Ref<string>) {
     setArtifactState(upload.uuid, { ...current, loading: true, error: '' })
     try {
       const offset = (toPage - 1) * PARTS_PER_PAGE
-      const response = await api.get(`/api/v1/uploads/${upload.uuid}/artifacts`, { params: { limit: PARTS_PER_PAGE, offset } })
+      const response = await api.get(`/api/v1/uploads/${encodeURIComponent(upload.uuid)}/artifacts`, { params: { limit: PARTS_PER_PAGE, offset } })
       const { data } = response
       if (!data.success) throw { response }
       const raw: UploadArtifact[] = data.artifacts || []

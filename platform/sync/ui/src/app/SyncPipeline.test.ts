@@ -56,4 +56,26 @@ describe('sync destination field editors', () => {
     expect(wrapper.find('wc-schema-form').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('does not bind a dead generation-policy attribute onto kickside-transform-assist', async () => {
+    const { default: SyncCreateTransform } = await import('./SyncCreateTransform.vue')
+    const wrapper = mount(SyncCreateTransform, {
+      props: {
+        canAssist: true,
+        detected: null,
+        transform: null,
+        samples: '[]',
+        sampleError: '',
+        sourceSchema: '{}',
+        sinkSchema: '{}',
+        inputShape: 'record',
+        hint: '',
+        value: '',
+      },
+      global: { stubs: { Icon: true } },
+    })
+    const assist = wrapper.get('[data-test="pl-transform"]')
+    expect(assist.attributes('generation-policy')).toBeUndefined()
+    wrapper.unmount()
+  })
 })

@@ -42,7 +42,7 @@ const detail = ref<KbDetail | null>(null)
 const catalog = useKnowledgeCatalog({ detail })
 const {
   loading, error, catalogError, catalogLoaded, notice, kbs, query, filtered, models, engines, dialogLoadError,
-  load, loadModels, loadEngines, engineFor, loadDialogCatalog,
+  load, loadEngines, engineFor, loadDialogCatalog,
   detailUnsub, applyComponentMetaEvent,
 } = catalog
 const rprops = useComponentProps()
@@ -86,7 +86,7 @@ async function openEdit(k: KnowledgeBase) {
   dialogLoadError.value = ''
   if (!engines.value.length) await loadEngines()
   try {
-    const { data } = await api.get(`/api/v1/knowledge/${k.id}`)
+    const { data } = await api.get(`/api/v1/knowledge/${encodeURIComponent(k.id)}`)
     if (!data?.success) throw new Error(data?.error || 'could not load knowledge base settings')
     if (!allows(data, WRITE)) {
       await load()
@@ -118,7 +118,7 @@ async function onDialogSaved() {
   // If the edited KB is open in detail, refresh its header from the source.
   if (id && dialogTarget.value && dialogTarget.value.id === id) {
     try {
-      const { data } = await api.get(`/api/v1/knowledge/${id}`)
+      const { data } = await api.get(`/api/v1/knowledge/${encodeURIComponent(id)}`)
       if (data?.success && detail.value && detail.value.id === id) detail.value = { ...detail.value, ...data } as KbDetail
     } catch { /* keep current header on refresh failure */ }
   }
@@ -142,7 +142,7 @@ async function askRemove(k: KnowledgeBase) {
   showSurfaceError('')
   error.value = ''
   try {
-    const { data } = await api.delete(`/api/v1/knowledge/${k.id}`)
+    const { data } = await api.delete(`/api/v1/knowledge/${encodeURIComponent(k.id)}`)
     if (!data?.success) throw new Error(data?.error || 'delete failed')
     acceptDeletion(k.id, data)
     if (detail.value?.id === k.id) closeDetail()

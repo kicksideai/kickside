@@ -51,15 +51,48 @@ const canStart = computed(() => !!selected.value && !loading.value && !error.val
 
 const hasAgents = computed(() => groups.value.length > 0)
 const isAdmin = ref(false)
+const canOpenModels = ref(false)
+const canOpenAgents = ref(false)
+
+function normalizeNavPath(path: unknown): string {
+  const raw = String(path || '').trim()
+  if (!raw) return ''
+  const prefixed = raw.startsWith('/') ? raw : `/${raw}`
+  return prefixed.length > 1 ? prefixed.replace(/\/+$/, '') : prefixed
+}
 
 // An administrator with no agents is the one who can create them: the empty
 // state names the next step for them, and leaves the contact line to everyone else.
+// Gate the navigation links on actual nav/settings availability so lean installs
+// degrade cleanly to plain text.
 async function loadRole() {
+  canOpenModels.value = false
+  canOpenAgents.value = false
   try {
     const { data } = await hostApi.get<{ security?: { is_admin?: boolean } }>('/api/v1/user/me')
     isAdmin.value = data?.security?.is_admin === true
   } catch {
     isAdmin.value = false
+    return
+  }
+  if (!isAdmin.value) return
+  let hasSystem = false
+  try {
+    const { data } = await hostApi.get<{ success?: boolean; items?: { path?: string }[] }>('/api/v1/nav/list')
+    const items: { path?: string }[] = data?.success && Array.isArray(data.items) ? data.items : []
+    hasSystem = items.some((item: { path?: string }) => normalizeNavPath(item?.path) === '/system')
+    canOpenAgents.value = items.some((item: { path?: string }) => normalizeNavPath(item?.path) === '/agents')
+  } catch {
+    hasSystem = false
+    canOpenAgents.value = false
+  }
+  if (hasSystem) {
+    try {
+      const { data } = await hostApi.get<{ success?: boolean; tabs?: { key?: string }[] }>('/api/v1/settings/tabs')
+      canOpenModels.value = Boolean(data?.success && Array.isArray(data.tabs) && data.tabs.some((tab: { key?: string }) => tab?.key === 'models'))
+    } catch {
+      canOpenModels.value = false
+    }
   }
 }
 
@@ -284,9 +317,11 @@ onBeforeUnmount(() => {
         <Icon icon="tabler:alert-circle" aria-hidden="true" />
         <span>
           No agents yet. Set up a model in
-          <a href="/system/models" @click.prevent="host.navigate('/system/models')">System → Models</a>,
+          <a v-if="canOpenModels" href="/system/models" @click.prevent="host.navigate('/system/models')">System → Models</a>
+          <span v-else>System → Models</span>,
           then create an agent in
-          <a href="/agents" @click.prevent="host.navigate('/agents')">Agents</a>.
+          <a v-if="canOpenAgents" href="/agents" @click.prevent="host.navigate('/agents')">Agents</a>
+          <span v-else>Agents</span>.
         </span>
       </p>
       <p v-else-if="!hasAgents" class="kx-chat-start-note" role="status">

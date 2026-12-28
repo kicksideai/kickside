@@ -14,21 +14,46 @@ export function workflowShareConfig(workflowId: string, title = 'Workflow') {
   }
 }
 
-export async function mountWorkflowShare(host: HTMLElement, workflowId: string, title: string, onClose: () => void) {
+export interface WorkflowShareHandle {
+  el: HTMLElement
+  dispose: () => void
+}
+
+export async function mountWorkflowShare(
+  host: HTMLElement,
+  workflowId: string,
+  title: string,
+  onClose: () => void,
+  onError?: (message: string) => void,
+): Promise<WorkflowShareHandle | null> {
   host.innerHTML = ''
   if (!customElements.get(WORKFLOW_SHARE_TAG)) {
-    try { await loadByTagName(WORKFLOW_SHARE_TAG, { timeoutMs: 8000 }) } catch { /* render inertly if the host cannot load it */ }
+    try {
+      await loadByTagName(WORKFLOW_SHARE_TAG, { timeoutMs: 8000 })
+    } catch (e) {
+      const msg = e instanceof Error && e.message ? e.message : 'Could not load sharing dialog.'
+      onError?.(msg)
+      onClose()
+      return null
+    }
   }
   const el = document.createElement(WORKFLOW_SHARE_TAG)
   el.setAttribute('config', JSON.stringify(workflowShareConfig(workflowId, title)))
   el.style.display = 'block'
   let observer: MutationObserver | null = null
   let seenDialog = false
-  let closed = false
-  const finish = () => {
-    if (closed) return
-    closed = true
+  let disposed = false
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
     observer?.disconnect()
+    observer = null
+    el.removeEventListener('close', finish)
+    el.remove()
+  }
+  const finish = () => {
+    if (disposed) return
+    dispose()
     onClose()
   }
   const checkDialog = () => {
@@ -39,10 +64,10 @@ export async function mountWorkflowShare(host: HTMLElement, workflowId: string, 
   el.addEventListener('close', finish)
   host.appendChild(el)
   queueMicrotask(() => {
-    if (!el.shadowRoot) return
+    if (disposed || !el.shadowRoot) return
     observer = new MutationObserver(checkDialog)
     observer.observe(el.shadowRoot, { childList: true, subtree: true })
     checkDialog()
   })
-  return el
+  return { el, dispose }
 }

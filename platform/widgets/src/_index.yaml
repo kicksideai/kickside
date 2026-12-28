@@ -311,6 +311,10 @@ entries:
             type: string
             default: "/api/v1/threads"
             description: Endpoint listing the user's thread components. Filtered by ?thread_class=.
+          schema:
+            type: string
+            default: ""
+            description: Field schema. Its primary field may declare source for a component-owned catalog instead of the thread endpoint.
           thread-class:
             type: string
             default: ""
@@ -335,6 +339,10 @@ entries:
             type: string
             default: ""
             description: Text shown when nothing is selected. Empty lets the field title drive the prompt.
+          delete-endpoint:
+            type: string
+            default: ""
+            description: Base endpoint enabling per-row deletion (DELETE <endpoint>/<id>). Empty disables it. Also read from meta.delete_endpoint.
 
   # Generic JSON-schema -> form. Shared default config surface for any component
   # that declares a config_schema but no richer web component of its own.

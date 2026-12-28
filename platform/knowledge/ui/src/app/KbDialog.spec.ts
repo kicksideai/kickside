@@ -4,7 +4,11 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { api as proxyApi } from '@wippy-fe/proxy'
 import KbDialog from './KbDialog.vue'
 
-vi.mock('@wippy-fe/proxy', () => ({ loadByTagName: vi.fn().mockResolvedValue(undefined) }))
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
+vi.mock('@wippy-fe/proxy', () => ({
+  loadByTagName: vi.fn().mockResolvedValue(undefined),
+  host: { navigate },
+}))
 vi.mock('primevue/dialog', async () => {
   const { h } = await import('vue')
   return {
@@ -20,14 +24,22 @@ vi.mock('primevue/button', async () => {
 })
 
 let wrapper: VueWrapper | undefined
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+  wrapper?.unmount()
+  navigate.mockReset()
+})
 
-async function openDialog(ready: boolean | null) {
-  const get = ready === null
-    ? vi.fn().mockRejectedValue(new Error('Readiness unavailable'))
-    : vi.fn().mockResolvedValue({ data: { success: true, ready } })
+async function openDialog(ready: boolean | null, hasModelsTab = true) {
+  const get = vi.fn(async (url: string) => {
+    if (url === '/api/v1/settings/tabs') {
+      return { data: { success: true, tabs: hasModelsTab ? [{ key: 'models' }] : [{ key: 'security' }] } }
+    }
+    if (ready === null) throw new Error('Readiness unavailable')
+    return { data: { success: true, ready } }
+  })
   const post = vi.fn()
-  const api = { get, post } as unknown as typeof proxyApi
+  const put = vi.fn()
+  const api = { get, post, put } as unknown as typeof proxyApi
   const dialog = mount(KbDialog, {
     props: {
       open: true, target: null, api, engines: [], models: [],
@@ -51,22 +63,35 @@ async function openDialog(ready: boolean | null) {
   await dialog.get('input[placeholder="e.g. Product docs"]').setValue('Local notes')
   await flushPromises()
   const create = dialog.findAll('button').find(button => button.text() === 'Create')!
-  return { dialog, get, post, create, selectModel }
+  return { dialog, get, post, put, create, selectModel }
 }
 
-it('directs the user to model setup before submitting when the selected Fast class is unconfigured', async () => {
-  const { dialog, get, post, create } = await openDialog(false)
+it('directs the user to model setup via host.navigate and closes when models tab is accessible', async () => {
+  const { dialog, get, post, create } = await openDialog(false, true)
 
   expect(get).toHaveBeenCalledWith('/api/v1/models/readiness')
-  expect(dialog.get('a[href="/system/models"]').text()).toContain('Models')
+  expect(get).toHaveBeenCalledWith('/api/v1/settings/tabs')
+  const link = dialog.get('a[href="/system/models"]')
+  expect(link.text()).toContain('Models')
   expect(dialog.text()).toContain('A model is required')
   expect(create.attributes('disabled')).toBeDefined()
   await create.trigger('click')
   expect(post).not.toHaveBeenCalled()
+
+  await link.trigger('click')
+  expect(dialog.emitted('close')).toHaveLength(1)
+  expect(navigate).toHaveBeenCalledExactlyOnceWith('/system/models')
+})
+
+it('renders plain text instead of a link when models settings tab is inaccessible', async () => {
+  const { dialog } = await openDialog(false, false)
+
+  expect(dialog.find('a[href="/system/models"]').exists()).toBe(false)
+  expect(dialog.text()).toContain('System → Models')
 })
 
 it('renders the typed server refusal when readiness could not be read', async () => {
-  const { dialog, post, create } = await openDialog(null)
+  const { dialog, post, create } = await openDialog(null, true)
   const data = {
     success: false,
     kind: 'invalid',
@@ -85,7 +110,7 @@ it('renders the typed server refusal when readiness could not be read', async ()
 })
 
 it('allows a separately configured extraction model when Fast is unconfigured', async () => {
-  const { dialog, post, create, selectModel } = await openDialog(false)
+  const { dialog, post, create, selectModel } = await openDialog(false, true)
   post.mockResolvedValueOnce({ data: { success: true } })
 
   selectModel('custom-extraction')
@@ -98,4 +123,23 @@ it('allows a separately configured extraction model when Fast is unconfigured', 
   expect(post).toHaveBeenCalledWith('/api/v1/knowledge/create', expect.objectContaining({
     config: { extraction_model: 'custom-extraction' },
   }))
+})
+
+it('percent-encodes the knowledge base id when saving edits', async () => {
+  const put = vi.fn().mockResolvedValue({ data: { success: true } })
+  const api = { get: vi.fn(), post: vi.fn(), put } as unknown as typeof proxyApi
+  wrapper = mount(KbDialog, {
+    props: {
+      open: true,
+      target: { id: 'ns:id/a?b#c', name: 'Docs', kb_type: 'records' },
+      api,
+      engines: [{ kb_type: 'records', label: 'Records' }],
+      models: [],
+    },
+  })
+  await flushPromises()
+  const save = wrapper.findAll('button').find(button => button.text() === 'Save changes')!
+  await save.trigger('click')
+  await flushPromises()
+  expect(put).toHaveBeenCalledWith('/api/v1/knowledge/ns%3Aid%2Fa%3Fb%23c', expect.objectContaining({ name: 'Docs' }))
 })
