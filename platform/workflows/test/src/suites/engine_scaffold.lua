@@ -234,28 +234,20 @@ local function new(deps: any): Map
     -- once materialized (wippy/dataflow >= 0.7.56). Check the durable
     -- dataflow_data table first, falling back to commit payloads for older
     -- runtimes or non-data commit markers.
-    local function wait_for_commit_type(dataflow_id: string, commit_type: string): Map
+    -- Waits until the data of a type is applied to the dataflow; a commit is stored before its data is applied.
+    local function wait_for_data_type(dataflow_id: string, data_type: string): Map
         for _ = 1, 100 do
             local rows, rows_err = data_reader.with_dataflow(dataflow_id)
-                :with_data_types(commit_type)
+                :with_data_types(data_type)
                 :fetch_options({ content = true })
                 :all()
             test.is_nil(rows_err)
             if type(rows) == "table" and #(rows :: { any }) > 0 then
                 return (rows :: { Map })[1]
             end
-            local commits, err = commit_repo.list_by_dataflow(dataflow_id, { limit = 500 })
-            test.is_nil(err)
-            for _, commit in ipairs(commits or {}) do
-                local payload = type((commit :: Map).payload) == "table" and (commit :: Map).payload or {}
-                local encoded = select(1, json.encode(payload))
-                if type(encoded) == "string" and encoded:find(commit_type, 1, true) then
-                    return commit :: Map
-                end
-            end
             time.sleep("50ms")
         end
-        error("missing dataflow commit type " .. commit_type .. " for " .. dataflow_id)
+        error("missing dataflow data type " .. data_type .. " for " .. dataflow_id)
     end
 
     local function assert_park_and_arm_are_atomic(dataflow_id: string)
@@ -369,7 +361,7 @@ local function new(deps: any): Map
         wait_terminal = wait_terminal,
         wait_run_terminal = wait_run_terminal,
         wait_nonterminal = wait_nonterminal,
-        wait_for_commit_type = wait_for_commit_type,
+        wait_for_data_type = wait_for_data_type,
         assert_park_and_arm_are_atomic = assert_park_and_arm_are_atomic,
         wait_await_signal = wait_await_signal,
         output_for = output_for,
