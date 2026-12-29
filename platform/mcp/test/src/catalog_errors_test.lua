@@ -5,6 +5,7 @@ local http_state = require("http_state")
 local traits = require("traits_fixture")
 local surface = require("surface_fixture")
 local meta_tools = require("meta_fixture")
+local dispatcher = require("dispatcher_fixture")
 local repo = require("repo")
 local sql = require("sql")
 local json = require("json")
@@ -18,13 +19,16 @@ local function define_tests()
             test.is_true(errors.is(err, errors.INVALID), tostring(err))
         end)
         test.it("classifies inactive tools and missing invokers", function()
-            local original = surface.build
+            local original_build = surface.build
+            local original_list_allowed = traits.list_allowed
             surface.build = function() return {}, { active = "test:active" }, nil end
+            traits.list_allowed = function() return {}, nil end
             local inactive, inactive_err = meta_tools.handle("call_tool", { id = "inactive" }, {}, nil)
             local missing, missing_err = meta_tools.handle("call_tool", { id = "active" }, {}, nil)
             local source = errors.new({ kind = errors.UNAVAILABLE, message = "invocation unavailable", details = { retained = true } })
             local failed, failed_err = meta_tools.handle("call_tool", { id = "active" }, {}, function() return nil, source end)
-            surface.build = original
+            surface.build = original_build
+            traits.list_allowed = original_list_allowed
             test.is_nil(inactive)
             test.is_true(errors.is(inactive_err, errors.PERMISSION_DENIED), tostring(inactive_err))
             test.is_nil(missing)
@@ -54,6 +58,9 @@ local function define_tests()
             local result, err = traits.list_all()
             test.is_nil(result)
             test.eq(err, "catalog unavailable")
+            result, err = traits.list_allowed({}, true)
+            test.is_nil(result)
+            test.eq(err, "catalog unavailable")
             result, err = traits.get("test:trait")
             test.is_nil(result)
             test.eq(err, "catalog unavailable")
@@ -75,6 +82,13 @@ local function define_tests()
             local descriptor, descriptor_err = surface.descriptor_for("test:tool")
             test.is_nil(descriptor)
             test.eq(descriptor_err, "catalog unavailable")
+            local summary, summary_err = surface.summary_for("test:tool")
+            test.is_nil(summary)
+            test.eq(summary_err, "catalog unavailable")
+            local broken_summary, broken_summary_err = surface.summary_for("test:broken_schema")
+            test.is_nil(broken_summary_err)
+            test.eq(broken_summary.id, "test:broken_schema")
+            test.eq(broken_summary.name, "broken_schema")
         end)
         test.it("rejects invalid declared schemas on direct and discovered surfaces", function()
             for _, id in ipairs({ "test:broken_schema", "test:scalar_schema", "test:array_schema" }) do
@@ -112,6 +126,40 @@ local function define_tests()
             local result, err = meta_tools.handle("list_traits", {}, {}, nil)
             test.is_nil(result)
             test.eq(err, "catalog unavailable")
+
+            -- Denial hint lookup on call_tool must propagate catalog outage instead of swallowing into PERMISSION_DENIED.
+            local original_build = surface.build
+            surface.build = function() return {}, {}, nil, {} end
+            local call_res, call_err = meta_tools.handle("call_tool", { id = "inactive_tool" }, {}, nil)
+            test.is_nil(call_res)
+            test.eq(call_err, "catalog unavailable")
+
+            -- Direct tools/call denial hint lookup in dispatcher must propagate catalog outage as JSON-RPC -32603.
+            local original_restriction_get = repo.restriction_get
+            repo.restriction_get = function()
+                return {
+                    actor_id = "system:mcp_catalog_test",
+                    active_trait_ids = {},
+                    allowed_tool_ids = {},
+                    allowed_trait_ids = {},
+                }, nil
+            end
+            local dispatched = dispatcher.dispatch_authenticated({
+                credential_id = "cred-hint-err",
+                request = {
+                    jsonrpc = "2.0",
+                    id = 42,
+                    method = "tools/call",
+                    params = { name = "inactive_tool", arguments = {} },
+                },
+            })
+            repo.restriction_get = original_restriction_get
+            surface.build = original_build
+            test.eq(dispatched.status, 200)
+            test.not_nil(dispatched.response.error)
+            test.is_nil(dispatched.response.result)
+            test.eq(dispatched.response.error.code, -32603)
+            test.eq(dispatched.response.error.message, "catalog unavailable")
         end)
         test.it("keeps the principal unchanged when the credential cannot persist", function()
             local principal = { credential_id = uuid.v7(), active_trait_ids = { "existing:trait" } }
