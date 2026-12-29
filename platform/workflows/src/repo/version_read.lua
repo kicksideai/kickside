@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Immutable workflow-version reads, source export, history listing, and revision diffing.
 local json = require("json")
 local types = require("types")
@@ -276,6 +277,7 @@ function M.get_source(workflow_id: any, version: any?): (any?, any?)
         created_by = row.created_by,
         created_at = row.created_at,
         interface = iface,
+        input_schema = store.start_input_schema_from_document(document),
     }, nil
 end
 

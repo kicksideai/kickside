@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local trim = require("text_trim").trim
 local deletion_progress = require("deletion_progress")
 -- Component lifecycle for workflows. A workflow is a component of class `workflow`
@@ -181,6 +182,9 @@ local function enrich_rows(rows: { any }, opts: any?): (boolean, error?)
             target.group_name = info.group_name
             target.group_color = info.group_color
             target.description = type(info.description) == "string" and info.description or ""
+            if type(info.published_description) == "string" then
+                target.published_description = info.published_description
+            end
             target.preview = info.preview
             target.interface = info.interface
             target.published_version = pub_version
@@ -391,6 +395,7 @@ function M.list(options: any?): (any?, error?, integer?)
     local enrich_opts = {
         include_interface = opts.include_interface ~= false,
         include_published_interface = opts.include_published_interface ~= false,
+        include_published_description = opts.include_published_description == true,
         include_preview = opts.include_preview ~= false,
         include_runs = opts.include_runs ~= false,
     }
