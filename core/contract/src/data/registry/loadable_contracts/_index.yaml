@@ -942,10 +942,10 @@ entries:
                       "type": "object",
                       "additionalProperties": false,
                       "required": ["target", "result", "inserted", "deleted"],
-                      "allOf": [{
-                        "if": { "properties": { "result": { "const": "merged" } }, "required": ["result"] },
-                        "then": { "required": ["updated", "unchanged", "kept"] }
-                      }],
+                      "anyOf": [
+                        { "properties": { "result": { "enum": ["appended", "replaced", "noop"] } } },
+                        { "properties": { "result": { "const": "merged" } }, "required": ["updated", "unchanged", "kept"] }
+                      ],
                       "properties": {
                         "target": { "type": "string" },
                         "result": { "type": "string", "enum": ["appended", "replaced", "noop", "merged"] },
@@ -1141,10 +1141,10 @@ entries:
                       "type": "object",
                       "additionalProperties": false,
                       "required": ["target", "result", "inserted", "deleted"],
-                      "allOf": [{
-                        "if": { "properties": { "result": { "const": "merged" } }, "required": ["result"] },
-                        "then": { "required": ["updated", "unchanged", "kept"] }
-                      }],
+                      "anyOf": [
+                        { "properties": { "result": { "enum": ["appended", "replaced", "noop"] } } },
+                        { "properties": { "result": { "const": "merged" } }, "required": ["updated", "unchanged", "kept"] }
+                      ],
                       "properties": {
                         "target": { "type": "string" },
                         "result": { "type": "string", "enum": ["appended", "replaced", "noop", "merged"] },
