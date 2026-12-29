@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.34](https://github.com/kicksideai/kickside/compare/settings-v0.3.33...settings-v0.3.34) (2026-12-29)
+
+
+### Bug Fixes
+
+* **retention,workflows:** harden policy fail-closed, count-cap pagination, settings sync, and UI ergonomics ([#1634](https://github.com/kicksideai/kickside/issues/1634)) ([9f92533](https://github.com/kicksideai/kickside/commit/9f9253306d0dbc44e2cf1849a19115bbbfb41fd6))
+* **ui-kit,settings,transfer,first-run,app:** 2-col mobile settings rail grid, transfer atomicity & deleting filter, and dep floors ([#1635](https://github.com/kicksideai/kickside/issues/1635)) ([80adbdb](https://github.com/kicksideai/kickside/commit/80adbdbf5406d56f565cd438497429e183e83760))
+
 ## [0.3.33](https://github.com/kicksideai/kickside/compare/settings-v0.3.32...settings-v0.3.33) (2026-12-28)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.103](https://github.com/kicksideai/kickside/compare/hub-v0.1.102...hub-v0.1.103) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui-kit:** make the context menu work by keyboard ([#1636](https://github.com/kicksideai/kickside/issues/1636)) ([41fc633](https://github.com/kicksideai/kickside/commit/41fc633f3b992734162f6c9c80f634e6b3f166b7))
+
 ## [0.1.102](https://github.com/kicksideai/kickside/compare/hub-v0.1.101...hub-v0.1.102) (2026-12-27)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.50](https://github.com/kicksideai/kickside/compare/workflows-v0.2.49...workflows-v0.2.50) (2026-12-29)
+
+
+### Bug Fixes
+
+* **retention,workflows:** harden policy fail-closed, count-cap pagination, settings sync, and UI ergonomics ([#1634](https://github.com/kicksideai/kickside/issues/1634)) ([9f92533](https://github.com/kicksideai/kickside/commit/9f9253306d0dbc44e2cf1849a19115bbbfb41fd6))
+
 ## [0.2.49](https://github.com/kicksideai/kickside/compare/workflows-v0.2.48...workflows-v0.2.49) (2026-12-28)
 
 
