@@ -398,6 +398,411 @@ local function define_tests()
             local description = string.lower(tostring((curator_tool :: any).meta.llm_description or ""))
             test.contains(description, "schedules")
         end)
+
+        test.it("preserves single trait_id activate and deactivate return shape", function()
+            local activated: any, act_err = executor({
+                base_traits = { CURATOR },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "activate",
+                trait_id = "app:public_trait_probe",
+            })
+            test.is_nil(act_err)
+            test.not_nil(activated)
+            test.contains(activated.message, "Activated **Public trait probe** `app:public_trait_probe`")
+            test.is_nil(activated.activated)
+            test.not_nil(activated._control.config.traits)
+
+            local already: any, already_err = executor({
+                base_traits = { CURATOR },
+                master_active = { "app:public_trait_probe" },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "activate",
+                trait_id = "app:public_trait_probe",
+            })
+            test.is_nil(already_err)
+            test.eq(already.message, "Capability `app:public_trait_probe` is already active.")
+            test.is_nil(already._control)
+
+            local deactivated: any, deact_err = executor({
+                base_traits = { CURATOR },
+                master_active = { "app:public_trait_probe" },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_id = "app:public_trait_probe",
+            })
+            test.is_nil(deact_err)
+            test.not_nil(deactivated)
+            test.contains(deactivated.message, "Deactivated capability `app:public_trait_probe`")
+            test.is_nil(deactivated.deactivated)
+            local cur = find_spec(deactivated._control.config.traits, CURATOR)
+            test.not_nil(cur)
+            test.eq(#id_set.parse((cur :: any).context.master_active), 0)
+        end)
+
+        test.it("batch activates multiple allowed trait_ids in one recompile, deduplicating without duplicating raw prompts", function()
+            local artifacts = "kickside.agents.traits:artifacts"
+            local probe = "app:public_trait_probe"
+            local reordered = "app:reordered_trait_probe"
+
+            local result: any, err = executor({
+                base_traits = { CURATOR },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "activate",
+                trait_ids = { probe, artifacts, probe, reordered },
+            })
+
+            test.is_nil(err)
+            test.not_nil(result)
+            test.not_nil(result._control)
+            local traits = (result._control.config.traits :: { any })
+            test.eq(#traits, 4)
+            test.not_nil(find_spec(traits, CURATOR))
+            test.not_nil(find_spec(traits, probe))
+            test.not_nil(find_spec(traits, artifacts))
+            test.not_nil(find_spec(traits, reordered))
+
+            local cur = find_spec(traits, CURATOR)
+            test.not_nil(cur)
+            test.eq(table.concat(id_set.parse((cur :: any).context.master_active), ","),
+                probe .. "," .. artifacts .. "," .. reordered)
+
+            test.eq(#result.activated, 3)
+            test.eq(result.activated[1].id, probe)
+            test.eq(result.activated[1].title, "Public trait probe")
+            test.contains(result.activated[1].description, "Test-only public capability fixture.")
+            test.is_nil(result.activated[1].prompt)
+            test.eq(result.activated[2].id, artifacts)
+            test.is_nil(result.activated[2].prompt)
+            test.eq(result.activated[3].id, reordered)
+            test.is_nil(result.activated[3].prompt)
+            test.is_nil(result.already_active)
+            test.contains(result.message, probe)
+            test.contains(result.message, artifacts)
+            test.contains(result.message, reordered)
+        end)
+
+        test.it("supports single-element trait_ids with valid context and rejects invalid context", function()
+            local target = "app:context_required_trait_probe"
+            local exec = executor({
+                base_traits = { CURATOR },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            })
+
+            local bad, bad_err = exec:call(TOOL_FUNC, {
+                action = "activate",
+                trait_ids = { target },
+                context = { target_id = 123 },
+            })
+            test.is_nil(bad)
+            test.not_nil(bad_err)
+            test.is_true(errors.is(bad_err, errors.INVALID), tostring(bad_err))
+            test.contains(tostring(bad_err), "capability context invalid")
+
+            local good: any, good_err = exec:call(TOOL_FUNC, {
+                action = "activate",
+                trait_ids = { target },
+                context = { target_id = "ctx-1" },
+            })
+            test.is_nil(good_err)
+            test.not_nil(good)
+            test.not_nil(good._control)
+            test.eq(#good.activated, 1)
+            test.eq(good.activated[1].id, target)
+            test.is_nil(good.activated[1].prompt)
+            local traits = (good._control.config.traits :: { any })
+            local spec = find_spec(traits, target)
+            test.not_nil(spec)
+            test.eq((spec :: any).context.target_id, "ctx-1")
+            local cur = find_spec(traits, CURATOR)
+            test.not_nil(cur)
+            test.eq((cur :: any).context.master_contexts[target].target_id, "ctx-1")
+        end)
+
+        test.it("batch activate skips already-active traits cleanly without unnecessary recompile", function()
+            local probe = "app:public_trait_probe"
+            local reordered = "app:reordered_trait_probe"
+
+            local mixed: any, mixed_err = executor({
+                base_traits = { CURATOR },
+                master_active = { probe },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "activate",
+                trait_ids = { probe, reordered },
+            })
+            test.is_nil(mixed_err)
+            test.not_nil(mixed._control)
+            test.eq(#mixed.activated, 1)
+            test.eq(mixed.activated[1].id, reordered)
+            test.eq(table.concat(mixed.already_active, ","), probe)
+
+            local noop: any, noop_err = executor({
+                base_traits = { CURATOR },
+                master_active = { probe, reordered },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "activate",
+                trait_ids = { probe, reordered },
+            })
+            test.is_nil(noop_err)
+            test.is_nil(noop._control)
+            test.eq(#noop.activated, 0)
+            test.eq(table.concat(noop.already_active, ","), probe .. "," .. reordered)
+        end)
+
+        test.it("batch activate fails closed atomically with zero partial activation on any invalid or disallowed trait", function()
+            local cases = {
+                {
+                    label = "unknown trait",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:does_not_exist" },
+                    kind = errors.NOT_FOUND,
+                },
+                {
+                    label = "non-public internal trait",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:internal_trait_probe" },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "private trait even with public=true",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:private_trait_probe" },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "string truthy non-boolean meta.public",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:malformed_public_trait_probe" },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "numeric truthy non-boolean meta.public",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:numeric_public_trait_probe" },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "outside namespace scope",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a", namespaces = { "app" } },
+                    ids = { "app:public_trait_probe", FILE_MANAGER },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "outside selected trait_ids scope",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a", trait_ids = { "app:public_trait_probe" } },
+                    ids = { "app:public_trait_probe", "app:reordered_trait_probe" },
+                    kind = errors.PERMISSION_DENIED,
+                },
+                {
+                    label = "non-trait registry entry",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:public_tool_probe" },
+                    kind = errors.INVALID,
+                },
+                {
+                    label = "missing required context on one trait in batch",
+                    ctx = { base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" },
+                    ids = { "app:public_trait_probe", "app:context_required_trait_probe" },
+                    kind = errors.INVALID,
+                },
+            }
+
+            for _, c in ipairs(cases) do
+                local result, err = executor(c.ctx):call(TOOL_FUNC, {
+                    action = "activate",
+                    trait_ids = c.ids,
+                })
+                test.is_nil(result, c.label .. ": must fail closed without returning _control")
+                test.not_nil(err, c.label .. ": expected error")
+                test.is_true(errors.is(err, c.kind), c.label .. ": " .. tostring(err))
+            end
+        end)
+
+        test.it("rejects truthy non-boolean meta.public in both list and single activate", function()
+            local exec = executor({ base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" })
+            local listed, list_err = exec:call(TOOL_FUNC, { action = "list", limit = 100 })
+            test.is_nil(list_err)
+            local ids = capability_ids(listed)
+            test.is_nil(ids["app:malformed_public_trait_probe"])
+            test.is_nil(ids["app:numeric_public_trait_probe"])
+
+            for _, bad_id in ipairs({ "app:malformed_public_trait_probe", "app:numeric_public_trait_probe" }) do
+                local res, err = exec:call(TOOL_FUNC, { action = "activate", trait_id = bad_id })
+                test.is_nil(res, bad_id)
+                test.not_nil(err, bad_id)
+                test.is_true(errors.is(err, errors.PERMISSION_DENIED), bad_id .. ": " .. tostring(err))
+            end
+        end)
+
+        test.it("enforces batch input validation limits and rejects ambiguous arguments", function()
+            local exec = executor({ base_traits = { CURATOR }, trait_contexts = {}, self_id = "user_agent:a" })
+
+            local too_many: { string } = {}
+            for i = 1, 21 do too_many[i] = "app:public_trait_probe" end
+            local invalid_cases = {
+                { label = "over max batch", args = { action = "activate", trait_ids = too_many } },
+                {
+                    label = "both trait_id and non-empty trait_ids",
+                    args = {
+                        action = "activate",
+                        trait_id = "app:public_trait_probe",
+                        trait_ids = { "app:reordered_trait_probe" },
+                    },
+                },
+                {
+                    label = "both trait_id and empty trait_ids",
+                    args = {
+                        action = "activate",
+                        trait_id = "app:public_trait_probe",
+                        trait_ids = {},
+                    },
+                },
+                {
+                    label = "empty trait_id and non-empty trait_ids",
+                    args = {
+                        action = "activate",
+                        trait_id = "",
+                        trait_ids = { "app:public_trait_probe" },
+                    },
+                },
+                {
+                    label = "multiple distinct trait_ids with context",
+                    args = {
+                        action = "activate",
+                        trait_ids = { "app:public_trait_probe", "app:reordered_trait_probe" },
+                        context = { target_id = "x" },
+                    },
+                },
+                {
+                    label = "duplicate trait_ids with context rejected before deduplication",
+                    args = {
+                        action = "activate",
+                        trait_ids = { "app:context_required_trait_probe", "app:context_required_trait_probe" },
+                        context = { target_id = "x" },
+                    },
+                },
+                { label = "empty string in trait_ids", args = { action = "activate", trait_ids = { "app:public_trait_probe", "" } } },
+                { label = "empty trait_ids array", args = { action = "activate", trait_ids = {} } },
+                { label = "non-table trait_ids string", args = { action = "activate", trait_ids = "app:public_trait_probe" } },
+                { label = "non-array map trait_ids", args = { action = "activate", trait_ids = { a = "app:public_trait_probe" } } },
+                { label = "mixed map and array trait_ids", args = { action = "activate", trait_ids = { [1] = "app:public_trait_probe", extra = "x" } } },
+                { label = "sparse trait_ids gap", args = { action = "activate", trait_ids = { [1] = "app:public_trait_probe", [3] = "app:reordered_trait_probe" } } },
+                { label = "sparse trait_ids starting at 2", args = { action = "activate", trait_ids = { [2] = "app:public_trait_probe" } } },
+                { label = "zero-indexed trait_ids", args = { action = "activate", trait_ids = { [0] = "app:public_trait_probe" } } },
+                { label = "non-string number element in trait_ids", args = { action = "activate", trait_ids = { 123 } } },
+                { label = "non-string boolean element in trait_ids", args = { action = "activate", trait_ids = { "app:public_trait_probe", true } } },
+                { label = "deactivate empty trait_ids", args = { action = "deactivate", trait_ids = {} } },
+                {
+                    label = "deactivate both trait_id and empty trait_ids",
+                    args = { action = "deactivate", trait_id = "app:public_trait_probe", trait_ids = {} },
+                },
+            }
+
+            for _, c in ipairs(invalid_cases) do
+                local res, err = exec:call(TOOL_FUNC, c.args)
+                test.is_nil(res, c.label .. ": expected nil result")
+                test.not_nil(err, c.label .. ": expected error")
+                test.is_true(errors.is(err, errors.INVALID), c.label .. ": " .. tostring(err))
+            end
+        end)
+
+        test.it("batch deactivates multiple active traits in one recompile and fails closed on base traits", function()
+            local probe = "app:public_trait_probe"
+            local reordered = "app:reordered_trait_probe"
+            local artifacts = "kickside.agents.traits:artifacts"
+
+            -- Atomic fail-closed: 1 active + 1 base trait must reject the entire batch with zero deactivation.
+            local denied, deny_err = executor({
+                base_traits = { CURATOR },
+                master_active = { probe, reordered },
+                master_contexts = { [probe] = { k = "v" } },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_ids = { probe, CURATOR },
+            })
+            test.is_nil(denied)
+            test.not_nil(deny_err)
+            test.is_true(errors.is(deny_err, errors.PERMISSION_DENIED), tostring(deny_err))
+
+            -- Trait present in BOTH base and stale master_active cannot be deactivated in single or batch mode.
+            local stale_exec = executor({
+                base_traits = { CURATOR, probe },
+                master_active = { probe, reordered },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            })
+            local single_stale, single_stale_err = stale_exec:call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_id = probe,
+            })
+            test.is_nil(single_stale)
+            test.not_nil(single_stale_err)
+            test.is_true(errors.is(single_stale_err, errors.PERMISSION_DENIED), tostring(single_stale_err))
+
+            local batch_stale, batch_stale_err = stale_exec:call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_ids = { reordered, probe },
+            })
+            test.is_nil(batch_stale)
+            test.not_nil(batch_stale_err)
+            test.is_true(errors.is(batch_stale_err, errors.PERMISSION_DENIED), tostring(batch_stale_err))
+
+            -- Batch deactivate noop emits no _control and returns empty deactivated list.
+            local noop: any, noop_err = executor({
+                base_traits = { CURATOR },
+                master_active = { artifacts },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_ids = { probe, reordered },
+            })
+            test.is_nil(noop_err)
+            test.not_nil(noop)
+            test.is_nil(noop._control)
+            test.eq(#noop.deactivated, 0)
+            test.eq(table.concat(noop.not_active, ","), probe .. "," .. reordered)
+
+            -- Valid batch deactivate removes both requested active traits, clears their contexts, and keeps unrelated active traits.
+            local result: any, err = executor({
+                base_traits = { CURATOR },
+                master_active = { probe, reordered, artifacts },
+                master_contexts = { [probe] = { k = "v" }, [artifacts] = { keep = true } },
+                trait_contexts = {},
+                self_id = "user_agent:a",
+            }):call(TOOL_FUNC, {
+                action = "deactivate",
+                trait_ids = { probe, reordered, probe, FILE_MANAGER },
+            })
+            test.is_nil(err)
+            test.not_nil(result)
+            test.eq(table.concat(result.deactivated, ","), probe .. "," .. reordered)
+            test.eq(table.concat(result.not_active, ","), FILE_MANAGER)
+
+            local traits = (result._control.config.traits :: { any })
+            test.is_nil(find_spec(traits, probe))
+            test.is_nil(find_spec(traits, reordered))
+            test.not_nil(find_spec(traits, artifacts))
+            local cur = find_spec(traits, CURATOR)
+            test.not_nil(cur)
+            test.eq(table.concat(id_set.parse((cur :: any).context.master_active), ","), artifacts)
+            test.is_nil((cur :: any).context.master_contexts[probe])
+            test.eq((cur :: any).context.master_contexts[artifacts].keep, true)
+        end)
     end)
 
     test.describe("capability_context", function()
@@ -626,14 +1031,26 @@ local function define_tests()
     end)
 
     test.describe("active_traits_prompt", function()
-        test.it("injects a selected stable trait catalog only when enabled", function()
+        test.it("injects a selected stable trait catalog only when enabled and excludes non-boolean public traits", function()
             local out = tostring(executor({
                 inject_trait_catalog = true,
-                trait_ids = { CURATOR },
+                trait_ids = { CURATOR, "app:malformed_public_trait_probe", "app:numeric_public_trait_probe" },
             }):call(PROMPT_FUNC))
             test.is_true(string.find(out, "## Capabilities you can activate", 1, true) ~= nil, out)
+            test.is_true(string.find(out, "`trait_ids`", 1, true) ~= nil, out)
             test.is_true(string.find(out, CURATOR, 1, true) ~= nil, out)
             test.is_false(string.find(out, ROSTER, 1, true) ~= nil, out)
+            test.is_false(string.find(out, "app:malformed_public_trait_probe", 1, true) ~= nil, out)
+            test.is_false(string.find(out, "app:numeric_public_trait_probe", 1, true) ~= nil, out)
+        end)
+
+        test.it("mentions batch trait_ids in the activated capabilities reminder", function()
+            local out = tostring(executor({
+                master_active = { "app:public_trait_probe" },
+            }):call(PROMPT_FUNC))
+            test.contains(out, "## Capabilities you activated")
+            test.contains(out, "`trait_ids`")
+            test.contains(out, "app:public_trait_probe")
         end)
 
         test.it("is empty when no traits are active and catalog injection is disabled", function()
