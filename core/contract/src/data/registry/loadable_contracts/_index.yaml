@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 # Provisional data target contracts have no consumers yet; revisions are expected.
 version: "1.0"
 namespace: kickside.data

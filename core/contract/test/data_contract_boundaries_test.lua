@@ -31,6 +31,7 @@ end
 
 local METHODS = {
     definable = { "types", "define", "remove" },
+    editable = { "save" },
     loadable = { "list", "describe", "describe_scope", "begin", "append", "commit", "rehearse", "discard" },
     readable = { "list", "describe", "plan", "query", "lookup" },
 }
@@ -192,6 +193,20 @@ local function validate(root: table, schema: any, value: any): (boolean, string?
         if schema.minProperties ~= nil and prop_count < schema.minProperties then
             return false, "object has fewer than minProperties " .. tostring(schema.minProperties)
         end
+        if schema.maxProperties ~= nil and prop_count > schema.maxProperties then
+            return false, "object has more than maxProperties " .. tostring(schema.maxProperties)
+        end
+        if schema.dependentRequired ~= nil then
+            for key, deps in pairs(schema.dependentRequired) do
+                if value[key] ~= nil then
+                    for _, dep in ipairs(deps) do
+                        if value[dep] == nil then
+                            return false, tostring(key) .. " requires " .. tostring(dep)
+                        end
+                    end
+                end
+            end
+        end
     end
 
     if schema["not"] ~= nil then
@@ -281,9 +296,10 @@ end
 
 local function define_tests()
     test.describe("data contract schema boundaries", function()
-        test.it("enforces all definable, loadable, and readable boundary payloads and refs", function()
+        test.it("enforces all definable, editable, loadable, and readable boundary payloads and refs", function()
             local specs = {
                 definable = load_schemas("definable"),
+                editable = load_schemas("editable"),
                 loadable = load_schemas("loadable"),
                 readable = load_schemas("readable"),
             }
@@ -291,7 +307,7 @@ local function define_tests()
             for _, methods in pairs(specs) do
                 for _ in pairs(methods) do checked = checked + 1 end
             end
-            test.eq(checked, 32)
+            test.eq(checked, 34)
 
             local target = "northwind:packing"
             local column = { name = "amount", type = "receiver_money", options = { scale = 2 } }
@@ -317,6 +333,24 @@ local function define_tests()
                 { target = target, columns = arr({ column }) },
             }) do
                 check_case(remove, bad, false, "remove selects one target identity")
+            end
+
+            local save = assert(specs.editable["save:input_schemas"], "missing save input schema")
+            check_case(save, { target = target, values = { amount = 10, note = "ok", verified = true } }, true,
+                "save new row")
+            check_case(save, {
+                target = target,
+                id = "row-1",
+                values = { note = "updated" },
+                expected = { note = "ok" },
+            }, true, "save changed row")
+            for _, bad in ipairs({
+                { values = { note = "ok" } },
+                { target = target, id = "row-1", values = { note = "ok" } },
+                { target = target, expected = { note = "ok" }, values = { note = "ok" } },
+                { target = target, values = { note = arr({ "ok" }) } },
+            }) do
+                check_case(save, bad, false, "save enforces target, paired id/expected, and scalar cells")
             end
 
             local append = assert(specs.loadable["append:input_schemas"], "missing append input schema")

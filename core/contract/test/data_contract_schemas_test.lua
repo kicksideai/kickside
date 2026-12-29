@@ -24,6 +24,10 @@ local RESULT = '{"targets":[{"target":"example:records","result":"replaced","ins
 
 -- contract -> method -> { request, response }
 local EXAMPLES: { [string]: { [string]: { string } } } = {
+    editable = {
+        save = { '{"target":"example:records","values":{"name":"sample"}}',
+            '{"id":"row-1","created":true}' },
+    },
     definable = {
         types = { "{}", '{"types":[{"name":"text","title":"Text","coerces_to":"string"}]}' },
         define = { DEFINE_INPUT, DEFINE_OUTPUT },
@@ -127,14 +131,22 @@ local function each_schema(visit: (string, string, string, string) -> ())
     end
 end
 
-local function accepts(schema: string, value: any, label: string)
-    local ok, err = json.validate_string(schema, encode(value))
+local function accepts_raw(schema: string, payload: string, label: string)
+    local ok, err = json.validate_string(schema, payload)
     test.is_true(ok, label .. ": " .. tostring(err))
 end
 
-local function refuses(schema: string, value: any, label: string)
-    local ok = json.validate_string(schema, encode(value))
+local function refuses_raw(schema: string, payload: string, label: string)
+    local ok = json.validate_string(schema, payload)
     test.is_false(ok, label .. ": accepted invalid input")
+end
+
+local function accepts(schema: string, value: any, label: string)
+    accepts_raw(schema, encode(value), label)
+end
+
+local function refuses(schema: string, value: any, label: string)
+    refuses_raw(schema, encode(value), label)
 end
 
 local function check_closed(node: any, root: any, properties: any, closed: boolean, label: string)
@@ -304,6 +316,251 @@ local function define_tests()
                 local invalid = decode(example_text("loadable", name, 1))
                 invalid.targets[1].expect.owners[1].run_ids = nil
                 refuses(text, invalid, name .. " owner without run_ids")
+            end
+        end)
+
+        test.it("validate editable save new and changed rows and scalar limits", function()
+            local method = methods_of("editable").save
+            local text = definition(method, "input_schemas")
+            local function cells_json(count: number): string
+                local parts: { string } = {}
+                for i = 0, count - 1 do
+                    parts[#parts + 1] = '"c' .. tostring(i) .. '":' .. tostring(i)
+                end
+                return "{" .. table.concat(parts, ",") .. "}"
+            end
+            -- An empty object is inside the grammar: the store answers no_values.
+            for _, values_json in ipairs({
+                "{}",
+                '{"decision":""}',
+                '{"amount":1.5,"enabled":false}',
+                cells_json(64),
+            }) do
+                accepts_raw(text, '{"target":"' .. TARGET .. '","values":' .. values_json .. "}",
+                    "new row " .. values_json)
+                accepts_raw(text, '{"target":"' .. TARGET .. '","id":"row-1","values":' .. values_json
+                    .. ',"expected":' .. values_json .. "}", "change row " .. values_json)
+            end
+            local invalid_raw = {
+                '{"target":"' .. TARGET .. '","values":{"decision":"keep"},"id":"row-1"}',
+                '{"target":"' .. TARGET .. '","values":{"decision":"keep"},"expected":{"decision":""}}',
+                '{"values":{"decision":"keep"}}',
+                '{"target":"' .. TARGET .. '","values":{"decision":"keep"},"extra":true}',
+                '{"target":"' .. TARGET .. '","values":' .. cells_json(65) .. "}",
+                '{"target":"' .. TARGET .. '","id":"row-1","values":{"decision":"keep"},"expected":'
+                    .. cells_json(65) .. "}",
+                '{"target":"' .. TARGET .. '","id":"","values":{"decision":"keep"},"expected":{"decision":"keep"}}',
+                '{"target":"' .. TARGET .. '","id":1,"values":{"decision":"keep"},"expected":{"decision":"keep"}}',
+            }
+            for _, bad in ipairs({ "null", "[]", "{}", '["keep"]' }) do
+                invalid_raw[#invalid_raw + 1] = '{"target":"' .. TARGET .. '","values":{"decision":' .. bad .. "}}"
+                invalid_raw[#invalid_raw + 1] = '{"target":"' .. TARGET
+                    .. '","id":"row-1","values":{"decision":"keep"},"expected":{"decision":' .. bad .. "}}"
+            end
+            for index, payload in ipairs(invalid_raw) do
+                refuses_raw(text, payload, "editable save invalid " .. tostring(index))
+            end
+            local description = method.description:gsub("%s+", " ")
+            test.not_nil(description:find("expected names exactly the same columns", 1, true))
+            test.not_nil(description:find("two objects that name different columns", 1, true))
+        end)
+
+        test.it("validate editable save success forms and documented refusals", function()
+            local text = definition(methods_of("editable").save, "output_schemas")
+            for _, created in ipairs({ true, false }) do
+                accepts(text, { success = true, id = "row-1", created = created },
+                    "save created=" .. tostring(created))
+            end
+            local cases: { { string | { string } } } = {
+                { "invalid_request", { "malformed", "no_values", "unknown_column", "type_mismatch",
+                    "missing_value", "source_column", "rejected" } },
+                { "conflict", { "row_changed", "duplicate_key" } },
+                { "not_found", { "none" } },
+                { "permission_denied", { "none" } },
+                { "provider_unavailable", { "timeout", "infrastructure" } },
+            }
+            for _, entry in ipairs(cases) do
+                local code = entry[1] :: string
+                local reasons = entry[2] :: { string }
+                for _, reason in ipairs(reasons) do
+                    local details: any = { columns = { "decision" } }
+                    if reason ~= "none" then details.reason = reason end
+                    if reason == "timeout" then details.id = "row-1" end
+                    accepts(text, {
+                        success = false,
+                        error = {
+                            code = code,
+                            message = "Refused",
+                            scope = "flow",
+                            retriable = reason == "infrastructure",
+                            details = details,
+                        },
+                    }, "save refusal " .. code .. "/" .. reason)
+                end
+            end
+            for index, payload in ipairs({
+                '{"success":true,"id":"row-1"}',
+                '{"success":true,"created":false}',
+                '{"success":true,"id":null,"created":false}',
+                '{"success":true,"id":"","created":false}',
+                '{"success":true,"id":"row-1","created":"false"}',
+            }) do
+                refuses_raw(text, payload, "save invalid success " .. tostring(index))
+            end
+        end)
+
+        test.it("validate filled_by definition and all column answers", function()
+            local define_in = definition(methods_of("definable").define, "input_schemas")
+            for _, mark in ipairs({ '"person"', '""' }) do
+                accepts_raw(define_in, '{"code":"records","title":"Records","columns":[{"name":"name","type":"text","filled_by":'
+                    .. mark .. "}]}", "define filled_by " .. mark)
+            end
+            for _, mark in ipairs({ '"automatic"', "null", "true" }) do
+                refuses_raw(define_in, '{"code":"records","title":"Records","columns":[{"name":"name","type":"text","filled_by":'
+                    .. mark .. "}]}", "define bad filled_by " .. mark)
+            end
+            local person_col = function(mark: string): string
+                return '{"name":"decision","type":"string","nullable":true,"filled_by":' .. mark .. "}"
+            end
+            local load_with_person = function(mark: string): string
+                return '{"columns":[' .. COLUMN .. "," .. person_col(mark) .. '],"key":["name"],"columns_version":"schema-1",'
+                    .. '"limits":{"max_batch_rows":100,"max_period_in":12,"abandon_after_ms":60000},'
+                    .. '"supports":{"replace_scope":true,"expect":true,"allow_shrink":true,"multi_target":true}}'
+            end
+            local outputs: { { string | ((string) -> string) } } = {
+                { "definable", "define", function(mark: string): string
+                    return '{"success":true,"target":"example:records","created":true,"planned":false,"component_id":"component-1",'
+                        .. '"changes":[{"action":"filled_by_changed","column":"decision"}],'
+                        .. '"describe":' .. load_with_person(mark) .. "}"
+                end },
+                { "loadable", "describe", function(mark: string): string
+                    return '{"success":true,"columns":[' .. COLUMN .. "," .. person_col(mark)
+                        .. '],"key":["name"],"columns_version":"schema-1",'
+                        .. '"limits":{"max_batch_rows":100,"max_period_in":12,"abandon_after_ms":60000},'
+                        .. '"supports":{"replace_scope":true,"expect":true,"allow_shrink":true,"multi_target":true}}'
+                end },
+                { "readable", "describe", function(mark: string): string
+                    return '{"success":true,"target":"example:records","title":"Records","loadable":true,"columns":['
+                        .. COLUMN .. "," .. person_col(mark) .. '],'
+                        .. '"key":["name"],"unique":[["name"]],"columns_version":"schema-1","relations":[],'
+                        .. '"pseudo_columns":["@run_id"],"data_version":"data-1",'
+                        .. '"capabilities":{"aggregate":true,"join":"none","derived":false,'
+                        .. '"filtered_aggregates":false,"window":[],"buckets":[],"text":[],"lineage":{"run_id":true},'
+                        .. '"row_ids":false,"period_latest":false,"render":false},'
+                        .. '"limits":{"max_rows":10,"default_rows":10,"max_groups":10,"max_joins":10,"max_in_values":10,'
+                        .. '"max_lookup_keys":10,"max_period_in":10,"max_depth":10,"max_nodes":10,"max_select":10}}'
+                end },
+            }
+            for _, spec in ipairs(outputs) do
+                local contract = spec[1] :: string
+                local method = spec[2] :: string
+                local build = spec[3] :: (string) -> string
+                local schema = definition(methods_of(contract)[method], "output_schemas")
+                accepts_raw(schema, build('"person"'), contract .. "." .. method .. " filled_by person")
+                for _, mark in ipairs({ '""', '"automatic"', "null" }) do
+                    refuses_raw(schema, build(mark), contract .. "." .. method .. " bad filled_by " .. mark)
+                end
+            end
+        end)
+
+        test.it("validate loadable describe supports.merge flag", function()
+            local text = definition(methods_of("loadable").describe, "output_schemas")
+            local base = decode(LOAD_DESCRIPTION)
+            -- A receiver from before the mode existed does not declare the flag.
+            test.is_nil(base.supports.merge)
+            accepts(text, merged(base, { success = true }), "describe without supports.merge")
+            for _, value in ipairs({ "true", "false" }) do
+                accepts_raw(text, '{"success":true,"columns":[' .. COLUMN .. '],"key":["name"],"columns_version":"schema-1",'
+                    .. '"limits":{"max_batch_rows":100,"max_period_in":12,"abandon_after_ms":60000},'
+                    .. '"supports":{"replace_scope":true,"expect":true,"allow_shrink":true,"multi_target":true,"merge":'
+                    .. value .. "}}", "describe supports.merge=" .. value)
+            end
+            for _, value in ipairs({ '"yes"', "null", "1" }) do
+                refuses_raw(text, '{"success":true,"columns":[' .. COLUMN .. '],"key":["name"],"columns_version":"schema-1",'
+                    .. '"limits":{"max_batch_rows":100,"max_period_in":12,"abandon_after_ms":60000},'
+                    .. '"supports":{"replace_scope":true,"expect":true,"allow_shrink":true,"multi_target":true,"merge":'
+                    .. value .. "}}", "describe bad supports.merge=" .. value)
+            end
+        end)
+
+        test.it("validate merge begin and append forms", function()
+            local begin_in = definition(methods_of("loadable").begin, "input_schemas")
+            accepts_raw(begin_in, example_text("loadable", "begin", 1), "begin without mode")
+            accepts_raw(begin_in, '{"run":{"run_id":"run-1","source":{"kind":"file"}},'
+                .. '"targets":[{"target":"example:records","columns_version":"schema-1","mode":"merge"}]}',
+                "begin mode merge")
+            for _, mode in ipairs({ '"append"', '""', "null", "true" }) do
+                refuses_raw(begin_in, '{"run":{"run_id":"run-1","source":{"kind":"file"}},'
+                    .. '"targets":[{"target":"example:records","columns_version":"schema-1","mode":' .. mode .. "}]}",
+                    "begin bad mode " .. mode)
+            end
+            local append_in = definition(methods_of("loadable").append, "input_schemas")
+            accepts_raw(append_in, '{"load_id":"load-1","target":"example:records","batch_index":1,'
+                .. '"rows":[{"name":"sample"},{"name":"sample","decision":null},{"name":"sample","decision":""}]}',
+                "append merge absent/null/empty cells")
+        end)
+
+        test.it("validate merge counts and existing commit answers", function()
+            local methods = methods_of("loadable")
+            local counts = { "inserted", "updated", "unchanged", "kept", "deleted" }
+            local base_counts: { [string]: string } = {
+                inserted = "1", updated = "2", unchanged = "3", kept = "4", deleted = "0",
+            }
+            local function build_merged(omit: string?, override_key: string?, override_val: string?): string
+                local parts = { '"target":"' .. TARGET .. '"', '"result":"merged"' }
+                for _, key in ipairs(counts) do
+                    if key ~= omit then
+                        local val = (key == override_key) and (override_val :: string) or base_counts[key]
+                        parts[#parts + 1] = '"' .. key .. '":' .. val
+                    end
+                end
+                return '{"success":true,"targets":[{' .. table.concat(parts, ",") .. "}]}"
+            end
+            for _, name in ipairs({ "commit", "rehearse" }) do
+                local text = definition(methods[name], "output_schemas")
+                accepts(text, merged(decode(RESULT), { success = true }), name .. " existing replaced result")
+                accepts_raw(text, build_merged(nil, nil, nil), name .. " merged result")
+                for _, count in ipairs(counts) do
+                    refuses_raw(text, build_merged(count, nil, nil), name .. " merged missing " .. count)
+                    for _, bad in ipairs({ "-1", "0.5", '"1"', "null" }) do
+                        refuses_raw(text, build_merged(nil, count, bad),
+                            name .. " merged " .. count .. "=" .. bad)
+                    end
+                end
+            end
+        end)
+
+        test.it("validate merge and person column refusal examples", function()
+            local cases: { { any } } = {
+                { "loadable", "begin", "invalid_request", "unsupported_option", { option = "merge" } },
+                { "loadable", "begin", "invalid_request", "run_targets_differ", {} },
+                { "loadable", "begin", "invalid_request", "key_missing", {} },
+                { "loadable", "append", "invalid_request", "person_column", { column = "decision" } },
+                { "loadable", "commit", "invalid_request", "unsupported_option", { option = "merge" } },
+                { "loadable", "commit", "conflict", "person_columns", {} },
+                { "loadable", "commit", "conflict", "duplicate_key", {} },
+                { "loadable", "commit", "invalid_request", "missing_value", { column = "name" } },
+                { "loadable", "rehearse", "conflict", "person_columns", {} },
+                { "definable", "define", "invalid_request", "person_column", { column = "name" } },
+            }
+            for _, item in ipairs(cases) do
+                local contract = item[1] :: string
+                local method = item[2] :: string
+                local code = item[3] :: string
+                local reason = item[4] :: string
+                local extra = item[5] :: any
+                local details = merged(extra, { reason = reason })
+                local text = definition(methods_of(contract)[method], "output_schemas")
+                accepts(text, {
+                    success = false,
+                    error = {
+                        code = code,
+                        message = "Refused",
+                        scope = "flow",
+                        retriable = false,
+                        details = details,
+                    },
+                }, contract .. "." .. method .. " " .. code .. "/" .. reason)
             end
         end)
     end)
