@@ -5689,7 +5689,7 @@ const yr = /* @__PURE__ */ Ue({
         ]),
         m[8] || (m[8] = f("div", { class: "kx-head-text" }, [
           f("h1", { class: "kx-title" }, "Skills"),
-          f("p", { class: "kx-head-sub" }, "Reusable procedures your agents discover, follow, and refine.")
+          f("p", { class: "kx-head-sub" }, "Reusable procedures your agents find, follow, and improve.")
         ], -1)),
         f("div", Sr, [
           f("div", Ir, [
@@ -6161,4 +6161,4 @@ const yr = /* @__PURE__ */ Ue({
 export {
   Ma as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CYhqnRib.js.map
+//# sourceMappingURL=lazy-mount-DFFPz7NS.js.map
