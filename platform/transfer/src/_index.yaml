@@ -104,12 +104,9 @@ entries:
       comment: Universal upload stage that imports dropped KXB transfer bundles through the canonical transfer orchestrator.
     source: file://binding/import_upload_func.lua
     method: process
-    modules: [fs]
+    modules: [fs, security]
     imports:
       orchestrator: kickside.transfer:orchestrator
-    security:
-      policies:
-        - kickside.transfer.security:scratch_storage_access
 
   - name: upload_import_stage.universal
     kind: registry.entry

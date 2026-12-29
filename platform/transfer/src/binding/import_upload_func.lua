@@ -1,4 +1,5 @@
 local fs = require("fs")
+local security = require("security")
 local orchestrator = require("orchestrator")
 
 local M = {}
@@ -25,7 +26,27 @@ local function parent_id(meta: any): string?
     return nil
 end
 
-local function process(params: any, storage_provider: any, importer: any): any
+local function valid_storage_path(path: string): boolean
+    if path == "" then return false end
+    if string.sub(path, 1, 1) == "/" or string.sub(path, -1) == "/"
+        or string.find(path, "\\", 1, true)
+        or string.find(path, "[%z%c]") then
+        return false
+    end
+    local pos = 1
+    while pos <= #path do
+        local slash = string.find(path, "/", pos, true)
+        local seg = slash and string.sub(path, pos, slash - 1) or string.sub(path, pos)
+        if seg == "" or seg == "." or seg == ".." then
+            return false
+        end
+        if not slash then break end
+        pos = slash + 1
+    end
+    return true
+end
+
+local function process(params: any, storage_provider: any, importer: any, actor_provider: any): any
     params = type(params) == "table" and params or {}
     local meta = type(params.metadata) == "table" and params.metadata or {}
     if meta.transfer_imported == true then
@@ -33,10 +54,23 @@ local function process(params: any, storage_provider: any, importer: any): any
     end
     if not is_bundle(params, meta) then return { success = true } end
 
+    if actor_provider ~= nil then
+        local actor = actor_provider()
+        if not actor then
+            return nil, errors.new({ kind = errors.PERMISSION_DENIED, retryable = false,
+                message = "transfer import requires an authenticated actor" })
+        end
+    end
+
     local storage_id = tostring(params.storage_id or "")
     local storage_path = tostring(params.storage_path or "")
     if storage_id == "" or storage_path == "" then
-        return nil, "transfer import requires upload storage_id and storage_path"
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "transfer import requires upload storage_id and storage_path" })
+    end
+    if not valid_storage_path(storage_path) then
+        return nil, errors.new({ kind = errors.INVALID, retryable = false,
+            message = "invalid upload storage_path" })
     end
 
     local storage, serr = storage_provider(storage_id)
@@ -65,14 +99,14 @@ local function process(params: any, storage_provider: any, importer: any): any
     }
 end
 
-function M.new(storage_provider: any, importer: any): { process: (any) -> any }
+function M.new(storage_provider: any, importer: any, actor_provider: any?): { process: (any) -> any }
     return {
         process = function(params: any): any
-            return process(params, storage_provider, importer)
+            return process(params, storage_provider, importer, actor_provider)
         end,
     }
 end
 
-M.process = M.new(fs.get, orchestrator.import_file).process
+M.process = M.new(fs.get, orchestrator.import_file, security.actor).process
 
 return M

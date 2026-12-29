@@ -118,6 +118,60 @@ local function define_tests()
             test.is_false(result.retriable)
             test.contains(result.error, "bad magic")
         end)
+
+        test.it("rejects traversal and malformed storage paths before opening storage", function()
+            local storage_calls = 0
+            local stage = import_stage.new(function()
+                storage_calls = storage_calls + 1
+                return { id = "app:uploads" }, nil
+            end, function()
+                return { success = true, created = {} }, nil
+            end)
+
+            for _, bad_path in ipairs({
+                "../escape.kxb",
+                "a/../../escape.kxb",
+                "/etc/passwd",
+                "a\\b.kxb",
+                "a/b\0c.kxb",
+                "a//b.kxb",
+                "a/",
+            }) do
+                local result, err = stage.process({
+                    mime_type = "application/octet-stream",
+                    storage_id = "app:uploads",
+                    storage_path = bad_path,
+                    metadata = { transfer_bundle = true },
+                })
+                test.is_nil(result, bad_path)
+                test.not_nil(err, bad_path)
+                test.is_true(errors.is(err, errors.INVALID), tostring(err))
+            end
+            test.eq(0, storage_calls)
+        end)
+
+        test.it("requires an authenticated actor when actor validation is enabled", function()
+            local storage_calls = 0
+            local stage = import_stage.new(function()
+                storage_calls = storage_calls + 1
+                return { id = "app:uploads" }, nil
+            end, function()
+                return { success = true, created = {} }, nil
+            end, function()
+                return nil
+            end)
+
+            local result, err = stage.process({
+                mime_type = "application/octet-stream",
+                storage_id = "app:uploads",
+                storage_path = "u/export.kxb",
+                metadata = { transfer_bundle = true },
+            })
+            test.is_nil(result)
+            test.not_nil(err)
+            test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
+            test.eq(0, storage_calls)
+        end)
     end)
 end
 

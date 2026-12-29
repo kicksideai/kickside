@@ -57,7 +57,7 @@ local function handler()
     local memory_bytes, settings_err = multipart_memory_bytes()
     if settings_err then
         res:set_status(http.STATUS.INTERNAL_ERROR)
-        res:write_json({ success = false, error = "Failed to read transfer settings", details = tostring(settings_err) })
+        res:write_json({ success = false, error = "Failed to read transfer settings" })
         return
     end
     local form, perr = req:parse_multipart(memory_bytes)

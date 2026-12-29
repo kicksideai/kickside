@@ -517,6 +517,97 @@ local function define_tests()
                 test.is_nil((string.find(denied_res.body.error, "not allowed to access filesystem", 1, true)))
                 test.not_nil((string.find(denied_res.body.error, "ADMIN required", 1, true)))
             end
+
+            -- (4) Confused-deputy defense on kickside.transfer:upload_import_stage:
+            -- Even though module_runtime allows funcs.call on kickside.transfer:upload_import_stage,
+            -- upload_import_stage MUST NOT attach service_only scratch_storage_access, so a member
+            -- cannot abuse it to read another user's staged bundle from scratch storage.
+            local victim_export_res = invoke_http(other_owner_id, {
+                action = "export",
+                body = json.encode({ component_ids = { other_comp_id } }),
+            })
+            test.eq(victim_export_res.status, 200)
+            local scratch_fs, sferr = fs.get("app:uploads")
+            test.is_nil(sferr)
+            test.not_nil(scratch_fs)
+            local stg: any = scratch_fs
+            local victim_dir = "transfer/export-victim-" .. uuid.v7()
+            local victim_bundle_path = victim_dir .. "/bundle.kxb"
+            assert(stg:mkdir("transfer") or stg:isdir("transfer"))
+            assert(stg:mkdir(victim_dir))
+            assert(stg:writefile(victim_bundle_path, victim_export_res.body))
+
+            local db, derr = sql.get("app:db")
+            test.is_nil(derr)
+            test.not_nil(db)
+            if not db then return end
+            local conn: any = db
+            local before_rows = assert(conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {}))
+            local before_count = tonumber(before_rows[1].cnt)
+
+            local deputy_res, deputy_err = funcs.new()
+                :with_actor(member_actor)
+                :with_scope(mscope)
+                :call("kickside.transfer:upload_import_stage", {
+                    storage_id = "app:uploads",
+                    storage_path = victim_bundle_path,
+                    metadata = { transfer_bundle = true },
+                })
+            test.is_nil(deputy_res, "direct member call to upload_import_stage must not access scratch storage")
+            test.not_nil(deputy_err)
+            test.not_nil((string.find(tostring(deputy_err), "not allowed to access filesystem", 1, true)), tostring(deputy_err))
+
+            local after_deputy_rows = assert(conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {}))
+            test.eq(tonumber(after_deputy_rows[1].cnt), before_count)
+
+            -- Legitimate upload-stage call under a scope authorized for the upload storage DOES succeed.
+            local upload_res, upload_err = funcs.new()
+                :with_actor(member_actor)
+                :with_scope(test_scope())
+                :call("kickside.transfer:upload_import_stage", {
+                    upload_id = uuid.v7(),
+                    storage_id = "app:uploads",
+                    storage_path = victim_bundle_path,
+                    metadata = { filename = "bundle.kxb" },
+                })
+            test.is_nil(upload_err, tostring(upload_err))
+            test.not_nil(upload_res)
+            test.is_true(upload_res.success)
+            test.eq(upload_res.skipped, "transfer_imported")
+            test.eq(#(upload_res.metadata and upload_res.metadata.transfer_created or {}), 1)
+
+            assert(stg:remove(victim_bundle_path))
+            assert(stg:remove(victim_dir))
+            conn:release()
+
+            -- (5) Partial portable export failure cleans up any orphaned files written under `run`.
+            local failing_port_reg = component_call(member_id, "register", {
+                impl_id = PORTABLE_IMPL,
+                private_context = { payload = "partial-cleanup-bytes", fail_after_write = true },
+                meta = { title = "Failing Portable Component " .. suffix },
+            })
+            assert(failing_port_reg and failing_port_reg.success)
+            local failing_port_id = tostring(failing_port_reg.component_id)
+
+            local fail_export_res = invoke_http(member_id, {
+                action = "export",
+                body = json.encode({ component_ids = { failing_port_id } }),
+            }, mscope)
+            test.eq(fail_export_res.status, 500)
+            test.is_false(fail_export_res.body.success)
+
+            local leftover_exports = {}
+            if stg:exists("transfer") then
+                local iter, iter_state = stg:readdir("transfer")
+                if iter then
+                    for entry in iter, iter_state do
+                        if type(entry) == "table" and string.sub(tostring(entry.name), 1, 7) == "export-" then
+                            leftover_exports[#leftover_exports + 1] = entry.name
+                        end
+                    end
+                end
+            end
+            test.eq(#leftover_exports, 0, "failed portable export must leave zero orphaned export-* dirs in scratch storage")
         end)
     end)
 end

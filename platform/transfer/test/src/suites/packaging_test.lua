@@ -65,8 +65,8 @@ local function define_tests()
                 test.is_true(target.entry ~= SCRATCH_POLICY, "user_security_scope must not target service_only scratch_storage_access")
             end
 
-            -- Server transfer entrypoints that stage scratch files must attach scratch_storage_access
-            -- without overriding the caller actor; list_exportable must not attach it.
+            -- ONLY export/import HTTP handlers may attach scratch_storage_access (without overriding
+            -- the caller actor); list_exportable and upload_import_stage MUST NOT attach it.
             local function has_policy(entry_id: string, policy_id: string): (boolean, any)
                 local entry = registry.get(entry_id)
                 test.not_nil(entry, entry_id)
@@ -80,14 +80,18 @@ local function define_tests()
             for _, id in ipairs({
                 "kickside.transfer.api:export",
                 "kickside.transfer.api:import",
-                "kickside.transfer:upload_import_stage",
             }) do
                 local attached, actor_override = has_policy(id, SCRATCH_POLICY)
                 test.is_true(attached, id .. " must attach " .. SCRATCH_POLICY)
                 test.is_nil(actor_override, id .. " must preserve caller actor")
             end
-            local list_attached = has_policy("kickside.transfer.api:list_exportable", SCRATCH_POLICY)
-            test.is_false(list_attached, "list_exportable must not attach scratch_storage_access")
+            for _, id in ipairs({
+                "kickside.transfer.api:list_exportable",
+                "kickside.transfer:upload_import_stage",
+            }) do
+                local attached = has_policy(id, SCRATCH_POLICY)
+                test.is_false(attached, id .. " must not attach scratch_storage_access")
+            end
         end)
     end)
 end

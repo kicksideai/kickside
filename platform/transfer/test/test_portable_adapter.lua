@@ -45,6 +45,10 @@ function M.export(args: any)
         return { success = false, error = "write payload: " .. tostring(werr) }
     end
 
+    if ctx.get("fail_after_write") == true then
+        return { success = false, error = "simulated partial export failure" }
+    end
+
     return {
         success = true,
         manifest = {

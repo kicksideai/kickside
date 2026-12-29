@@ -165,6 +165,33 @@ local function rmtree(storage, files, dirs)
     return true, nil
 end
 
+-- Recursively remove any files or subdirectories left under `root` (for example,
+-- partial part files written by a portable export adapter that errored before
+-- returning its manifest). Falls back cleanly when a mock storage lacks `readdir`.
+local function remove_dir_tree(storage: any, root: string): (boolean?, any?)
+    if type(storage.readdir) ~= "function" then return true, nil end
+    local present, exists_err = storage:exists(root)
+    if exists_err then return nil, exists_err end
+    if present == false then return true, nil end
+    local is_dir, dir_err = storage:isdir(root)
+    if dir_err then return nil, dir_err end
+    if is_dir then
+        local iter, iter_state = storage:readdir(root)
+        if not iter then return nil, iter_state end
+        local names: { string } = {}
+        for item in iter, iter_state do
+            if type(item) == "table" and type(item.name) == "string" and item.name ~= "" then
+                names[#names + 1] = item.name
+            end
+        end
+        for _, name in ipairs(names) do
+            local _, child_err = remove_dir_tree(storage, root .. "/" .. name)
+            if child_err then return nil, child_err end
+        end
+    end
+    return storage:remove(root)
+end
+
 -- export(component_ids) -> (info, err). ADMIN on each component is enforced by
 -- export_component; READ is enough to stream the impl's own data. Each component's
 -- portable data is staged to scratch FILES, then STREAM-assembled into one bundle file
@@ -203,6 +230,8 @@ function M.export(component_ids)
     local function fail(msg: any)
         local _, cleanup_err = rmtree(storage, files, dirs)
         if cleanup_err then return nil, cleanup_err end
+        local _, tree_err = remove_dir_tree(storage, run)
+        if tree_err then return nil, tree_err end
         return nil, msg
     end
 
