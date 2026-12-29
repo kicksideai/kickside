@@ -712,6 +712,45 @@ local function define_tests()
             test.eq(flow_detail.flow_ref.id, flow_id)
             test.eq(flow_detail.description, "Reconciles quarterly ledger discrepancies")
 
+            -- Editing unpublished draft params.description without republishing MUST NOT alter
+            -- published catalog search or descriptor results.
+            call_tool(owner, MANAGE_TOOL, {
+                action = "apply",
+                id = flow_id,
+                commands = {
+                    { type = "param.set", body = { key = "description", value = "Unpublished draft wording" } },
+                },
+            })
+            local still_pub = read_object(owner, { action = "catalog", section = "flows", query = "quarterly discrepancies", limit = 100 })
+            test.eq(still_pub.count, 1)
+            test.eq((still_pub.catalog :: { Map })[1].id, flow_id)
+
+            local draft_leak = read_object(owner, { action = "catalog", section = "flows", query = "Unpublished draft wording", limit = 100 })
+            test.eq(draft_leak.count, 0)
+
+            local still_detail = catalog_item(owner, "flows:" .. flow_id)
+            test.eq(still_detail.description, "Reconciles quarterly ledger discrepancies")
+
+            -- Output schema accepts truncated=true for bounded scan responses.
+            local trunc_ok, trunc_err = json.validate_string(declared.meta.output_schema,
+                assert(json.encode({ success = true, catalog = {}, count = 0, truncated = true })))
+            test.is_true(trunc_ok, "advertised output_schema refused truncated=true: " .. tostring(trunc_err))
+
+            -- Workspace with ONLY draft workflows must NOT emit a ghost next_offset at the exact static boundary.
+            local draft_only_owner = "catalog-draft-only-" .. uuid_v4() .. "@local.test"
+            local d1 = call_tool(draft_only_owner, MANAGE_TOOL, { action = "create", title = "Draft One" })
+            local d2 = call_tool(draft_only_owner, MANAGE_TOOL, { action = "create", title = "Draft Two" })
+            local d1_id = tostring((d1.workflow :: Map).id)
+            local d2_id = tostring((d2.workflow :: Map).id)
+            local static_full = read_object(draft_only_owner, { action = "catalog", limit = 100 })
+            local static_count = tonumber(static_full.count) or 0
+            test.is_true(static_count > 0 and static_count < 100)
+            local exact_page = read_object(draft_only_owner, { action = "catalog", limit = static_count, offset = 0 })
+            test.eq(exact_page.count, static_count)
+            test.is_nil(exact_page.next_offset)
+            call_tool(draft_only_owner, MANAGE_TOOL, { action = "delete", id = d1_id })
+            call_tool(draft_only_owner, MANAGE_TOOL, { action = "delete", id = d2_id })
+
             -- Reject invalid section, invalid query, and mismatched section + catalog_id.
             local bad_sec = call_error(owner, READ_TOOL, { action = "catalog", section = "bogus" })
             test.is_true(errors.is(bad_sec, errors.INVALID), tostring(bad_sec))

@@ -14,6 +14,7 @@ function M.list(opts)
         id = o.id,
         include_interface = o.include_interface,
         include_published_interface = o.include_published_interface,
+        include_published_description = o.include_published_description,
         include_preview = o.include_preview,
         include_runs = o.include_runs,
     })

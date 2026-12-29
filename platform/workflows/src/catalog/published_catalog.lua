@@ -14,6 +14,7 @@ type Map = { [string]: any }
 local DEFAULT_SEARCH_LIMIT = 25
 local DEFAULT_SEARCH_PAGE_SIZE = 100
 local DEFAULT_MAX_SEARCH_SCAN = 1000
+local DEFAULT_MAX_RAW_SEARCH_SCAN = 2000
 
 local function str(v: any): string
     return type(v) == "string" and v or ""
@@ -40,6 +41,7 @@ local function light_list_options(options: Map): Map
         id = options.id,
         include_interface = false,
         include_published_interface = false,
+        include_published_description = options.include_published_description == true,
         include_preview = false,
         include_runs = false,
     }
@@ -58,10 +60,12 @@ local function summary_candidate(workflow_id: string, item: Map): Map
     local published_version = math.floor(tonumber(item.published_version) or 0)
     local title = str(item.title)
     if title == "" then title = "Workflow " .. workflow_id end
+    local description = str(item.published_description)
+    if description == "" then description = str(item.description) end
     return {
         id = "kickside.workflows.call:" .. workflow_id,
         title = title,
-        description = str(item.description),
+        description = description,
         flow_ref = {
             kind = "flow",
             id = workflow_id,
@@ -146,11 +150,16 @@ function M.catalog(args: any?): ({ Map }?, error?, integer?)
 end
 
 -- summaries returns lightweight published-Flow header rows (id, title,
--- description, flow_ref, result_source) without loading immutable version
--- documents or block declarations.
+-- description, flow_ref, result_source) without loading compiled commands,
+-- allowlists, or block declarations.
 function M.summaries(args: any?): ({ Map }?, error?, integer?)
     local options: Map = type(args) == "table" and args or {}
-    local rows, lerr, next_offset = workflow_repo.list(light_list_options(options))
+    local rows, lerr, next_offset = workflow_repo.list(light_list_options({
+        limit = options.limit,
+        offset = options.offset,
+        id = options.id,
+        include_published_description = true,
+    }))
     if lerr then return nil, lerr end
     local out: { Map } = {}
     for _, raw in ipairs(type(rows) == "table" and rows or {}) do
@@ -166,22 +175,28 @@ function M.summaries(args: any?): ({ Map }?, error?, integer?)
     return out, nil, next_offset
 end
 
--- search_summaries scans lightweight workflow metadata with a bounded row cap,
--- filters candidates via `matcher` before calling require_access, and stops as
--- soon as the requested page slice plus one lookahead match have been found.
-function M.search_summaries(args: any?): ({ Map }?, error?, integer?)
+-- search_summaries scans lightweight workflow metadata with bounded published
+-- and raw-row caps, filters candidates via `matcher` before calling
+-- require_access, stops as soon as the requested page slice plus one lookahead
+-- match have been found, and returns truncated = true whenever a scan cap is
+-- reached while unread rows remain.
+function M.search_summaries(args: any?): ({ Map }?, error?, integer?, boolean)
     local options: Map = type(args) == "table" and args or {}
     local limit = options.limit == nil and DEFAULT_SEARCH_LIMIT or options.limit
     local offset = options.offset == nil and 0 or options.offset
     if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 100 then
-        return nil, errors.new({ kind = errors.INVALID, message = "limit must be an integer in [1,100]" })
+        return nil, errors.new({ kind = errors.INVALID, message = "limit must be an integer in [1,100]" }), nil, false
     end
     if type(offset) ~= "number" or offset ~= math.floor(offset) or offset < 0 then
-        return nil, errors.new({ kind = errors.INVALID, message = "offset must be a non-negative integer" })
+        return nil, errors.new({ kind = errors.INVALID, message = "offset must be a non-negative integer" }), nil, false
     end
     local max_scan = DEFAULT_MAX_SEARCH_SCAN
     if type(options.max_scan) == "number" and options.max_scan >= 1 then
         max_scan = math.floor(options.max_scan)
+    end
+    local max_raw_scan = math.max(max_scan * 2, DEFAULT_MAX_RAW_SEARCH_SCAN)
+    if type(options.max_raw_scan) == "number" and options.max_raw_scan >= 1 then
+        max_raw_scan = math.floor(options.max_raw_scan)
     end
     local page_size = DEFAULT_SEARCH_PAGE_SIZE
     if type(options.page_size) == "number" and options.page_size >= 1 then
@@ -191,30 +206,36 @@ function M.search_summaries(args: any?): ({ Map }?, error?, integer?)
 
     local out: { Map } = {}
     local matched = 0
-    local scanned = 0
+    local published_scanned = 0
+    local raw_scanned = 0
     local scan_off: integer = 0
     local has_more = false
+    local truncated = false
 
-    while scanned < max_scan do
-        local step = math.min(page_size, max_scan - scanned)
+    while published_scanned < max_scan and raw_scanned < max_raw_scan do
+        local step = math.min(page_size, max_raw_scan - raw_scanned)
         local rows, lerr, page_next = workflow_repo.list(light_list_options({
             limit = step,
             offset = scan_off,
+            include_published_description = true,
         }))
-        if lerr then return nil, lerr end
-        scanned = scanned + step
+        if lerr then return nil, lerr, nil, false end
+        raw_scanned = raw_scanned + step
 
-        for _, raw in ipairs(type(rows) == "table" and rows or {}) do
+        local row_list = type(rows) == "table" and rows or {}
+        local hit_pub_cap_mid_page = false
+        for idx, raw in ipairs(row_list) do
             local item = map(raw)
             local workflow_id = str(item.id)
             local published_version = tonumber(item.published_version)
             if workflow_id ~= "" and published_version and published_version > 0 then
+                published_scanned = published_scanned + 1
                 local candidate = summary_candidate(workflow_id, item)
                 if matcher == nil or matcher(candidate) then
                     matched = matched + 1
                     if matched > (offset :: integer) then
                         local item_summary, derr = summary_descriptor(workflow_id, item)
-                        if derr then return nil, derr end
+                        if derr then return nil, derr, nil, false end
                         if #out < (limit :: integer) then
                             out[#out + 1] = item_summary
                         else
@@ -223,15 +244,31 @@ function M.search_summaries(args: any?): ({ Map }?, error?, integer?)
                         end
                     end
                 end
+                if published_scanned >= max_scan then
+                    for rem = idx + 1, #row_list do
+                        local rem_item = map(row_list[rem])
+                        if str(rem_item.id) ~= "" and (tonumber(rem_item.published_version) or 0) > 0 then
+                            hit_pub_cap_mid_page = true
+                            break
+                        end
+                    end
+                    break
+                end
             end
         end
 
-        if has_more or not page_next or page_next <= scan_off then break end
-        scan_off = page_next
+        if has_more then break end
+        local more_pages = page_next ~= nil and page_next > scan_off
+        if hit_pub_cap_mid_page or ((published_scanned >= max_scan or raw_scanned >= max_raw_scan) and more_pages) then
+            truncated = true
+            break
+        end
+        if not more_pages then break end
+        scan_off = page_next :: integer
     end
 
     local next_offset: integer? = has_more and ((offset :: integer) + (limit :: integer)) or nil
-    return out, nil, next_offset
+    return out, nil, next_offset, truncated
 end
 
 -- bindable_items is the compact projection used by declaration pickers. Keeping the

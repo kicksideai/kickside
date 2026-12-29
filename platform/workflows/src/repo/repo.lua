@@ -181,18 +181,10 @@ local function enrich_rows(rows: { any }, opts: any?): (boolean, error?)
             target.group_id = info.group_id
             target.group_name = info.group_name
             target.group_color = info.group_color
-            local desc = type(info.description) == "string" and info.description or ""
-            if desc == "" and type(info.params) == "table" then
-                local p = info.params :: Map
-                if type(p.description) == "string" and p.description ~= "" then
-                    desc = p.description
-                elseif type(p.llm_description) == "string" and p.llm_description ~= "" then
-                    desc = p.llm_description
-                elseif type(p.summary) == "string" and p.summary ~= "" then
-                    desc = p.summary
-                end
+            target.description = type(info.description) == "string" and info.description or ""
+            if type(info.published_description) == "string" then
+                target.published_description = info.published_description
             end
-            target.description = desc
             target.preview = info.preview
             target.interface = info.interface
             target.published_version = pub_version
@@ -403,6 +395,7 @@ function M.list(options: any?): (any?, error?, integer?)
     local enrich_opts = {
         include_interface = opts.include_interface ~= false,
         include_published_interface = opts.include_published_interface ~= false,
+        include_published_description = opts.include_published_description == true,
         include_preview = opts.include_preview ~= false,
         include_runs = opts.include_runs ~= false,
     }

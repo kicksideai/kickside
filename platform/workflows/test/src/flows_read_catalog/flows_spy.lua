@@ -84,7 +84,8 @@ function M.search_summaries(opts)
             matched[#matched + 1] = summary
         end
     end
-    return slice(matched, o)
+    local page_rows, err, next_offset = slice(matched, o)
+    return page_rows, err, next_offset, false
 end
 
 return M

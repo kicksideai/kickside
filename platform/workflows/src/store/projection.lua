@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local store_state = require("store_state")
 local store_preview = require("store_preview")
 
@@ -555,8 +556,9 @@ function M.list_enrich_batch(h: any, ids: { string }, opts: any?): (any?, error?
         end
     end
 
-    -- 3. Single batched latest published version read (only decode document when published_interface requested)
-    local ver_cols = options.include_published_interface
+    -- 3. Single batched latest published version read (only decode document when published_interface or published_description requested)
+    local need_doc = options.include_published_interface or options.include_published_description
+    local ver_cols = need_doc
         and "v.workflow_id, v.version, v.def_seq, v.document, v.created_at"
         or "v.workflow_id, v.version, v.def_seq, v.created_at"
     local ver_rows, verr = query(h,
@@ -573,14 +575,28 @@ function M.list_enrich_batch(h: any, ids: { string }, opts: any?): (any?, error?
             if not entry then entry = {}; out[wid] = entry end
             entry.published_version = tonumber(r.version) or nil
             entry.published_def_seq = tonumber(r.def_seq) or nil
-            if options.include_published_interface and r.document ~= nil then
-                local iface = M.interface_from_document(decode(r.document))
-                if type(iface) == "table" then
-                    (iface :: any).version = entry.published_version or 0
-                    ; (iface :: any).def_seq = entry.published_def_seq or 0
-                    ; (iface :: any).created_at = r.created_at
+            if need_doc and r.document ~= nil then
+                local doc = decode(r.document)
+                if options.include_published_interface then
+                    local iface = M.interface_from_document(doc)
+                    if type(iface) == "table" then
+                        (iface :: any).version = entry.published_version or 0
+                        ; (iface :: any).def_seq = entry.published_def_seq or 0
+                        ; (iface :: any).created_at = r.created_at
+                    end
+                    entry.published_interface = iface
                 end
-                entry.published_interface = iface
+                if options.include_published_description then
+                    local params = type(doc) == "table" and type((doc :: any).params) == "table" and (doc :: any).params or {}
+                    local pdesc = type((params :: any).description) == "string" and (params :: any).description or ""
+                    if pdesc == "" and type((params :: any).llm_description) == "string" then
+                        pdesc = (params :: any).llm_description
+                    end
+                    if pdesc == "" and type((params :: any).summary) == "string" then
+                        pdesc = (params :: any).summary
+                    end
+                    entry.published_description = pdesc
+                end
             end
         end
     end

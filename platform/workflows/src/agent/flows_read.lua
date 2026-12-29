@@ -228,15 +228,19 @@ local function lookup_catalog_item(selector: string, section: string?): (Map?, e
     return nil, nil
 end
 
-local function search_flow_summaries(tokens: { string }, limit: integer, offset: integer): ({ Map }?, error?, integer?)
-    local matcher = function(candidate: Map): boolean
-        return matches_query(flow_row(candidate), tokens)
+local function search_flow_summaries(tokens: { string }?, limit: integer, offset: integer): ({ Map }?, error?, integer?, boolean)
+    local matcher: ((Map) -> boolean)? = nil
+    if tokens and #tokens > 0 then
+        matcher = function(candidate: Map): boolean
+            return matches_query(flow_row(candidate), tokens)
+        end
     end
-    return published_catalog.search_summaries({
+    local items, err, flow_next, truncated = published_catalog.search_summaries({
         matcher = matcher,
         limit = limit,
         offset = offset,
     })
+    return items, err, flow_next, truncated == true
 end
 
 local function do_catalog(args: Map): (any, error?)
@@ -264,9 +268,12 @@ local function do_catalog(args: Map): (any, error?)
     local offset = args.offset == nil and 0 or (args.offset :: integer)
 
     if section == "flows" then
-        local descriptors, err, flow_next
+        local descriptors: { Map }?
+        local err: error?
+        local flow_next: integer?
+        local truncated = false
         if tokens then
-            descriptors, err, flow_next = search_flow_summaries(tokens, limit, offset)
+            descriptors, err, flow_next, truncated = search_flow_summaries(tokens, limit, offset)
         else
             descriptors, err, flow_next = published_catalog.summaries({ limit = limit, offset = offset })
         end
@@ -275,7 +282,9 @@ local function do_catalog(args: Map): (any, error?)
         for _, item in ipairs(descriptors or {}) do
             summaries[#summaries + 1] = catalog_summary(flow_row(item :: Map))
         end
-        return { success = true, catalog = summaries, count = #summaries, next_offset = flow_next }
+        local response: Map = { success = true, catalog = summaries, count = #summaries, next_offset = flow_next }
+        if truncated == true then response.truncated = true end
+        return response
     end
 
     local rows: { Map } = {}
@@ -315,22 +324,26 @@ local function do_catalog(args: Map): (any, error?)
 
     local selected, next_offset, page_err = page(rows, args)
     if page_err then return nil, page_err end
+    local truncated = false
     if section == nil and not next_offset then
         local flow_offset = math.max(0, offset - #rows)
         local remaining = limit - #(selected :: { any })
         if tokens then
             if remaining > 0 then
-                local descriptors, err, flow_next = search_flow_summaries(tokens, remaining, flow_offset)
+                local descriptors, err, flow_next, flow_truncated = search_flow_summaries(tokens, remaining, flow_offset)
                 if err then return nil, err end
                 for _, item in ipairs(descriptors or {}) do
                     (selected :: { any })[#(selected :: { any }) + 1] = flow_row(item :: Map)
                 end
                 next_offset = flow_next and (#rows + flow_next) :: integer or nil
+                if flow_truncated == true then truncated = true end
             else
-                local probe, err = search_flow_summaries(tokens, 1, 0)
+                local probe, err, _, probe_truncated = search_flow_summaries(tokens, 1, 0)
                 if err then return nil, err end
                 if probe and #probe > 0 then
                     next_offset = (offset + #(selected :: { any })) :: integer
+                elseif probe_truncated == true then
+                    truncated = true
                 end
             end
         else
@@ -342,17 +355,21 @@ local function do_catalog(args: Map): (any, error?)
                 end
                 next_offset = flow_next and (#rows + flow_next) :: integer or nil
             else
-                local probe, err, probe_next = published_catalog.summaries({ limit = 1, offset = 0 })
+                local probe, err, _, probe_truncated = search_flow_summaries(nil, 1, 0)
                 if err then return nil, err end
-                if (probe and #probe > 0) or probe_next ~= nil then
+                if probe and #probe > 0 then
                     next_offset = (offset + #(selected :: { any })) :: integer
+                elseif probe_truncated == true then
+                    truncated = true
                 end
             end
         end
     end
     local summaries: { Map } = table.create(1, 0)
     for _, record in ipairs(selected or {}) do summaries[#summaries + 1] = catalog_summary(record :: Map) end
-    return { success = true, catalog = summaries, count = #summaries, next_offset = next_offset }
+    local response: Map = { success = true, catalog = summaries, count = #summaries, next_offset = next_offset }
+    if truncated == true then response.truncated = true end
+    return response
 end
 
 local function workflow_summary(record: Map): Map

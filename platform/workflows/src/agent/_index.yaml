@@ -143,6 +143,10 @@ entries:
               "type": "integer",
               "description": "Offset of the following page for catalog, list, versions, runs and node_data; absent on the final page. events carries its own timeline.next_offset."
             },
+            "truncated": {
+              "type": "boolean",
+              "description": "catalog: true when a bounded published-workflow scan reached its scan cap before inspecting every workflow in the workspace."
+            },
             "catalog": {
               "type": "array",
               "items": {

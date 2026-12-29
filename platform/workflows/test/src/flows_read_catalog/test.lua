@@ -29,6 +29,25 @@ function M.e2e_seam(payload)
     }, nil
 end
 
+function M.repo_desc_seam(_args)
+    local workflow_repo = require("workflow_repo")
+    local workflow = require("workflow")
+    local created, cerr = workflow_repo.create("Draft Description Isolation")
+    if cerr or not created then return nil, cerr or errors.new("create failed") end
+    local id = tostring(created.id)
+    local _, aerr = workflow.apply(id, {
+        { type = "param.set", body = { key = "description", value = "Unpublished draft wording" } },
+    }, "catalog-spy-actor")
+    if aerr then return nil, aerr end
+    local _, serr = workflow_repo.set_workflow_description(id, "")
+    if serr then return nil, serr end
+    local rows, lerr = workflow_repo.list({ id = id, limit = 1 })
+    if lerr then return nil, lerr end
+    local desc = type(rows) == "table" and rows[1] and rows[1].description or nil
+    workflow_repo.delete(id)
+    return { id = id, description = desc }, nil
+end
+
 local function invoke_seam(entry_id, payload)
     local funcs = require("funcs")
     local actor = security.new_actor("catalog-spy-actor", {})
@@ -179,6 +198,7 @@ local function define_tests()
             test.eq(match.result.catalog[1].id, "wf-42")
             test.eq(match.result.catalog[2].id, "wf-127")
             test.is_nil(match.result.next_offset)
+            test.is_nil(match.result.truncated)
             test.eq(match.stats.block_calls, 0)
             test.eq(match.stats.version_get_calls, 0)
             test.eq(match.stats.version_get_source_calls, 0)
@@ -186,6 +206,7 @@ local function define_tests()
             test.eq(match.stats.repo_list_calls, 2)
             test.eq(match.stats.last_repo_list_args.include_interface, false)
             test.eq(match.stats.last_repo_list_args.include_published_interface, false)
+            test.eq(match.stats.last_repo_list_args.include_published_description, true)
             test.eq(match.stats.last_repo_list_args.include_preview, false)
             test.eq(match.stats.last_repo_list_args.include_runs, false)
 
@@ -225,6 +246,7 @@ local function define_tests()
             test.eq(full.stats.version_get_source_calls, 1)
 
             -- Bounded scan cap: 2,500 non-matching published workflows terminate cleanly after 10 pages (1,000 rows)
+            -- and explicitly signal truncated = true so callers never mistake cap exhaustion for "no matches".
             local huge = {}
             for i = 1, 2500 do
                 huge[#huge + 1] = {
@@ -238,22 +260,82 @@ local function define_tests()
             test.is_nil(bounded.err_kind)
             test.eq(bounded.result.count, 0)
             test.is_nil(bounded.result.next_offset)
+            test.is_true(bounded.result.truncated)
             test.eq(bounded.stats.repo_list_calls, 10)
             test.eq(bounded.stats.require_access_calls, 0)
             test.eq(bounded.stats.version_get_calls, 0)
             test.eq(bounded.stats.version_get_source_calls, 0)
             test.eq(bounded.stats.block_calls, 0)
 
+            -- Drafts do not consume the published scan budget: 500 unpublished drafts before 2 published matches
+            -- still discover both published flows cleanly with truncated = nil.
+            local drafts_then_pub = {}
+            for i = 1, 500 do
+                drafts_then_pub[#drafts_then_pub + 1] = {
+                    id = "draft-" .. tostring(i),
+                    title = "Unpublished Draft " .. tostring(i),
+                    description = "Target keyword",
+                    published_version = 0,
+                }
+            end
+            drafts_then_pub[#drafts_then_pub + 1] = {
+                id = "pub-after-drafts-1",
+                title = "Published After Drafts",
+                published_description = "Target keyword match one",
+                description = "",
+                published_version = 1,
+            }
+            drafts_then_pub[#drafts_then_pub + 1] = {
+                id = "pub-after-drafts-2",
+                title = "Published After Drafts Two",
+                published_description = "Target keyword match two",
+                description = "",
+                published_version = 1,
+            }
+            local after_drafts = invoke_e2e(drafts_then_pub, { action = "catalog", section = "flows", query = "target keyword" })
+            test.is_nil(after_drafts.err_kind)
+            test.eq(after_drafts.result.count, 2)
+            test.eq(after_drafts.result.catalog[1].id, "pub-after-drafts-1")
+            test.eq(after_drafts.result.catalog[2].id, "pub-after-drafts-2")
+            test.is_nil(after_drafts.result.next_offset)
+            test.is_nil(after_drafts.result.truncated)
+
+            -- Draft-only workspace with remaining == 0 on section=nil (no query) must NOT emit a ghost next_offset.
+            local drafts_only = {}
+            for i = 1, 20 do
+                drafts_only[#drafts_only + 1] = {
+                    id = "only-draft-" .. tostring(i),
+                    title = "Draft Only " .. tostring(i),
+                    description = "",
+                    published_version = 0,
+                }
+            end
+            local static_all = invoke_e2e({}, { action = "catalog", limit = 100 })
+            test.is_nil(static_all.err_kind)
+            local static_count = static_all.result.count
+            test.is_true(static_count > 0 and static_count < 100)
+            local exact_boundary = invoke_e2e(drafts_only, { action = "catalog", limit = static_count, offset = 0 })
+            test.is_nil(exact_boundary.err_kind)
+            test.eq(exact_boundary.result.count, static_count)
+            test.is_nil(exact_boundary.result.next_offset)
+            test.is_nil(exact_boundary.result.truncated)
+
             -- Early termination: 500 matching workflows with limit=2 stops on page 1 after 3 access checks
             local early = invoke_e2e(huge, { action = "catalog", section = "flows", query = "generic", limit = 2, offset = 0 })
             test.is_nil(early.err_kind)
             test.eq(early.result.count, 2)
             test.eq(early.result.next_offset, 2)
+            test.is_nil(early.result.truncated)
             test.eq(early.stats.repo_list_calls, 1)
             test.eq(early.stats.require_access_calls, 3)
             test.eq(early.stats.version_get_calls, 0)
             test.eq(early.stats.version_get_source_calls, 0)
             test.eq(early.stats.block_calls, 0)
+        end)
+
+        test.it("keeps repo.list description bound to workflow_def_state without leaking draft params", function()
+            local res = invoke_seam("app:flows_read_catalog_repo_desc_seam", {})
+            test.eq(res.description, "")
         end)
 
         test.it("keeps compile_working document_bytes cap consistent with publish", function()
