@@ -75,7 +75,7 @@ end
 
 -- A job held by a failed settlement is recovered once the outage ends: its next execution dies and delivers one outcome.
 local function settles_after_outage(db: sql.DB, dbtype: string, job: table)
-    test.is_nil(worker_fence.hold_unconfirmed_execution(db, job))
+    test.is_nil(worker_fence.prepare_termination(db, job))
     test.is_true(assert(reclaim.settle_confirmed(db, dbtype,
         { id = job.id, token = job.lease_token, execution_seq = job.execution_seq })))
     test.eq(deliver(db, dbtype, job.id), job_types.JOB_STATE.DEAD)
