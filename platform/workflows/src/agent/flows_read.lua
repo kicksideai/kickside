@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Read-only Workflow-management tool for agents: the authoring vocabulary, the
 -- actor's workflow list, one workflow's folded definition state, read-only draft
 -- validation, published versions, and the portable published-Flow artifact.
