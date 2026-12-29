@@ -84,31 +84,7 @@ entries:
     meta: { comment: Actor-bound seam for flows_read catalog short-circuit spy tests. }
     source: file://test.lua
     method: seam
-    modules: [security, funcs]
-    imports:
-      test: wippy.test:test
-      fixture: app:flows_read_catalog_fixture
-      subject: app:flows_read_catalog_subject
-      e2e_subject: app:flows_read_catalog_e2e_subject
-
-  - name: flows_read_catalog_e2e_seam
-    kind: function.lua
-    meta: { comment: Actor-bound seam wiring real published_catalog with repo/version spies. }
-    source: file://test.lua
-    method: e2e_seam
-    modules: [security, funcs]
-    imports:
-      test: wippy.test:test
-      fixture: app:flows_read_catalog_fixture
-      subject: app:flows_read_catalog_subject
-      e2e_subject: app:flows_read_catalog_e2e_subject
-
-  - name: flows_read_catalog_repo_desc_seam
-    kind: function.lua
-    meta: { comment: Actor-bound seam verifying repo.list does not leak draft params.description after set_workflow_description. }
-    source: file://test.lua
-    method: repo_desc_seam
-    modules: [security, funcs]
+    modules: [security, funcs, uuid]
     imports:
       test: wippy.test:test
       fixture: app:flows_read_catalog_fixture
@@ -116,6 +92,37 @@ entries:
       e2e_subject: app:flows_read_catalog_e2e_subject
       workflow_repo: kickside.workflows.repo:repo
       workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+
+  - name: flows_read_catalog_e2e_seam
+    kind: function.lua
+    meta: { comment: Actor-bound seam wiring real published_catalog with repo/version spies. }
+    source: file://test.lua
+    method: e2e_seam
+    modules: [security, funcs, uuid]
+    imports:
+      test: wippy.test:test
+      fixture: app:flows_read_catalog_fixture
+      subject: app:flows_read_catalog_subject
+      e2e_subject: app:flows_read_catalog_e2e_subject
+      workflow_repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
+
+  - name: flows_read_catalog_repo_desc_seam
+    kind: function.lua
+    meta: { comment: Actor-bound seam verifying repo.list does not leak draft params.description after set_workflow_description. }
+    source: file://test.lua
+    method: repo_desc_seam
+    modules: [security, funcs, uuid]
+    imports:
+      test: wippy.test:test
+      fixture: app:flows_read_catalog_fixture
+      subject: app:flows_read_catalog_subject
+      e2e_subject: app:flows_read_catalog_e2e_subject
+      workflow_repo: kickside.workflows.repo:repo
+      workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
 
   - name: flows_read_catalog_shortcircuit_test
     kind: function.lua
@@ -128,5 +135,6 @@ entries:
       fixture: app:flows_read_catalog_fixture
       subject: app:flows_read_catalog_subject
       e2e_subject: app:flows_read_catalog_e2e_subject
-      version_publish: kickside.workflows.repo:version_publish
+      workflow_repo: kickside.workflows.repo:repo
       workflow: kickside.workflows:workflow
+      version_publish: kickside.workflows.repo:version_publish
