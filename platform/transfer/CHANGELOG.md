@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.47](https://github.com/kicksideai/kickside/compare/transfer-v0.1.46...transfer-v0.1.47) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui-kit,settings,transfer,first-run,app:** 2-col mobile settings rail grid, transfer atomicity & deleting filter, and dep floors ([#1635](https://github.com/kicksideai/kickside/issues/1635)) ([80adbdb](https://github.com/kicksideai/kickside/commit/80adbdbf5406d56f565cd438497429e183e83760))
+
 ## [0.1.46](https://github.com/kicksideai/kickside/compare/transfer-v0.1.45...transfer-v0.1.46) (2026-12-28)
 
 

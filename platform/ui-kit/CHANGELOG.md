@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.6](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.5...ui-kit-v1.8.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui-kit,settings,transfer,first-run,app:** 2-col mobile settings rail grid, transfer atomicity & deleting filter, and dep floors ([#1635](https://github.com/kicksideai/kickside/issues/1635)) ([80adbdb](https://github.com/kicksideai/kickside/commit/80adbdbf5406d56f565cd438497429e183e83760))
+* **ui-kit:** make the context menu work by keyboard ([#1636](https://github.com/kicksideai/kickside/issues/1636)) ([41fc633](https://github.com/kicksideai/kickside/commit/41fc633f3b992734162f6c9c80f634e6b3f166b7))
+
 ## [1.8.5](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.4...ui-kit-v1.8.5) (2026-12-25)
 
 
