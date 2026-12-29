@@ -38,6 +38,19 @@ entries:
       actions: access
       effect: allow
 
+  # scratch_storage appends the configured scratch filesystem resource.
+  - name: scratch_storage_access
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Service-only access to the transfer scratch filesystem for transient export/import staging inside transfer server operations.
+    policy:
+      resources: []
+      actions:
+        - fs.get
+      effect: allow
+
   - name: user_security_scope
     kind: ns.requirement
     default: kickside.security.groups:members

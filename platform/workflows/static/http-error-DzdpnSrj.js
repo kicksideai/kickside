@@ -182,7 +182,7 @@ function G(t) {
 }
 function Y(t) {
   const e = (t.origin || "").toLowerCase();
-  return e === "automation" || t.automation_ref ? "Automation" : e === "draft" ? "Draft" : e === "published" ? "Manual" : "";
+  return e === "automation" || t.automation_ref ? "Automation" : e === "simulation" || e === "draft" ? "Draft" : e === "published" ? "Manual" : "";
 }
 const T = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
 function y(t) {

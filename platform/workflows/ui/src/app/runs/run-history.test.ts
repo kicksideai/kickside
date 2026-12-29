@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it } from 'vitest'
-import { relativeTime, runFailureCause, runStatus, runStatusLabel, runStatusTone, runVersionBadge, shortRunId, sortRunsNewestFirst } from './run-history'
+import { relativeTime, runFailureCause, runOriginLabel, runStatus, runStatusLabel, runStatusTone, runVersionBadge, shortRunId, sortRunsNewestFirst } from './run-history'
 import type { RunRow } from '../api/api'
 
 function row(over: Partial<RunRow>): RunRow {
@@ -151,5 +151,16 @@ describe('runFailureCause', () => {
     expect(runFailureCause(row({ status: 'failed', error: 'failed' }))).toBe('')
     expect(runFailureCause(row({ status: 'failed', error: null }))).toBe('')
     expect(runFailureCause(row({ status: 'completed', error: 'stale reason' }))).toBe('')
+  })
+})
+
+describe('runOriginLabel', () => {
+  it('maps server run origins (published, simulation, draft, automation) to human labels', () => {
+    expect(runOriginLabel(row({ origin: 'published' }))).toBe('Manual')
+    expect(runOriginLabel(row({ origin: 'simulation' }))).toBe('Draft')
+    expect(runOriginLabel(row({ origin: 'draft' }))).toBe('Draft')
+    expect(runOriginLabel(row({ origin: 'automation' }))).toBe('Automation')
+    expect(runOriginLabel(row({ origin: 'published', automation_ref: { kind: 'automation', id: 'a1' } as any }))).toBe('Automation')
+    expect(runOriginLabel(row({ origin: '' }))).toBe('')
   })
 })

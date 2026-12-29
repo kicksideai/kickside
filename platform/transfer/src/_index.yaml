@@ -41,6 +41,8 @@ entries:
     targets:
       - entry: kickside.transfer:storage_config
         path: .storage_id
+      - entry: kickside.transfer.security:scratch_storage_access
+        path: ".policy.resources +="
 
   - name: storage_config
     kind: registry.entry
@@ -102,7 +104,7 @@ entries:
       comment: Universal upload stage that imports dropped KXB transfer bundles through the canonical transfer orchestrator.
     source: file://binding/import_upload_func.lua
     method: process
-    modules: [fs]
+    modules: [fs, security]
     imports:
       orchestrator: kickside.transfer:orchestrator
 

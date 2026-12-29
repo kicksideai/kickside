@@ -31,6 +31,9 @@ entries:
       orchestrator: kickside.transfer:orchestrator
       http_errors: kickside.contract:http_errors
     method: handler
+    security:
+      policies:
+        - kickside.transfer.security:scratch_storage_access
 
   - name: export.endpoint
     kind: http.endpoint
@@ -56,6 +59,7 @@ entries:
         - kickside.transfer.security:multipart_settings_lookup
         - kickside.transfer.security:multipart_settings_binding
         - kickside.transfer.security:multipart_settings_read
+        - kickside.transfer.security:scratch_storage_access
 
   - name: import.endpoint
     kind: http.endpoint

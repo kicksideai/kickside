@@ -93,7 +93,7 @@ export function runVersionBadge(version: number | null | undefined): RunVersionB
 export function runOriginLabel(run: Pick<RunRow, 'origin' | 'automation_ref'>): string {
   const origin = (run.origin || '').toLowerCase()
   if (origin === 'automation' || run.automation_ref) return 'Automation'
-  if (origin === 'draft') return 'Draft'
+  if (origin === 'simulation' || origin === 'draft') return 'Draft'
   if (origin === 'published') return 'Manual'
   return ''
 }
