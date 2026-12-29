@@ -13,6 +13,7 @@ local RESERVED_CALLBACK_PARAMS: { [string]: boolean } = {
     error_uri = true,
     iss = true,
     session_state = true,
+    provider = true,
     access_token = true,
     refresh_token = true,
     id_token = true,
@@ -41,12 +42,38 @@ local function is_list(value: any): boolean
         end
         count = count + 1
     end
-    return count == #(value :: { any })
+    if count ~= #(value :: { any }) then
+        return false
+    end
+    for i = 1, count do
+        if (value :: { any })[i] == nil then
+            return false
+        end
+    end
+    return true
 end
 
 function M.is_reserved_callback_param(name: any): boolean
     if type(name) ~= "string" then return false end
     return RESERVED_CALLBACK_PARAMS[(name :: string):lower()] == true
+end
+
+function M.validate_callback_params_declaration(declared: any): ({ string }?, string?)
+    if declared == nil then return nil, nil end
+    if not is_list(declared) then
+        return nil, "oauth_callback_params must be a list of parameter names"
+    end
+    local names: { string } = {}
+    for _, field in ipairs(declared :: { any }) do
+        if type(field) ~= "string" or field == "" or #field > MAX_CALLBACK_PARAM_NAME_LEN or has_control_char(field) then
+            return nil, "oauth_callback_params must be a list of valid parameter names"
+        end
+        if RESERVED_CALLBACK_PARAMS[field:lower()] then
+            return nil, "oauth_callback_params cannot include reserved parameter: " .. field
+        end
+        names[#names + 1] = field
+    end
+    return names, nil
 end
 
 -- The declared fields (oauth_token_fields) the answer carries.
@@ -63,20 +90,9 @@ end
 
 -- The declared callback query parameters (oauth_callback_params) carried on the redirect.
 function M.callback_params(raw_params: any, declared: any): ({ [string]: string }?, string?)
-    if declared == nil then return nil, nil end
-    if not is_list(declared) then
-        return nil, "oauth_callback_params must be a list of parameter names"
-    end
-    local names: { string } = {}
-    for _, field in ipairs(declared :: { any }) do
-        if type(field) ~= "string" or field == "" or #field > MAX_CALLBACK_PARAM_NAME_LEN or has_control_char(field) then
-            return nil, "oauth_callback_params must be a list of valid parameter names"
-        end
-        if RESERVED_CALLBACK_PARAMS[field:lower()] then
-            return nil, "oauth_callback_params cannot include reserved parameter: " .. field
-        end
-        names[#names + 1] = field
-    end
+    local names, decl_err = M.validate_callback_params_declaration(declared)
+    if decl_err then return nil, decl_err end
+    if names == nil then return nil, nil end
     if raw_params == nil then return {}, nil end
     if type(raw_params) ~= "table" then
         return nil, "callback_params must be a map of parameter values"

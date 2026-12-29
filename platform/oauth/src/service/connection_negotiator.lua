@@ -25,11 +25,8 @@ end
 -- Only forward callback query parameters the provider explicitly declared.
 local function declared_callback_params(context_values: any, raw_params: any): { [string]: any }?
     local declared = type(context_values) == "table" and context_values.oauth_callback_params or nil
-    if declared == nil or type(raw_params) ~= "table" then
+    if type(declared) ~= "table" or type(raw_params) ~= "table" then
         return nil
-    end
-    if type(declared) ~= "table" then
-        return raw_params
     end
     local filtered: { [string]: any } = {}
     local has_any = false

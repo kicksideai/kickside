@@ -373,6 +373,9 @@
 
 <script>
     const searchParams = new URLSearchParams(window.location.search);
+    const MAX_EXTRA_PARAMS = 64;
+    const MAX_EXTRA_KEY_LEN = 128;
+    const MAX_EXTRA_VALUE_LEN = 512;
     const standardParams = new Set([
         'code',
         'state',
@@ -389,12 +392,31 @@
         'token'
     ]);
     const extraParams = {};
-    let hasExtraParams = false;
+    let extraParamCount = 0;
+    let callbackParamsError = null;
     for (const [key, value] of searchParams.entries()) {
-        if (!standardParams.has(key.toLowerCase()) && value && !Object.hasOwn(extraParams, key)) {
-            extraParams[key] = value;
-            hasExtraParams = true;
+        if (standardParams.has(key.toLowerCase())) {
+            continue;
         }
+        if (Object.hasOwn(extraParams, key)) {
+            callbackParamsError = 'Duplicate callback query parameter';
+            break;
+        }
+        if (!key || key.length > MAX_EXTRA_KEY_LEN) {
+            callbackParamsError = 'Invalid callback parameter name';
+            break;
+        }
+        if (extraParamCount >= MAX_EXTRA_PARAMS) {
+            callbackParamsError = 'Too many callback parameters';
+            break;
+        }
+        // Preserve empty strings and cap oversized values at 513 chars so
+        // the server rejects declared empty/oversized params cleanly while
+        // keeping the POST body bounded.
+        extraParams[key] = value.length > MAX_EXTRA_VALUE_LEN
+            ? value.slice(0, MAX_EXTRA_VALUE_LEN + 1)
+            : value;
+        extraParamCount += 1;
     }
     const urlParams = {
         code: searchParams.get('code') || '',
@@ -523,6 +545,11 @@
             return;
         }
 
+        if (callbackParamsError) {
+            setTimeout(() => showError(callbackParamsError), 800);
+            return;
+        }
+
         // Show processing stage after initial delay
         setTimeout(() => {
             updateProgress('processing');
@@ -539,7 +566,7 @@
             error_description: urlParams.error_description || undefined,
             provider: urlParams.provider
         };
-        if (hasExtraParams) {
+        if (extraParamCount > 0) {
             callbackBody.callback_params = extraParams;
         }
 

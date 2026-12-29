@@ -61,6 +61,7 @@ local function define_tests()
         local callback_endpoint = tostring(probe.meta.callback_endpoint)
         local owner = "cb-params-owner-" .. uuid.v7()
         local created_ids: { string } = {}
+        local spawned_pids: { string } = {}
 
         local function track_id(id: string?): ()
             if not id or id == "" then return end
@@ -114,11 +115,15 @@ local function define_tests()
             })
             test.is_nil(spawn_err, tostring(spawn_err))
             test.not_nil(pid)
+            spawned_pids[#spawned_pids + 1] = tostring(pid)
             wait_negotiator_ready(state)
             return state
         end
 
         test.after_all(function()
+            for _, pid in ipairs(spawned_pids) do
+                pcall(function() process.terminate(pid) end)
+            end
             for _, id in ipairs(created_ids) do
                 refresh_schedule.cancel(id)
                 oauth_repo.delete_connection(id)
@@ -147,8 +152,8 @@ local function define_tests()
         test.it("rejects reserved OAuth protocol and secret-like parameter names", function()
             local reserved = {
                 "code", "state", "error", "error_description", "error_uri",
-                "iss", "session_state", "access_token", "refresh_token",
-                "id_token", "client_secret", "token", "ACCESS_TOKEN", "Code", "State",
+                "iss", "session_state", "provider", "access_token", "refresh_token",
+                "id_token", "client_secret", "token", "ACCESS_TOKEN", "PROVIDER", "Code", "State",
             }
             for _, name in ipairs(reserved) do
                 local kept, err = token_answer.callback_params({ [name] = "val" }, { name })
@@ -158,10 +163,15 @@ local function define_tests()
                 test.is_true(token_answer.is_reserved_callback_param(name))
             end
 
-            -- Non-list or invalid name declarations are also rejected.
+            -- Non-list, sparse-array, or invalid name declarations are also rejected.
+            local sparse: { [number]: string } = {}
+            sparse[1] = "a"
+            sparse[3] = "c"
+            sparse[5] = "e"
             for _, bad_decl in ipairs({
                 "realmId",
                 { realmId = true },
+                sparse,
                 { "" },
                 { "bad\nname" },
                 { ("k"):rep(129) },
@@ -275,6 +285,33 @@ local function define_tests()
             test.is_nil(re_err, tostring(re_err))
             test.eq(after_reauth.config.realmId, "9876543210")
             test.is_nil(after_reauth.config.evil)
+
+            -- Re-authorization with invalid empty or non-string realmId fails cleanly and preserves existing realmId.
+            local bad_empty_state = spawn_negotiator(provider_id, { component_id = component_id })
+            local bad_empty_resp, bad_empty_err = http_client.post(
+                callback_endpoint .. "?code=demo-code&state=" .. bad_empty_state .. "&realmId=",
+                {}
+            )
+            test.is_nil(bad_empty_err, tostring(bad_empty_err))
+            test.eq(bad_empty_resp.status_code, 400, tostring(bad_empty_resp.body))
+            local after_bad_empty, be_err = open_runtime(owner):get_config({ component_id = component_id })
+            test.is_nil(be_err, tostring(be_err))
+            test.eq(after_bad_empty.config.realmId, "9876543210")
+
+            local bad_num_state = spawn_negotiator(provider_id, { component_id = component_id })
+            local bad_num_resp, bad_num_err = http_client.post(callback_endpoint, {
+                headers = { ["Content-Type"] = "application/json" },
+                body = json.encode({
+                    code = "demo-code",
+                    state = bad_num_state,
+                    callback_params = { realmId = 12345 },
+                }),
+            })
+            test.is_nil(bad_num_err, tostring(bad_num_err))
+            test.eq(bad_num_resp.status_code, 400, tostring(bad_num_resp.body))
+            local after_bad_num, bn_err = open_runtime(owner):get_config({ component_id = component_id })
+            test.is_nil(bn_err, tostring(bn_err))
+            test.eq(after_bad_num.config.realmId, "9876543210")
 
             -- Re-authorization without realmId clears the previous value instead of leaving stale tenant data.
             local clear_state = spawn_negotiator(provider_id, { component_id = component_id })
@@ -396,13 +433,14 @@ local function define_tests()
             test.contains(tostring(ctrl_body.error), "control characters")
             test.eq(count_connections(provider_name), before)
 
-            -- 6. Misconfigured provider declaring reserved param name -> rejected, zero persistence.
+            -- 6. Misconfigured provider declaring reserved param name fails BEFORE token exchange (does not burn code).
+            -- Using code=reporter-rejection proves the token endpoint (which would return invalid_grant) was never called.
             local reserved_provider = "cb-reserved-test"
             local reserved_before = count_connections(reserved_provider)
             local res_state = spawn_negotiator("app:cb_reserved_provider")
             local res_resp, res_err = http_client.post(callback_endpoint, {
                 headers = { ["Content-Type"] = "application/json" },
-                body = json.encode({ code = "demo-code", state = res_state }),
+                body = json.encode({ code = "reporter-rejection", state = res_state }),
             })
             test.is_nil(res_err, tostring(res_err))
             test.eq(res_resp.status_code, 400, tostring(res_resp.body))
@@ -410,6 +448,64 @@ local function define_tests()
             test.is_false(res_body.success)
             test.contains(tostring(res_body.error), "reserved")
             test.eq(count_connections(reserved_provider), reserved_before)
+
+            -- 7. Duplicate query parameters (HPP), empty query param, non-string JSON param, and excess params fail cleanly with zero persistence.
+            for _, dup_query in ipairs({
+                "&realmId=111&realmId=222",
+                "&realmId=&realmId=222",
+            }) do
+                local dup_state = spawn_negotiator(provider_id)
+                local dup_resp, dup_err = http_client.post(
+                    callback_endpoint .. "?code=demo-code&state=" .. dup_state .. dup_query,
+                    {}
+                )
+                test.is_nil(dup_err, tostring(dup_err))
+                test.eq(dup_resp.status_code, 400, tostring(dup_resp.body))
+                local dup_body = json.decode(dup_resp.body or "")
+                test.is_false(dup_body.success)
+                test.contains(tostring(dup_body.error), "Duplicate")
+                test.eq(count_connections(provider_name), before)
+            end
+
+            local empty_state = spawn_negotiator(provider_id)
+            local empty_resp, empty_err = http_client.post(
+                callback_endpoint .. "?code=demo-code&state=" .. empty_state .. "&realmId=",
+                {}
+            )
+            test.is_nil(empty_err, tostring(empty_err))
+            test.eq(empty_resp.status_code, 400, tostring(empty_resp.body))
+            test.is_false(json.decode(empty_resp.body or "").success)
+            test.eq(count_connections(provider_name), before)
+
+            local nonstr_state = spawn_negotiator(provider_id)
+            local nonstr_resp, nonstr_err = http_client.post(callback_endpoint, {
+                headers = { ["Content-Type"] = "application/json" },
+                body = json.encode({
+                    code = "demo-code",
+                    state = nonstr_state,
+                    callback_params = { realmId = 12345 },
+                }),
+            })
+            test.is_nil(nonstr_err, tostring(nonstr_err))
+            test.eq(nonstr_resp.status_code, 400, tostring(nonstr_resp.body))
+            test.is_false(json.decode(nonstr_resp.body or "").success)
+            test.eq(count_connections(provider_name), before)
+
+            local flood: { [string]: string } = {}
+            for i = 1, 65 do flood["p" .. tostring(i)] = "v" .. tostring(i) end
+            local flood_state = spawn_negotiator(provider_id)
+            local flood_resp, flood_err = http_client.post(callback_endpoint, {
+                headers = { ["Content-Type"] = "application/json" },
+                body = json.encode({
+                    code = "demo-code",
+                    state = flood_state,
+                    callback_params = flood,
+                }),
+            })
+            test.is_nil(flood_err, tostring(flood_err))
+            test.eq(flood_resp.status_code, 400, tostring(flood_resp.body))
+            test.contains(tostring(json.decode(flood_resp.body or "").error), "Too many")
+            test.eq(count_connections(provider_name), before)
         end)
 
         test.it("remains fully backwards compatible when oauth_callback_params is omitted", function()

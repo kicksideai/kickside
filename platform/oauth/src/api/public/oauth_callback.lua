@@ -47,7 +47,15 @@ local function handler()
     res:set_content_type(CONTENT.JSON)
 
     -- Extract callback parameters
-    local callback_data = callback_params.extract(req)
+    local callback_data, extract_err = callback_params.extract(req)
+    if extract_err or not callback_data then
+        res:set_status(STATUS.BAD_REQUEST)
+        res:write_json({
+            success = false,
+            error = extract_err or ERRORS.AUTH_FAILED
+        })
+        return
+    end
 
     -- Validate state
     if not callback_data.state or callback_data.state == "" then
