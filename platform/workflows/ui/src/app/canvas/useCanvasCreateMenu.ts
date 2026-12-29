@@ -170,6 +170,9 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
     if (!isMouseEventLike(event)) return
     const target = event.target as HTMLElement | null
     if (!target || !target.classList.contains('vue-flow__pane')) return
+    paneMenu.value = null
+    paneMenuOrigin = null
+    nodeMenu.value = null
     dropPickerOrigin = { x: event.clientX, y: event.clientY }
     const clamped = clampMenuPosition(event.clientX, event.clientY, DROP_PICKER_ESTIMATED_WIDTH, DROP_PICKER_ESTIMATED_HEIGHT)
     dropPicker.value = { x: clamped.x, y: clamped.y, source: source.node, sourceHandle: source.handle }

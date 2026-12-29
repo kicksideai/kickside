@@ -1098,6 +1098,94 @@ local function define_tests()
             for i = 1, 3 do
                 test.is_true(re_driver.settings_listeners[i].closed, "listener #" .. tostring(i) .. " must be unlistened")
             end
+
+            -- (a) Retry expiry when Settings was unmounted (NOT_FOUND) MUST NOT re-arm a 5s spin timer.
+            local unmounted_present = true
+            local unmount_due = false
+            local unmount_driver = make_driver({ "settings", "timer", "events" }, { nil, nil, nil }, nil, {
+                run_time = {
+                    until_ms = function(): (number, nil)
+                        return unmount_due and 0 or 5000, nil
+                    end,
+                },
+            })
+            unmount_driver.deps.registry = {
+                get = function(): (any, any)
+                    if not unmounted_present then
+                        return nil, errors.new({ kind = errors.NOT_FOUND, message = "unmounted" })
+                    end
+                    return real_scope_entry, nil
+                end,
+            }
+            unmount_driver.deps.pg = {
+                open = function(): (table, nil)
+                    return {
+                        join = function(): (boolean, nil) return true, nil end,
+                        leave = function(): (boolean, nil) return true, nil end,
+                        release = function(): () end,
+                    }, nil
+                end,
+            }
+            local unmount_timers_after_not_found: integer? = nil
+            local unmount_orig_select = unmount_driver.deps.channel.select
+            local unmount_step = 0
+            unmount_driver.deps.channel.select = function(cases: { any }): any
+                unmount_step = unmount_step + 1
+                if unmount_step == 2 then
+                    unmount_due = true
+                    unmounted_present = false
+                elseif unmount_step == 3 then
+                    -- After retry timer fired and saw NOT_FOUND, loop must stay idle (no 2nd 5s timer armed!).
+                    unmount_timers_after_not_found = #unmount_driver.timers
+                end
+                local picked = unmount_orig_select(cases)
+                if picked.channel.kind == "settings" then
+                    picked.ok = false
+                    picked.value = nil
+                end
+                return picked
+            end
+            maintenance_loop.run(unmount_driver.deps)
+            test.eq(unmount_timers_after_not_found, 1,
+                "retry expiry when Settings is NOT_FOUND must NOT re-arm a 5s timer loop")
+
+            -- (b) Transient pg.open failure at boot MUST arm retry timer and succeed once timer fires.
+            local boot_open_attempts = 0
+            local boot_joins = 0
+            local boot_due = false
+            local boot_driver = make_driver({ "timer", "events" }, { 60000, 60000 }, nil, {
+                run_time = {
+                    until_ms = function(): (number, nil)
+                        return boot_due and 0 or 5000, nil
+                    end,
+                },
+            })
+            boot_driver.deps.registry = {
+                get = function(): (table, nil) return real_scope_entry, nil end,
+            }
+            boot_driver.deps.pg = {
+                open = function(): (any, any)
+                    boot_open_attempts = boot_open_attempts + 1
+                    if boot_open_attempts == 1 then
+                        return nil, errors.new({ kind = errors.UNAVAILABLE, message = "pg starting" })
+                    end
+                    return {
+                        join = function(): (boolean, nil) boot_joins = boot_joins + 1; return true, nil end,
+                        leave = function(): (boolean, nil) return true, nil end,
+                        release = function(): () end,
+                    }, nil
+                end,
+            }
+            local boot_orig_select = boot_driver.deps.channel.select
+            boot_driver.deps.channel.select = function(cases: { any }): any
+                boot_due = true
+                return boot_orig_select(cases)
+            end
+            maintenance_loop.run(boot_driver.deps)
+            test.eq(boot_driver.timers[1].duration, "5000ms",
+                "transient pg.open failure at boot must arm 5000ms retry timer")
+            test.eq(boot_open_attempts, 2, "retry timer must retry pg.open once due")
+            test.eq(boot_joins, 1, "subsequent retry after transient boot failure must subscribe cleanly")
         end)
 
         test.it("wakes live maintenance_loop via real pg.open, scope:join, process.listen, and broadcast_local under settings_changes_subscribe policy", function()

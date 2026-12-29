@@ -631,7 +631,16 @@ describe('P0-3 Core Graph Ergonomics', () => {
       })
       expect(menu.nodeMenu.value).not.toBeNull()
       expect(menu.dropPicker.value).toBeNull()
-      menu.closeNodeMenu()
+
+      // Releasing a connection drag on the canvas pane (onConnectEnd) must also close open context menus.
+      const paneEl = document.createElement('div')
+      paneEl.className = 'vue-flow__pane'
+      menu.onConnectStart({ nodeId: 'a', handleId: 'out-bottom', handleType: 'source' })
+      menu.onConnectEnd({ clientX: 220, clientY: 220, target: paneEl } as unknown as MouseEvent)
+      expect(menu.dropPicker.value).not.toBeNull()
+      expect(menu.nodeMenu.value).toBeNull()
+      expect(menu.paneMenu.value).toBeNull()
+      menu.closeDropPicker()
 
       // Edge insert picker clamps off-screen display coordinates while placing at the original click point.
       expect(DROP_PICKER_ESTIMATED_WIDTH).toBe(264)

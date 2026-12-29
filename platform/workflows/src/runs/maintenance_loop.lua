@@ -102,7 +102,7 @@ local function run(dependencies: any): ()
         settings_retry_at = retry_deadline(clock, settings)
     end
 
-    local function subscribe_settings_changes(): boolean
+    local function subscribe_settings_changes(): (boolean, boolean)
         local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
         if lookup_err then
             if not errors.is(lookup_err, errors.NOT_FOUND) then
@@ -113,15 +113,16 @@ local function run(dependencies: any): ()
             end
             unsubscribe_settings_changes()
             settings_retry_at = nil
-            return false
+            return false, false
         end
         if not scope_entry then
             unsubscribe_settings_changes()
             settings_retry_at = nil
-            return false
+            return false, false
         end
         if settings_scope ~= nil and settings_ch ~= nil then
-            return true
+            settings_retry_at = nil
+            return true, false
         end
         -- Clear any stale partial state before opening a fresh scope handle.
         if settings_scope ~= nil or settings_ch ~= nil then
@@ -133,7 +134,7 @@ local function run(dependencies: any): ()
                 scope = SETTINGS_CHANGES_SCOPE,
                 error = tostring(open_err or "nil scope"),
             })
-            return false
+            return false, true
         end
         local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
         if join_err then
@@ -145,7 +146,7 @@ local function run(dependencies: any): ()
             if type((scope :: any).release) == "function" then
                 (scope :: any):release()
             end
-            return false
+            return false, true
         end
         local listen_ok, ch_or_err = pcall(proc.listen, SETTINGS_CHANGE_TOPIC)
         if not listen_ok or ch_or_err == nil then
@@ -160,15 +161,22 @@ local function run(dependencies: any): ()
             if type((scope :: any).release) == "function" then
                 (scope :: any):release()
             end
-            return false
+            return false, true
         end
         settings_scope = scope
         settings_ch = ch_or_err
         settings_retry_at = nil
-        return true
+        return true, false
     end
 
-    subscribe_settings_changes()
+    local function ensure_settings_subscription(): ()
+        local _, should_retry = subscribe_settings_changes()
+        if should_retry then
+            arm_settings_retry()
+        end
+    end
+
+    ensure_settings_subscription()
     local retry_at: string? = nil
     local retry_recovery = false
     local dataflow_after: OrphanCursor? = nil
@@ -271,7 +279,7 @@ local function run(dependencies: any): ()
                     error("workflow maintenance registry subscription closed", 0)
                 end
                 settings_retry_at = nil
-                subscribe_settings_changes()
+                ensure_settings_subscription()
                 continue_immediately = run_tick(false)
             elseif settings_ch ~= nil and selected.channel == settings_ch then
                 if selected.ok == false then
@@ -307,9 +315,7 @@ local function run(dependencies: any): ()
                     local sub_retry_ms = runtime_time.until_ms(settings_retry_at)
                     if sub_retry_ms ~= nil and sub_retry_ms <= 0 then
                         settings_retry_at = nil
-                        if not subscribe_settings_changes() then
-                            arm_settings_retry()
-                        end
+                        ensure_settings_subscription()
                     end
                 end
                 continue_immediately = run_tick(recover)

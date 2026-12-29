@@ -17141,7 +17141,7 @@ function WT(e) {
     if ($ = null, m || !ue || t.value || !bf(ee)) return;
     const Z = ee.target;
     if (!Z || !Z.classList.contains("vue-flow__pane")) return;
-    x = { x: ee.clientX, y: ee.clientY };
+    f.value = null, E = null, h.value = null, x = { x: ee.clientX, y: ee.clientY };
     const ie = Wi(ee.clientX, ee.clientY, yf, wf);
     g.value = { x: ie.x, y: ie.y, source: ue.node, sourceHandle: ue.handle };
   }
