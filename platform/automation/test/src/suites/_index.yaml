@@ -540,11 +540,44 @@ entries:
   - json
   - time
   - registry
+  - funcs
+  - security
   imports:
     test: wippy.test:test
     drive: kickside.automation:drive
     runtime_policy: kickside.automation:runtime_policy
     round_harness: kickside.automation:round_harness
+- name: automation_policy_probe
+  kind: function.lua
+  meta:
+    type: test_helper
+    private: true
+    environment: test
+    comment: Calls runtime_policy.policy() under the caller's security scope to verify fail-closed PERMISSION_DENIED.
+  source: file://round/limits_test.lua
+  method: policy_probe
+  modules:
+  - json
+  - time
+  - registry
+  - funcs
+  - security
+  imports:
+    test: wippy.test:test
+    drive: kickside.automation:drive
+    runtime_policy: kickside.automation:runtime_policy
+    round_harness: kickside.automation:round_harness
+- name: automation_policy_registry_only
+  kind: security.policy
+  meta:
+    private: true
+    environment: test
+  policy:
+    resources:
+    - kickside.automation:policy
+    actions:
+    - registry.get
+    effect: allow
 - name: round_lifecycle_recovery_test
   kind: function.lua
   meta:

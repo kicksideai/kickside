@@ -282,7 +282,7 @@ function M.policy(): (Resolved?, error?)
     local overrides: table? = nil
     local result, call_err = funcs.call(SETTINGS_OVERRIDES_FN)
     if call_err then
-        if not errors.is(call_err, errors.NOT_FOUND) and not errors.is(call_err, errors.PERMISSION_DENIED) then
+        if not errors.is(call_err, errors.NOT_FOUND) then
             return nil, errors.wrap(call_err, "Automation policy settings read failed")
         end
     elseif type(result) == "table" and next(result) ~= nil then

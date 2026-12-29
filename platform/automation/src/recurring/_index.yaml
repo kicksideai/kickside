@@ -14,6 +14,9 @@ entries:
     source: file://task.lua
     method: install
     modules: [ctx, time]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
       cadence: kickside.automation:cadence
@@ -23,6 +26,9 @@ entries:
     source: file://task.lua
     method: reconfigure
     modules: [ctx, time]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
       cadence: kickside.automation:cadence
@@ -31,6 +37,9 @@ entries:
     kind: function.lua
     source: file://consumer.lua
     method: deliver
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       recurring_task: kickside.automation.recurring:task_lib
       round_write: kickside.automation:round_write

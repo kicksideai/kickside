@@ -148,6 +148,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.workflows.migrations:16_workflow_run_count_retention_index
         path: .meta.target_db
+      - entry: kickside.workflows.migrations:17_workflow_def_state_terminal_runs_index
+        path: .meta.target_db
       - entry: kickside.workflows.security:maintenance_completion_db
         path: .policy.resources
       - entry: kickside.workflows:db_config

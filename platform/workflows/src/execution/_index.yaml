@@ -35,5 +35,8 @@ entries:
       comment: Cross-module workflow execution returning the native Dataflow run handle.
     source: file://execute_func.lua
     method: run
+    security:
+      policies:
+        - kickside.workflows.policy:settings_overrides_call
     imports:
       execution: kickside.workflows.execution:execution

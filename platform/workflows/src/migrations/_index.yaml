@@ -189,3 +189,15 @@ entries:
     method: migration
     imports:
       migration: wippy.migration:migration
+
+  - name: 17_workflow_def_state_terminal_runs_index
+    kind: function.lua
+    meta:
+      type: migration
+      comment: Index on workflow_def_state(terminal_runs DESC, workflow_id ASC) for bounded Lane B keyset pagination and count-cap scheduling.
+      depends_on: [ns:wippy.migration]
+      timestamp: "2026-12-28T12:00:00Z"
+    source: file://17_workflow_def_state_terminal_runs_index.lua
+    method: migration
+    imports:
+      migration: wippy.migration:migration

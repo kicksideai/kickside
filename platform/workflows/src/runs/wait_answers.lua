@@ -22,8 +22,9 @@ local function map(value: any): Map
 end
 
 -- What the arm declares under key; an arm that no longer exists declares nothing.
-local function declared(arm_id: string, key: string): (string, error?)
-    local arm, arm_err = registry.get(arm_id)
+local function declared(arm_id: string, key: string, reg: any?): (string, error?)
+    local reader = reg or registry
+    local arm, arm_err = reader.get(arm_id)
     if arm_err then
         if errors.is(arm_err, errors.NOT_FOUND) then return "", nil end
         return "", arm_err
@@ -32,12 +33,29 @@ local function declared(arm_id: string, key: string): (string, error?)
 end
 
 -- The app route a step is answered at, or nil when its arm declares none.
-local function route_of(arm_id: string, dataflow_id: string, signal_id: string): (string?, error?)
-    local route, arm_err = declared(arm_id, "answer_route")
+local function route_of(arm_id: string, dataflow_id: string, signal_id: string, reg: any?): (string?, error?)
+    local route, arm_err = declared(arm_id, "answer_route", reg)
     if arm_err then return nil, arm_err end
     if route == "" then return nil, nil end
     local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
     return (route:gsub("{([%w_]+)}", ids)), nil
+end
+
+-- route_for_node(node, dataflow_id[, reg]) -> app route for one waiting/running node,
+-- or nil when its arm declares none, no longer exists, or lives in a namespace
+-- the viewer cannot read (matching ended_by_person). Unexpected registry errors
+-- still propagate instead of being swallowed.
+function M.route_for_node(node: Map, dataflow_id: string, reg: any?): (string?, error?)
+    local st = str(node.status)
+    if st ~= "waiting" and st ~= "running" then return nil, nil end
+    local cfg = map(node.config)
+    local arm_id = str(cfg.arm_id)
+    if arm_id == "" or dataflow_id == "" then return nil, nil end
+    local signal_id = str(cfg.signal_id) ~= "" and str(cfg.signal_id) or str(node.node_id)
+    local route, err = route_of(arm_id, dataflow_id, signal_id, reg)
+    if err and errors.is(err, errors.PERMISSION_DENIED) then return nil, nil end
+    if err then return nil, err end
+    return route, nil
 end
 
 -- ended_by_person(arm_id) -> whether a person ends the waits this arm opens. An arm the

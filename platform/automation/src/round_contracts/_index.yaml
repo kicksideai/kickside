@@ -187,6 +187,9 @@ entries:
     source: file://../round/pull.lua
     method: acquire
     modules: [funcs, contract, security]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       round_write: kickside.automation:round_write
       connection_capacity: kickside.automation:connection_capacity
@@ -201,6 +204,9 @@ entries:
     source: file://../round/deliver.lua
     method: deliver
     modules: [registry, contract]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       drive: kickside.automation:drive
       component: kickside.component:component
@@ -241,6 +247,9 @@ entries:
       private: true
     source: file://../round/sink_effect.lua
     method: sink
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
 

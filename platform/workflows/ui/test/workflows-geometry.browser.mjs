@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-// Real Chromium geometry & padding-symmetry regression suite for KickSide Workflows UI.
-// Mounts every Workflows modal, drawer, popover, toolbar, node card, list surface, and
-// embedded WebComponent with the real compiled module + host facade CSS in both Light
-// and Dark themes and programmatically asserts:
-//   1. Symmetric horizontal padding (|paddingLeft - paddingRight| <= 1px)
-//   2. Zero horizontal overflow (scrollWidth <= clientWidth + 1px)
-//   3. Zero negative/zero/clipped bounding rects
-//   4. Zero overlapping sibling interactive controls
-//   5. Consistent heights and border radii across sibling tabs, pills, menu items & footer actions
+// Real Chromium geometry & interaction regression suite for KickSide Workflows UI.
+// Mounts the REAL compiled Vue WebComponents (<kickside-workflow-builder>,
+// <kickside-run-state>, <kickside-workflow-embed>, <kickside-component-workflows>,
+// <kickside-workflow-setup>) with mocked HTTP API routes and real host facade +
+// theme CSS in both Light and Dark themes, asserting:
+//   1. Symmetric horizontal padding on real rendered dialogs, panels, cards & menus
+//   2. Zero horizontal overflow on real rendered surfaces
+//   3. Zero invalid/clipped bounding rects
+//   4. Zero overlapping sibling interactive controls & consistent sibling heights/radii
+//   5. Real interactive nodeMenu clamping and Escape-closes-menu-before-selection
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -16,14 +17,16 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const [facadeCss, themeCss] = await Promise.all([
+const [rawFacadeCss, themeCss] = await Promise.all([
   readFile(new URL('../../../../app/static/custom-css.facade.generated.css', import.meta.url), 'utf8'),
   readFile(new URL('../node_modules/@wippy-fe/theme/theme-config.css', import.meta.url), 'utf8'),
 ])
+// Strip app-main font-face rules whose .woff2 assets are only emitted by `make build MOD=app-main`.
+const facadeCss = rawFacadeCss.replace(/@font-face\s*\{[^}]*\}/g, '')
 
 let server
 let browser
-let cssBundle
+let base
 
 function resolveExecutablePath() {
   if (process.env.CHROMIUM_EXECUTABLE_PATH) return process.env.CHROMIUM_EXECUTABLE_PATH
@@ -33,22 +36,122 @@ function resolveExecutablePath() {
   return undefined
 }
 
+const WF_ID = 'wf-geom-001'
+const RUN_ID = 'run-geom-88444c66'
+
+const MOCK_WORKFLOWS = [
+  {
+    id: WF_ID,
+    title: 'Invoice Triage',
+    status: 'published',
+    labels: ['finance'],
+    group_id: 'grp-1',
+    group_name: 'Finance',
+    group_color: 'blue',
+    description: 'Routes incoming invoices for approval.',
+    updated_at: '2026-12-01T10:00:00Z',
+    node_count: 4,
+    run_count: 24,
+    head_seq: 5,
+    published_version: 2,
+    published_def_seq: 4,
+    has_draft_changes: true,
+    breadcrumb: 'Finance',
+    parent_name: 'Finance',
+    last_run: {
+      run_id: RUN_ID,
+      status: 'completed',
+      started_at: '2026-12-01T09:58:00Z',
+      finished_at: '2026-12-01T09:58:02Z',
+    },
+    preview: {
+      n: 4,
+      e: 3,
+      nodes: [
+        { id: 'start', k: 'trigger', l: 'Start', x: 50, y: 10 },
+        { id: 'step-a', k: 'action', l: 'Screen Invoice', x: 50, y: 40 },
+        { id: 'step-b', k: 'review', l: 'Approve Expense', x: 50, y: 70 },
+        { id: 'finish', k: 'end', l: 'Finish', x: 50, y: 95 },
+      ],
+      edges: [[0, 1], [1, 2], [2, 3]],
+    },
+  },
+]
+
+const MOCK_STATE = {
+  workflow_id: WF_ID,
+  title: 'Invoice Triage',
+  head_seq: 5,
+  definition_edit_seq: 5,
+  can_undo: true,
+  can_redo: false,
+  published_version: 2,
+  nodes: [
+    { id: 'start', kind: 'start', title: 'Start', pinned: true, config: {} },
+    { id: 'step-a', kind: 'block', title: 'Screen Invoice', ref: 'test:block.screen', config: {} },
+    { id: 'step-b', kind: 'block', title: 'Approve Expense', ref: 'test:block.review', config: {} },
+    { id: 'finish', kind: 'finish', title: 'Finish', pinned: true, config: {} },
+  ],
+  edges: [
+    { id: 'edge-1', source_id: 'start', target_id: 'step-a' },
+    { id: 'edge-2', source_id: 'step-a', target_id: 'step-b' },
+    { id: 'edge-3', source_id: 'step-b', target_id: 'finish' },
+  ],
+  notes: [],
+  layout: {
+    direction: 'TB',
+    positions: {
+      start: { x: 180, y: 40 },
+      'step-a': { x: 180, y: 200 },
+      'step-b': { x: 180, y: 380 },
+      finish: { x: 180, y: 560 },
+    },
+  },
+  labels: ['finance'],
+}
+
+const MOCK_BLOCKS = [
+  {
+    id: 'test:block.screen',
+    label: 'Screen Invoice',
+    category: 'Automation',
+    description: 'Screens incoming invoice fields.',
+    icon: 'tabler:bolt',
+  },
+  {
+    id: 'test:block.review',
+    label: 'Approve Expense',
+    category: 'Human',
+    description: 'Sends an approval task to Inbox.',
+    icon: 'tabler:inbox',
+    waits: true,
+  },
+]
+
+const MOCK_RUNS = [
+  {
+    run_id: RUN_ID,
+    flow_ref: { kind: 'flow', id: WF_ID, version: 2 },
+    status: 'completed',
+    started_at: '2026-12-01T09:58:00Z',
+    finished_at: '2026-12-01T09:58:02Z',
+    dataflow_id: 'df-geom-1',
+  },
+]
+
+const MOCK_VERSIONS = [
+  { version: 2, def_seq: 4, created_at: '2026-12-01T09:00:00Z', created_by: 'admin' },
+  { version: 1, def_seq: 2, created_at: '2026-11-30T09:00:00Z', created_by: 'admin' },
+]
+
 before(async () => {
   server = await createServer({
     root: fileURLToPath(new URL('..', import.meta.url)),
     logLevel: 'error',
-    server: { middlewareMode: true },
-    appType: 'custom',
+    server: { host: '127.0.0.1' },
   })
-  const [builderCss, runStateCss, embedCss, compWfCss, setupCss, fieldMapperCss] = await Promise.all([
-    server.ssrLoadModule('/src/styles.css?inline').then((m) => m.default),
-    server.ssrLoadModule('/src/run-state.css?inline').then((m) => m.default),
-    server.ssrLoadModule('/src/workflow-embed.css?inline').then((m) => m.default),
-    server.ssrLoadModule('/src/component-workflows.css?inline').then((m) => m.default),
-    server.ssrLoadModule('/src/workflow-setup.css?inline').then((m) => m.default),
-    server.ssrLoadModule('/../../widgets/ui/src/app/field-mapper.css?inline').then((m) => m.default),
-  ])
-  cssBundle = { builderCss, runStateCss, embedCss, compWfCss, setupCss, fieldMapperCss }
+  await server.listen()
+  base = server.resolvedUrls.local[0]
   const executablePath = resolveExecutablePath()
   browser = await chromium.launch(executablePath ? { executablePath } : {})
 })
@@ -58,390 +161,285 @@ after(async () => {
   await server?.close()
 })
 
-const SURFACES_HTML = `
-  <div class="wf" style="height:auto;overflow:visible;padding:24px;display:flex;flex-direction:column;gap:28px;">
-    <!-- 1. Modals: RunWithInputDialog & PublishedRunPanel (PrimeVue Dialog geometry) -->
-    <div id="surface-run-dialog" class="p-dialog p-component wf-sim-pop" role="dialog" style="position:relative;">
-      <div class="p-dialog-header"><span class="p-dialog-title">Run with input</span></div>
-      <div class="p-dialog-content">
-        <p class="wf-sim-hint">Try this Workflow with the input below. It checks the expected input and does not publish your changes.</p>
-        <div class="wf-sim-field"><span class="wf-sim-label">Input</span><input class="p-inputtext p-component wf-input" value="sample" /></div>
-      </div>
-      <div class="p-dialog-footer" data-sibling-group="run-dialog-footer">
-        <button type="button" class="p-button p-component p-button-secondary p-button-text"><span>Cancel</span></button>
-        <button type="button" class="p-button p-component"><span>Run</span></button>
-      </div>
-    </div>
+async function installRoutes(page) {
+  await page.route('**/test/theme.css*', (route) => route.fulfill({ body: themeCss, contentType: 'text/css' }))
+  await page.route('**/test/facade.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
+  await page.route('**/assets/theme-config.css*', (route) => route.fulfill({ body: themeCss, contentType: 'text/css' }))
+  await page.route('**/assets/iframe.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
+  await page.route('**/assets/data-content.css*', (route) => route.fulfill({ body: '', contentType: 'text/css' }))
+  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204, body: '' }))
+  await page.route('**/assets/tailwind.css*', async (route) => {
+    const response = await page.request.get(new URL('test/workflows-host.css?direct', base).href)
+    const primeCss = await response.text()
+    await route.fulfill({ body: `${primeCss}\n${facadeCss}`, contentType: 'text/css' })
+  })
+  await page.route('**/api/v1/**', (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname
 
-    <div id="surface-published-dialog" class="p-dialog p-component wf-sim-pop wf-published-run-dialog" role="dialog" style="position:relative;">
-      <div class="p-dialog-header"><span class="p-dialog-title">Run published Workflow</span></div>
-      <div class="p-dialog-content">
-        <p class="wf-sim-hint">Run published version 2 with the selected account. Follow its progress in Past runs.</p>
-        <div class="wf-sim-field"><span class="wf-sim-label">Input</span><input class="p-inputtext p-component wf-input" value="published" /></div>
-      </div>
-      <div class="p-dialog-footer" data-sibling-group="pub-dialog-footer">
-        <button type="button" class="p-button p-component p-button-secondary p-button-text"><span>Close</span></button>
-      </div>
-    </div>
+    if (path === '/api/v1/user/me' || path === '/api/v1/users/me') {
+      return route.fulfill({
+        json: {
+          success: true,
+          id: 'user-geom-1',
+          user_id: 'user-geom-1',
+          user: { id: 'user-geom-1', user_id: 'user-geom-1', email: 'geom@example.test', full_name: 'Geometry Tester' },
+        },
+      })
+    }
 
-    <!-- 2. ConnectionEditorDialog (.kx-modal + existing connections rows) -->
-    <div id="surface-connections-dialog" class="p-dialog p-component kx-modal wf-connections-modal" role="dialog" style="position:relative;">
-      <div class="kx-modal-head">
-        <span class="kx-modal-head-icon">C</span>
-        <div class="kx-modal-head-text">
-          <div class="kx-modal-head-title">Edit connections</div>
-          <div class="kx-modal-head-sub">Create a connection without dragging on the canvas, or remove an existing connection below.</div>
-        </div>
-      </div>
-      <div class="kx-modal-body">
-        <section class="wf-connections-existing">
-          <h3>Existing connections</h3>
-          <ul>
-            <li data-sym><span>Start → Screen for Red Flags</span><button type="button" class="p-button p-component p-button-text p-button-rounded p-button-danger">×</button></li>
-            <li data-sym><span>Screen for Red Flags (Failed) → Monitor Error</span><button type="button" class="p-button p-component p-button-text p-button-rounded p-button-danger">×</button></li>
-          </ul>
-        </section>
-      </div>
-      <div class="kx-modal-foot" data-sibling-group="conn-dialog-footer">
-        <button type="button" class="p-button p-component p-button-secondary p-button-text"><span>Close</span></button>
-        <button type="button" class="p-button p-component"><span>Create connection</span></button>
-      </div>
-    </div>
+    if (path === '/api/v1/workflow-groups') {
+      return route.fulfill({
+        json: {
+          success: true,
+          groups: [{ id: 'grp-1', name: 'Finance', color: 'blue', sort_order: 1, workflow_count: 1 }],
+          ungrouped_count: 0,
+        },
+      })
+    }
+    if (path === '/api/v1/workflows/blocks') {
+      return route.fulfill({ json: { success: true, blocks: MOCK_BLOCKS } })
+    }
+    if (path === `/api/v1/workflows/${WF_ID}/state`) {
+      return route.fulfill({ json: { success: true, state: MOCK_STATE } })
+    }
+    if (path === `/api/v1/workflows/${WF_ID}/versions`) {
+      return route.fulfill({ json: { success: true, versions: MOCK_VERSIONS } })
+    }
+    if (path.startsWith(`/api/v1/workflows/${WF_ID}/versions/`)) {
+      return route.fulfill({
+        json: {
+          success: true,
+          version: { version: 2, def_seq: 4, created_at: '2026-12-01T09:00:00Z', interface: null, input_schema: null },
+        },
+      })
+    }
+    if (path === `/api/v1/workflows/${WF_ID}/runs`) {
+      return route.fulfill({ json: { success: true, runs: MOCK_RUNS } })
+    }
+    if (path === `/api/v1/workflows/${WF_ID}/runs/${RUN_ID}`) {
+      return route.fulfill({
+        json: {
+          success: true,
+          run: MOCK_RUNS[0],
+          nodes: [
+            {
+              engine_node_id: 'eng-a',
+              def_node_id: 'step-a',
+              type: 'block',
+              status: 'completed',
+              title: 'Screen Invoice',
+              started_at: '2026-12-01T09:58:00.000Z',
+              updated_at: '2026-12-01T09:58:00.142Z',
+            },
+          ],
+          execution: { dataflow_id: 'df-geom-1' },
+        },
+      })
+    }
+    if (path.endsWith('/events')) {
+      return route.fulfill({
+        json: {
+          success: true,
+          timeline: {
+            events: [
+              { seq: 1, source: 'flow_run', type: 'flow.started', occurred_at: '2026-12-01T09:58:00Z' },
+              { seq: 2, source: 'engine', type: 'node.updated', engine_node_id: 'eng-a', occurred_at: '2026-12-01T09:58:01Z', raw: { status: 'completed' } },
+            ],
+            count: 2,
+            limit: 100,
+            offset: 0,
+            next_offset: null,
+          },
+        },
+      })
+    }
+    if (path.includes('/nodes/') && path.endsWith('/data')) {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: [
+            { type: 'node.input', content: { invoiceId: 'INV-100' }, created_at: '2026-12-01T09:58:00Z' },
+            { type: 'node.output', content: { approved: true }, created_at: '2026-12-01T09:58:01Z' },
+          ],
+        },
+      })
+    }
+    if (path === '/api/v1/workflows' || path === '/api/v1/workflows/published') {
+      return route.fulfill({ json: { success: true, workflows: MOCK_WORKFLOWS, next_offset: null } })
+    }
+    if (path.includes('/run-state') || (path.startsWith('/api/v1/workflow-runs/') && path.endsWith('/state'))) {
+      return route.fulfill({
+        json: {
+          success: true,
+          state: {
+            dataflow_id: 'df-geom-1',
+            run_id: RUN_ID,
+            workflow_id: WF_ID,
+            title: 'Expense Approval',
+            status: 'waiting',
+            started_at: '2026-12-01T09:58:00Z',
+            counts: { total: 2, done: 1, failed: 0, running: 1 },
+            steps: [
+              { id: 'step-a', title: 'Screen Invoice', kind: 'block', status: 'completed', duration_ms: 142 },
+              { id: 'step-b', title: 'Approve Expense', kind: 'block', status: 'waiting', answer_route: '/inbox/workflow-decision:df-1:sig-1' },
+            ],
+            answer_route: '/inbox/workflow-decision:df-1:sig-1',
+          },
+        },
+      })
+    }
+    if (path.includes('/automations')) {
+      return route.fulfill({ json: { success: true, automations: [], types: [], sources: [], sinks: [] } })
+    }
+    return route.fulfill({ json: { success: true } })
+  })
+}
 
-    <!-- 3. RunsPanel & VersionHistoryPanel -->
-    <div id="surface-runs-dialog" class="p-dialog p-component wf-sim-pop wf-runs-pop" role="dialog" style="position:relative;">
-      <div class="p-dialog-header"><span class="p-dialog-title">Runs</span></div>
-      <div class="p-dialog-content">
-        <div class="wf-runs-body">
-          <div class="wf-runs-colhead" data-sym><span>Status</span><span>Run</span><span class="wf-runs-colhead-right">Duration</span><span class="wf-runs-colhead-right">Version</span><span></span></div>
-          <div class="wf-runs-list">
-            <button type="button" class="p-button p-component p-button-text wf-runs-row" data-sym>
-              <span class="wf-runs-status-cell"><span class="p-tag p-component p-tag-success wf-run-status-tag"><span class="p-tag-label">Completed</span></span></span>
-              <span class="wf-runs-meta"><span class="wf-runs-time">Started 2m ago</span><span class="wf-runs-sub"><span class="wf-runs-id">88444c66</span></span></span>
-              <span class="wf-runs-duration">1.4s</span>
-              <span class="wf-runs-ver-cell"><span class="p-tag p-component p-tag-secondary wf-run-version-tag"><span class="p-tag-label">v2</span></span></span>
-              <span class="wf-runs-go">›</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+function attachErrorGuards(page) {
+  const errors = []
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+  page.on('response', (res) => {
+    if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`)
+  })
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`)
+  })
+  return errors
+}
 
-    <!-- 3b. VersionHistoryPanel -->
-    <div id="surface-versions-dialog" class="p-dialog p-component wf-sim-pop wf-vers-pop" role="dialog" style="position:relative;">
-      <div class="p-dialog-header"><span class="p-dialog-title">Version history</span></div>
-      <div class="p-dialog-content">
-        <p class="wf-vers-draft is-pending" data-sym><span>Draft has unpublished edits since v2.</span></p>
-        <div class="wf-vers-confirm" data-sym><p>Restore v1 as a new draft?</p></div>
-      </div>
-    </div>
+async function mountRealElement(page, { entry, tag, props = {}, theme = 'light' }) {
+  const errors = attachErrorGuards(page)
+  await installRoutes(page)
+  await page.emulateMedia({ colorScheme: theme })
+  const url = new URL('test/workflows-geometry.html', base)
+  url.searchParams.set('entry', entry)
+  url.searchParams.set('tag', tag)
+  url.searchParams.set('theme', theme)
+  url.searchParams.set('props', JSON.stringify(props))
+  await page.goto(url.href, { waitUntil: 'networkidle' })
+  await page.waitForFunction((tagName) => {
+    const el = document.querySelector(tagName)
+    return Boolean(el?.shadowRoot && el.shadowRoot.children.length > 0)
+  }, tag, { timeout: 15000 })
+  return errors
+}
 
-    <!-- 3c. CanvasToolbar & Drag HUD -->
-    <div id="surface-toolbar" class="wf-canvas-root" style="flex:none;height:auto;">
-      <header class="wf-top" data-sym>
-        <div class="wf-top-identity">
-          <span class="wf-top-folder" data-sym>Finance</span>
-          <span class="wf-top-title">Invoice Triage</span>
-          <span class="wf-top-status is-published" data-sym><span class="wf-top-status-dot"></span><span>Published</span></span>
-        </div>
-      </header>
-      <div class="wf-drag-hud" style="position:relative;left:auto;bottom:auto;transform:none;align-self:center;margin-top:8px;" data-sym>Dragging “Step A” · x: 128, y: 256</div>
-    </div>
+function auditElementShadow({ tag: tagName, selectors }) {
+  const host = document.querySelector(tagName)
+  const root = host?.shadowRoot
+  if (!root) return { missingRoot: true }
 
-    <!-- 4. NodeConfigPanel Inspector Drawer -->
-    <aside id="surface-inspector" class="wf-panel" style="height:auto;overflow:visible;">
-      <button type="button" class="p-button p-component p-button-text p-button-rounded p-button-secondary wf-panel-close">×</button>
-      <div class="wf-panel-hdr" data-sym><span class="wf-panel-hdr-dot"></span><span class="wf-panel-hdr-kind">Block</span></div>
-      <p class="wf-panel-how" data-sym>Configure this step’s behavior and connections.</p>
-      <nav class="wf-ins-tabs" role="tablist" data-sym data-sibling-group="inspector-tabs">
-        <button type="button" role="tab" class="wf-ins-tab is-active" data-sym>Settings</button>
-        <button type="button" role="tab" class="wf-ins-tab" data-sym>Input</button>
-        <button type="button" role="tab" class="wf-ins-tab" data-sym>Output</button>
-        <button type="button" role="tab" class="wf-ins-tab" data-sym>Retries</button>
-      </nav>
-      <div class="wf-ins-pane">
-        <div class="wf-boundary-tag" data-sym><span>Workflow boundary</span></div>
-        <div class="wf-mod-panel">
-          <div class="wf-mod-panel-bar" data-sym><span class="wf-mod-panel-title">Block Configuration</span><span class="wf-mod-panel-pill" data-sym>Agents module</span></div>
-          <div class="wf-mod-panel-inner" data-sym>Module body</div>
-        </div>
-        <div class="wf-pin-bar" data-sym>
-          <div class="wf-pin-bar-txt"><strong>Pin test output</strong><small>Save a local sample output to inspect here.</small></div>
-          <button type="button" class="wf-pin-btn" data-sym><span>Pin data</span></button>
-        </div>
-        <div class="wf-ins-card" data-sym>
-          <div class="wf-ins-card-title">Connected Ports</div>
-          <button type="button" class="wf-ins-kv wf-ins-kv--btn" data-sym><span>Failed</span><code class="is-err">→ Monitor Error</code></button>
-        </div>
-        <pre class="wf-json-box wf-mono" data-sym>{"ok": true}</pre>
-        <div class="wf-sed-draft" data-sym><div class="wf-sed-draft-copy"><span>Drafted schema preview</span></div></div>
-      </div>
-    </aside>
-
-    <!-- 5. RunNodeOutput + RunTimeline + Fail Strip -->
-    <aside id="surface-run-inspector" class="wf-panel wf-panel--run" style="height:auto;overflow:visible;">
-      <button type="button" class="p-button p-component p-button-text p-button-rounded p-button-secondary wf-panel-close">×</button>
-      <div class="wf-panel-hdr wf-panel-hdr--run" data-sym><span class="wf-panel-hdr-kind">Viewing run</span></div>
-      <p class="wf-panel-how" data-sym><span>Run 88444c66 · completed. Read-only.</span></p>
-      <div class="wf-run-fail" data-sym>
-        <div class="wf-run-fail-h"><span>This step failed.</span></div>
-        <span class="wf-run-fail-code" data-sym>TOOL_EXEC_FAILED</span>
-      </div>
-      <ol class="wf-timeline-list">
-        <li class="wf-timeline-event"><button type="button" class="wf-timeline-btn" data-sym><div class="wf-timeline-head"><span class="wf-timeline-type">Check inventory</span></div><p class="wf-timeline-outcome">Completed</p></button></li>
-        <li class="wf-timeline-event"><div class="wf-timeline-static" data-sym><div class="wf-timeline-head"><span class="wf-timeline-type">Workflow</span></div><p class="wf-timeline-outcome">Started</p></div></li>
-      </ol>
-      <div class="wf-run-fail-strip" style="position:relative;top:0;left:0;transform:none;margin-top:12px;" data-sym>
-        <span class="wf-run-fail-strip-txt"><strong>Triage</strong> failed.</span>
-        <button type="button" class="p-button p-component p-button-secondary p-button-outlined"><span>View details</span></button>
-      </div>
-    </aside>
-
-    <!-- 6. Popovers: PortConnectionPopover (fan-out + search), ConnectDropPicker, Context Menu -->
-    <div id="surface-port-pop" class="wf-port-pop wf-port-pop--ok wf-port-pop--caret-left" role="dialog" style="position:relative;left:0;top:0;" data-sym>
-      <div class="wf-pp-head"><div class="wf-pp-title"><span class="wf-pp-badge wf-pp-badge--ok" data-sym>Result</span><span>Port Connections (2)</span></div><button type="button" class="wf-pp-close">×</button></div>
-      <div class="wf-pp-search" data-sym><input type="search" value="" placeholder="Search steps…" /></div>
-      <div class="wf-pp-conn-list">
-        <div class="wf-pp-conn wf-pp-conn--multi" data-sym>
-          <div class="wf-pp-conn-to">→ Step B</div>
-          <div class="wf-pp-conn-map">Pass-through</div>
-          <div class="wf-pp-conn-actions" data-sibling-group="pp-mini">
-            <button type="button" class="wf-pp-mini-btn" data-sym><span>Jump</span></button>
-            <button type="button" class="wf-pp-mini-btn" data-sym><span>Map</span></button>
-            <button type="button" class="wf-pp-mini-btn" data-sym><span>Insert</span></button>
-            <button type="button" class="wf-pp-mini-btn wf-pp-mini-btn--danger" data-sym>×</button>
-          </div>
-        </div>
-      </div>
-      <button type="button" class="wf-pp-action" data-sym><span class="wf-pp-action-label">+ Connect another step…</span></button>
-    </div>
-
-    <div id="surface-drop-picker" class="wf-drop-picker" role="dialog" style="position:relative;left:0;top:0;">
-      <div class="wf-drop-search" data-sym><input value="" placeholder="Add a step…" /></div>
-      <ul class="wf-drop-list" data-sibling-group="drop-items">
-        <li><button type="button" class="wf-drop-item on" data-sym><span class="wf-drop-title">Condition</span><span class="wf-drop-cat">Logic</span></button></li>
-        <li><button type="button" class="wf-drop-item" data-sym><span class="wf-drop-title">Inbox Review</span><span class="wf-drop-cat">Blocks</span></button></li>
-      </ul>
-    </div>
-
-    <div id="surface-ctx-menu" class="wf-ctx" role="menu" style="position:relative;left:0;top:0;width:190px;" data-sym data-sibling-group="ctx-items">
-      <button type="button" class="wf-ctx-item" role="menuitem" data-sym><span>Copy</span><kbd class="wf-ctx-kbd">⌘C</kbd></button>
-      <button type="button" class="wf-ctx-item" role="menuitem" data-sym><span>Duplicate</span><kbd class="wf-ctx-kbd">⌘D</kbd></button>
-      <div class="wf-ctx-sep" role="separator"></div>
-      <button type="button" class="wf-ctx-item wf-ctx-item--danger" role="menuitem" data-sym><span>Delete</span><kbd class="wf-ctx-kbd">⌫</kbd></button>
-    </div>
-
-    <!-- 7. Canvas WorkflowNode Card (Awaiting + Latency + Docked Port Pills) -->
-    <div id="surface-node-card" class="wfn wfn--block wfn--has-tray is-awaiting" style="width:268px;--wfn-port-columns:2;">
-      <div class="wfn-main" data-sym>
-        <div class="wfn-well">B</div>
-        <div class="wfn-body">
-          <div class="wfn-eyebrow">
-            <span class="wfn-kind">Block</span>
-            <span class="wfn-eyebrow-badges">
-              <span class="wfn-inline-run wfn-inline-run--ok" data-sym>✓ 142ms</span>
-              <span class="wfn-pin-chip" data-sym>Pinned</span>
-            </span>
-          </div>
-          <div class="wfn-title">Approve Expense</div>
-          <div class="wfn-sub" data-sym>assignee: runner</div>
-          <button type="button" class="wfn-await-action" data-sym><span>Answer in Inbox</span></button>
-        </div>
-      </div>
-      <div class="wfn-ports" data-sym data-sibling-group="port-pills">
-        <div class="wfn-port-pill wfn-port-pill--ok" data-sym><span class="wfn-port-dot"></span><span class="wfn-port-text">Approve</span></div>
-        <div class="wfn-port-pill wfn-port-pill--err" data-sym><span class="wfn-port-dot"></span><span class="wfn-port-text">Failed</span></div>
-      </div>
-    </div>
-
-    <!-- 8. WorkflowList Card & Filter Pill -->
-    <div id="surface-list-card" class="wf-list" style="flex:none;">
-      <div class="wf-active-filters" data-sym>
-        <span class="wf-af-label">Active:</span>
-        <span class="wf-af-pill" data-sym><span>Status: Published</span><button type="button">×</button></span>
-      </div>
-      <div style="padding:14px;max-width:360px;">
-        <article class="wf-card">
-          <div class="wf-card-body" data-sym>
-            <div class="wf-card-title-row"><span class="wf-card-title">Invoice Triage</span></div>
-            <p class="wf-card-desc">Routes incoming invoices for approval.</p>
-          </div>
-          <footer class="wf-card-foot" data-sym>
-            <span class="wf-card-run wf-card-run--ok">24 runs</span>
-            <span class="wf-row-updated">2h ago</span>
-          </footer>
-        </article>
-      </div>
-    </div>
-  </div>
-`
-
-const EMBEDDED_WCS = [
-  {
-    name: 'RunState',
-    cssKey: 'runStateCss',
-    html: `
-      <section class="rs rs--waiting" style="max-width:460px;">
-        <header class="rs-head" data-sym><h3 class="rs-title">Expense Approval</h3><span class="rs-chip kx-tag-sm" data-sym>Waiting</span></header>
-        <div class="rs-main" data-sym><pre class="rs-json" data-sym>{"amount": 420}</pre></div>
-        <footer class="rs-foot" data-sym>
-          <button type="button" class="rs-toggle"><span>2 of 3 steps done</span></button>
-          <button type="button" class="rs-open kx-btn kx-btn-primary sm" data-sym>Answer</button>
-        </footer>
-      </section>
-    `,
-  },
-  {
-    name: 'EmbedWorkflow',
-    cssKey: 'embedCss',
-    html: `
-      <div class="wf-embed" style="max-width:460px;" data-sym>
-        <div class="wf-embed-directed" data-sym><p>You don’t have access to this Workflow.</p></div>
-        <p class="wf-embed-empty" data-sym>No published Workflows available.</p>
-      </div>
-    `,
-  },
-  {
-    name: 'ComponentWorkflows',
-    cssKey: 'compWfCss',
-    html: `
-      <div class="cw-root" style="max-width:640px;">
-        <header class="cw-head" data-sym>
-          <div class="cw-head-icon">W</div>
-          <div class="cw-head-copy"><h1>Workflows</h1><p>Automate component events.</p></div>
-        </header>
-        <div class="cw-state" data-sym>Loading workflows…</div>
-      </div>
-    `,
-  },
-  {
-    name: 'WorkflowSetup',
-    cssKey: 'setupCss',
-    html: `
-      <form class="wf-setup" style="max-width:420px;">
-        <div class="wf-setup-trigger" data-sym><div class="wf-setup-trigger-head">Trigger setup</div><p class="wf-setup-hint">Starts automatically.</p></div>
-      </form>
-    `,
-  },
-  {
-    name: 'FieldMapper',
-    cssKey: 'fieldMapperCss',
-    html: `
-      <div class="fm" style="max-width:520px;">
-        <div class="fm-top">
-          <span class="fm-status fm-status--ok">All required fields mapped</span>
-          <button type="button" class="fm-ai" data-sym><span>Draft with AI</span></button>
-        </div>
-        <div class="fm-armbar" data-sym><span>Mapping <code>output.email</code> — pick a target field.</span></div>
-        <div class="fm-cols">
-          <section class="fm-col fm-col--src" data-sym>
-            <div class="fm-col-hd" data-sym>From</div>
-            <div class="fm-pills">
-              <div class="fm-pill-row">
-                <button type="button" class="fm-pill" data-sym><span class="fm-pill-name">email</span><span class="fm-pill-type" data-sym>string</span></button>
-              </div>
-            </div>
-          </section>
-          <section class="fm-col fm-col--tgt" data-sym>
-            <div class="fm-col-hd" data-sym>To</div>
-            <div class="fm-rows">
-              <div class="fm-row" data-sym>
-                <button type="button" class="fm-row-hd" data-sym><span class="fm-row-name">recipient</span><span class="fm-req" data-sym>required</span></button>
-                <div class="fm-row-body"><select class="fm-mode" data-sym><option>Field</option></select><input class="fm-cell fm-input" value="output.email" data-sym /></div>
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
-    `,
-  },
-]
-
-function auditShadowGeometry() {
-  const host = document.querySelector('#host')
-  const root = host.shadowRoot
   const symmetryFailures = []
   const overflowFailures = []
   const rectFailures = []
   const overlapFailures = []
   const consistencyFailures = []
 
-  // 1. Symmetric horizontal padding (|paddingLeft - paddingRight| <= 1px)
-  for (const el of root.querySelectorAll('[data-sym], .p-dialog-header, .p-dialog-content, .p-dialog-footer, .kx-modal-head, .kx-modal-body, .kx-modal-foot')) {
+  const symEls = root.querySelectorAll(selectors.sym)
+  for (const el of symEls) {
     const cs = getComputedStyle(el)
-    if (cs.display === 'none') continue
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue
+    const r = el.getBoundingClientRect()
+    if (r.width === 0 && r.height === 0) continue
     const pl = parseFloat(cs.paddingLeft)
     const pr = parseFloat(cs.paddingRight)
     if (Math.abs(pl - pr) > 1) {
       symmetryFailures.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} paddingLeft=${pl} paddingRight=${pr}`)
     }
-    const r = el.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0) {
-      rectFailures.push(`zero/negative rect on ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: ${r.width}x${r.height}`)
+      rectFailures.push(`invalid rect on ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: ${r.width}x${r.height}`)
     }
   }
 
-  // 2. Zero horizontal overflow on every top-level surface container
-  for (const el of root.querySelectorAll('[id^="surface-"], .rs, .wf-embed, .cw-root, .wf-setup, .fm')) {
-    if (el.scrollWidth > el.clientWidth + 1) {
-      overflowFailures.push(`${el.id || el.className}: scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}`)
+  for (const el of root.querySelectorAll(selectors.overflow)) {
+    const cs = getComputedStyle(el)
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
+      overflowFailures.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}`)
     }
   }
 
-  // 3. Zero overlapping sibling buttons & consistent heights/radii within groups
-  for (const group of root.querySelectorAll('[data-sibling-group]')) {
-    const name = group.getAttribute('data-sibling-group')
-    const items = [...group.querySelectorAll(':scope > button, :scope > li > button, :scope > .wfn-port-pill')]
-    const rects = items.map((item) => ({
-      el: item,
-      rect: item.getBoundingClientRect(),
-      radius: getComputedStyle(item).borderRadius,
-    }))
-    for (let i = 0; i < rects.length; i++) {
-      for (let j = i + 1; j < rects.length; j++) {
-        const a = rects[i].rect
-        const b = rects[j].rect
-        const overlapX = a.left < b.right - 0.5 && b.left < a.right - 0.5
-        const overlapY = a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
-        if (overlapX && overlapY) {
-          overlapFailures.push(`${name}: sibling ${i} and ${j} overlap`)
+  for (const groupSel of selectors.siblingGroups || []) {
+    for (const group of root.querySelectorAll(groupSel)) {
+      const items = [...group.querySelectorAll(':scope > button, :scope > [role="tab"], :scope > [role="menuitem"]')]
+        .filter((item) => {
+          const cs = getComputedStyle(item)
+          const r = item.getBoundingClientRect()
+          return cs.display !== 'none' && r.width > 0 && r.height > 0
+        })
+      const rects = items.map((item) => ({
+        rect: item.getBoundingClientRect(),
+        radius: getComputedStyle(item).borderRadius,
+      }))
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i].rect
+          const b = rects[j].rect
+          if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) {
+            overlapFailures.push(`${groupSel}: sibling ${i} and ${j} overlap`)
+          }
+        }
+      }
+      if (rects.length > 1) {
+        const heights = rects.map((x) => x.rect.height)
+        if (Math.max(...heights) - Math.min(...heights) > 1.5) {
+          consistencyFailures.push(`${groupSel}: sibling height mismatch ${heights.map((h) => h.toFixed(1)).join(', ')}`)
+        }
+        const radii = new Set(rects.map((x) => x.radius))
+        if (radii.size > 1) {
+          consistencyFailures.push(`${groupSel}: sibling borderRadius mismatch ${[...radii].join(' vs ')}`)
         }
       }
     }
-    if (rects.length > 1) {
-      const heights = rects.map((x) => x.rect.height)
-      if (Math.max(...heights) - Math.min(...heights) > 1.5) {
-        consistencyFailures.push(`${name}: sibling height mismatch ${heights.map((h) => h.toFixed(1)).join(', ')}`)
-      }
-      const radii = new Set(rects.map((x) => x.radius))
-      if (radii.size > 1) {
-        consistencyFailures.push(`${name}: sibling borderRadius mismatch ${[...radii].join(' vs ')}`)
-      }
-    }
   }
 
-  return { symmetryFailures, overflowFailures, rectFailures, overlapFailures, consistencyFailures }
+  return {
+    missingRoot: false,
+    auditedSymCount: symEls.length,
+    symmetryFailures,
+    overflowFailures,
+    rectFailures,
+    overlapFailures,
+    consistencyFailures,
+  }
+}
+
+function assertCleanAudit(result, label, minSym = 1) {
+  assert.equal(result.missingRoot, false, `${label}: missing shadow root`)
+  assert.ok(result.auditedSymCount >= minSym,
+    `${label}: expected >= ${minSym} audited elements, got ${result.auditedSymCount}`)
+  assert.deepEqual(result.symmetryFailures, [], `${label}: symmetry failures`)
+  assert.deepEqual(result.overflowFailures, [], `${label}: overflow failures`)
+  assert.deepEqual(result.rectFailures, [], `${label}: invalid rect failures`)
+  assert.deepEqual(result.overlapFailures, [], `${label}: sibling overlap failures`)
+  assert.deepEqual(result.consistencyFailures, [], `${label}: sibling consistency failures`)
 }
 
 for (const theme of ['light', 'dark']) {
   for (const viewport of [{ width: 1280, height: 900 }, { width: 540, height: 900 }]) {
-    test(`Workflows builder surfaces maintain symmetric padding, zero overflow, and crisp geometry (${theme}, ${viewport.width}px)`, async () => {
+    test(`Real <kickside-workflow-builder> list view maintains crisp geometry (${theme}, ${viewport.width}px)`, async () => {
       const page = await browser.newPage({ viewport })
       try {
-        await page.emulateMedia({ colorScheme: theme })
-        await page.setContent(`<!doctype html><html data-theme="${theme}" class="${theme === 'dark' ? 'dark' : ''}"><head><style>${themeCss}\n${facadeCss}</style></head><body style="margin:0"><div id="host"></div></body></html>`)
-        await page.evaluate(({ css, html }) => {
-          const host = document.querySelector('#host')
-          const root = host.attachShadow({ mode: 'open' })
-          root.innerHTML = `<style>${css}</style>${html}`
-        }, { css: `${themeCss}\n${facadeCss}\n${cssBundle.builderCss}`, html: SURFACES_HTML })
+        const runtimeErrors = await mountRealElement(page, {
+          entry: 'index',
+          tag: 'kickside-workflow-builder',
+          props: { route: '/' },
+          theme,
+        })
+        const root = page.locator('kickside-workflow-builder')
+        await root.locator('.wf-card, .wf-row').first().waitFor({ timeout: 15000 })
 
-        const result = await page.evaluate(auditShadowGeometry)
-        assert.deepEqual(result.symmetryFailures, [], `asymmetric horizontal padding (${theme} ${viewport.width}px)`)
-        assert.deepEqual(result.overflowFailures, [], `horizontal overflow (${theme} ${viewport.width}px)`)
-        assert.deepEqual(result.rectFailures, [], `invalid rects (${theme} ${viewport.width}px)`)
-        assert.deepEqual(result.overlapFailures, [], `overlapping siblings (${theme} ${viewport.width}px)`)
-        assert.deepEqual(result.consistencyFailures, [], `inconsistent heights/radii (${theme} ${viewport.width}px)`)
+        const result = await page.evaluate(auditElementShadow, {
+          tag: 'kickside-workflow-builder',
+          selectors: {
+            sym: '.wf-list-head, .wf-row, .wf-card-body, .wf-card-foot, .wf-active-filters',
+            overflow: '.wf-list, .wf-row, .wf-card',
+            siblingGroups: [],
+          },
+        })
+        assertCleanAudit(result, `list view (${theme}, ${viewport.width}px)`)
+        assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on list view (${theme}, ${viewport.width}px)`)
       } finally {
         await page.close()
       }
@@ -449,25 +447,361 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-for (const wc of EMBEDDED_WCS) {
+for (const theme of ['light', 'dark']) {
+  test(`Real <kickside-workflow-builder> canvas, inspector, nodeMenu/paneMenu clamping, Escape precedence, and dialogs (${theme})`, async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    try {
+      const runtimeErrors = await mountRealElement(page, {
+        entry: 'index',
+        tag: 'kickside-workflow-builder',
+        props: { route: `/${WF_ID}` },
+        theme,
+      })
+
+      const root = page.locator('kickside-workflow-builder')
+      await root.locator('.wfn').first().waitFor({ timeout: 15000 })
+
+      // 1. Click a real WorkflowNode to open the real NodeConfigPanel inspector.
+      const stepNode = root.locator('.wfn', { hasText: 'Screen Invoice' }).first()
+      await stepNode.click()
+      await root.locator('.wf-panel [role="tablist"]').waitFor({ timeout: 10000 })
+
+      const canvasAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-top, .wf-top-folder, .wf-top-status, .wf-panel-hdr, .wf-ins-tabs, .wf-ins-tab, .wfn-main',
+          overflow: '.wf-panel, .wf-top',
+          siblingGroups: ['.wf-ins-tabs'],
+        },
+      })
+      assertCleanAudit(canvasAudit, `canvas/toolbar/inspector (${theme})`)
+
+      // 2. Right-click a real WorkflowNode -> real nodeMenu opens INSIDE viewport bounds
+      //    and automatically focuses the first enabled menuitem so keyboard navigation works immediately.
+      await stepNode.click({ button: 'right' })
+      const menu = root.locator('.wf-ctx[role="menu"]')
+      await menu.waitFor({ timeout: 5000 })
+      const menuBox = await menu.boundingBox()
+      assert.ok(menuBox && menuBox.width > 0 && menuBox.height > 0, 'nodeMenu must have a visible bounding box')
+      assert.ok(menuBox.x >= 0 && menuBox.x + menuBox.width <= 1280, `nodeMenu clipped horizontally: ${JSON.stringify(menuBox)}`)
+      assert.ok(menuBox.y >= 0 && menuBox.y + menuBox.height <= 900, `nodeMenu clipped vertically: ${JSON.stringify(menuBox)}`)
+
+      const menuAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-ctx, .wf-ctx-item',
+          overflow: '.wf-ctx',
+          siblingGroups: ['.wf-ctx'],
+        },
+      })
+      assertCleanAudit(menuAudit, `nodeMenu (${theme})`)
+
+      // 3. Test real onMenuKeyDown directly on the focused [role="menu"]: ArrowDown -> ArrowUp -> Escape.
+      const focusedBefore = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedBefore.includes('Copy'), `expected Copy focused on nodeMenu open, got: ${focusedBefore}`)
+      await page.keyboard.press('ArrowDown')
+      const focusedAfterDown = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedAfterDown.includes('Duplicate'), `expected ArrowDown to focus Duplicate, got: ${focusedAfterDown}`)
+      await page.keyboard.press('ArrowUp')
+      const focusedAfterUp = await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        return sr?.activeElement?.textContent?.trim() || ''
+      })
+      assert.ok(focusedAfterUp.includes('Copy'), `expected ArrowUp to focus Copy, got: ${focusedAfterUp}`)
+
+      // Pressing Escape while focus is INSIDE [role="menu"] closes nodeMenu while preserving selection!
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached', timeout: 5000 })
+      assert.equal(await root.locator('.wf-panel [role="tablist"]').isVisible(), true, 'Escape closing nodeMenu must preserve selection')
+
+      // 3b. Real viewport-edge clamping in Chromium: dispatch contextmenu near the bottom-right
+      //     viewport corner (1272, 892) on the real mounted VueFlow node and verify nodeMenu
+      //     actually clamps inward with >= 8px viewport padding on both axes.
+      await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        const vfNode = sr?.querySelector('.vue-flow__node[data-id="step-a"]') || sr?.querySelector('.vue-flow__node')
+        if (!vfNode) throw new Error('missing mounted .vue-flow__node for edge-clamp test')
+        vfNode.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          button: 2,
+          clientX: 1272,
+          clientY: 892,
+        }))
+      })
+      await menu.waitFor({ timeout: 5000 })
+      const edgeMenuBox = await menu.boundingBox()
+      assert.ok(edgeMenuBox && edgeMenuBox.width > 0 && edgeMenuBox.height > 0, 'edge-clamped nodeMenu must render')
+      assert.ok(edgeMenuBox.x >= 8 && edgeMenuBox.x + edgeMenuBox.width <= 1280 - 8,
+        `edge-clamped nodeMenu violated >=8px horizontal viewport pad: ${JSON.stringify(edgeMenuBox)}`)
+      assert.ok(edgeMenuBox.y >= 8 && edgeMenuBox.y + edgeMenuBox.height <= 900 - 8,
+        `edge-clamped nodeMenu violated >=8px vertical viewport pad: ${JSON.stringify(edgeMenuBox)}`)
+      assert.ok(edgeMenuBox.x <= 1272 - 100 && edgeMenuBox.y <= 892 - 50,
+        `expected nodeMenu to clamp inward from (1272, 892), got: ${JSON.stringify(edgeMenuBox)}`)
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 3c. Real paneMenu: right-click empty canvas pane (.vue-flow__pane) and audit geometry + Escape close.
+      await page.evaluate(() => {
+        const sr = document.querySelector('kickside-workflow-builder')?.shadowRoot
+        const pane = sr?.querySelector('.vue-flow__pane')
+        if (!pane) throw new Error('missing mounted .vue-flow__pane for paneMenu test')
+        pane.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          button: 2,
+          clientX: 1270,
+          clientY: 888,
+        }))
+      })
+      await menu.waitFor({ timeout: 5000 })
+      const paneMenuBox = await menu.boundingBox()
+      assert.ok(paneMenuBox && paneMenuBox.width > 0 && paneMenuBox.height > 0, 'paneMenu must render')
+      assert.ok(paneMenuBox.x >= 8 && paneMenuBox.x + paneMenuBox.width <= 1280 - 8,
+        `paneMenu violated >=8px horizontal viewport pad: ${JSON.stringify(paneMenuBox)}`)
+      assert.ok(paneMenuBox.y >= 8 && paneMenuBox.y + paneMenuBox.height <= 900 - 8,
+        `paneMenu violated >=8px vertical viewport pad: ${JSON.stringify(paneMenuBox)}`)
+      const paneMenuAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-ctx, .wf-ctx-item',
+          overflow: '.wf-ctx',
+          siblingGroups: ['.wf-ctx'],
+        },
+      })
+      assertCleanAudit(paneMenuAudit, `paneMenu (${theme})`, 3)
+      await page.keyboard.press('Escape')
+      await menu.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 4. Open real Past runs dialog (MUST find button & MUST audit non-empty Dialog elements; never silently skip!).
+      const runsBtn = root.locator('button[aria-label="Past runs"]')
+      assert.equal(await runsBtn.count(), 1, 'Past runs toolbar button must exist')
+      await runsBtn.click()
+      const runsDialog = root.locator('.wf-runs-pop[role="dialog"]')
+      await runsDialog.waitFor({ timeout: 5000 })
+      const runsDialogAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .wf-runs-colhead, .wf-runs-row',
+          overflow: '.p-dialog',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assertCleanAudit(runsDialogAudit, `Past runs dialog (${theme})`)
+
+      // 5. Select the real run row -> real RunNodeOutput + RunTimeline render and are audited, then exit run view.
+      await runsDialog.locator('.wf-runs-row').first().click()
+      await root.locator('.wf-panel--run').waitFor({ timeout: 5000 })
+      const runInspectorAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-panel--run .wf-panel-hdr, .wf-panel--run .wf-panel-how',
+          overflow: '.wf-panel--run',
+          siblingGroups: [],
+        },
+      })
+      assertCleanAudit(runInspectorAudit, `RunNodeOutput inspector (${theme})`)
+      await root.locator('button.wf-run-notice-action').click()
+      await root.locator('.wf-panel--run').waitFor({ state: 'detached', timeout: 5000 })
+
+      // 6. Open real ConnectionEditorDialog and audit its modal head/body/foot.
+      const connBtn = root.locator('button[aria-label="Edit connections"]')
+      assert.equal(await connBtn.count(), 1, 'Edit connections toolbar button must exist')
+      await connBtn.click()
+      const connDialog = root.locator('.wf-connections-modal[role="dialog"]')
+      await connDialog.waitFor({ timeout: 5000 })
+      const connAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.kx-modal-head, .kx-modal-body, .kx-modal-foot, .wf-connections-existing li',
+          overflow: '.wf-connections-modal',
+          siblingGroups: ['.kx-modal-foot'],
+        },
+      })
+      assertCleanAudit(connAudit, `ConnectionEditorDialog (${theme})`)
+      await connDialog.locator('.kx-modal-foot button', { hasText: 'Close' }).click()
+      await connDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 7. Open real RunWithInputDialog and audit its PrimeVue header/content/footer geometry.
+      const runBtn = root.locator('button[title="Run with an input"]')
+      assert.equal(await runBtn.count(), 1, 'Run with an input toolbar button must exist')
+      await runBtn.click()
+      const simDialog = root.locator('.wf-sim-pop[role="dialog"]')
+      await simDialog.waitFor({ timeout: 5000 })
+      const simAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .p-dialog-footer',
+          overflow: '.wf-sim-pop',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assertCleanAudit(simAudit, `RunWithInputDialog (${theme})`)
+      await simDialog.locator('.p-dialog-footer button', { hasText: 'Cancel' }).click()
+      await simDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 8. Open real PublishedRunPanel (PrimeVue Dialog) and audit header/content/field/footer.
+      const pubRunBtn = root.locator('button[aria-label="Run published"]')
+      assert.equal(await pubRunBtn.count(), 1, 'Run published toolbar button must exist')
+      await pubRunBtn.click()
+      const pubDialog = root.locator('.wf-published-run-dialog[role="dialog"]')
+      await pubDialog.waitFor({ timeout: 5000 })
+      await pubDialog.locator('.wf-sim-field').waitFor({ timeout: 5000 })
+      const pubAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .p-dialog-footer, .wf-sim-field',
+          overflow: '.wf-published-run-dialog',
+          siblingGroups: ['.p-dialog-footer'],
+        },
+      })
+      assertCleanAudit(pubAudit, `PublishedRunPanel (${theme})`, 4)
+      await pubDialog.locator('.p-dialog-footer button', { hasText: 'Close' }).click()
+      await pubDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 9. Open real VersionHistoryPanel (PrimeVue Dialog) and audit list + detail + actions.
+      const versBtn = root.locator('button[aria-label="Versions"]')
+      assert.equal(await versBtn.count(), 1, 'Versions toolbar button must exist')
+      await versBtn.click()
+      const versDialog = root.locator('.wf-vers-pop[role="dialog"]')
+      await versDialog.waitFor({ timeout: 5000 })
+      await versDialog.locator('.wf-vers-row').first().click()
+      await versDialog.locator('.wf-vers-detail').waitFor({ timeout: 5000 })
+      const versAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .wf-vers-draft, .wf-vers-row, .wf-vers-detail',
+          overflow: '.wf-vers-pop',
+          siblingGroups: ['.wf-vers-actions'],
+        },
+      })
+      assertCleanAudit(versAudit, `VersionHistoryPanel (${theme})`, 5)
+      await page.keyboard.press('Escape')
+      await versDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 10. Open real ConnectDropPicker via real mid-edge + insert button and verify clamping + Escape close.
+      const edgeInsertBtn = root.locator('button.wf-edge-insert-btn').first()
+      assert.ok(await edgeInsertBtn.count() > 0, 'real edge insert button must exist')
+      await edgeInsertBtn.click({ force: true })
+      const dropPicker = root.locator('.wf-drop-picker')
+      await dropPicker.waitFor({ timeout: 5000 })
+      const dropBox = await dropPicker.boundingBox()
+      assert.ok(dropBox && dropBox.width > 0 && dropBox.height > 0, 'ConnectDropPicker must render visibly')
+      assert.ok(dropBox.x >= 8 && dropBox.x + dropBox.width <= 1280 - 8,
+        `ConnectDropPicker violated >=8px horizontal pad: ${JSON.stringify(dropBox)}`)
+      assert.ok(dropBox.y >= 8 && dropBox.y + dropBox.height <= 900 - 8,
+        `ConnectDropPicker violated >=8px vertical pad: ${JSON.stringify(dropBox)}`)
+      const dropAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-drop-picker, .wf-drop-search, .wf-drop-item',
+          overflow: '.wf-drop-picker, .wf-drop-list',
+          siblingGroups: ['.wf-drop-list'],
+        },
+      })
+      assertCleanAudit(dropAudit, `ConnectDropPicker (${theme})`, 3)
+      await page.keyboard.press('Escape')
+      await dropPicker.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 11. Open real PortConnectionPopover by clicking a real WorkflowNode output port pill.
+      const portBtn = stepNode.locator('.wfn-port-pill').first()
+      assert.equal(await portBtn.count(), 1, 'real WorkflowNode output port pill must exist')
+      await portBtn.click()
+      const portPop = root.locator('.wf-port-pop')
+      await portPop.waitFor({ timeout: 5000 })
+      const portPopAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-port-pop, .wf-pp-head, .wf-pp-conn, .wf-pp-action, .wf-pp-mini-btn',
+          overflow: '.wf-port-pop',
+          siblingGroups: ['.wf-pp-conn-actions'],
+        },
+      })
+      assertCleanAudit(portPopAudit, `PortConnectionPopover (${theme})`, 4)
+      await portPop.locator('button.wf-pp-close').click()
+      await portPop.waitFor({ state: 'detached', timeout: 5000 })
+
+      assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on canvas (${theme})`)
+    } finally {
+      await page.close()
+    }
+  })
+}
+
+const EMBEDDED_ELEMENTS = [
+  {
+    name: 'kickside-run-state',
+    entry: 'run_state',
+    props: { 'dataflow-id': 'df-geom-1', 'run-id': RUN_ID, 'workflow-id': WF_ID, title: 'Expense Approval' },
+    waitFor: '.rs-foot button.rs-open',
+    selectors: {
+      sym: '.rs-head, .rs-main, .rs-now-row, .rs-foot, .rs-foot button.rs-toggle, .rs-foot button.rs-open',
+      overflow: '.rs, .rs-main',
+      siblingGroups: [],
+    },
+    minAuditedSym: 5,
+  },
+  {
+    name: 'kickside-workflow-embed',
+    entry: 'workflow_embed',
+    props: { 'flow-id': WF_ID, input: JSON.stringify({ invoiceId: 'INV-100' }) },
+    waitFor: '.wf-embed-hd',
+    selectors: {
+      sym: '.wf-embed, .wf-embed-hd, .wf-embed-open, .wf-embed-input, .wf-embed-actions, button.wf-embed-action',
+      overflow: '.wf-embed, .wf-embed-run',
+      siblingGroups: ['.wf-embed-actions'],
+    },
+    minAuditedSym: 5,
+  },
+  {
+    name: 'kickside-component-workflows',
+    entry: 'component_workflows',
+    props: { 'component-instance-id': 'comp-1' },
+    waitFor: '.cw-section kickside-automation-manager',
+    selectors: {
+      sym: '.cw-root, .cw-head, .cw-head-icon, .cw-head-copy, .cw-section',
+      overflow: '.cw-root, .cw-head',
+      siblingGroups: [],
+    },
+    minAuditedSym: 4,
+  },
+  {
+    name: 'kickside-workflow-setup',
+    entry: 'workflow_setup',
+    props: { 'parent-id': 'root' },
+    waitFor: 'input.wf-setup-input',
+    selectors: {
+      sym: '.wf-setup, .wf-setup-field, input.wf-setup-input, .wf-setup-hint',
+      overflow: '.wf-setup, .wf-setup-field',
+      siblingGroups: [],
+    },
+    minAuditedSym: 4,
+  },
+]
+
+for (const el of EMBEDDED_ELEMENTS) {
   for (const theme of ['light', 'dark']) {
-    test(`Embedded WebComponent ${wc.name} maintains symmetric padding and zero overflow (${theme})`, async () => {
+    test(`Real <${el.name}> WebComponent maintains symmetric padding and zero overflow (${theme})`, async () => {
       const page = await browser.newPage({ viewport: { width: 640, height: 800 } })
       try {
-        await page.emulateMedia({ colorScheme: theme })
-        await page.setContent(`<!doctype html><html data-theme="${theme}" class="${theme === 'dark' ? 'dark' : ''}"><head><style>${themeCss}\n${facadeCss}</style></head><body style="margin:0"><div id="host"></div></body></html>`)
-        await page.evaluate(({ css, html }) => {
-          const host = document.querySelector('#host')
-          const root = host.attachShadow({ mode: 'open' })
-          root.innerHTML = `<style>${css}</style>${html}`
-        }, { css: `${themeCss}\n${facadeCss}\n${cssBundle[wc.cssKey]}`, html: wc.html })
-
-        const result = await page.evaluate(auditShadowGeometry)
-        assert.deepEqual(result.symmetryFailures, [], `${wc.name} asymmetric padding (${theme})`)
-        assert.deepEqual(result.overflowFailures, [], `${wc.name} horizontal overflow (${theme})`)
-        assert.deepEqual(result.rectFailures, [], `${wc.name} invalid rects (${theme})`)
-        assert.deepEqual(result.overlapFailures, [], `${wc.name} overlapping siblings (${theme})`)
-        assert.deepEqual(result.consistencyFailures, [], `${wc.name} inconsistent controls (${theme})`)
+        const runtimeErrors = await mountRealElement(page, {
+          entry: el.entry,
+          tag: el.name,
+          props: el.props,
+          theme,
+        })
+        await page.locator(el.name).locator(el.waitFor).first().waitFor({ timeout: 15000 })
+        const result = await page.evaluate(auditElementShadow, { tag: el.name, selectors: el.selectors })
+        assertCleanAudit(result, `<${el.name}> (${theme})`, el.minAuditedSym)
+        assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on <${el.name}> (${theme})`)
       } finally {
         await page.close()
       }

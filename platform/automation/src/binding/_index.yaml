@@ -29,6 +29,9 @@ entries:
     source: file://source_delete_fence.lua
     method: fence
     modules: [sql]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automation_db: kickside.automation:automation_db
       drive: kickside.automation:drive
@@ -40,6 +43,9 @@ entries:
       comment: runtime_reader.list_runtime — installed automations + execution identity.
     source: file://runtime_reader.lua
     method: list_runtime
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
 
@@ -49,6 +55,9 @@ entries:
       comment: runtime_reader.get_runtime — one installed automation + execution identity.
     source: file://runtime_reader.lua
     method: get_runtime
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       automations_lib: kickside.automation:automation
 
@@ -59,6 +68,9 @@ entries:
     source: file://teardown_owner_func.lua
     method: teardown_owner
     modules: [registry, funcs, logger]
+    security:
+      policies:
+        - kickside.automation.policy:settings_overrides_call
     imports:
       text_trim: kickside.contract:text_trim
       automations_lib: kickside.automation:automation

@@ -11,7 +11,7 @@ interface CanvasLayoutActionsOptions {
   layoutDir: Ref<'TB' | 'LR'>
   viewingRun: Ref<RunRow | null>
   canvasEl: Ref<HTMLElement | null>
-  apply: (commands: C.Command[], refit?: boolean) => Promise<void> | void
+  apply: (commands: C.Command[], refit?: boolean) => Promise<unknown> | void
   prepareCanvasAction: () => Promise<boolean>
   fitView: (options?: any) => void
   canvasFitOptions: (duration?: number) => any

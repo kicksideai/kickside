@@ -30,7 +30,7 @@ import { useCanvasPlacement } from './canvas-placement'
 import { useCanvasKeyboard } from './canvas-keyboard'
 import { useCanvasRun } from './canvas-run'
 import { buildDragSnapCache, findSnapGuides, type DragSnapBox } from './canvas-drag-snap'
-import { buildDuplicateCommands, buildPasteCommands, copySelectionSnapshot, type ClipboardSnapshot } from './canvas-clipboard'
+import { applyPastedResult, buildDuplicateCommands, buildPasteCommands, copySelectionSnapshot, type ClipboardSnapshot } from './canvas-clipboard'
 import { useResponsiveRails } from './use-responsive-rails'
 import { readableFitOptions } from './canvas-fit'
 import { useCanvasAuthoring } from './use-canvas-authoring'
@@ -650,12 +650,16 @@ async function leaveCanvas(action: () => void) {
   if (await saveEdits.flush()) action()
 }
 
-async function apply(cmds: C.Command[], refit = false) {
-  if (viewingRun.value) { error.value = 'Exit run view to edit this Workflow.'; return }
-  if (!cmds.length) return
-  if (!documentReady.value) { error.value = 'Wait for Workflow edits to finish loading.'; return }
-  try { await saveEdits(cmds, refit) }
-  catch (cause) { error.value = humanError(cause, 'Couldn’t preserve the pending change.') }
+async function apply(cmds: C.Command[], refit = false): Promise<boolean> {
+  if (viewingRun.value) { error.value = 'Exit run view to edit this Workflow.'; return false }
+  if (!cmds.length) return false
+  if (!documentReady.value) { error.value = 'Wait for Workflow edits to finish loading.'; return false }
+  try {
+    return await saveEdits(cmds, refit)
+  } catch (cause) {
+    error.value = humanError(cause, 'Couldn’t preserve the pending change.')
+    return false
+  }
 }
 
 async function runHistory(action: 'undo' | 'redo') {
@@ -870,25 +874,28 @@ function copySelection(explicitNodeId?: string) {
   pasteOffsetCount = 0
 }
 
-function applyPastedResult(result: { commands: C.Command[]; newNodeIds: string[]; newNoteIds: string[] }) {
-  if (!result.commands.length) return
-  void apply(result.commands)
-  if (result.newNodeIds.length) select('node', result.newNodeIds[0])
-  else if (result.newNoteIds.length) select('note', result.newNoteIds[0])
-}
-
-function pasteSelection() {
+async function pasteSelection() {
   if (viewingRun.value || !clipboardSnapshot.value) return
   pasteOffsetCount += 1
-  applyPastedResult(buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount))
+  await applyPastedResult(
+    buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount),
+    apply,
+    select,
+    (cause) => { error.value = humanError(cause, 'Couldn’t paste the selection.') },
+  )
 }
 
-function duplicateSelection(explicitNodeId?: string) {
+async function duplicateSelection(explicitNodeId?: string) {
   if (viewingRun.value) return
   const { nodeIds, noteIds } = activeSelectionBuckets(explicitNodeId)
   const result = buildDuplicateCommands(engine.doc, layoutDir.value, nodeIds, noteIds)
   if (!result) return
-  applyPastedResult(result)
+  await applyPastedResult(
+    result,
+    apply,
+    select,
+    (cause) => { error.value = humanError(cause, 'Couldn’t duplicate the selection.') },
+  )
 }
 
 function selectAllNodes() {
@@ -926,11 +933,14 @@ function openPublishedRun(invoker: HTMLElement | null = null) {
 }
 function closePublishedRun() { publishedRunOpen.value = false; void restoreOverlayFocusFallback() }
 
+let dismissCanvasMenus: () => boolean = () => false
+
 const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
   deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
+  dismissOpenMenu: () => dismissCanvasMenus(),
   copySelection: () => copySelection(),
-  pasteSelection,
-  duplicateSelection: () => duplicateSelection(),
+  pasteSelection: () => { void pasteSelection() },
+  duplicateSelection: () => { void duplicateSelection() },
   selectAll: selectAllNodes,
   runWorkflow: () => { if (!viewingRun.value) openSim() },
   fit: () => fit(),
@@ -941,8 +951,8 @@ const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboar
 })
 
 const {
-  paneMenu, nodeMenu, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
-  closePaneMenu, closeNodeMenu, menuAddStep, menuAddNote, menuAddFrame,
+  paneMenu, nodeMenu, paneMenuEl, nodeMenuEl, openPaneMenu, onPaneContextMenu, onNodeContextMenu,
+  closePaneMenu, closeNodeMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
   dropPicker, openEdgeInsertPicker, onConnectStart, onConnect,
   onConnectEnd, closeDropPicker, dropPickerPick,
 } = useCanvasCreateMenu({
@@ -958,6 +968,13 @@ const {
   settleConnectHint,
   onSelectNode: (nodeId) => { if (engine.doc.nodes[nodeId]) select('node', nodeId) },
 })
+
+dismissCanvasMenus = () => {
+  if (nodeMenu.value) { closeNodeMenu(); return true }
+  if (paneMenu.value) { closePaneMenu(); return true }
+  if (dropPicker.value) { closeDropPicker(); return true }
+  return false
+}
 
 openEdgeInsertHandler = openEdgeInsertPicker
 
@@ -1041,8 +1058,8 @@ const viewModel = proxyRefs({
   canRunSimulate, closeRunDialog, runSimulate, onSimInput, onSimValid,
   definitionEditSeq, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
   dropPicker, catalog, dropPickerPick, closeDropPicker,
-  paneMenu, closePaneMenu, menuAddStep, menuAddNote, menuAddFrame,
-  nodeMenu, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
+  paneMenu, paneMenuEl, closePaneMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
+  nodeMenu, nodeMenuEl, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
   stopRun, spacePanning,
   error, errorView, catalogLoading, catalogErrors, placeItem, placeNote, placeFrame,
   onDrop, onDragOver, onCanvasMouseMove, flowId, flowNodes, flowEdges, nodeTypes,

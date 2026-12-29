@@ -75,6 +75,7 @@ entries:
         - kickside.workflows.security:flow_catalog_identity
         - kickside.workflows.security:flow_catalog_binding
         - kickside.workflows.security:flow_catalog_methods
+        - kickside.workflows.policy:settings_overrides_call
     source: file://agent_tool.lua
     method: build
     modules: [ctx]

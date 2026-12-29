@@ -394,7 +394,33 @@ entries:
       comment: Deterministic maintenance wake, deadline, idle, boot publication coverage.
     source: file://../../suites/maintenance_process_test.lua
     method: run
-    modules: [uuid, json, process, channel, sql, time, registry]
+    modules: [uuid, json, process, channel, sql, time, registry, pg, security]
+    imports:
+      test: wippy.test:test
+      store: kickside.workflows.store:store
+      admission: kickside.workflows.runs:admission
+      maintenance: kickside.workflows.runs:maintenance
+      maintenance_loop: kickside.workflows.runs:maintenance_loop
+      maintenance_schedule: kickside.workflows.runs:maintenance_schedule
+      maintenance_wake: kickside.workflows.runs:maintenance_wake
+      policy_config: kickside.workflows:policy_config
+      run_time: kickside.workflows.runs:run_time
+
+  - name: maintenance_settings_wake_probe
+    kind: process.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Live process running maintenance_loop under maintenance.service settings-change policies to prove real pg broadcast_local wakes it.
+    source: file://../../suites/maintenance_process_test.lua
+    method: settings_wake_probe
+    security:
+      groups: [wippy.security:process]
+      policies:
+        - kickside.workflows.policy:settings_overrides_call
+        - kickside.workflows.policy:settings_changes_subscribe
+    modules: [uuid, json, process, channel, sql, time, registry, pg, security]
     imports:
       test: wippy.test:test
       store: kickside.workflows.store:store

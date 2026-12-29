@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import '@wippy-fe/theme/primevue/common.css';
+@import '@wippy-fe/theme/primevue/button.css';
+@import '@wippy-fe/theme/primevue/buttongroup.css';
+@import '@wippy-fe/theme/primevue/dialog.css';
+@import '@wippy-fe/theme/primevue/drawer.css';
+@import '@wippy-fe/theme/primevue/inputtext.css';
+@import '@wippy-fe/theme/primevue/message.css';
+@import '@wippy-fe/theme/primevue/panel.css';
+@import '@wippy-fe/theme/primevue/progressspinner.css';
+@import '@wippy-fe/theme/primevue/select.css';
+@import '@wippy-fe/theme/primevue/tabs.css';
+@import '@wippy-fe/theme/primevue/tag.css';
+@import '@wippy-fe/theme/primevue/textarea.css';
+@import '@wippy-fe/theme/primevue/toast.css';

@@ -66,7 +66,7 @@ it('drains an edit queued by an acknowledgement continuation', async () => {
   const request = vi.fn(async (_commands: Command[]) => result)
   const save = workflowEdits({ engine: engine(), request, rebuild: vi.fn(), recover: vi.fn() })
   const first = save(update('n', 'first'))
-  let second: Promise<void> | undefined
+  let second: Promise<boolean> | undefined
   void first.then(() => { second = save(update('n', 'next')) })
   await first
   await Promise.resolve()

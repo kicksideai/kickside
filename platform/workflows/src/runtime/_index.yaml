@@ -11,6 +11,9 @@ entries:
     source: file://expand_flow.lua
     method: run
     modules: [ctx, uuid]
+    security:
+      policies:
+        - kickside.workflows.policy:settings_overrides_call
     imports:
       version_read: kickside.workflows.repo:version_read
       compiler: kickside.workflows.compiler:compiler

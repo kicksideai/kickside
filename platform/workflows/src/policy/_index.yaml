@@ -13,6 +13,21 @@ entries:
     actions:
     - funcs.call
     effect: allow
+- name: settings_changes_subscribe
+  kind: security.policy
+  meta:
+    private: true
+    comment: Lets Workflows maintenance check whether Settings change propagation is installed and subscribe to local change notifications.
+  policy:
+    resources:
+    - kickside.settings:changes
+    - kickside.settings.subscribers
+    actions:
+    - registry.get
+    - pg.open
+    - pg.join
+    - pg.leave
+    effect: allow
 - name: settings_reader
   kind: security.policy
   meta:
