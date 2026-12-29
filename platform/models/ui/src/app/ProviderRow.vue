@@ -40,11 +40,11 @@ const discoverLabel = computed(() => {
       <Avatar :icon="providerIcon" size="sm" />
       <span class="km-prow-text">
         <span class="km-prow-name">
-          <span>{{ profile.name }}</span>
+          <span v-cut-title>{{ profile.name }}</span>
           <Icon v-if="hasCredential(profile)" icon="tabler:key" class="km-prow-cred" title="Credentials stored" aria-hidden="true" />
           <span class="km-prow-dot" :class="statusSeverity(profile.status)" :title="statusLabel(profile.status)" aria-hidden="true" />
         </span>
-        <span class="km-prow-sub">{{ adapterTitle }}</span>
+        <span v-cut-title class="km-prow-sub">{{ adapterTitle }}</span>
       </span>
       <Pill v-if="!profile.enabled" severity="warn">off</Pill>
     </button>

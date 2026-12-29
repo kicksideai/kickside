@@ -11,6 +11,7 @@ entries:
     includes:
     - kickside.transfer.security:module_runtime
     - kickside.transfer.security:transfer_endpoint_access
+    - kickside.transfer.security:scratch_storage_access
   groups: []
   policy:
     resources:

@@ -89,6 +89,13 @@ local function define_tests()
             test.is_nil(scope_err)
             local actor = security.new_actor("module-member", {})
             test.eq(scope:evaluate(actor, "registry.get", "kickside.transfer:storage_config"), "allow")
+            local storage_cfg, storage_cfg_err = registry.get("kickside.transfer:storage_config")
+            test.is_nil(storage_cfg_err)
+            test.not_nil(storage_cfg)
+            local storage_id = ((storage_cfg :: any).data or storage_cfg).storage_id
+            test.is_true(type(storage_id) == "string" and storage_id ~= "")
+            test.eq(scope:evaluate(actor, "fs.get", storage_id), "allow")
+            test.eq(scope:evaluate(actor, "fs.get", "app:unrelated_fs"), "undefined")
             for _, action in ipairs({ "access", "registry.get", "funcs.call" }) do
                 test.eq(scope:evaluate(actor, action, "unrelated.module:list.endpoint"), "undefined", action)
             end

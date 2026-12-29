@@ -7,14 +7,16 @@ local M: any = {
 
 local req_body: string = ""
 local req_query: { [string]: string } = {}
+local req_file_bytes: string? = nil
 
-function M.reset(opts: { body: string?, query: { [string]: string }? }?)
+function M.reset(opts: { body: string?, query: { [string]: string }?, file_bytes: string? }?)
     M.status = nil
     M.body = nil
     M.content_type = nil
     M.headers = {}
     req_body = (opts and opts.body) or ""
     req_query = (opts and opts.query) or {}
+    req_file_bytes = opts and opts.file_bytes or nil
 end
 
 function M.response()
@@ -33,6 +35,25 @@ function M.request()
     return {
         body = function() return req_body, nil end,
         query = function(_self: any, key: string) return req_query[key] end,
+        is_content_type = function(_self: any, ct: string)
+            return ct == M.CONTENT.MULTIPART and req_file_bytes ~= nil
+        end,
+        parse_multipart = function(_self: any, _memory_bytes: number?)
+            if req_file_bytes == nil then
+                return nil, "no multipart file configured"
+            end
+            local payload = req_file_bytes :: string
+            return {
+                files = {
+                    file = {
+                        {
+                            size = function() return #payload end,
+                            stream = function() return payload, nil end,
+                        },
+                    },
+                },
+            }, nil
+        end,
     }
 end
 

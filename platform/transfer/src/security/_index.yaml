@@ -38,6 +38,19 @@ entries:
       actions: access
       effect: allow
 
+  # scratch_storage appends the configured scratch filesystem resource.
+  - name: scratch_storage_access
+    kind: security.policy
+    meta:
+      private: true
+      comment: Members may open the transfer scratch filesystem for transient export/import staging.
+    groups: []
+    policy:
+      resources: []
+      actions:
+        - fs.get
+      effect: allow
+
   - name: user_security_scope
     kind: ns.requirement
     default: kickside.security.groups:members
@@ -52,3 +65,5 @@ entries:
         path: .groups +=
       - entry: kickside.transfer.security:module_runtime
         path: .groups +=
+      - entry: kickside.transfer.security:scratch_storage_access
+        path: ".groups +="

@@ -8,6 +8,7 @@ local json = require("json")
 local uuid = require("uuid")
 local sql = require("sql")
 local fs = require("fs")
+local registry = require("registry")
 local component = require("component")
 local bundle = require("bundle")
 local orchestrator = require("orchestrator")
@@ -22,6 +23,45 @@ local function test_scope(): any
     return security.new_scope({ pol })
 end
 
+local function collect_policies(root_ids: { string }): { any }
+    local policies: { any } = {}
+    local seen: { [string]: boolean } = {}
+    local function add(id: string)
+        if seen[id] then return end
+        seen[id] = true
+        local entry, eerr = registry.get(id)
+        if eerr or not entry then error("policy entry missing: " .. id .. " (" .. tostring(eerr) .. ")") end
+        local pol, perr = security.policy(id)
+        if perr or not pol then error("policy load failed: " .. id .. " (" .. tostring(perr) .. ")") end
+        policies[#policies + 1] = pol
+        local meta = (entry :: any).meta or {}
+        for _, child in ipairs(meta.includes or {}) do
+            add(tostring(child))
+        end
+    end
+    for _, root in ipairs(root_ids) do add(root) end
+    return policies
+end
+
+local function member_scope_with_transfer(): any
+    return security.new_scope(collect_policies({
+        "kickside.transfer.security:module_access",
+        "kickside.component.security:module_access",
+        "kickside.core.security:module_access",
+        "kickside.core.jobs.security:module_access",
+        "app:member_test_runtime",
+    }))
+end
+
+local function member_scope_without_transfer(): any
+    return security.new_scope(collect_policies({
+        "kickside.component.security:module_access",
+        "kickside.core.security:module_access",
+        "kickside.core.jobs.security:module_access",
+        "app:member_test_runtime",
+    }))
+end
+
 local function component_call(actor_id: string, method: string, args: any): any
     local actor = security.new_actor(actor_id, {})
     local svc, cerr = contract.get(COMPONENT_SERVICE)
@@ -33,11 +73,15 @@ local function component_call(actor_id: string, method: string, args: any): any
     return res
 end
 
-local function invoke_http(actor_id: string, req: { action: string, body: string?, query: { [string]: string }? }): any
+local function invoke_http(
+    actor_id: string,
+    req: { action: string, body: string?, query: { [string]: string }?, file_bytes: string? },
+    scope: any?
+): any
     local actor = security.new_actor(actor_id, {})
     local res, err = funcs.new()
         :with_actor(actor)
-        :with_scope(test_scope())
+        :with_scope(scope or test_scope())
         :call("app:transfer_acl_live_runner", req)
     if err then error("runner failed: " .. tostring(err)) end
     return res
@@ -184,6 +228,8 @@ local function define_tests()
 
             local db, derr = sql.get("app:db")
             test.is_nil(derr)
+            test.not_nil(db)
+            if not db then return end
             local conn: any = db
             local before_rows, berr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
             test.is_nil(berr)
@@ -211,6 +257,8 @@ local function define_tests()
             local stg: any = storage
             local db, derr = sql.get("app:db")
             test.is_nil(derr)
+            test.not_nil(db)
+            if not db then return end
             local conn: any = db
             local before_rows, berr = conn:query("SELECT COUNT(*) AS cnt FROM kickside_components", {})
             test.is_nil(berr)
@@ -279,6 +327,8 @@ local function define_tests()
 
             local db, derr = sql.get("app:db")
             test.is_nil(derr)
+            test.not_nil(db)
+            if not db then return end
             local conn: any = db
             local _, uerr = conn:execute(
                 "UPDATE kickside_components SET deleting_at = $1 WHERE component_id = $2",
@@ -292,6 +342,82 @@ local function define_tests()
             test.is_true(after.body.success)
             test.is_false(has_component(after.body.components, deleting_id))
             test.is_true(has_component(after.body.components, comp_id))
+        end)
+
+        test.it("lets a non-admin member with only module_access export and import own component while enforcing component ownership ACL", function()
+            local member_id = "transfer-member-" .. suffix
+            local other_owner_id = "transfer-other-owner-" .. suffix
+
+            local member_reg = component_call(member_id, "register", {
+                impl_id = EXPORTABLE_IMPL,
+                private_context = { note = "member-owned" },
+                meta = { title = "Member Owned Component " .. suffix },
+            })
+            assert(member_reg and member_reg.success, "member register failed: " .. tostring(member_reg and member_reg.error))
+            local member_comp_id = tostring(member_reg.component_id)
+
+            local other_reg = component_call(other_owner_id, "register", {
+                impl_id = EXPORTABLE_IMPL,
+                private_context = { note = "other-owned" },
+                meta = { title = "Other User Component " .. suffix },
+            })
+            assert(other_reg and other_reg.success, "other register failed: " .. tostring(other_reg and other_reg.error))
+            local other_comp_id = tostring(other_reg.component_id)
+
+            -- Prove the test harness grants ZERO fs.get on scratch storage without transfer module_access,
+            -- and that kickside.transfer.security:module_access grants fs.get ONLY on the bound scratch storage.
+            local member_actor = security.new_actor(member_id, {})
+            local base_scope = member_scope_without_transfer()
+            test.eq(base_scope:evaluate(member_actor, "fs.get", "app:uploads"), "undefined")
+
+            local mscope = member_scope_with_transfer()
+            test.eq(mscope:evaluate(member_actor, "fs.get", "app:uploads"), "allow")
+            test.eq(mscope:evaluate(member_actor, "fs.get", "app:unrelated_fs"), "undefined")
+
+            -- (a) Member CAN export their OWN component (HTTP 200, valid KXB1 bundle)
+            local export_res = invoke_http(member_id, {
+                action = "export",
+                body = json.encode({ component_ids = { member_comp_id } }),
+            }, mscope)
+            test.eq(export_res.status, 200, tostring(export_res.body and export_res.body.error))
+            test.eq(export_res.content_type, "application/octet-stream")
+            local parsed, perr = bundle.parse(export_res.body)
+            test.is_nil(perr)
+            test.not_nil(parsed)
+            test.eq(#parsed.components, 1)
+            test.eq(parsed.components[1].component_id, member_comp_id)
+
+            -- (a) Member CAN import that KXB1 bundle back (HTTP 200) and owns the imported component
+            local import_res = invoke_http(member_id, {
+                action = "import",
+                file_bytes = export_res.body,
+            }, mscope)
+            test.eq(import_res.status, 200, tostring(import_res.body and import_res.body.error))
+            test.eq(import_res.content_type, "application/json")
+            test.is_true(import_res.body.success)
+            test.eq(import_res.body.count, 1)
+            local imported_id = import_res.body.created and import_res.body.created[1]
+            test.is_true(type(imported_id) == "string" and imported_id ~= "" and imported_id ~= member_comp_id)
+
+            local list_res = invoke_http(member_id, { action = "list_exportable" }, mscope)
+            test.eq(list_res.status, 200)
+            test.is_true(has_component(list_res.body.components, member_comp_id))
+            test.is_true(has_component(list_res.body.components, imported_id))
+            test.is_false(has_component(list_res.body.components, other_comp_id))
+
+            -- (b) Attempting to export ANOTHER user's component returns HTTP 403 from component ownership ACL
+            -- (NOT a filesystem access error on scratch storage).
+            local denied_res = invoke_http(member_id, {
+                action = "export",
+                body = json.encode({ component_ids = { other_comp_id } }),
+            }, mscope)
+            test.eq(denied_res.status, 403)
+            test.eq(denied_res.content_type, "application/json")
+            test.is_false(denied_res.body.success)
+            test.eq(denied_res.body.kind, errors.PERMISSION_DENIED)
+            test.is_true(type(denied_res.body.error) == "string" and #denied_res.body.error > 0)
+            test.is_nil((string.find(denied_res.body.error, "not allowed to access filesystem", 1, true)))
+            test.not_nil((string.find(denied_res.body.error, "ADMIN required", 1, true)))
         end)
     end)
 end

@@ -363,6 +363,46 @@ entries:
       orchestrator: kickside.transfer:orchestrator
       http_errors: kickside.contract:http_errors
 
+  - name: import_live_subject
+    kind: library.lua
+    source: file://import_live_subject.lua
+    modules: [security, fs, uuid, contract]
+    imports:
+      http: app:transfer_acl_http_fixture
+      orchestrator: kickside.transfer:orchestrator
+      consts: kickside.transfer:consts
+      portable_io: kickside.component.portability:portable_io
+      http_errors: kickside.contract:http_errors
+
+  - name: member_test_runtime
+    kind: security.policy
+    meta:
+      comment: Minimal non-admin member runtime grants for transfer ACL tests — intentionally grants NO fs.get on any filesystem so scratch access must come solely from kickside.transfer.security:module_access.
+    policy:
+      resources:
+        - app:db
+        - app:test_exportable_binding
+        - app:transfer_acl_live_runner
+        - security
+        - export
+        - import
+        - delete
+        - register
+        - query
+        - grant_subtree
+      actions:
+        - db.get
+        - registry.get
+        - registry.find
+        - contract.get
+        - contract.open
+        - contract.call
+        - contract.implementations
+        - contract.security
+        - funcs.call
+        - funcs.security
+      effect: allow
+
   - name: transfer_acl_live_runner
     kind: function.lua
     source: file://transfer_acl_live_runner.lua
@@ -371,6 +411,12 @@ entries:
       http_fixture: app:transfer_acl_http_fixture
       list_exportable: app:list_exportable_live_subject
       export_handler: app:export_live_subject
+      import_handler: app:import_live_subject
+    security:
+      policies:
+        - kickside.transfer.security:multipart_settings_lookup
+        - kickside.transfer.security:multipart_settings_binding
+        - kickside.transfer.security:multipart_settings_read
 
   - name: transfer_acl_http_test
     kind: function.lua
@@ -380,7 +426,7 @@ entries:
       comment: End-to-end ACL, truncated-bundle atomicity, deleting_at filter, and HTTP error classification regression tests.
     source: file://transfer_acl_http_test.lua
     method: run
-    modules: [contract, security, funcs, json, uuid, sql, fs]
+    modules: [contract, security, funcs, json, uuid, sql, fs, registry]
     imports:
       test: wippy.test:test
       component: kickside.component:component

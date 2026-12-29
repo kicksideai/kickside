@@ -88,7 +88,11 @@ local function service()
     local def, err = contract.get(SERVICE)
     if err then return nil, err end
     if not def then return nil, errors.new({ kind = errors.UNAVAILABLE, message = "component service unavailable" }) end
-    return def:with_actor(security.actor()):with_scope(security.scope()):open()
+    local with_actor, aerr = def:with_actor(security.actor())
+    if aerr or not with_actor then return nil, aerr or errors.new({ kind = errors.PERMISSION_DENIED, message = "component service actor rejected" }) end
+    local with_scope, serr = with_actor:with_scope(security.scope())
+    if serr or not with_scope then return nil, serr or errors.new({ kind = errors.PERMISSION_DENIED, message = "component service scope rejected" }) end
+    return with_scope:open()
 end
 
 -- Preserve structured service/contract failure envelopes (kind, retryable, details)
