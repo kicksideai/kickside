@@ -230,10 +230,6 @@ local function new(deps: any): Map
         return status
     end
 
-    -- Applied dataflow_commits rows have their outbox payloads stripped to {}
-    -- once materialized (wippy/dataflow >= 0.7.56). Check the durable
-    -- dataflow_data table first, falling back to commit payloads for older
-    -- runtimes or non-data commit markers.
     -- Waits until the data of a type is applied to the dataflow; a commit is stored before its data is applied.
     local function wait_for_data_type(dataflow_id: string, data_type: string): Map
         for _ = 1, 100 do
