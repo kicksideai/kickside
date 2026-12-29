@@ -1,0 +1,28 @@
+name: Kickside QC
+run-name: "Kickside QC #${{ github.event.pull_request.number }} ${{ github.event.pull_request.head.sha }}"
+# Asks for a Kickside QC run of the exact commit of a pull request. The result arrives as the check "Kickside QC".
+# This file always comes from the default branch, and no job here checks out or runs code of the pull request. A pull request
+# from a fork waits until a maintainer approves this commit; a new push asks again.
+'on':
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions: {}
+concurrency:
+  group: kickside-qc-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  request:
+    name: Request
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - run: echo "Kickside QC was asked to check this commit."
+  request-external:
+    name: Request (external)
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    environment: kickside-qc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - run: echo "Kickside QC was asked to check this commit."
