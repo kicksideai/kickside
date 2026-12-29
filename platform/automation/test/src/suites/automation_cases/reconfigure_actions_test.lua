@@ -312,6 +312,24 @@ local function define_tests()
                     local config, err = automations_lib.read_config("foreign-automation")
                     test.is_nil(config)
                     test.is_true(errors.is(err, errors.NOT_FOUND))
+                    test.eq((err :: any):details().reason, "automation_not_found")
+                end)
+            end)
+
+            test.it("read_config distinguishes a missing automation type from a missing automation row", function()
+                with_loaded_modules({
+                    registry = { get = function() return nil, nil end },
+                    component = {
+                        ACCESS = { READ = 1, WRITE = 2 },
+                        query = function()
+                            return { { component_id = "auto-missing-type", impl_id = "ns:missing_type", meta = {} } }, nil
+                        end,
+                    },
+                }, function()
+                    local config, err = automations_lib.read_config("auto-missing-type")
+                    test.is_nil(config)
+                    test.is_true(errors.is(err, errors.NOT_FOUND))
+                    test.eq((err :: any):details().reason, "automation_type_not_found")
                 end)
             end)
 

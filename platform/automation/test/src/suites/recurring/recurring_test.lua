@@ -340,7 +340,7 @@ return { run = test.run_cases(function()
                 test.is_true(pages < 50)
             until cursor == nil
             for id in pairs(created) do test.is_true(seen[id], "task missing from the pages") end
-            for _, bad in ipairs({ "x", "-1", "1.5" }) do
+            for _, bad in ipairs({ "x", "-1", "1.5", "inf", "-inf", "nan" }) do
                 local result, err = call({ action = "list", cursor = bad })
                 test.is_nil(result)
                 test.not_nil(err)

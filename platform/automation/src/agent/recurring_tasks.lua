@@ -10,6 +10,8 @@ local keyset = require("keyset")
 
 local KIND = "kickside.automation.recurring:task"
 local MAX_LIST_ROUNDS = 16
+local MAX_OFFSET = 9007199254740991
+local COMPONENT_ACCESS_DENIED_MESSAGE = "Component not found or access denied"
 local M = {}
 
 local function denied()
@@ -18,16 +20,21 @@ end
 
 -- A task listed by component.query can disappear or lose READ access before the
 -- follow-up read_config/status calls run (for example during concurrent async
--- deletion). Component access-context reads conceal missing components as
--- PERMISSION_DENIED, while read_config answers NOT_FOUND when the component row
--- is already gone. Registry missing-target NOT_FOUND carries details.target and
--- stays an infrastructure failure.
+-- deletion). Only skip the two canonical per-row vanished outcomes:
+--   1. read_config NOT_FOUND with details.reason == "automation_not_found"
+--      (never missing-binding automation_type_not_found or registry target errors)
+--   2. component get_access_context concealed PERMISSION_DENIED carrying
+--      details.error_kind == "access" and the canonical component-lookup refusal
+--      message (never actor-auth or dispatch/read-port refusals).
 local function is_vanished(err)
     if type(err) ~= "userdata" then return false end
-    if errors.is(err, errors.PERMISSION_DENIED) then return true end
+    local details = (err :: any):details()
+    if type(details) ~= "table" then return false end
     if errors.is(err, errors.NOT_FOUND) then
-        local details = (err :: any):details()
-        return type(details) ~= "table" or type(details.target) ~= "string"
+        return details.reason == "automation_not_found"
+    end
+    if errors.is(err, errors.PERMISSION_DENIED) then
+        return details.error_kind == "access" and (err :: any):message() == COMPONENT_ACCESS_DENIED_MESSAGE
     end
     return false
 end
@@ -127,7 +134,8 @@ function M.handler(args)
         local offset = 0
         if cursor ~= nil then
             local position = tonumber(cursor)
-            if not position or position ~= math.floor(position) or position < 0 then
+            if not position or position ~= position or position >= math.huge
+                or position ~= math.floor(position) or position < 0 or position > MAX_OFFSET then
                 return nil, errors.new({ kind = errors.INVALID, message = "cursor must be a next_cursor value from a previous page" })
             end
             offset = position :: integer
@@ -139,7 +147,7 @@ function M.handler(args)
         local skipped = 0
         for round = 1, MAX_LIST_ROUNDS do
             local remaining = page_limit - #tasks
-            local fetch_limit = math.min(remaining + 1 + skipped, keyset.MAX_LIMIT + 1)
+            local fetch_limit = remaining + 1 + math.min(skipped, page_limit + 1)
             local rows, err = component.query({ impl_ids = { KIND }, actor_id = actor:id(),
                 access_mask = component.ACCESS.READ, include = { meta = true },
                 order_by = { field = "created_at", direction = "DESC" }, limit = fetch_limit, offset = query_offset })
@@ -168,7 +176,16 @@ function M.handler(args)
                 end
             end
             if has_more or #batch < fetch_limit then break end
-            if round == MAX_LIST_ROUNDS then has_more = true end
+            if round == MAX_LIST_ROUNDS then
+                if #tasks == 0 then
+                    return nil, errors.new({
+                        kind = errors.UNAVAILABLE,
+                        retryable = true,
+                        message = "recurring tasks changed concurrently during listing; retry",
+                    })
+                end
+                has_more = true
+            end
         end
         return { success = true, tasks = tasks, count = #tasks,
             next_cursor = has_more and tostring(query_offset) or nil }, nil

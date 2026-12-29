@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Runs one deterministic list-race scenario against the real recurring_tasks
 -- handler inside a single Lua VM under a real authenticated actor.
 local stub = require("stub")
@@ -8,7 +9,12 @@ local M = {}
 function M.run(args)
     stub.reset(args.scenario or {})
     if args.call then
-        return recurring_tasks.handler(args.call)
+        local res, err = recurring_tasks.handler(args.call)
+        if err then return nil, err end
+        if args.with_queries then
+            return { result = res, queries = stub.queries() }, nil
+        end
+        return res, nil
     end
     local pages = {}
     local cursor = args.initial_cursor

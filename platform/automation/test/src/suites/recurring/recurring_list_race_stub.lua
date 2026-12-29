@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Configurable stub for component.query and automations_lib (read_config/status)
 -- used to deterministically exercise TOCTOU races in recurring_tasks list.
 local M = {}
@@ -12,11 +13,25 @@ local state = {
 
 local function make_error(spec)
     if not spec then return nil end
+    local message = spec.message
+    local details = spec.details
+    if spec.preset == "automation_not_found" then
+        message = message or "automation not found"
+        details = details or { reason = "automation_not_found" }
+    elseif spec.preset == "automation_type_not_found" then
+        message = message or "automation type not found"
+        details = details or { reason = "automation_type_not_found" }
+    elseif spec.preset == "component_access_denied" then
+        -- Exact concealed not-found / access-loss contract from
+        -- core/component/src/context.lua:M.get_access_context.
+        message = message or "Component not found or access denied"
+        details = details or { error_kind = "access" }
+    end
     return errors.new({
         kind = spec.kind,
-        message = spec.message or "simulated failure",
+        message = message or "simulated failure",
         retryable = spec.retryable == true,
-        details = spec.details,
+        details = details,
     })
 end
 
