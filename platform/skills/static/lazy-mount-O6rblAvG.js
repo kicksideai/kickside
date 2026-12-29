@@ -5593,7 +5593,6 @@ const yr = /* @__PURE__ */ Ue({
       try {
         if (y.value) {
           const { data: k } = await he.patch(`/api/v1/skills/${encodeURIComponent(y.value.skill_id)}`, {
-            body: S.value.body,
             description: S.value.description,
             status: S.value.status,
             icon: S.value.icon
@@ -6161,4 +6160,4 @@ const yr = /* @__PURE__ */ Ue({
 export {
   Ma as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CYhqnRib.js.map
+//# sourceMappingURL=lazy-mount-O6rblAvG.js.map

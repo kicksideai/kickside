@@ -225,7 +225,6 @@ async function save() {
   try {
     if (editing.value) {
       const { data } = await api.patch(`/api/v1/skills/${encodeURIComponent(editing.value.skill_id)}`, {
-        body: form.value.body,
         description: form.value.description,
         status: form.value.status,
         icon: form.value.icon,
