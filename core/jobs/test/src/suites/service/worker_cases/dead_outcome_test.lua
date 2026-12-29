@@ -14,6 +14,8 @@ local job_fixture = require("job_fixture")
 local worker = require("worker")
 local dispatch = require("worker_dispatch")
 local worker_child = require("worker_child")
+local worker_fence = require("worker_fence")
+local reclaim = require("reclaim")
 local enqueue = require("lifecycle_enqueue")
 local dead_outcome = require("dead_outcome")
 
@@ -63,18 +65,20 @@ local function outcomes_for(db: sql.DB, job_id: string): { table }
     return matched
 end
 
--- Run one pending outcome job as a worker would and return its final status.
-local function deliver(db: sql.DB, dbtype: string, outcome_id: string): string
-    local leased, lease_err = job_fixture.lease_own(db, dbtype, outcome_id)
-    if lease_err or not leased then error("outcome lease failed: " .. tostring(lease_err)) end
+-- Run one pending job as a worker would and return its final status.
+local function deliver(db: sql.DB, dbtype: string, job_id: string): string
+    local leased, lease_err = job_fixture.lease_own(db, dbtype, job_id)
+    if lease_err or not leased then error("job lease failed: " .. tostring(lease_err)) end
     worker.process_job(db, dbtype, "test-pid-" .. uuid.v7(), leased)
-    return tostring(job_row(db, outcome_id).status)
+    return tostring(job_row(db, job_id).status)
 end
 
--- A job held by a failed settlement ends as soon as the outage does, with one delivered outcome.
+-- A job held by a failed settlement is recovered once the outage ends: its next execution dies and delivers one outcome.
 local function settles_after_outage(db: sql.DB, dbtype: string, job: table)
-    worker.process_job(db, dbtype, "test-pid-" .. uuid.v7(), job)
-    test.eq(job_row(db, job.id).status, job_types.JOB_STATE.DEAD)
+    test.is_nil(worker_fence.hold_unconfirmed_execution(db, job))
+    test.is_true(assert(reclaim.settle_confirmed(db, dbtype,
+        { id = job.id, token = job.lease_token, execution_seq = job.execution_seq })))
+    test.eq(deliver(db, dbtype, job.id), job_types.JOB_STATE.DEAD)
     local outcomes = outcomes_for(db, job.id)
     test.eq(#outcomes, 1)
     test.eq(deliver(db, dbtype, outcomes[1].id), job_types.JOB_STATE.DONE)

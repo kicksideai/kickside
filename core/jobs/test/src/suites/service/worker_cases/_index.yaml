@@ -313,6 +313,8 @@ entries:
   - channel
   imports:
     dead_outcome: kickside.core.jobs.persist:dead_outcome
+    reclaim: kickside.core.jobs.persist:reclaim
+    worker_fence: kickside.core.jobs.service:worker_fence
     test: wippy.test:test
     job_types: kickside.core.jobs:types
     worker: kickside.core.jobs.service:loop
