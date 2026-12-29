@@ -615,6 +615,24 @@ describe('P0-3 Core Graph Ergonomics', () => {
       expect(menu.nodeMenu.value).toBeNull()
       wrapper.unmount()
 
+      // Overlay mutual exclusion: opening paneMenu or nodeMenu clears dropPicker, and vice versa.
+      menu.openEdgeInsertPicker('e1', { x: 200, y: 200 })
+      expect(menu.dropPicker.value).not.toBeNull()
+      menu.openPaneMenu({ clientX: 120, clientY: 140, preventDefault: vi.fn(), stopPropagation: vi.fn() } as unknown as MouseEvent)
+      expect(menu.paneMenu.value).not.toBeNull()
+      expect(menu.dropPicker.value).toBeNull()
+
+      menu.openEdgeInsertPicker('e1', { x: 200, y: 200 })
+      expect(menu.dropPicker.value).not.toBeNull()
+      expect(menu.paneMenu.value).toBeNull()
+      menu.onNodeContextMenu({
+        event: { clientX: 150, clientY: 150, preventDefault: vi.fn(), stopPropagation: vi.fn() } as unknown as MouseEvent,
+        node: { id: 'a', type: 'wfNode' },
+      })
+      expect(menu.nodeMenu.value).not.toBeNull()
+      expect(menu.dropPicker.value).toBeNull()
+      menu.closeNodeMenu()
+
       // Edge insert picker clamps off-screen display coordinates while placing at the original click point.
       expect(DROP_PICKER_ESTIMATED_WIDTH).toBe(264)
       expect(DROP_PICKER_ESTIMATED_HEIGHT).toBe(344)
@@ -656,10 +674,19 @@ describe('P0-3 Core Graph Ergonomics', () => {
     expect(await applyPastedResult(paste, async () => false, selectOnFalse)).toBe(false)
     expect(selectOnFalse).not.toHaveBeenCalled()
 
-    // 3. When apply() rejects, select() must NOT be called.
+    // 3. When apply() rejects without onError, rejection propagates (never silently swallowed) and select() is NOT called.
     const selectOnReject = vi.fn()
-    expect(await applyPastedResult(paste, async () => { throw new Error('server rejected') }, selectOnReject)).toBe(false)
+    await expect(applyPastedResult(paste, async () => { throw new Error('server rejected') }, selectOnReject))
+      .rejects.toThrow('server rejected')
     expect(selectOnReject).not.toHaveBeenCalled()
+
+    // 4. When apply() rejects with onError, error is surfaced via onError, returns false, and select() is NOT called.
+    const selectOnHandled = vi.fn()
+    const onError = vi.fn()
+    expect(await applyPastedResult(paste, async () => { throw new Error('save conflict') }, selectOnHandled, onError)).toBe(false)
+    expect(selectOnHandled).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledOnce()
+    expect(onError.mock.calls[0][0]).toBeInstanceOf(Error)
   })
 
   it('batch-deletes ALL multi-selected non-boundary nodes and notes in one atomic apply', () => {

@@ -984,19 +984,61 @@ local function define_tests()
             test.eq(happy_left, 1, "CANCEL must call scope:leave before exit")
             test.eq(happy_released, 1, "CANCEL must call scope:release before exit")
 
-            -- Scope lifecycle across registry commits + listener channel close:
+            -- Listener creation failure (nil return or thrown error) MUST leave + release scope cleanly.
+            for _, mode in ipairs({ "nil", "throw" }) do
+                local l_warns: { any } = {}
+                local l_left = 0
+                local l_released = 0
+                local l_driver = make_driver({ "events" }, { 60000 })
+                l_driver.deps.logger = {
+                    named = function(): any
+                        return { warn = function(_self: any, msg: string, fields: any): () l_warns[#l_warns + 1] = { msg = msg, fields = fields } end }
+                    end,
+                }
+                l_driver.deps.registry = { get = function(): (table, nil) return real_scope_entry, nil end }
+                l_driver.deps.pg = {
+                    open = function(): (table, nil)
+                        return {
+                            join = function(): (boolean, nil) return true, nil end,
+                            leave = function(): (boolean, nil) l_left = l_left + 1; return true, nil end,
+                            release = function(): () l_released = l_released + 1 end,
+                        }, nil
+                    end,
+                }
+                l_driver.deps.process.listen = function(): any
+                    if mode == "throw" then error("listen boom") end
+                    return nil
+                end
+                maintenance_loop.run(l_driver.deps)
+                test.eq(#l_warns, 1, "listen failure (" .. mode .. ") must log warning")
+                test.contains(l_warns[1].msg, "listener failed")
+                test.eq(l_left, 1, "listen failure (" .. mode .. ") must call scope:leave")
+                test.eq(l_released, 1, "listen failure (" .. mode .. ") must call scope:release")
+            end
+
+            -- Scope lifecycle across registry commits + listener channel close with bounded backoff:
             -- 1) Unrelated registry.commit keeps existing live scope (no redundant open/join/leak).
             -- 2) Scope removal (NOT_FOUND) calls unlisten + leave + release.
             -- 3) Scope re-mount opens + joins + listens cleanly.
-            -- 4) Listener channel close (ok = false) calls unlisten + leave + release, then re-subscribes.
-            -- 5) Final CANCEL calls unlisten + leave + release cleanly.
+            -- 4) Listener channel close (ok = false) unsubscribes and arms a backoff timer (NO immediate hot-spin re-open!).
+            -- 5) When the backoff timer fires, it re-opens + re-joins + re-listens cleanly.
+            -- 6) Final CANCEL calls unlisten + leave + release cleanly.
             local scope_present = true
             local open_calls = 0
             local join_calls = 0
             local leave_calls = 0
             local release_calls = 0
-            local re_driver = make_driver({ "registry", "registry", "registry", "settings", "events" },
-                { 60000, 60000, 60000, 60000, 60000 })
+            local opens_right_after_close: integer? = nil
+            local timer_armed_after_close = false
+            local retry_due = false
+            local re_driver = make_driver({ "registry", "registry", "registry", "settings", "timer", "events" },
+                { 60000, 60000, 60000, 60000, 60000, 60000 }, nil, {
+                    run_time = {
+                        until_ms = function(): (number, nil)
+                            return retry_due and 0 or 5000, nil
+                        end,
+                    },
+                })
             re_driver.deps.registry = {
                 get = function(): (any, any)
                     if not scope_present then
@@ -1017,7 +1059,17 @@ local function define_tests()
             }
             local orig_re_select = re_driver.deps.channel.select
             local commit_idx = 0
+            local saw_settings_close = false
             re_driver.deps.channel.select = function(cases: { any }): any
+                if saw_settings_close and opens_right_after_close == nil then
+                    -- Right after settings_ch closed, before the backoff timer fires:
+                    -- open_calls MUST NOT have incremented yet (no immediate spin!),
+                    -- and a 5000ms backoff timer MUST have been armed.
+                    opens_right_after_close = open_calls
+                    local last_timer = re_driver.timers[#re_driver.timers]
+                    timer_armed_after_close = last_timer ~= nil and last_timer.duration == "5000ms"
+                    retry_due = true
+                end
                 local picked = orig_re_select(cases)
                 if picked.channel.kind == "registry" then
                     commit_idx = commit_idx + 1
@@ -1026,14 +1078,19 @@ local function define_tests()
                     -- commit 3: scope re-mounted -> open + join + listen
                     scope_present = (commit_idx ~= 2)
                 elseif picked.channel.kind == "settings" then
-                    -- Simulate closed settings listener channel -> unsubscribe (leave+release) and re-subscribe.
+                    -- Simulate closed settings listener channel -> unsubscribe + arm backoff timer.
+                    saw_settings_close = true
                     picked.ok = false
                     picked.value = nil
                 end
                 return picked
             end
             maintenance_loop.run(re_driver.deps)
-            test.eq(open_calls, 3, "must open on boot, after removal/remount, and after listener close (NOT on unrelated commit)")
+            test.eq(opens_right_after_close, 2,
+                "settings_ch ok==false must NOT synchronously spin-reopen before backoff timer fires")
+            test.is_true(timer_armed_after_close,
+                "settings_ch ok==false must arm a bounded 5000ms backoff timer")
+            test.eq(open_calls, 3, "must open on boot, after removal/remount, and once backoff timer fires (NOT on unrelated commit)")
             test.eq(join_calls, 3)
             test.eq(leave_calls, 3, "every joined scope must be left on removal, listener close, and CANCEL")
             test.eq(release_calls, 3, "every opened scope must be released with zero handle leaks")

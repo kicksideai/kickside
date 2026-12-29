@@ -1,7 +1,7 @@
 import { u as Jf, b as Qf, a as rw, P as sw } from "./wc-runtime-BGqR6wyP.js";
 import aw from "primevue/confirmationservice";
 import lw from "primevue/toastservice";
-import { watch as Ne, onBeforeUnmount as rt, defineComponent as Ce, ref as G, nextTick as ze, openBlock as w, createElementBlock as C, normalizeStyle as Ge, renderSlot as Ye, createCommentVNode as Y, computed as W, onMounted as je, onUpdated as uw, createElementVNode as v, createVNode as B, unref as p, normalizeClass as _e, toDisplayString as j, withCtx as le, withModifiers as Re, Fragment as de, renderList as Me, createTextVNode as me, withKeys as nt, createBlock as ce, withDirectives as Vt, createPropsRestProxy as cw, toRef as De, getCurrentScope as ep, inject as Tt, effectScope as tp, provide as an, getCurrentInstance as Wn, useAttrs as Dl, mergeProps as zo, Teleport as dw, useSlots as np, onUnmounted as fw, reactive as Pl, onScopeDispose as Qi, resolveDynamicComponent as kn, onBeforeMount as pw, shallowRef as vt, isMemoSame as hw, toValue as Le, isRef as Ll, toRefs as vw, customRef as gw, resolveComponent as op, h as qe, markRaw as ht, readonly as mw, watchEffect as ip, normalizeProps as yw, vShow as Io, vModelText as pr, proxyRefs as rp, createStaticVNode as ww } from "vue";
+import { watch as Ne, onBeforeUnmount as rt, defineComponent as Ce, ref as G, nextTick as ze, openBlock as w, createElementBlock as C, normalizeStyle as Ge, renderSlot as Ye, createCommentVNode as Y, computed as W, onMounted as je, onUpdated as uw, createElementVNode as v, createVNode as B, unref as p, normalizeClass as _e, toDisplayString as j, withCtx as le, withModifiers as Re, Fragment as de, renderList as Me, createTextVNode as me, withKeys as nt, createBlock as ce, withDirectives as Vt, createPropsRestProxy as cw, toRef as De, getCurrentScope as ep, inject as Tt, effectScope as tp, provide as an, getCurrentInstance as Wn, useAttrs as Dl, mergeProps as zo, Teleport as dw, useSlots as np, onUnmounted as fw, reactive as Pl, onScopeDispose as Qi, resolveDynamicComponent as kn, onBeforeMount as pw, shallowRef as vt, isMemoSame as hw, toValue as Le, isRef as Ll, toRefs as vw, customRef as gw, resolveComponent as op, h as We, markRaw as ht, readonly as mw, watchEffect as ip, normalizeProps as yw, vShow as Io, vModelText as pr, proxyRefs as rp, createStaticVNode as ww } from "vue";
 import { on as hr, api as ho, loadByTagName as Gr, host as sp } from "@wippy-fe/proxy";
 import { v as bw, l as kw } from "./cutTitle-6veEhyuz.js";
 import ct from "primevue/inputtext";
@@ -10,7 +10,7 @@ import Xe from "primevue/message";
 import nc from "primevue/skeleton";
 import Ut from "primevue/dialog";
 import { Icon as se } from "@iconify/vue";
-import { p as _w, a as vr, s as $w, g as ap, h as We, i as Ho, b as lp, c as Lt, F as qt, o as Yr, d as up, k as Uo, e as pi, f as cp, K as dt, r as Ew, C as xw, j as Rs, l as Sw, m as oc, n as Cw, B as Nw } from "./node-policy-DPNYAcJ6.js";
+import { p as _w, a as vr, s as $w, g as ap, h as qe, i as Ho, b as lp, c as Lt, F as qt, o as Yr, d as up, k as Uo, e as pi, f as cp, K as dt, r as Ew, C as xw, j as Rs, l as Sw, m as oc, n as Cw, B as Nw } from "./node-policy-DPNYAcJ6.js";
 import { n as Fn, s as Bl, a as Iw, u as Mw, c as Tw, d as Ow, l as Vl, b as Aw, e as ic, f as dp, g as Rw, h as rc, i as sc, t as Dw, j as Fl, k as Xr, m as zl, o as Pw, p as ac, _ as Lw, q as Bw, r as Vw, v as Fw, w as zw, x as Hw, y as Uw, z as qw, A as fp } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
 import { r as Gt, a as gr, b as so, c as Hl, f as Ul, i as Ww, s as jw, d as Gw, e as Ds, g as pp, p as lc, n as Yw, h as Po, j as qo, k as mr, l as hp, m as Xw, o as Kw, q as vp, t as Zw, u as uc } from "./http-error-RTtxMlmS.js";
 import gp from "primevue/iconfield";
@@ -1265,7 +1265,7 @@ const n1 = ["viewBox"], o1 = ["d"], i1 = ["x", "y", "width", "height"], r1 = ["x
         const F = await Gl(Q, X);
         s("labels-saved", Q, F);
       } catch (F) {
-        s("label-error", We(F, "Couldn’t update labels."));
+        s("label-error", qe(F, "Couldn’t update labels."));
       } finally {
         u.value = "";
       }
@@ -1293,7 +1293,7 @@ const n1 = ["viewBox"], o1 = ["d"], i1 = ["x", "y", "width", "height"], r1 = ["x
         const X = await Yl(Q.id);
         Zr(Xl(Q.title), X);
       } catch (X) {
-        s("export-error", We(X, "Couldn’t export this Workflow."));
+        s("export-error", qe(X, "Couldn’t export this Workflow."));
       } finally {
         $.value = "";
       }
@@ -1984,7 +1984,7 @@ const n1 = ["viewBox"], o1 = ["d"], i1 = ["x", "y", "width", "height"], r1 = ["x
         const L = await Gl(S, D);
         o("labels-saved", S, L);
       } catch (L) {
-        o("label-error", We(L, "Couldn’t update labels."));
+        o("label-error", qe(L, "Couldn’t update labels."));
       } finally {
         l.value = "";
       }
@@ -2009,7 +2009,7 @@ const n1 = ["viewBox"], o1 = ["d"], i1 = ["x", "y", "width", "height"], r1 = ["x
         const D = await Yl(S.id);
         Zr(Xl(S.title), D);
       } catch (D) {
-        o("export-error", We(D, "Couldn’t export this Workflow."));
+        o("export-error", qe(D, "Couldn’t export this Workflow."));
       } finally {
         h.value = "";
       }
@@ -2470,7 +2470,7 @@ const n1 = ["viewBox"], o1 = ["d"], i1 = ["x", "y", "width", "height"], r1 = ["x
         const { flowId: k } = await wb(y);
         i("open", k);
       } catch (k) {
-        s.value = We(k, "Couldn’t import this Workflow.");
+        s.value = qe(k, "Couldn’t import this Workflow.");
       } finally {
         r.value = !1;
       }
@@ -2678,9 +2678,9 @@ const ik = {
     async function Z() {
       const ge = ee, re = q.value, ve = te.value;
       await ze();
-      const Ke = L.value?.getRootNode();
+      const Ze = L.value?.getRootNode();
       await _p({
-        root: Ke ?? null,
+        root: Ze ?? null,
         target: re,
         fallback: ve,
         isCurrent: () => ge === ee
@@ -2697,8 +2697,8 @@ const ik = {
       const ge = /* @__PURE__ */ new Map();
       for (const re of ne.value)
         for (const ve of re.labels) {
-          const Ke = ve.toLowerCase(), Je = ge.get(Ke);
-          Je ? Je.count += 1 : ge.set(Ke, { label: ve, count: 1 });
+          const Ze = ve.toLowerCase(), Qe = ge.get(Ze);
+          Qe ? Qe.count += 1 : ge.set(Ze, { label: ve, count: 1 });
         }
       return [...ge.values()].sort((re, ve) => ve.count - re.count || re.label.localeCompare(ve.label, void 0, { sensitivity: "base" }));
     }), F = W(() => {
@@ -2706,16 +2706,16 @@ const ik = {
       return ne.value.filter((re) => {
         if (E.value && re.status.filterKey !== E.value) return !1;
         if (g.value.length > 0) {
-          const ve = new Set(re.labels.map((Ke) => Ke.toLowerCase()));
-          for (const Ke of g.value)
-            if (!ve.has(Ke.toLowerCase())) return !1;
+          const ve = new Set(re.labels.map((Ze) => Ze.toLowerCase()));
+          for (const Ze of g.value)
+            if (!ve.has(Ze.toLowerCase())) return !1;
         }
         return !(ge && !`${re.title} ${re.description} ${re.groupName} ${re.labels.join(" ")} ${re.id}`.toLowerCase().includes(ge));
       });
     }), ae = W(() => !!E.value || g.value.length > 0);
     function ye(ge) {
       if (!ge.length) return "Empty — drop workflows here";
-      const re = ge.filter((Ke) => Ke.status.published).length, ve = ge.length - re;
+      const re = ge.filter((Ze) => Ze.status.published).length, ve = ge.length - re;
       return [re > 0 ? `${re} published` : "", ve > 0 ? `${ve} draft` : ""].filter(Boolean).join(" · ");
     }
     const Te = W(() => {
@@ -2760,8 +2760,8 @@ const ik = {
           summary: ye(re.rows),
           collapsed: ve
         }), !ve)
-          for (const Ke of re.rows)
-            ge.push({ kind: "row", key: `${re.key}:${Ke.id}`, row: Ke });
+          for (const Ze of re.rows)
+            ge.push({ kind: "row", key: `${re.key}:${Ze.id}`, row: Ze });
       }
       return ge;
     }), U = W(() => a.value.length);
@@ -2774,19 +2774,19 @@ const ik = {
     }
     async function z(ge, re) {
       h.value = "";
-      const ve = re ? l.value.find((Je) => Je.id === re) ?? null : null, Ke = a.value;
+      const ve = re ? l.value.find((Qe) => Qe.id === re) ?? null : null, Ze = a.value;
       a.value = a.value.map(
-        (Je) => Je.id === ge ? {
-          ...Je,
+        (Qe) => Qe.id === ge ? {
+          ...Qe,
           group_id: re,
           group_name: ve?.name ?? void 0,
           group_color: ve?.color ?? void 0
-        } : Je
+        } : Qe
       );
       try {
         await Iw(ge, re);
-      } catch (Je) {
-        a.value = Ke, h.value = We(Je, "Couldn’t move this Workflow.");
+      } catch (Qe) {
+        a.value = Ze, h.value = qe(Qe, "Couldn’t move this Workflow.");
       }
     }
     function K() {
@@ -2815,7 +2815,7 @@ const ik = {
           }
           A.value = !1;
         } catch (re) {
-          h.value = We(re, "Couldn’t save folder.");
+          h.value = qe(re, "Couldn’t save folder.");
         } finally {
           _.value = !1;
         }
@@ -2828,7 +2828,7 @@ const ik = {
           (re) => re.group_id === ge ? { ...re, group_id: null, group_name: void 0, group_color: void 0 } : re
         );
       } catch (re) {
-        h.value = We(re, "Couldn’t delete folder.");
+        h.value = qe(re, "Couldn’t delete folder.");
       }
     }
     function Oe() {
@@ -2848,7 +2848,7 @@ const ik = {
         const ve = await Aw().catch(() => null);
         ge() && ve && (l.value = ve.groups);
       } catch (re) {
-        ge() && (u.value = We(re, "Couldn’t load your Workflows."));
+        ge() && (u.value = qe(re, "Couldn’t load your Workflows."));
       } finally {
         ge() && (c.value = !1);
       }
@@ -2872,7 +2872,7 @@ const ik = {
         const re = await ie.create(ge, b.value, o.value || void 0);
         I.value = !1, n("open", re, ge);
       } catch (re) {
-        h.value = We(re, "Couldn’t create the Workflow.");
+        h.value = qe(re, "Couldn’t create the Workflow.");
       } finally {
         P.value = !1;
       }
@@ -2905,7 +2905,7 @@ const ik = {
         try {
           await ic(ge.id), ws(ge.id), await lt(), pn.value = !0, dn.value = null;
         } catch (re) {
-          h.value = We(re, "Couldn’t delete this Workflow.");
+          h.value = qe(re, "Couldn’t delete this Workflow.");
         } finally {
           fn.value = !1;
         }
@@ -2913,18 +2913,18 @@ const ik = {
     }
     let Rt = null, Cn = 0, Nn = !0;
     async function Ei(ge) {
-      const re = Array.from(L.value?.querySelectorAll("button[aria-label]") ?? []).find((Je) => Je.getAttribute("aria-label") === `Actions for ${ge.title}`) ?? null;
+      const re = Array.from(L.value?.querySelectorAll("button[aria-label]") ?? []).find((Qe) => Qe.getAttribute("aria-label") === `Actions for ${ge.title}`) ?? null;
       ue(re), Rt?.dispose(), Rt = null;
       const ve = ++Cn;
       if (S.value = ge, await ze(), !Nn || ve !== Cn || !D.value) return;
-      const Ke = await Ip(D.value, ge.id, ge.title, ys, (Je) => {
-        h.value = Je;
+      const Ze = await Ip(D.value, ge.id, ge.title, ys, (Qe) => {
+        h.value = Qe;
       });
       if (!Nn || ve !== Cn || !S.value) {
-        Ke?.dispose();
+        Ze?.dispose();
         return;
       }
-      Rt = Ke;
+      Rt = Ze;
     }
     function ys() {
       Cn++, Rt?.dispose(), Rt = null, S.value = null, Z();
@@ -2980,7 +2980,7 @@ const ik = {
           v("button", {
             type: "button",
             "aria-label": `Remove label filter ${ve}`,
-            onClick: (Ke) => Pe(ve)
+            onClick: (Ze) => Pe(ve)
           }, "×", 8, sk)
         ]))), 128)),
         v("button", {
@@ -3081,7 +3081,7 @@ const ik = {
                   "aria-label": ve,
                   "aria-checked": J.value === ve,
                   role: "radio",
-                  onClick: (Ke) => J.value = ve
+                  onClick: (Ze) => J.value = ve
                 }, null, 10, hk)), 64))
               ])
             ])
@@ -8380,9 +8380,9 @@ const bS = ["data-id", "data-handleid", "data-nodeid", "data-handlepos"], kS = {
 }) {
   const a = s.label ?? n;
   return [
-    qe(Bn, { type: "target", position: t, connectable: i, isValidConnection: o }),
-    typeof a != "string" && a ? qe(a) : qe(de, [a]),
-    qe(Bn, { type: "source", position: e, connectable: i, isValidConnection: r })
+    We(Bn, { type: "target", position: t, connectable: i, isValidConnection: o }),
+    typeof a != "string" && a ? We(a) : We(de, [a]),
+    We(Bn, { type: "source", position: e, connectable: i, isValidConnection: r })
   ];
 };
 rs.props = ["sourcePosition", "targetPosition", "label", "isValidTargetPos", "isValidSourcePos", "connectable", "data"];
@@ -8397,8 +8397,8 @@ const _S = rs, ss = function({
 }) {
   const r = o.label ?? t;
   return [
-    qe(Bn, { type: "target", position: e, connectable: n, isValidConnection: i }),
-    typeof r != "string" && r ? qe(r) : qe(de, [r])
+    We(Bn, { type: "target", position: e, connectable: n, isValidConnection: i }),
+    typeof r != "string" && r ? We(r) : We(de, [r])
   ];
 };
 ss.props = ["targetPosition", "label", "isValidTargetPos", "connectable", "data"];
@@ -8413,8 +8413,8 @@ const $S = ss, as = function({
 }) {
   const r = o.label ?? t;
   return [
-    typeof r != "string" && r ? qe(r) : qe(de, [r]),
-    qe(Bn, { type: "source", position: e, connectable: n, isValidConnection: i })
+    typeof r != "string" && r ? We(r) : We(de, [r]),
+    We(Bn, { type: "source", position: e, connectable: n, isValidConnection: i })
   ];
 };
 as.props = ["sourcePosition", "label", "isValidSourcePos", "connectable", "data"];
@@ -8810,7 +8810,7 @@ const LS = Ce({
   setup(e, { attrs: t }) {
     return () => {
       const [n, i, o] = PS(e);
-      return qe(mi, {
+      return We(mi, {
         path: n,
         labelX: i,
         labelY: o,
@@ -8848,7 +8848,7 @@ const LS = Ce({
         sourcePosition: e.sourcePosition ?? Ee.Bottom,
         targetPosition: e.targetPosition ?? Ee.Top
       });
-      return qe(mi, {
+      return We(mi, {
         path: n,
         labelX: i,
         labelY: o,
@@ -8877,7 +8877,7 @@ const LS = Ce({
     "interactionWidth"
   ],
   setup(e, { attrs: t }) {
-    return () => qe(Ah, { ...e, ...t, borderRadius: 0 });
+    return () => We(Ah, { ...e, ...t, borderRadius: 0 });
   }
 }), zS = FS, HS = Ce({
   name: "BezierEdge",
@@ -8907,7 +8907,7 @@ const LS = Ce({
         sourcePosition: e.sourcePosition ?? Ee.Bottom,
         targetPosition: e.targetPosition ?? Ee.Top
       });
-      return qe(mi, {
+      return We(mi, {
         path: n,
         labelX: i,
         labelY: o,
@@ -8943,7 +8943,7 @@ const LS = Ce({
         sourcePosition: e.sourcePosition ?? Ee.Bottom,
         targetPosition: e.targetPosition ?? Ee.Top
       });
-      return qe(mi, {
+      return We(mi, {
         path: n,
         labelX: i,
         labelY: o,
@@ -9626,7 +9626,7 @@ const lu = function({
   position: i = Ee.Top,
   type: o
 }) {
-  return qe("circle", {
+  return We("circle", {
     class: `vue-flow__edgeupdater vue-flow__edgeupdater-${o}`,
     cx: hC(t, e, i),
     cy: vC(n, e, i),
@@ -9700,7 +9700,7 @@ const sd = lu, gC = Ce({
       let $e;
       i.value === En.Strict ? $e = O.handleBounds.target : $e = [...O.handleBounds.target || [], ...O.handleBounds.source || []];
       const Ie = Yc($e, $.value.targetHandle), ke = pe?.position || Ee.Bottom, Oe = Ie?.position || Ee.Top, { x: Pe, y: Ve } = co(H, pe, ke), { x: lt, y: ft } = co(O, Ie, Oe);
-      return $.value.sourceX = Pe, $.value.sourceY = Ve, $.value.targetX = lt, $.value.targetY = ft, qe(
+      return $.value.sourceX = Pe, $.value.sourceY = Ve, $.value.targetX = lt, $.value.targetY = ft, We(
         "g",
         {
           ref: J,
@@ -9733,7 +9733,7 @@ const sd = lu, gC = Ce({
           onKeyDown: S.value ? U : void 0
         },
         [
-          R.value ? null : qe(q.value === !1 ? l.value.default : q.value, {
+          R.value ? null : We(q.value === !1 ? l.value.default : q.value, {
             id: e.id,
             sourceNode: H,
             targetNode: O,
@@ -9767,14 +9767,14 @@ const sd = lu, gC = Ce({
           }),
           [
             N.value === "source" || N.value === !0 ? [
-              qe(
+              We(
                 "g",
                 {
                   onMousedown: be,
                   onMouseenter: ee,
                   onMouseout: ue
                 },
-                qe(sd, {
+                We(sd, {
                   position: ke,
                   centerX: Pe,
                   centerY: Ve,
@@ -9785,14 +9785,14 @@ const sd = lu, gC = Ce({
               )
             ] : null,
             N.value === "target" || N.value === !0 ? [
-              qe(
+              We(
                 "g",
                 {
                   onMousedown: xe,
                   onMouseenter: ee,
                   onMouseout: ue
                 },
-                qe(sd, {
+                We(sd, {
                   position: Oe,
                   centerX: lt,
                   centerY: ft,
@@ -9924,13 +9924,13 @@ const sd = lu, gC = Ce({
       return N === Tn.Bezier ? [S] = ls(D) : N === Tn.Step ? [S] = vl({
         ...D,
         borderRadius: 0
-      }) : N === Tn.SmoothStep ? [S] = vl(D) : N === Tn.SimpleBezier ? [S] = Oh(D) : S = `M${V},${T} ${k.value.x},${k.value.y}`, qe(
+      }) : N === Tn.SmoothStep ? [S] = vl(D) : N === Tn.SimpleBezier ? [S] = Oh(D) : S = `M${V},${T} ${k.value.x},${k.value.y}`, We(
         "svg",
         { class: "vue-flow__edges vue-flow__connectionline vue-flow__container" },
-        qe(
+        We(
           "g",
           { class: "vue-flow__connection" },
-          f ? qe(f, {
+          f ? We(f, {
             sourceX: V,
             sourceY: T,
             sourcePosition: A,
@@ -9944,7 +9944,7 @@ const sd = lu, gC = Ce({
             markerEnd: E.value,
             markerStart: g.value,
             connectionStatus: c.value
-          }) : qe("path", {
+          }) : We("path", {
             d: S,
             class: [l.value.class, c.value, "vue-flow__connection-path"],
             style: {
@@ -10190,7 +10190,7 @@ const sd = lu, gC = Ce({
       { flush: "post", immediate: !0 }
     ), Ne([() => T.extent, f], ([O, z], [K, pe]) => {
       (O !== K || z !== pe) && X();
-    }), T.extent === "parent" || typeof T.extent == "object" && "range" in T.extent && T.extent.range === "parent" ? nl(() => ee).toBe(!0).then(X) : X(), () => T.hidden ? null : qe(
+    }), T.extent === "parent" || typeof T.extent == "object" && "range" in T.extent && T.extent.range === "parent" ? nl(() => ee).toBe(!0).then(X) : X(), () => T.hidden ? null : We(
       "div",
       {
         ref: I,
@@ -10230,7 +10230,7 @@ const sd = lu, gC = Ce({
         onKeydown: H
       },
       [
-        qe(ue.value === !1 ? d.value.default : ue.value, {
+        We(ue.value === !1 ? d.value.default : ue.value, {
           id: T.id,
           type: T.type,
           data: T.data,
@@ -16283,7 +16283,7 @@ function wT(e) {
         const be = Gw(ae.status);
         o.value = Ds(t.doc, ye, ae.status, Te), a(), !be && ae.status !== "completed" && (c.value = ae.error || `Run ${ae.status}.`);
       } catch (ae) {
-        c.value = We(ae, "Couldn’t refresh this run.");
+        c.value = qe(ae, "Couldn’t refresh this run.");
       } finally {
         y = !1;
       }
@@ -16308,7 +16308,7 @@ function wT(e) {
       const F = await Ja(n, 20);
       $.value = F, F.length && !h.value && (h.value = F[0]);
     } catch (F) {
-      M.value = We(F, "Couldn’t load runs.");
+      M.value = qe(F, "Couldn’t load runs.");
     } finally {
       m.value = !1;
     }
@@ -16331,7 +16331,7 @@ function wT(e) {
       if (r.value?.run_id !== F.run_id) return;
       r.value = ae, h.value = ae, s.value = ye, o.value = Ds(t.doc, ye, ae.status, Te), a();
     } catch (ae) {
-      c.value = We(ae, "Couldn’t load this run.");
+      c.value = qe(ae, "Couldn’t load this run.");
     }
   }
   const A = G(!1), V = G(!1), T = G({}), J = G(0), _ = G(""), N = G(!0), S = W(() => {
@@ -16382,7 +16382,7 @@ function wT(e) {
     try {
       f.value = await eb(n, F), o.value = Ds(t.doc, [], "running"), A.value = !1, a(), await g();
     } catch (ae) {
-      _.value = We(ae, "Couldn’t start the run.");
+      _.value = qe(ae, "Couldn’t start the run.");
     } finally {
       V.value = !1;
     }
@@ -16515,14 +16515,17 @@ function $T(e, t, n, i) {
   const o = Pv(e, t, n, i);
   return o ? Lv(o, 1) : null;
 }
-async function gf(e, t, n) {
+async function gf(e, t, n, i) {
   if (!e.commands.length) return !1;
+  let o;
   try {
-    if (await t(e.commands) === !1) return !1;
-  } catch {
-    return !1;
+    o = await t(e.commands);
+  } catch (r) {
+    if (i)
+      return i(r), !1;
+    throw r;
   }
-  return e.newNodeIds.length ? n("node", e.newNodeIds[0]) : e.newNoteIds.length && n("note", e.newNoteIds[0]), !0;
+  return o === !1 ? !1 : (e.newNodeIds.length ? n("node", e.newNodeIds[0]) : e.newNoteIds.length && n("note", e.newNoteIds[0]), !0);
 }
 function ET(e) {
   const { rootEl: t, panelOpen: n, paletteOpen: i, hasSelection: o, viewingRun: r, reframe: s } = e, a = G(!1), l = G(!1), c = W(() => n.value && (o.value || !!r.value));
@@ -16812,7 +16815,7 @@ function OT(e) {
         const E = await Yl(n);
         Zr(Xl(E.title), E);
       } catch (E) {
-        o.value = We(E, "Couldn’t export this Workflow.");
+        o.value = qe(E, "Couldn’t export this Workflow.");
       } finally {
         f.value = !1;
       }
@@ -16825,7 +16828,7 @@ function OT(e) {
       const E = await ob(n);
       a.value.size && (a.value = /* @__PURE__ */ new Map(), l()), E.version && (d.value = Math.max(d.value, E.version)), r.value = E.version ? `Published version ${E.version}. You can now use it in an Automation, another Workflow, or an agent.` : "Published. You can now use it in an Automation, another Workflow, or an agent.", E.version && e.published?.(E.version);
     } catch (E) {
-      o.value = We(E, "Couldn’t publish this Workflow.");
+      o.value = qe(E, "Couldn’t publish this Workflow.");
       const x = /* @__PURE__ */ new Map();
       if (E instanceof ib) {
         for (const [m, M] of TT(E.issues)) x.set(m, IT(M[0]));
@@ -17069,7 +17072,7 @@ function WT(e) {
   } = e, f = G(null), h = G(null), y = G(null), k = G(null), g = G(null);
   let E = null, x = null, $ = null, m = !1;
   function M(ee) {
-    t.value || (ee.preventDefault(), ee.stopPropagation(), h.value = null, E = { x: ee.clientX, y: ee.clientY }, f.value = Wi(ee.clientX, ee.clientY, UT, qT), ze(() => kf(y.value)));
+    t.value || (ee.preventDefault(), ee.stopPropagation(), h.value = null, g.value = null, x = null, E = { x: ee.clientX, y: ee.clientY }, f.value = Wi(ee.clientX, ee.clientY, UT, qT), ze(() => kf(y.value)));
   }
   function b(ee) {
     M(ee);
@@ -17082,7 +17085,7 @@ function WT(e) {
       }
       if (ee.node.type === "wfNode") {
         if (t.value) return;
-        ee.event.preventDefault(), ee.event.stopPropagation(), f.value = null, E = null, d?.(ee.node.id);
+        ee.event.preventDefault(), ee.event.stopPropagation(), f.value = null, E = null, g.value = null, x = null, d?.(ee.node.id);
         const ue = Wi(ee.event.clientX, ee.event.clientY, zT, HT);
         h.value = { x: ue.x, y: ue.y, nodeId: ee.node.id }, ze(() => kf(k.value));
       }
@@ -17440,7 +17443,7 @@ function uO(e) {
       const d = await lO();
       i.value = d.items, o.value = d.errors;
     } catch (d) {
-      i.value = [], o.value = [We(d, "Couldn’t load Workflow steps.")];
+      i.value = [], o.value = [qe(d, "Couldn’t load Workflow steps.")];
     } finally {
       r.value = !1;
     }
@@ -17510,13 +17513,13 @@ function dO(e, t) {
 }
 var on = /* @__PURE__ */ ((e) => (e.Lines = "lines", e.Dots = "dots", e))(on || {});
 const Hv = function({ dimensions: e, size: t, color: n }) {
-  return qe("path", {
+  return We("path", {
     stroke: n,
     "stroke-width": t,
     d: `M${e[0] / 2} 0 V${e[1]} M0 ${e[1] / 2} H${e[0]}`
   });
 }, Uv = function({ radius: e, color: t }) {
-  return qe("circle", { cx: e, cy: e, r: e, fill: t });
+  return We("circle", { cx: e, cy: e, r: e, fill: t });
 };
 on.Lines + "", on.Dots + "";
 const fO = {
@@ -20335,7 +20338,7 @@ const G3 = {
         const u = c ? 0 : a.value?.next_offset ?? 0, d = await tb(n.workflowId, n.runId, 100, u);
         !c && a.value && (d.events = [...a.value.events, ...d.events]), a.value = d;
       } catch (u) {
-        s.value = We(u, "Couldn’t load this run’s timeline. Try again.");
+        s.value = qe(u, "Couldn’t load this run’s timeline. Try again.");
       } finally {
         o.value = !1, r.value = !1;
       }
@@ -21098,7 +21101,7 @@ const l4 = {
       try {
         s.value = await wp(n.workflowId), s.value.length && $(s.value[0].version);
       } catch (N) {
-        r.value = We(N, "Couldn’t load version history.");
+        r.value = qe(N, "Couldn’t load version history.");
       } finally {
         o.value = !1;
       }
@@ -21110,7 +21113,7 @@ const l4 = {
         if (a.value !== N) return;
         l.value = S;
       } catch (S) {
-        u.value = We(S, "Couldn’t load this version.");
+        u.value = qe(S, "Couldn’t load this version.");
       } finally {
         a.value === N && (c.value = !1);
       }
@@ -21132,7 +21135,7 @@ const l4 = {
           const N = Math.min(a.value, I.value), S = Math.max(a.value, I.value);
           f.value = await rb(n.workflowId, N, S);
         } catch (N) {
-          y.value = We(N, "Couldn’t load this version diff.");
+          y.value = qe(N, "Couldn’t load this version diff.");
         } finally {
           h.value = !1;
         }
@@ -21144,7 +21147,7 @@ const l4 = {
         try {
           i("restore", await sb(n.workflowId, a.value));
         } catch (N) {
-          g.value = We(N, "Couldn’t restore this version as a new draft.");
+          g.value = qe(N, "Couldn’t restore this version as a new draft.");
         } finally {
           k.value = !1;
         }
@@ -26238,7 +26241,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       rebuild: Zt,
       select: ke,
       published: (oe) => i("published", { kind: "flow", id: n.workflowId, version: oe })
-    }), re = { wfNode: ht(Vh), wfNote: ht(ov), wfFrame: ht(iv), wfContainer: ht(rv) }, ve = { "mapping-completeness": ht(sv) }, Ke = `wf-${n.workflowId}`, { fitView: Je, screenToFlowCoordinate: Ou, getViewport: bs, onNodesInitialized: _g, findNode: $g, getNodes: Eg, getSelectedNodes: ks, addSelectedNodes: xg } = Ue(Ke), _s = G(0);
+    }), re = { wfNode: ht(Vh), wfNote: ht(ov), wfFrame: ht(iv), wfContainer: ht(rv) }, ve = { "mapping-completeness": ht(sv) }, Ze = `wf-${n.workflowId}`, { fitView: Qe, screenToFlowCoordinate: Ou, getViewport: bs, onNodesInitialized: _g, findNode: $g, getNodes: Eg, getSelectedNodes: ks, addSelectedNodes: xg } = Ue(Ze), _s = G(0);
     function Sg() {
       if (_s.value++, !A.value) return;
       const oe = In.value, fe = A.value, he = oe?.querySelector(
@@ -26253,7 +26256,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
     }
     let Au = !1;
     _g(() => {
-      Au || d.value || (Au = !0, ze(() => Je(Ii())));
+      Au || d.value || (Au = !0, ze(() => Qe(Ii())));
     });
     const Cg = CT({
       engine: c,
@@ -26289,11 +26292,11 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       if (!oe) return [];
       const fe = Ht(oe);
       return Object.values(c.doc.edges).filter((he) => he.source_id === oe.id).map((he) => {
-        const Ae = c.doc.nodes[he.target_id], Qe = he.source_port || "", Ze = Lt(Qe) ? "Failed" : fe.find((pt) => pt.id === Qe)?.label || (oe.kind === "start" ? "Start" : "Result");
+        const Ae = c.doc.nodes[he.target_id], Ke = he.source_port || "", Je = Lt(Ke) ? "Failed" : fe.find((pt) => pt.id === Ke)?.label || (oe.kind === "start" ? "Start" : "Result");
         return {
           edgeId: he.id,
-          portId: Qe,
-          portLabel: Ze,
+          portId: Ke,
+          portLabel: Je,
           targetId: he.target_id,
           targetTitle: Ae ? tt(Ae.title, Ae.ref) : he.target_id,
           tone: Ar(he.source_port, Ae?.kind)
@@ -26317,7 +26320,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       if (!oe) return null;
       const fe = c.doc.nodes[oe.nodeId];
       if (!fe) return null;
-      const he = wo.value?.getBoundingClientRect(), Ae = Ht(fe), Qe = Lt(oe.portId) ? "Failed" : Ae.find((Fe) => Fe.id === oe.portId)?.label || (fe.kind === "start" ? "Start" : "Result"), Ze = cu(oe.portId, fe.kind === "start" ? "start" : void 0), pt = Object.values(c.doc.edges).filter((Fe) => Fe.source_id === oe.nodeId && (Fe.source_port || "") === oe.portId).map((Fe) => {
+      const he = wo.value?.getBoundingClientRect(), Ae = Ht(fe), Ke = Lt(oe.portId) ? "Failed" : Ae.find((Fe) => Fe.id === oe.portId)?.label || (fe.kind === "start" ? "Start" : "Result"), Je = cu(oe.portId, fe.kind === "start" ? "start" : void 0), pt = Object.values(c.doc.edges).filter((Fe) => Fe.source_id === oe.nodeId && (Fe.source_port || "") === oe.portId).map((Fe) => {
         const vn = c.doc.nodes[Fe.target_id];
         return {
           edgeId: Fe.id,
@@ -26340,8 +26343,8 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       return {
         nodeId: oe.nodeId,
         portId: oe.portId,
-        portLabel: Qe,
-        tone: Ze,
+        portLabel: Ke,
+        tone: Je,
         connections: pt,
         routeTargets: _o,
         quickSteps: Os,
@@ -26362,10 +26365,10 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
     function Qg(oe) {
       const fe = A.value;
       if (!fe) return;
-      const he = c.doc.nodes[fe.nodeId], Ae = he ? Ht(he) : [], Qe = Ae.length > 1 || (Ae[0]?.id ?? "") !== "", Ze = fe.portId || (Qe ? Ae[0]?.id : q.value === "LR" ? "out-right" : "out-bottom");
+      const he = c.doc.nodes[fe.nodeId], Ae = he ? Ht(he) : [], Ke = Ae.length > 1 || (Ae[0]?.id ?? "") !== "", Je = fe.portId || (Ke ? Ae[0]?.id : q.value === "LR" ? "out-right" : "out-bottom");
       Mi({
         source: fe.nodeId,
-        sourceHandle: Ze || null,
+        sourceHandle: Je || null,
         target: oe,
         targetHandle: null
       }), T();
@@ -26373,12 +26376,12 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
     function em(oe, fe) {
       const he = A.value;
       if (!he) return;
-      const Ae = sn(c.doc, q.value), Qe = Ae[he.nodeId] || { x: 120, y: 120 };
+      const Ae = sn(c.doc, q.value), Ke = Ae[he.nodeId] || { x: 120, y: 120 };
       if (fe && c.doc.edges[fe]) {
-        const Ze = c.doc.edges[fe], pt = Ae[Ze.target_id] || { x: Qe.x, y: Qe.y + 160 }, hn = { x: Math.round((Qe.x + pt.x) / 2), y: Math.round((Qe.y + pt.y) / 2) };
+        const Je = c.doc.edges[fe], pt = Ae[Je.target_id] || { x: Ke.x, y: Ke.y + 160 }, hn = { x: Math.round((Ke.x + pt.x) / 2), y: Math.round((Ke.y + pt.y) / 2) };
         Ni(oe, hn, { edge: fe });
       } else {
-        const Ze = { x: Qe.x + (Lt(he.portId) ? 280 : 0), y: Qe.y + 140 }, pt = Ni(oe, Ze), hn = c.doc.nodes[he.nodeId], _o = hn ? Ht(hn) : [], Os = _o.length > 1 || (_o[0]?.id ?? "") !== "", Oi = he.portId || (Os ? _o[0]?.id : q.value === "LR" ? "out-right" : "out-bottom");
+        const Je = { x: Ke.x + (Lt(he.portId) ? 280 : 0), y: Ke.y + 140 }, pt = Ni(oe, Je), hn = c.doc.nodes[he.nodeId], _o = hn ? Ht(hn) : [], Os = _o.length > 1 || (_o[0]?.id ?? "") !== "", Oi = he.portId || (Os ? _o[0]?.id : q.value === "LR" ? "out-right" : "out-bottom");
         Mi({
           source: he.nodeId,
           sourceHandle: Oi || null,
@@ -26402,7 +26405,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       );
       xm(new Set(he.flowEdges.map((Ae) => String(Ae.id)))), Sm(he.flowEdges), x.value = he.flowNodes, $.value = he.flowEdges, u.value++, oe && ze(() => requestAnimationFrame(() => requestAnimationFrame(() => {
         try {
-          Je(Ii());
+          Qe(Ii());
         } catch {
         }
       })));
@@ -26424,7 +26427,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
         }
         m.value = /* @__PURE__ */ new Map(), f.value = "", Zt(Es), Es = !1;
       } catch (oe) {
-        f.value = We(oe, "Couldn’t load this Workflow.");
+        f.value = qe(oe, "Couldn’t load this Workflow.");
       }
     }
     function xs(oe = !1) {
@@ -26459,7 +26462,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       },
       rebuild: Zt,
       recover: async (oe) => {
-        const fe = We(oe, "Couldn’t save the change.");
+        const fe = qe(oe, "Couldn’t save the change.");
         await xs(), f.value = fe;
       }
     });
@@ -26476,7 +26479,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       try {
         return await Yn(oe, fe);
       } catch (he) {
-        return f.value = We(he, "Couldn’t preserve the pending change."), !1;
+        return f.value = qe(he, "Couldn’t preserve the pending change."), !1;
       }
     }
     async function Pu(oe) {
@@ -26485,7 +26488,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
           if (!await Yn.flush()) return;
           c.applyResponse(await (oe === "undo" ? Uw : qw)(n.workflowId)), Zt(), await xs();
         } catch (fe) {
-          f.value = We(fe, oe === "undo" ? "Nothing to undo." : "Nothing to redo.");
+          f.value = qe(fe, oe === "undo" ? "Nothing to undo." : "Nothing to redo.");
         }
     }
     let Lu = async () => !1;
@@ -26504,7 +26507,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       canvasEl: wo,
       apply: Xn,
       prepareCanvasAction: () => Lu(),
-      fitView: Je,
+      fitView: Qe,
       canvasFitOptions: Ii
     });
     let bo = null;
@@ -26517,8 +26520,8 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       const fe = oe.node;
       if (!fe) return;
       T();
-      const he = String(fe.id), Ae = c.doc.nodes[he], Qe = Ae ? tt(Ae.title, Ae.ref) : he, Ze = Math.round(fe.position.x), pt = Math.round(fe.position.y);
-      D.value = `Dragging “${Qe}” · x: ${Ze}, y: ${pt}`, bo || (bo = vf(c.doc, q.value, /* @__PURE__ */ new Set([he])));
+      const he = String(fe.id), Ae = c.doc.nodes[he], Ke = Ae ? tt(Ae.title, Ae.ref) : he, Je = Math.round(fe.position.x), pt = Math.round(fe.position.y);
+      D.value = `Dragging “${Ke}” · x: ${Je}, y: ${pt}`, bo || (bo = vf(c.doc, q.value, /* @__PURE__ */ new Set([he])));
       const hn = Ae ? Yt(Ae) : { width: 268, height: 96 };
       L.value = bT(he, fe.position, hn, bs(), bo);
     }
@@ -26641,12 +26644,12 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       if (!oe || !fe || he) return;
       const Ae = `${fe}:${oe}`;
       if (Ae in Kn.value) return;
-      const Qe = (Ti.get(Ae) || 0) + 1;
-      Ti.set(Ae, Qe);
+      const Ke = (Ti.get(Ae) || 0) + 1;
+      Ti.set(Ae, Ke);
       try {
-        const Ze = await Wl(n.workflowId, fe, oe);
-        if (Ti.get(Ae) !== Qe || ko.value?.run_id !== fe) return;
-        const pt = hp(Ze);
+        const Je = await Wl(n.workflowId, fe, oe);
+        if (Ti.get(Ae) !== Ke || ko.value?.run_id !== fe) return;
+        const pt = hp(Je);
         Kn.value = {
           ...Kn.value,
           [Ae]: { input: pt.input ?? void 0, output: pt.output ?? void 0 }
@@ -26667,7 +26670,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
     function cy(oe) {
       c.doc.nodes[oe] && (ke("node", oe), ze(() => {
         try {
-          Je({ nodes: [oe], padding: 0.4, duration: 220, maxZoom: 1.2 });
+          Qe({ nodes: [oe], padding: 0.4, duration: 220, maxZoom: 1.2 });
         } catch {
         }
       }));
@@ -26677,8 +26680,8 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
     function qu(oe) {
       if (oe)
         return c.doc.nodes[oe] ? { nodeIds: [oe], noteIds: [] } : c.doc.notes[oe] ? { nodeIds: [], noteIds: [oe] } : { nodeIds: [], noteIds: [] };
-      const fe = ks.value.filter((Ze) => Ze.type !== "wfContainer").map((Ze) => String(Ze.id)), he = fe.length ? fe : [O.value, z.value].filter((Ze) => !!Ze), Ae = he.filter((Ze) => Ze in c.doc.nodes), Qe = he.filter((Ze) => Ze in c.doc.notes);
-      return { nodeIds: Ae, noteIds: Qe };
+      const fe = ks.value.filter((Je) => Je.type !== "wfContainer").map((Je) => String(Je.id)), he = fe.length ? fe : [O.value, z.value].filter((Je) => !!Je), Ae = he.filter((Je) => Je in c.doc.nodes), Ke = he.filter((Je) => Je in c.doc.notes);
+      return { nodeIds: Ae, noteIds: Ke };
     }
     function Wu(oe) {
       if (F.value) return;
@@ -26686,12 +26689,26 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       Ae && (Is.value = Ae, Ms = 0);
     }
     async function dy() {
-      F.value || !Is.value || (Ms += 1, await gf(Lv(Is.value, Ms), Xn, ke));
+      F.value || !Is.value || (Ms += 1, await gf(
+        Lv(Is.value, Ms),
+        Xn,
+        ke,
+        (oe) => {
+          f.value = qe(oe, "Couldn’t paste the selection.");
+        }
+      ));
     }
     async function ju(oe) {
       if (F.value) return;
       const { nodeIds: fe, noteIds: he } = qu(oe), Ae = $T(c.doc, q.value, fe, he);
-      Ae && await gf(Ae, Xn, ke);
+      Ae && await gf(
+        Ae,
+        Xn,
+        ke,
+        (Ke) => {
+          f.value = qe(Ke, "Couldn’t duplicate the selection.");
+        }
+      );
     }
     function fy() {
       const oe = Eg.value.filter((fe) => fe.selectable !== !1);
@@ -26752,7 +26769,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       fit: () => Fu(),
       zoomSelection: () => {
         const oe = ks.value.map((fe) => fe.id);
-        oe.length && Je({ nodes: oe, padding: 0.4, duration: 200, maxZoom: 1.2 });
+        oe.length && Qe({ nodes: oe, padding: 0.4, duration: 200, maxZoom: 1.2 });
       }
     }), {
       paneMenu: Xu,
@@ -26814,7 +26831,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       viewingRun: F,
       reframe: () => {
         try {
-          Je(Ii(180));
+          Qe(Ii(180));
         } catch {
         }
       }
@@ -26833,7 +26850,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
           const { run: he } = await er(n.workflowId, fe);
           Uu(he);
         } catch (he) {
-          f.value = We(he, "Couldn’t load this run.");
+          f.value = qe(he, "Couldn’t load this run.");
         }
       }
     }), uO({
@@ -26943,7 +26960,7 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
       onDrop: om,
       onDragOver: im,
       onCanvasMouseMove: ym,
-      flowId: Ke,
+      flowId: Ze,
       flowNodes: x,
       flowEdges: $,
       nodeTypes: re,

@@ -74,6 +74,7 @@ local function run(dependencies: any): ()
     local process_events = proc.events()
     local settings_scope: any = nil
     local settings_ch: any = nil
+    local settings_retry_at: string? = nil
 
     local function unsubscribe_settings_changes(): ()
         if settings_ch ~= nil and type(proc.unlisten) == "function" then
@@ -92,7 +93,16 @@ local function run(dependencies: any): ()
         end
     end
 
-    local function subscribe_settings_changes(): ()
+    local function arm_settings_retry(): ()
+        local settings, settings_err = owner_policy.policy()
+        if settings_err or not settings then
+            settings_retry_at = retry_deadline(clock, { completion_initial_ms = 5000 })
+            return
+        end
+        settings_retry_at = retry_deadline(clock, settings)
+    end
+
+    local function subscribe_settings_changes(): boolean
         local scope_entry, lookup_err = reg.get(SETTINGS_CHANGES_SCOPE)
         if lookup_err then
             if not errors.is(lookup_err, errors.NOT_FOUND) then
@@ -102,14 +112,20 @@ local function run(dependencies: any): ()
                 })
             end
             unsubscribe_settings_changes()
-            return
+            settings_retry_at = nil
+            return false
         end
         if not scope_entry then
             unsubscribe_settings_changes()
-            return
+            settings_retry_at = nil
+            return false
         end
         if settings_scope ~= nil and settings_ch ~= nil then
-            return
+            return true
+        end
+        -- Clear any stale partial state before opening a fresh scope handle.
+        if settings_scope ~= nil or settings_ch ~= nil then
+            unsubscribe_settings_changes()
         end
         local scope, open_err = pg_mod.open(SETTINGS_CHANGES_SCOPE)
         if open_err or not scope then
@@ -117,8 +133,7 @@ local function run(dependencies: any): ()
                 scope = SETTINGS_CHANGES_SCOPE,
                 error = tostring(open_err or "nil scope"),
             })
-            unsubscribe_settings_changes()
-            return
+            return false
         end
         local _, join_err = (scope :: any):join(SETTINGS_CHANGE_SUBSCRIBERS)
         if join_err then
@@ -130,11 +145,27 @@ local function run(dependencies: any): ()
             if type((scope :: any).release) == "function" then
                 (scope :: any):release()
             end
-            unsubscribe_settings_changes()
-            return
+            return false
+        end
+        local listen_ok, ch_or_err = pcall(proc.listen, SETTINGS_CHANGE_TOPIC)
+        if not listen_ok or ch_or_err == nil then
+            log:warn("workflow maintenance settings change listener failed", {
+                scope = SETTINGS_CHANGES_SCOPE,
+                topic = SETTINGS_CHANGE_TOPIC,
+                error = listen_ok and "nil listener channel" or tostring(ch_or_err),
+            })
+            if type((scope :: any).leave) == "function" then
+                (scope :: any):leave(SETTINGS_CHANGE_SUBSCRIBERS)
+            end
+            if type((scope :: any).release) == "function" then
+                (scope :: any):release()
+            end
+            return false
         end
         settings_scope = scope
-        settings_ch = proc.listen(SETTINGS_CHANGE_TOPIC)
+        settings_ch = ch_or_err
+        settings_retry_at = nil
+        return true
     end
 
     subscribe_settings_changes()
@@ -200,6 +231,14 @@ local function run(dependencies: any): ()
                     wait_ms = retry_ms
                 end
             end
+            if settings_retry_at then
+                local sub_retry_ms, sub_retry_err = runtime_time.until_ms(settings_retry_at)
+                if not sub_retry_err and sub_retry_ms ~= nil then
+                    if wait_ms == nil or sub_retry_ms < (wait_ms :: number) then
+                        wait_ms = sub_retry_ms
+                    end
+                end
+            end
             local cases = { inbox:case_receive(), registry_channel:case_receive(), process_events:case_receive() }
             if settings_ch ~= nil then
                 cases[#cases + 1] = settings_ch:case_receive()
@@ -231,12 +270,17 @@ local function run(dependencies: any): ()
                     unsubscribe_settings_changes()
                     error("workflow maintenance registry subscription closed", 0)
                 end
+                settings_retry_at = nil
                 subscribe_settings_changes()
                 continue_immediately = run_tick(false)
             elseif settings_ch ~= nil and selected.channel == settings_ch then
                 if selected.ok == false then
+                    log:warn("workflow maintenance settings change listener closed", {
+                        scope = SETTINGS_CHANGES_SCOPE,
+                        topic = SETTINGS_CHANGE_TOPIC,
+                    })
                     unsubscribe_settings_changes()
-                    subscribe_settings_changes()
+                    arm_settings_retry()
                 else
                     continue_immediately = run_tick(false)
                 end
@@ -257,6 +301,15 @@ local function run(dependencies: any): ()
                         recover = retry_recovery
                         retry_at = nil
                         retry_recovery = false
+                    end
+                end
+                if settings_retry_at then
+                    local sub_retry_ms = runtime_time.until_ms(settings_retry_at)
+                    if sub_retry_ms ~= nil and sub_retry_ms <= 0 then
+                        settings_retry_at = nil
+                        if not subscribe_settings_changes() then
+                            arm_settings_retry()
+                        end
                     end
                 end
                 continue_immediately = run_tick(recover)

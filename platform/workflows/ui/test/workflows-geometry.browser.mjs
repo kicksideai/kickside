@@ -17,10 +17,12 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const [facadeCss, themeCss] = await Promise.all([
+const [rawFacadeCss, themeCss] = await Promise.all([
   readFile(new URL('../../../../app/static/custom-css.facade.generated.css', import.meta.url), 'utf8'),
   readFile(new URL('../node_modules/@wippy-fe/theme/theme-config.css', import.meta.url), 'utf8'),
 ])
+// Strip app-main font-face rules whose .woff2 assets are only emitted by `make build MOD=app-main`.
+const facadeCss = rawFacadeCss.replace(/@font-face\s*\{[^}]*\}/g, '')
 
 let server
 let browser
@@ -164,6 +166,8 @@ async function installRoutes(page) {
   await page.route('**/test/facade.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
   await page.route('**/assets/theme-config.css*', (route) => route.fulfill({ body: themeCss, contentType: 'text/css' }))
   await page.route('**/assets/iframe.css*', (route) => route.fulfill({ body: facadeCss, contentType: 'text/css' }))
+  await page.route('**/assets/data-content.css*', (route) => route.fulfill({ body: '', contentType: 'text/css' }))
+  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204, body: '' }))
   await page.route('**/assets/tailwind.css*', async (route) => {
     const response = await page.request.get(new URL('test/workflows-host.css?direct', base).href)
     const primeCss = await response.text()
@@ -292,7 +296,20 @@ async function installRoutes(page) {
   })
 }
 
+function attachErrorGuards(page) {
+  const errors = []
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+  page.on('response', (res) => {
+    if (res.status() >= 400) errors.push(`http ${res.status()}: ${res.url()}`)
+  })
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`)
+  })
+  return errors
+}
+
 async function mountRealElement(page, { entry, tag, props = {}, theme = 'light' }) {
+  const errors = attachErrorGuards(page)
   await installRoutes(page)
   await page.emulateMedia({ colorScheme: theme })
   const url = new URL('test/workflows-geometry.html', base)
@@ -305,6 +322,7 @@ async function mountRealElement(page, { entry, tag, props = {}, theme = 'light' 
     const el = document.querySelector(tagName)
     return Boolean(el?.shadowRoot && el.shadowRoot.children.length > 0)
   }, tag, { timeout: 15000 })
+  return errors
 }
 
 function auditElementShadow({ tag: tagName, selectors }) {
@@ -403,7 +421,7 @@ for (const theme of ['light', 'dark']) {
     test(`Real <kickside-workflow-builder> list view maintains crisp geometry (${theme}, ${viewport.width}px)`, async () => {
       const page = await browser.newPage({ viewport })
       try {
-        await mountRealElement(page, {
+        const runtimeErrors = await mountRealElement(page, {
           entry: 'index',
           tag: 'kickside-workflow-builder',
           props: { route: '/' },
@@ -421,6 +439,7 @@ for (const theme of ['light', 'dark']) {
           },
         })
         assertCleanAudit(result, `list view (${theme}, ${viewport.width}px)`)
+        assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on list view (${theme}, ${viewport.width}px)`)
       } finally {
         await page.close()
       }
@@ -432,7 +451,7 @@ for (const theme of ['light', 'dark']) {
   test(`Real <kickside-workflow-builder> canvas, inspector, nodeMenu/paneMenu clamping, Escape precedence, and dialogs (${theme})`, async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     try {
-      await mountRealElement(page, {
+      const runtimeErrors = await mountRealElement(page, {
         entry: 'index',
         tag: 'kickside-workflow-builder',
         props: { route: `/${WF_ID}` },
@@ -647,6 +666,70 @@ for (const theme of ['light', 'dark']) {
       assertCleanAudit(pubAudit, `PublishedRunPanel (${theme})`, 4)
       await pubDialog.locator('.p-dialog-footer button', { hasText: 'Close' }).click()
       await pubDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 9. Open real VersionHistoryPanel (PrimeVue Dialog) and audit list + detail + actions.
+      const versBtn = root.locator('button[aria-label="Versions"]')
+      assert.equal(await versBtn.count(), 1, 'Versions toolbar button must exist')
+      await versBtn.click()
+      const versDialog = root.locator('.wf-vers-pop[role="dialog"]')
+      await versDialog.waitFor({ timeout: 5000 })
+      await versDialog.locator('.wf-vers-row').first().click()
+      await versDialog.locator('.wf-vers-detail').waitFor({ timeout: 5000 })
+      const versAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.p-dialog-header, .p-dialog-content, .wf-vers-draft, .wf-vers-row, .wf-vers-detail',
+          overflow: '.wf-vers-pop',
+          siblingGroups: ['.wf-vers-actions'],
+        },
+      })
+      assertCleanAudit(versAudit, `VersionHistoryPanel (${theme})`, 5)
+      await page.keyboard.press('Escape')
+      await versDialog.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 10. Open real ConnectDropPicker via real mid-edge + insert button and verify clamping + Escape close.
+      const edgeInsertBtn = root.locator('button.wf-edge-insert-btn').first()
+      assert.ok(await edgeInsertBtn.count() > 0, 'real edge insert button must exist')
+      await edgeInsertBtn.click({ force: true })
+      const dropPicker = root.locator('.wf-drop-picker')
+      await dropPicker.waitFor({ timeout: 5000 })
+      const dropBox = await dropPicker.boundingBox()
+      assert.ok(dropBox && dropBox.width > 0 && dropBox.height > 0, 'ConnectDropPicker must render visibly')
+      assert.ok(dropBox.x >= 8 && dropBox.x + dropBox.width <= 1280 - 8,
+        `ConnectDropPicker violated >=8px horizontal pad: ${JSON.stringify(dropBox)}`)
+      assert.ok(dropBox.y >= 8 && dropBox.y + dropBox.height <= 900 - 8,
+        `ConnectDropPicker violated >=8px vertical pad: ${JSON.stringify(dropBox)}`)
+      const dropAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-drop-picker, .wf-drop-search, .wf-drop-item',
+          overflow: '.wf-drop-picker, .wf-drop-list',
+          siblingGroups: ['.wf-drop-list'],
+        },
+      })
+      assertCleanAudit(dropAudit, `ConnectDropPicker (${theme})`, 3)
+      await page.keyboard.press('Escape')
+      await dropPicker.waitFor({ state: 'detached', timeout: 5000 })
+
+      // 11. Open real PortConnectionPopover by clicking a real WorkflowNode output port pill.
+      const portBtn = stepNode.locator('.wfn-port-pill').first()
+      assert.equal(await portBtn.count(), 1, 'real WorkflowNode output port pill must exist')
+      await portBtn.click()
+      const portPop = root.locator('.wf-port-pop')
+      await portPop.waitFor({ timeout: 5000 })
+      const portPopAudit = await page.evaluate(auditElementShadow, {
+        tag: 'kickside-workflow-builder',
+        selectors: {
+          sym: '.wf-port-pop, .wf-pp-head, .wf-pp-conn, .wf-pp-action, .wf-pp-mini-btn',
+          overflow: '.wf-port-pop',
+          siblingGroups: ['.wf-pp-conn-actions'],
+        },
+      })
+      assertCleanAudit(portPopAudit, `PortConnectionPopover (${theme})`, 4)
+      await portPop.locator('button.wf-pp-close').click()
+      await portPop.waitFor({ state: 'detached', timeout: 5000 })
+
+      assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on canvas (${theme})`)
     } finally {
       await page.close()
     }
@@ -709,7 +792,7 @@ for (const el of EMBEDDED_ELEMENTS) {
     test(`Real <${el.name}> WebComponent maintains symmetric padding and zero overflow (${theme})`, async () => {
       const page = await browser.newPage({ viewport: { width: 640, height: 800 } })
       try {
-        await mountRealElement(page, {
+        const runtimeErrors = await mountRealElement(page, {
           entry: el.entry,
           tag: el.name,
           props: el.props,
@@ -718,6 +801,7 @@ for (const el of EMBEDDED_ELEMENTS) {
         await page.locator(el.name).locator(el.waitFor).first().waitFor({ timeout: 15000 })
         const result = await page.evaluate(auditElementShadow, { tag: el.name, selectors: el.selectors })
         assertCleanAudit(result, `<${el.name}> (${theme})`, el.minAuditedSym)
+        assert.deepEqual(runtimeErrors, [], `unexpected runtime/console errors on <${el.name}> (${theme})`)
       } finally {
         await page.close()
       }

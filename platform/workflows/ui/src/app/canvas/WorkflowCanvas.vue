@@ -877,7 +877,12 @@ function copySelection(explicitNodeId?: string) {
 async function pasteSelection() {
   if (viewingRun.value || !clipboardSnapshot.value) return
   pasteOffsetCount += 1
-  await applyPastedResult(buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount), apply, select)
+  await applyPastedResult(
+    buildPasteCommands(clipboardSnapshot.value, pasteOffsetCount),
+    apply,
+    select,
+    (cause) => { error.value = humanError(cause, 'Couldn’t paste the selection.') },
+  )
 }
 
 async function duplicateSelection(explicitNodeId?: string) {
@@ -885,7 +890,12 @@ async function duplicateSelection(explicitNodeId?: string) {
   const { nodeIds, noteIds } = activeSelectionBuckets(explicitNodeId)
   const result = buildDuplicateCommands(engine.doc, layoutDir.value, nodeIds, noteIds)
   if (!result) return
-  await applyPastedResult(result, apply, select)
+  await applyPastedResult(
+    result,
+    apply,
+    select,
+    (cause) => { error.value = humanError(cause, 'Couldn’t duplicate the selection.') },
+  )
 }
 
 function selectAllNodes() {

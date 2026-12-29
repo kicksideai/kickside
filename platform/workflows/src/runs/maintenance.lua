@@ -737,6 +737,12 @@ function M.tick(limit: number?, run_id: string?, recover: boolean?, dataflow_aft
             reclaim_sqlite_best_effort()
         end
     end
+    -- Do not set continue_immediately solely because count_cap_cursor is non-nil:
+    -- if >512 over-cap workflows are all grace-protected, maintenance_schedule
+    -- returns the global earliest grace deadline (>0ms) so the loop sleeps instead
+    -- of busy-spinning, whereas if any later workflow (#513+) is already eligible,
+    -- maintenance_schedule returns <=0ms and the loop resumes from count_cap_cursor
+    -- after a bounded 1ms yield.
     stats.continue_immediately = stats.dataflow_after ~= nil or (stats.pruned > 0)
         or (gates_pruned or 0) >= cap or (undo_pruned or 0) >= cap
     return stats, nil

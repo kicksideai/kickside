@@ -81,6 +81,8 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
     event.preventDefault()
     event.stopPropagation()
     nodeMenu.value = null
+    dropPicker.value = null
+    dropPickerOrigin = null
     paneMenuOrigin = { x: event.clientX, y: event.clientY }
     paneMenu.value = clampMenuPosition(event.clientX, event.clientY, PANE_MENU_ESTIMATED_WIDTH, PANE_MENU_ESTIMATED_HEIGHT)
     void nextTick(() => focusMenuContainer(paneMenuEl.value))
@@ -99,6 +101,8 @@ export function useCanvasCreateMenu(options: CanvasCreateMenuOptions) {
       payload.event.stopPropagation()
       paneMenu.value = null
       paneMenuOrigin = null
+      dropPicker.value = null
+      dropPickerOrigin = null
       onSelectNode?.(payload.node.id)
       const clamped = clampMenuPosition(payload.event.clientX, payload.event.clientY, NODE_MENU_ESTIMATED_WIDTH, NODE_MENU_ESTIMATED_HEIGHT)
       nodeMenu.value = { x: clamped.x, y: clamped.y, nodeId: payload.node.id }
