@@ -101,14 +101,13 @@ entries:
             "message": {"type": "string", "description": "activate/deactivate: human-readable outcome."},
             "activated": {
               "type": "array",
-              "description": "batch activate: newly activated capabilities in order, each { id, title, description?, prompt? }.",
+              "description": "batch activate: newly activated capabilities in order, each { id, title, description? }. Their full prompts and tools go live immediately via the session recompile.",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {"type": "string"},
                   "title": {"type": "string"},
-                  "description": {"type": "string"},
-                  "prompt": {"type": "string"}
+                  "description": {"type": "string"}
                 }
               }
             },

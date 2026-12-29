@@ -111,6 +111,16 @@ entries:
     meta: { type: agent.trait, title: Private trait probe, comment: Test-only private capability fixture., icon: tabler:test-pipe, public: true, private: true }
     prompt: Test-only private trait.
 
+  - name: malformed_public_trait_probe
+    kind: registry.entry
+    meta: { type: agent.trait, title: Malformed public trait probe, comment: Test-only capability with string truthy public flag., icon: tabler:test-pipe, public: "yes" }
+    prompt: Test-only malformed public trait.
+
+  - name: numeric_public_trait_probe
+    kind: registry.entry
+    meta: { type: agent.trait, title: Numeric public trait probe, comment: Test-only capability with numeric truthy public flag., icon: tabler:test-pipe, public: 1 }
+    prompt: Test-only numeric public trait.
+
   - name: context_required_trait_probe
     kind: registry.entry
     meta:

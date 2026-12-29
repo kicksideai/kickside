@@ -51,8 +51,8 @@ local function active_section(): string
     end
 
     return "## Capabilities you activated\n\n" ..
-        "You turned these on for this session; deactivate one with the Capabilities tool's " ..
-        "`deactivate` action when you no longer need it.\n\n" ..
+        "You turned these on for this session; deactivate them with the Capabilities tool's " ..
+        "`deactivate` action (`trait_id` or `trait_ids`) when you no longer need them.\n\n" ..
         table.concat(lines, "\n")
 end
 
@@ -68,7 +68,7 @@ local function catalog_section(): string
     for _, entry in ipairs(entries :: { any }) do
         local meta = (entry :: any).meta or {}
         local id = tostring((entry :: any).id or "")
-        if id ~= "" and meta.public and not meta.private and master_ns.allowed(namespaces, id)
+        if id ~= "" and meta.public == true and not meta.private and master_ns.allowed(namespaces, id)
             and trait_id_allowed(id, trait_ids) then
             rows[#rows + 1] = entry
         end
@@ -94,8 +94,9 @@ local function catalog_section(): string
     end
 
     return "## Capabilities you can activate\n\n" ..
-        "Use the Capabilities tool's `activate` action with one of these ids. If a capability needs " ..
-        "configuration, pass it as the activation `context`.\n\n" ..
+        "Use the Capabilities tool's `activate` action with `trait_id` for one capability or " ..
+        "`trait_ids` for several together. If a capability needs configuration, activate it " ..
+        "individually with `context`.\n\n" ..
         table.concat(lines, "\n")
 end
 

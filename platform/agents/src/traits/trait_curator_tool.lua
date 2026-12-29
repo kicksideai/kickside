@@ -67,13 +67,7 @@ local function trait_description(meta: any): string
     return desc
 end
 
-local function trait_prompt(entry: any): string
-    local data = type(entry) == "table" and (entry :: any).data or nil
-    if type(data) ~= "table" or type((data :: any).prompt) ~= "string" then return "" end
-    return (data :: any).prompt :: string
-end
-
-local function trait_summary_row(id: string, meta: any, entry: any): { [string]: any }
+local function trait_summary_row(id: string, meta: any): { [string]: any }
     local title = tostring((meta :: any).title or (meta :: any).name or id)
     local row: { [string]: any } = {
         id = id,
@@ -81,28 +75,26 @@ local function trait_summary_row(id: string, meta: any, entry: any): { [string]:
     }
     local desc = trait_description(meta)
     if desc ~= "" then row.description = desc end
-    local prompt = trait_prompt(entry)
-    if prompt ~= "" then row.prompt = prompt end
     return row
 end
 
-local function activatable(trait_id: string, namespaces: any, trait_ids: { string }): (any?, any?, error?)
+local function activatable(trait_id: string, namespaces: any, trait_ids: { string }): (any?, error?)
     local entry, err = registry.get(trait_id)
-    if err then return nil, nil, err end
-    if not entry then return nil, nil, errors.new({ kind = errors.NOT_FOUND, message = "capability `" .. trait_id .. "` not found." }) end
+    if err then return nil, err end
+    if not entry then return nil, errors.new({ kind = errors.NOT_FOUND, message = "capability `" .. trait_id .. "` not found." }) end
     local meta = (entry :: any).meta or {}
-    if meta.type ~= TRAIT_TYPE then return nil, nil, errors.new({ kind = errors.INVALID, message = "`" .. trait_id .. "` is not a capability." }) end
+    if meta.type ~= TRAIT_TYPE then return nil, errors.new({ kind = errors.INVALID, message = "`" .. trait_id .. "` is not a capability." }) end
     if meta.private or meta.public ~= true then
-        return nil, nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is not public and cannot be activated." })
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is not public and cannot be activated." })
     end
     if not trait_id_allowed(trait_id, trait_ids) then
-        return nil, nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is outside this agent's selected capability scope." })
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is outside this agent's selected capability scope." })
     end
     if not master_ns.allowed(namespaces, trait_id) then
-        return nil, nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is outside this agent's namespace scope ("
+        return nil, errors.new({ kind = errors.PERMISSION_DENIED, message = "capability `" .. trait_id .. "` is outside this agent's namespace scope ("
             .. master_ns.describe(namespaces) .. ")." })
     end
-    return meta, entry, nil
+    return meta, nil
 end
 
 local function base_set(): { string }
@@ -138,58 +130,66 @@ local function apply(new_active: { string }, new_contexts: any, message: string,
     return out
 end
 
-local function parse_target_ids(args: any, action: string): ({ string }?, boolean, error?)
+local function parse_target_ids(args: any, action: string): ({ string }?, boolean, integer, error?)
     local raw_single = args.trait_id
-    if raw_single ~= nil and type(raw_single) ~= "string" then
-        return nil, false, errors.new({ message = "trait_id must be a string.", kind = errors.INVALID })
-    end
-    local single_id = (type(raw_single) == "string") and (raw_single :: string) or ""
-
     local raw_batch = args.trait_ids
+
+    if raw_single ~= nil and raw_batch ~= nil then
+        return nil, false, 0, errors.new({ message = "Specify either trait_id or trait_ids, not both.", kind = errors.INVALID })
+    end
+
+    if raw_single ~= nil then
+        if type(raw_single) ~= "string" then
+            return nil, false, 0, errors.new({ message = "trait_id must be a string.", kind = errors.INVALID })
+        end
+        local single_id = raw_single :: string
+        if single_id == "" then
+            return nil, false, 0, errors.new({ message = tostring("trait_id or trait_ids is required to " .. action .. " a capability. Use list to see available capabilities."), kind = errors.INVALID })
+        end
+        return { single_id }, false, 1, nil
+    end
+
     if raw_batch ~= nil then
         if type(raw_batch) ~= "table" then
-            return nil, false, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
+            return nil, false, 0, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
         end
         local raw_list = raw_batch :: any
         local raw_count = 0
+        local max_index = 0
         for k, _ in pairs(raw_list) do
-            if type(k) ~= "number" or k < 1 or k ~= math.floor(k) then
-                return nil, false, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
+            if type(k) ~= "number" or k < 1 or k ~= math.floor(k) or k == math.huge then
+                return nil, false, 0, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
             end
+            local idx = k :: number
+            if idx > max_index then max_index = idx end
             raw_count = raw_count + 1
         end
-        local seq_len = #raw_list
-        if raw_count ~= seq_len then
-            return nil, false, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
+        if raw_count ~= max_index then
+            return nil, false, 0, errors.new({ message = "trait_ids must be an array of capability ids.", kind = errors.INVALID })
         end
-        if seq_len > MAX_BATCH_TRAITS then
-            return nil, false, errors.new({ message = "At most " .. tostring(MAX_BATCH_TRAITS) .. " capabilities may be specified in trait_ids.", kind = errors.INVALID })
+        if raw_count == 0 then
+            return nil, false, 0, errors.new({ message = "trait_ids must contain at least one capability id.", kind = errors.INVALID })
         end
-        if seq_len > 0 then
-            if single_id ~= "" then
-                return nil, false, errors.new({ message = "Specify either trait_id or trait_ids, not both.", kind = errors.INVALID })
+        if raw_count > MAX_BATCH_TRAITS then
+            return nil, false, 0, errors.new({ message = "At most " .. tostring(MAX_BATCH_TRAITS) .. " capabilities may be specified in trait_ids.", kind = errors.INVALID })
+        end
+        local out: { string } = {}
+        local seen: { [string]: boolean } = {}
+        for i = 1, raw_count do
+            local item = raw_list[i]
+            if type(item) ~= "string" or (item :: string) == "" then
+                return nil, false, 0, errors.new({ message = "trait_ids must contain non-empty capability id strings.", kind = errors.INVALID })
             end
-            local out: { string } = {}
-            local seen: { [string]: boolean } = {}
-            for i = 1, seq_len do
-                local item = raw_list[i]
-                if type(item) ~= "string" or (item :: string) == "" then
-                    return nil, false, errors.new({ message = "trait_ids must contain non-empty capability id strings.", kind = errors.INVALID })
-                end
-                local id = item :: string
-                if not seen[id] then
-                    seen[id] = true
-                    out[#out + 1] = id
-                end
+            local id = item :: string
+            if not seen[id] then
+                seen[id] = true
+                out[#out + 1] = id
             end
-            return out, true, nil
         end
+        return out, true, raw_count, nil
     end
 
-    if single_id == "" then
-        return nil, false, errors.new({ message = tostring("trait_id is required to " .. action .. " a capability. Use list to see available capabilities."), kind = errors.INVALID })
-    end
-    return { single_id }, false, nil
+    return nil, false, 0, errors.new({ message = tostring("trait_id or trait_ids is required to " .. action .. " a capability. Use list to see available capabilities."), kind = errors.INVALID })
 end
 
 local function matches_terms(searchable: string, terms: { string }): boolean
@@ -247,14 +247,14 @@ local function list_traits(args: any, namespaces: any, query: string): (any, err
     return { success = true, scope = scope_label(namespaces, trait_ids), capabilities = page, count = #page, next_cursor = next_cursor }, nil
 end
 
-local function activate_traits(args: any, target_ids: { string }, is_batch: boolean, namespaces: any, trait_ids: { string }): (any, error?)
+local function activate_traits(args: any, target_ids: { string }, is_batch: boolean, raw_batch_count: integer, namespaces: any, trait_ids: { string }): (any, error?)
     local base = base_set()
     local active = active_set()
     local supplied_context = (args :: any).context
 
     if not is_batch then
         local trait_id = target_ids[1]
-        local meta, _, reason = activatable(trait_id, namespaces, trait_ids)
+        local meta, reason = activatable(trait_id, namespaces, trait_ids)
         if not meta then return nil, reason end
         if id_set.has(base, trait_id) then
             return { message = "Capability `" .. trait_id .. "` is part of this agent's base configuration and is already active." }
@@ -283,14 +283,14 @@ local function activate_traits(args: any, target_ids: { string }, is_batch: bool
             "`. Its tools and guidance are now available; deactivate it when you no longer need it.")
     end
 
-    if #target_ids > 1 and supplied_context ~= nil then
+    if raw_batch_count > 1 and supplied_context ~= nil then
         return nil, errors.new({ message = "context cannot be combined with multiple trait_ids; activate capabilities that require context individually.", kind = errors.INVALID })
     end
 
     -- Atomic fail-closed validation: validate EVERY trait before mutating state or emitting _control.
     local validated: { any } = {}
     for _, trait_id in ipairs(target_ids) do
-        local meta, entry, reason = activatable(trait_id, namespaces, trait_ids)
+        local meta, reason = activatable(trait_id, namespaces, trait_ids)
         if not meta then return nil, reason end
         local is_already = id_set.has(base, trait_id) or id_set.has(active, trait_id)
         if not is_already then
@@ -311,7 +311,6 @@ local function activate_traits(args: any, target_ids: { string }, is_batch: bool
         validated[#validated + 1] = {
             id = trait_id,
             meta = meta,
-            entry = entry,
             already_active = is_already,
         }
     end
@@ -330,7 +329,7 @@ local function activate_traits(args: any, target_ids: { string }, is_batch: bool
             if supplied_context ~= nil then
                 contexts[row.id] = curator_specs.copy_trait_context(row.id, supplied_context)
             end
-            local summary = trait_summary_row(row.id, row.meta, row.entry)
+            local summary = trait_summary_row(row.id, row.meta)
             activated_rows[#activated_rows + 1] = summary
             activated_labels[#activated_labels + 1] = "**" .. tostring(summary.title) .. "** `" .. tostring(row.id) .. "`"
         end
@@ -360,10 +359,10 @@ local function deactivate_traits(target_ids: { string }, is_batch: boolean): (an
 
     if not is_batch then
         local trait_id = target_ids[1]
+        if id_set.has(base, trait_id) then
+            return nil, errors.new({ message = tostring("`" .. trait_id .. "` is a base capability of this agent and cannot be deactivated at runtime."), kind = errors.PERMISSION_DENIED })
+        end
         if not id_set.has(active, trait_id) then
-            if id_set.has(base, trait_id) then
-                return nil, errors.new({ message = tostring("`" .. trait_id .. "` is a base capability of this agent and cannot be deactivated at runtime."), kind = errors.PERMISSION_DENIED })
-            end
             return { message = "Capability `" .. trait_id .. "` is not active." }
         end
         local contexts = active_contexts()
@@ -374,7 +373,7 @@ local function deactivate_traits(target_ids: { string }, is_batch: boolean): (an
 
     -- Atomic fail-closed validation: reject before mutating if ANY requested id is a base capability.
     for _, trait_id in ipairs(target_ids) do
-        if not id_set.has(active, trait_id) and id_set.has(base, trait_id) then
+        if id_set.has(base, trait_id) then
             return nil, errors.new({ message = tostring("`" .. trait_id .. "` is a base capability of this agent and cannot be deactivated at runtime."), kind = errors.PERMISSION_DENIED })
         end
     end
@@ -425,11 +424,11 @@ local function handler(args: any): (any, error?)
         return nil, errors.new({ message = "Unknown action. Use list, activate, or deactivate.", kind = errors.INVALID })
     end
 
-    local target_ids, is_batch, id_err = parse_target_ids(args, action)
+    local target_ids, is_batch, raw_batch_count, id_err = parse_target_ids(args, action)
     if not target_ids then return nil, id_err end
 
     if action == "activate" then
-        return activate_traits(args, target_ids, is_batch, namespaces, trait_ids)
+        return activate_traits(args, target_ids, is_batch, raw_batch_count, namespaces, trait_ids)
     end
 
     return deactivate_traits(target_ids, is_batch)
