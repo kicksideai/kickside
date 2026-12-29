@@ -49,7 +49,7 @@ local node_input_count = sc.node_input_count
 local wait_terminal = sc.wait_terminal
 local wait_run_terminal = sc.wait_run_terminal
 local wait_nonterminal = sc.wait_nonterminal
-local wait_for_commit_type = sc.wait_for_commit_type
+local wait_for_data_type = sc.wait_for_data_type
 local wait_await_signal = sc.wait_await_signal
 local assert_park_and_arm_are_atomic = sc.assert_park_and_arm_are_atomic
 local function define_tests()
@@ -111,7 +111,7 @@ local function define_tests()
             local dataflow_id = tostring((launched :: Map).dataflow_id)
             wait_nonterminal(c, dataflow_id)
             local signal = wait_await_signal(dataflow_id)
-            test.not_nil(wait_for_commit_type(dataflow_id, "node.yield"))
+            test.not_nil(wait_for_data_type(dataflow_id, "node.yield"))
             assert_park_and_arm_are_atomic(dataflow_id)
 
             -- Parking is not completion: the workflow projection stays open while

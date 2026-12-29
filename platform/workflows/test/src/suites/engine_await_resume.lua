@@ -51,7 +51,7 @@ local launch_as = sc.launch_as
 local output_for = sc.output_for
 local wait_terminal = sc.wait_terminal
 local wait_nonterminal = sc.wait_nonterminal
-local wait_for_commit_type = sc.wait_for_commit_type
+local wait_for_data_type = sc.wait_for_data_type
 local wait_await_signal = sc.wait_await_signal
 
 local function create_component_workflow(actor_id: string, title: string): string
@@ -576,7 +576,7 @@ local function define_tests()
             local output = output_for(c, dataflow_id).result :: Map
             test.eq(output.arm, "A")
             test.eq((output.source :: Map).recovered, true)
-            test.not_nil(wait_for_commit_type(dataflow_id, "node.yield"))
+            test.not_nil(wait_for_data_type(dataflow_id, "node.yield"))
         end)
 
 
