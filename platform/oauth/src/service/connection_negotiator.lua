@@ -22,6 +22,23 @@ local function current_runtime_identity()
     return actor, scope, nil
 end
 
+-- Only forward callback query parameters the provider explicitly declared.
+local function declared_callback_params(context_values: any, raw_params: any): { [string]: any }?
+    local declared = type(context_values) == "table" and context_values.oauth_callback_params or nil
+    if type(declared) ~= "table" or type(raw_params) ~= "table" then
+        return nil
+    end
+    local filtered: { [string]: any } = {}
+    local has_any = false
+    for _, name in ipairs(declared :: { any }) do
+        if type(name) == "string" and (raw_params :: { [string]: any })[name] ~= nil then
+            filtered[name] = (raw_params :: { [string]: any })[name]
+            has_any = true
+        end
+    end
+    return has_any and filtered or nil
+end
+
 -- The sentence a person reads after the provider refused the authorization.
 local function refusal_text(context_values: any, code: any, description: any): string
     local texts = context_values and context_values.oauth_error_texts
@@ -154,6 +171,7 @@ local function run(args)
         code = callback_data.code,
         state = callback_data.state,
         iss = callback_data.iss,
+        callback_params = declared_callback_params(connector_info.context_values, callback_data.callback_params),
         stored_data = connection_data.oauth_data
     })
 

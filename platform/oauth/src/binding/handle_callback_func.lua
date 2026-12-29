@@ -123,6 +123,13 @@ local function handle(request_dto)
         token_request_body.code_verifier = request_dto.stored_data.code_verifier
     end
 
+    -- Validate static oauth_callback_params declaration before burning the one-time authorization code.
+    local declared_callback_params = ctx.get("oauth_callback_params")
+    local _, cb_decl_err = token_answer.validate_callback_params_declaration(declared_callback_params)
+    if cb_decl_err then
+        return { success = false, error = cb_decl_err }
+    end
+
     local options, options_err = token_request.build(token_request_body,
         ctx.get("oauth_token_auth_method"), ctx.get("oauth_token_body_encoding"))
     if not options then return {success = false, error = tostring(options_err)} end
@@ -181,7 +188,12 @@ local function handle(request_dto)
         expires_at = os.time() + token_data.expires_in
     end
 
-    local kept, kept_err = token_answer.kept(token_data, (ctx.get("oauth_token_fields")))
+    local kept, kept_err = token_answer.provider_specific(
+        token_data,
+        (ctx.get("oauth_token_fields")),
+        request_dto.callback_params,
+        declared_callback_params
+    )
     if kept_err then return { success = false, error = kept_err } end
     local idle_lifetime, idle_err = token_answer.idle_lifetime((ctx.get("oauth_idle_lifetime_seconds")))
     if idle_err then return { success = false, error = idle_err } end

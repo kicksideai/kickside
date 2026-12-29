@@ -123,3 +123,58 @@ test('preserves the success state and messages', async () => {
     }]);
     assert.deepEqual(storage.get('oauth_result_state-token-123'), { success: true });
 });
+
+test('forwards extra callback query params like realmId without duplicating protocol or secret params', async () => {
+    const sent = [];
+    const { elements } = await runCallback(async (url, request) => {
+        sent.push([url, JSON.parse(request.body)]);
+        return { ok: true, json: async () => ({ success: true }) };
+    }, '?code=auth-code&state=state-token-123&realmId=1234567890&access_token=secret&session_state=sess-1&error_uri=https://example.test');
+    assert.equal(elements.get('success-state').classList.contains('active'), true);
+    assert.deepEqual(sent, [['/api/public/oauth/callback', {
+        code: 'auth-code',
+        state: 'state-token-123',
+        provider: 'oauth',
+        callback_params: { realmId: '1234567890' }
+    }]]);
+});
+
+test('rejects duplicate non-reserved callback query params without sending a request', async () => {
+    for (const search of [
+        '?code=auth-code&state=state-token-123&realmId=111&realmId=222',
+        '?code=auth-code&state=state-token-123&realmId=&realmId=222'
+    ]) {
+        const { elements } = await runCallback(
+            async () => assert.fail('must not POST duplicate callback params'),
+            search
+        );
+        assert.equal(elements.get('error-state').classList.contains('active'), true);
+        assert.equal(elements.get('error-message').textContent, 'Duplicate callback query parameter');
+    }
+});
+
+test('preserves empty extra callback params and enforces client-side key/count/value bounds', async () => {
+    const sent = [];
+    await runCallback(async (url, request) => {
+        sent.push([url, JSON.parse(request.body)]);
+        return { ok: false, json: async () => ({ success: false, error: 'empty rejected' }) };
+    }, `?code=auth-code&state=state-token-123&realmId=&long=${'x'.repeat(600)}`);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][1].callback_params.realmId, '');
+    assert.equal(sent[0][1].callback_params.long.length, 513);
+
+    // > 64 extra params fails closed client-side.
+    const many = Array.from({ length: 65 }, (_, i) => `k${i}=v${i}`).join('&');
+    const { elements: manyEl } = await runCallback(
+        async () => assert.fail('must not POST > 64 extra params'),
+        `?code=auth-code&state=state-token-123&${many}`
+    );
+    assert.equal(manyEl.get('error-message').textContent, 'Too many callback parameters');
+
+    // > 128-char key fails closed client-side.
+    const { elements: keyEl } = await runCallback(
+        async () => assert.fail('must not POST oversized param name'),
+        `?code=auth-code&state=state-token-123&${'k'.repeat(129)}=v`
+    );
+    assert.equal(keyEl.get('error-message').textContent, 'Invalid callback parameter name');
+});

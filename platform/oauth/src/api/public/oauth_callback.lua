@@ -12,6 +12,7 @@ type CallbackMessage = {
     iss: string?,
     error: string?,
     error_description: string?,
+    callback_params: { [string]: string }?,
 }
 
 -- Error messages
@@ -46,7 +47,15 @@ local function handler()
     res:set_content_type(CONTENT.JSON)
 
     -- Extract callback parameters
-    local callback_data = callback_params.extract(req)
+    local callback_data, extract_err = callback_params.extract(req)
+    if extract_err or not callback_data then
+        res:set_status(STATUS.BAD_REQUEST)
+        res:write_json({
+            success = false,
+            error = extract_err or ERRORS.AUTH_FAILED
+        })
+        return
+    end
 
     -- Validate state
     if not callback_data.state or callback_data.state == "" then
@@ -82,6 +91,7 @@ local function handler()
         iss = optional_string(callback_data.iss),
         error = optional_string(callback_data.error),
         error_description = optional_string(callback_data.error_description),
+        callback_params = type(callback_data.callback_params) == "table" and callback_data.callback_params or nil,
     }
     local response_data, wait_err = callback_waiter.deliver(tostring(callback_data.state), callback_message)
     if wait_err == "session_not_found" then

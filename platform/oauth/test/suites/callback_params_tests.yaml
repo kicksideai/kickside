@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: "1.0"
+namespace: app
+entries:
+  - name: cb_quickbooks_provider
+    kind: registry.entry
+    meta: { oauth_provider: cb-quickbooks-test }
+    data:
+      connector_contract:
+        implementation_id: app:local_refresh_connector
+        context_values:
+          oauth_token_endpoint: http://127.0.0.1:19145/public/protocol-token
+          oauth_callback_params: [realmId]
+
+  - name: cb_precedence_provider
+    kind: registry.entry
+    meta: { oauth_provider: cb-precedence-test }
+    data:
+      connector_contract:
+        implementation_id: app:local_refresh_connector
+        context_values:
+          oauth_token_endpoint: http://127.0.0.1:19145/public/rotating-token
+          oauth_token_fields: [instance_url]
+          oauth_callback_params: [instance_url, realmId]
+
+  - name: cb_failure_provider
+    kind: registry.entry
+    meta: { oauth_provider: cb-failure-test }
+    data:
+      connector_contract:
+        implementation_id: app:local_refresh_connector
+        context_values:
+          oauth_token_endpoint: http://127.0.0.1:19145/public/protocol-token
+          oauth_callback_params: [realmId]
+
+  - name: cb_reserved_provider
+    kind: registry.entry
+    meta: { oauth_provider: cb-reserved-test }
+    data:
+      connector_contract:
+        implementation_id: app:local_refresh_connector
+        context_values:
+          oauth_token_endpoint: http://127.0.0.1:19145/public/protocol-token
+          oauth_callback_params: [access_token]
+
+  - name: cb_legacy_provider
+    kind: registry.entry
+    meta: { oauth_provider: cb-legacy-test }
+    data:
+      connector_contract:
+        implementation_id: app:local_refresh_connector
+        context_values:
+          oauth_token_endpoint: http://127.0.0.1:19145/public/protocol-token
+
+  - name: callback_params_test
+    kind: function.lua
+    source: file://callback_params_test.lua
+    method: run
+    meta:
+      type: test
+      suite: oauth_callback_params
+      group: KickSide OAuth
+      comment: Declarative oauth_callback_params allowlist, security bounds, precedence, refresh preservation, and re-authorization.
+      timeout: 60s
+      callback_endpoint: http://127.0.0.1:19145/public/oauth/callback
+    modules: [sql, uuid, time, json, contract, security, registry, http_client, channel, process]
+    imports:
+      test: wippy.test:test
+      token_answer: kickside.oauth:token_answer
+      oauth_repo: kickside.oauth.persist:oauth_repo
+      oauth_read_repo: kickside.oauth.persist:oauth_read_repo
+      refresh_schedule: kickside.oauth:refresh_schedule
+      callback_names: kickside.oauth:callback_names

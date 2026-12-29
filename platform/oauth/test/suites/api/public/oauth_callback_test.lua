@@ -77,6 +77,139 @@ local function define_tests()
             test.eq(callback_params.blank_to_nil("x"), "x")
         end)
 
+        test.it("extracts extra callback query params from query string and JSON body while excluding reserved names", function()
+            local query_map: { [string]: string } = {
+                code = "c1",
+                state = "s1",
+                iss = "https://issuer.example",
+                error_uri = "https://issuer.example/err",
+                session_state = "sess",
+                provider = "quickbooks",
+                access_token = "tok",
+                refresh_token = "ref",
+                id_token = "idt",
+                client_secret = "sec",
+                token = "raw",
+                ACCESS_TOKEN = "upper-tok",
+                realmId = "1234567890",
+                tenant = "acme,inc",
+            }
+            local query_req = {
+                query = function(_self: any, key: string): any
+                    return query_map[key]
+                end,
+                query_params = function(): { [string]: string }
+                    return query_map
+                end,
+                method = function(): string return "POST" end,
+                is_content_type = function(): boolean return true end,
+                body_json = function(): any
+                    return {
+                        code = "c2",
+                        state = "s2",
+                        callback_params = {
+                            realmId = "from-body",
+                            region = "us",
+                            state = "spoofed-state",
+                            access_token = "spoofed-token",
+                        },
+                    }
+                end,
+            }
+            local extracted, extract_err = callback_params.extract(query_req)
+            test.is_nil(extract_err, tostring(extract_err))
+            test.eq(extracted.code, "c1")
+            test.eq(extracted.state, "s1")
+            test.not_nil(extracted.callback_params)
+            -- Query string takes precedence over JSON body for shared keys; single comma value works.
+            test.eq(extracted.callback_params.realmId, "1234567890")
+            test.eq(extracted.callback_params.tenant, "acme,inc")
+            test.eq(extracted.callback_params.region, "us")
+            -- Reserved protocol and secret-like names are never forwarded in callback_params.
+            for _, forbidden in ipairs({
+                "code", "state", "iss", "error", "error_description", "error_uri",
+                "session_state", "provider", "access_token", "refresh_token",
+                "id_token", "client_secret", "token", "ACCESS_TOKEN",
+            }) do
+                test.is_nil(extracted.callback_params[forbidden], "expected excluded key: " .. forbidden)
+            end
+
+            -- Oversized values are bounded at 513 bytes so downstream >512 validation still rejects them.
+            local oversized, over_err = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = { realmId = ("9"):rep(1000) },
+            })
+            test.is_nil(over_err)
+            test.eq(#oversized.callback_params.realmId, 513)
+
+            -- Empty string values are preserved (not silently dropped) so downstream validation rejects declared empty params.
+            local empty_val, empty_err = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = { realmId = "" },
+            })
+            test.is_nil(empty_err)
+            test.eq(empty_val.callback_params.realmId, "")
+
+            -- Duplicate non-reserved query parameters (HPP) are explicitly rejected.
+            for _, dup_case in ipairs({
+                { first = "111", joined = "111,222" },
+                { first = "", joined = ",222" },
+                { first = nil, joined = ",222" },
+            }) do
+                local dup_req = {
+                    query = function(_self: any, key: string): any
+                        if key == "code" then return "c1" end
+                        if key == "state" then return "s1" end
+                        if key == "realmId" then return dup_case.first end
+                        return nil
+                    end,
+                    query_params = function(): { [string]: string }
+                        return { code = "c1", state = "s1", realmId = dup_case.joined }
+                    end,
+                    method = function(): string return "POST" end,
+                    is_content_type = function(): boolean return false end,
+                }
+                local dup_res, dup_err = callback_params.extract(dup_req)
+                test.is_nil(dup_res)
+                test.eq(dup_err, "Duplicate callback query parameter")
+            end
+
+            -- Excess extra parameters (>64 keys) are explicitly rejected rather than truncated.
+            local many: { [string]: string } = {}
+            for i = 1, 65 do
+                many["k" .. tostring(i)] = "v" .. tostring(i)
+            end
+            local many_res, many_err = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = many,
+            })
+            test.is_nil(many_res)
+            test.eq(many_err, "Too many callback parameters")
+
+            -- Non-string values and non-table callback_params are explicitly rejected.
+            local num_res, num_err = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = { realmId = 12345 },
+            })
+            test.is_nil(num_res)
+            test.eq(num_err, "Invalid callback parameter value")
+
+            local bad_map_res, bad_map_err = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = "not-a-map",
+            })
+            test.is_nil(bad_map_res)
+            test.eq(bad_map_err, "Invalid callback parameters")
+
+            -- Absent extra params keep callback_params nil.
+            test.is_nil(callback_params.normalize({ code = "c1", state = "s1" }).callback_params)
+        end)
+
         test.it("releases the response listener when the negotiator send fails", function()
             local response_ch = fake_channel("response")
             local unlistened = nil
