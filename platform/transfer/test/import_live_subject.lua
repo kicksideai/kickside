@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- POST /api/v1/transfer/import   multipart/form-data, file field "file"  [?parent_id=...]
 --
 -- Live handler mirror bound to transfer_acl_http_fixture for end-to-end member
