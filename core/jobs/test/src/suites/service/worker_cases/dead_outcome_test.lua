@@ -71,6 +71,15 @@ local function deliver(db: sql.DB, dbtype: string, outcome_id: string): string
     return tostring(job_row(db, outcome_id).status)
 end
 
+-- A job held by a failed settlement ends as soon as the outage does, with one delivered outcome.
+local function settles_after_outage(db: sql.DB, dbtype: string, job: table)
+    worker.process_job(db, dbtype, "test-pid-" .. uuid.v7(), job)
+    test.eq(job_row(db, job.id).status, job_types.JOB_STATE.DEAD)
+    local outcomes = outcomes_for(db, job.id)
+    test.eq(#outcomes, 1)
+    test.eq(deliver(db, dbtype, outcomes[1].id), job_types.JOB_STATE.DONE)
+end
+
 local function define_tests()
     test.describe("jobs dead outcomes", function()
         test.it("delivers a final-attempt kill to the declared dead handler once", function()
@@ -209,6 +218,7 @@ local function define_tests()
                 test.is_true(ok, tostring(run_err))
                 test.eq(job_row(db, job.id).status, job_types.JOB_STATE.RUNNING)
                 test.eq(#outcomes_for(db, job.id), 0)
+                settles_after_outage(db, dbtype, job)
             end)
         end)
 
@@ -224,6 +234,7 @@ local function define_tests()
                 test.is_true(ok, tostring(run_err))
                 test.eq(job_row(db, job.id).status, job_types.JOB_STATE.RUNNING)
                 test.eq(#outcomes_for(db, job.id), 0)
+                settles_after_outage(db, dbtype, job)
             end)
         end)
 
