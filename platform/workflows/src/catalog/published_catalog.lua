@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Canonical actor-scoped discovery of workflows that can be executed now. This
 -- read-only catalog is shared by the broad Run Flow agent face, automation
 -- binding discovery, and picker API projections; execution remains owned by the
@@ -9,6 +10,10 @@ local workflow_repo = require("workflow_repo")
 local M = {}
 
 type Map = { [string]: any }
+
+local DEFAULT_SEARCH_LIMIT = 25
+local DEFAULT_SEARCH_PAGE_SIZE = 100
+local DEFAULT_MAX_SEARCH_SCAN = 1000
 
 local function str(v: any): string
     return type(v) == "string" and v or ""
@@ -27,13 +32,54 @@ local function generic_object_schema(): Map
     return result
 end
 
+local function light_list_options(options: Map): Map
+    return {
+        published_only = true,
+        limit = options.limit,
+        offset = options.offset,
+        id = options.id,
+        include_interface = false,
+        include_published_interface = false,
+        include_preview = false,
+        include_runs = false,
+    }
+end
+
 local function version_row(workflow_id: string, version: any): (Map?, error?)
     local v = tonumber(version)
     if not v or v < 1 or v ~= math.floor(v) then return nil, errors.new({ kind = errors.INVALID, message = "exact published Flow version required" }) end
-    local row, err = version_read.get(workflow_id, v)
+    local row, err = version_read.get_source(workflow_id, v)
     if err then return nil, err end
     if not row then return nil, errors.new({ kind = errors.NOT_FOUND, message = "version not found: " .. tostring(v) }) end
     return row :: Map, nil
+end
+
+local function summary_candidate(workflow_id: string, item: Map): Map
+    local published_version = math.floor(tonumber(item.published_version) or 0)
+    local title = str(item.title)
+    if title == "" then title = "Workflow " .. workflow_id end
+    return {
+        id = "kickside.workflows.call:" .. workflow_id,
+        title = title,
+        description = str(item.description),
+        flow_ref = {
+            kind = "flow",
+            id = workflow_id,
+            version = published_version,
+        },
+        result_source = "finish",
+    }
+end
+
+local function summary_descriptor(workflow_id: string, known_row: any?): (Map?, error?)
+    local access_err = workflow_repo.require_access(workflow_id, workflow_repo.ACCESS.READ :: number)
+    if access_err then return nil, access_err end
+
+    local item = map(known_row)
+    if str(item.id) ~= workflow_id then return nil, errors.new({ kind = errors.NOT_FOUND, message = "workflow is unavailable" }) end
+    local published_version = tonumber(item.published_version)
+    if not published_version or published_version < 1 then return nil, errors.new({ kind = errors.NOT_FOUND, message = "workflow has no published version" }) end
+    return summary_candidate(workflow_id, item), nil
 end
 
 local function descriptor(workflow_id: string, known_row: any?): (Map?, error?)
@@ -53,6 +99,7 @@ local function descriptor(workflow_id: string, known_row: any?): (Map?, error?)
     local description = str(params.description)
     if description == "" then description = str(params.llm_description) end
     if description == "" then description = str(params.summary) end
+    if description == "" then description = str(item.description) end
     local title = str(item.title)
     if title == "" then title = "Workflow " .. workflow_id end
     local result: Map = {
@@ -82,8 +129,7 @@ end
 -- their own WRITE gates.
 function M.catalog(args: any?): ({ Map }?, error?, integer?)
     local options: Map = type(args) == "table" and args or {}
-    local rows, lerr, next_offset = workflow_repo.list({published_only = true,
-        limit = options.limit, offset = options.offset, id = options.id})
+    local rows, lerr, next_offset = workflow_repo.list(light_list_options(options))
     if lerr then return nil, lerr end
     local out: { Map } = {}
     for _, raw in ipairs(type(rows) == "table" and rows or {}) do
@@ -96,6 +142,95 @@ function M.catalog(args: any?): ({ Map }?, error?, integer?)
             out[#out + 1] = item_descriptor
         end
     end
+    return out, nil, next_offset
+end
+
+-- summaries returns lightweight published-Flow header rows (id, title,
+-- description, flow_ref, result_source) without loading immutable version
+-- documents or block declarations.
+function M.summaries(args: any?): ({ Map }?, error?, integer?)
+    local options: Map = type(args) == "table" and args or {}
+    local rows, lerr, next_offset = workflow_repo.list(light_list_options(options))
+    if lerr then return nil, lerr end
+    local out: { Map } = {}
+    for _, raw in ipairs(type(rows) == "table" and rows or {}) do
+        local item = map(raw)
+        local workflow_id = str(item.id)
+        local published_version = tonumber(item.published_version)
+        if workflow_id ~= "" and published_version and published_version > 0 then
+            local item_summary, derr = summary_descriptor(workflow_id, item)
+            if derr then return nil, derr end
+            out[#out + 1] = item_summary
+        end
+    end
+    return out, nil, next_offset
+end
+
+-- search_summaries scans lightweight workflow metadata with a bounded row cap,
+-- filters candidates via `matcher` before calling require_access, and stops as
+-- soon as the requested page slice plus one lookahead match have been found.
+function M.search_summaries(args: any?): ({ Map }?, error?, integer?)
+    local options: Map = type(args) == "table" and args or {}
+    local limit = options.limit == nil and DEFAULT_SEARCH_LIMIT or options.limit
+    local offset = options.offset == nil and 0 or options.offset
+    if type(limit) ~= "number" or limit ~= math.floor(limit) or limit < 1 or limit > 100 then
+        return nil, errors.new({ kind = errors.INVALID, message = "limit must be an integer in [1,100]" })
+    end
+    if type(offset) ~= "number" or offset ~= math.floor(offset) or offset < 0 then
+        return nil, errors.new({ kind = errors.INVALID, message = "offset must be a non-negative integer" })
+    end
+    local max_scan = DEFAULT_MAX_SEARCH_SCAN
+    if type(options.max_scan) == "number" and options.max_scan >= 1 then
+        max_scan = math.floor(options.max_scan)
+    end
+    local page_size = DEFAULT_SEARCH_PAGE_SIZE
+    if type(options.page_size) == "number" and options.page_size >= 1 then
+        page_size = math.min(DEFAULT_SEARCH_PAGE_SIZE, math.floor(options.page_size))
+    end
+    local matcher = type(options.matcher) == "function" and options.matcher or nil
+
+    local out: { Map } = {}
+    local matched = 0
+    local scanned = 0
+    local scan_off: integer = 0
+    local has_more = false
+
+    while scanned < max_scan do
+        local step = math.min(page_size, max_scan - scanned)
+        local rows, lerr, page_next = workflow_repo.list(light_list_options({
+            limit = step,
+            offset = scan_off,
+        }))
+        if lerr then return nil, lerr end
+        scanned = scanned + step
+
+        for _, raw in ipairs(type(rows) == "table" and rows or {}) do
+            local item = map(raw)
+            local workflow_id = str(item.id)
+            local published_version = tonumber(item.published_version)
+            if workflow_id ~= "" and published_version and published_version > 0 then
+                local candidate = summary_candidate(workflow_id, item)
+                if matcher == nil or matcher(candidate) then
+                    matched = matched + 1
+                    if matched > (offset :: integer) then
+                        local item_summary, derr = summary_descriptor(workflow_id, item)
+                        if derr then return nil, derr end
+                        if #out < (limit :: integer) then
+                            out[#out + 1] = item_summary
+                        else
+                            has_more = true
+                            break
+                        end
+                    end
+                end
+            end
+        end
+
+        if has_more or not page_next or page_next <= scan_off then break end
+        scan_off = page_next
+    end
+
+    local next_offset: integer? = has_more and ((offset :: integer) + (limit :: integer)) or nil
     return out, nil, next_offset
 end
 

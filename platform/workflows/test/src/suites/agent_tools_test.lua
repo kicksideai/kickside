@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local deletion_worker = require("deletion_worker")
 -- The MCP tool surface (kickside.workflows.agent:flows_read / flows_manage) runs
 -- the full lifecycle an environment clone needs: create → apply → publish →
@@ -569,7 +570,12 @@ local function define_tests()
             local owner = "catalog-filter-" .. uuid_v4() .. "@local.test"
             local created = call_tool(owner, MANAGE_TOOL, { action = "create", title = "Invoice Triage Pipeline" })
             local flow_id = tostring((created.workflow :: Map).id)
-            call_tool(owner, MANAGE_TOOL, { action = "apply", id = flow_id, commands = seed_commands() })
+            local flow_cmds = seed_commands()
+            flow_cmds[#flow_cmds + 1] = {
+                type = "param.set",
+                body = { key = "description", value = "Reconciles quarterly ledger discrepancies" },
+            }
+            call_tool(owner, MANAGE_TOOL, { action = "apply", id = flow_id, commands = flow_cmds })
             call_tool(owner, MANAGE_TOOL, { action = "publish", id = flow_id })
 
             local declared = registry.get(READ_TOOL)
@@ -649,16 +655,62 @@ local function define_tests()
             test.eq(page2.count, 1)
             test.is_true((page1.catalog :: { Map })[1].id ~= (page2.catalog :: { Map })[1].id)
 
-            -- Combined section=flows + query.
+            -- Combined section=flows + query matching title and description.
             local flow_sec_query = read_object(owner, { action = "catalog", section = "flows", query = "triage", limit = 100 })
             test.eq(flow_sec_query.count, 1)
             test.eq((flow_sec_query.catalog :: { Map })[1].id, flow_id)
+
+            local flow_desc_sec = read_object(owner, { action = "catalog", section = "flows", query = "quarterly discrepancies", limit = 100 })
+            test.eq(flow_desc_sec.count, 1)
+            test.eq((flow_desc_sec.catalog :: { Map })[1].id, flow_id)
+
+            local flow_desc_all = read_object(owner, { action = "catalog", query = "quarterly discrepancies", limit = 100 })
+            test.eq(flow_desc_all.count, 1)
+            test.eq((flow_desc_all.catalog :: { Map })[1].section, "flows")
+            test.eq((flow_desc_all.catalog :: { Map })[1].id, flow_id)
+
+            -- Block blurb search matches in both section=blocks and section=nil.
+            local blocks_page = read_object(owner, { action = "catalog", section = "blocks", limit = 100 })
+            local blurb_block_id: string? = nil
+            local blurb_token: string? = nil
+            for _, row in ipairs(blocks_page.catalog :: { Map }) do
+                local full_blk = catalog_item(owner, "blocks:" .. tostring(row.id))
+                local blurb = type(full_blk.blurb) == "string" and (full_blk.blurb :: string) or ""
+                if blurb ~= "" then
+                    local hay = (tostring(row.id) .. " " .. tostring(row.label) .. " " .. tostring(row.category or "")):lower()
+                    for word in blurb:lower():gmatch("%a+") do
+                        if #word >= 5 and hay:find(word, 1, true) == nil then
+                            blurb_block_id = tostring(row.id)
+                            blurb_token = word
+                            break
+                        end
+                    end
+                    if blurb_block_id then break end
+                end
+            end
+            test.not_nil(blurb_block_id, "expected at least one public block with a distinctive blurb token")
+            test.not_nil(blurb_token, "expected at least one public block with a distinctive blurb token")
+            local blk_blurb_sec = read_object(owner, { action = "catalog", section = "blocks", query = blurb_token, limit = 100 })
+            local matched_sec = false
+            for _, row in ipairs(blk_blurb_sec.catalog :: { Map }) do
+                if row.id == blurb_block_id then matched_sec = true end
+            end
+            test.is_true(matched_sec, "section=blocks query missed block blurb token: " .. tostring(blurb_token))
+
+            local blk_blurb_all = read_object(owner, { action = "catalog", query = blurb_token, limit = 100 })
+            local matched_all = false
+            for _, row in ipairs(blk_blurb_all.catalog :: { Map }) do
+                if row.section == "blocks" and row.id == blurb_block_id then matched_all = true end
+            end
+            test.is_true(matched_all, "section=nil query missed block blurb token: " .. tostring(blurb_token))
 
             -- Targeted catalog_id lookups work across all 5 section prefixes.
             test.eq(catalog_item(owner, "node_kinds:start").kind, "start")
             test.eq(catalog_item(owner, "commands:node.add").type, "node.add")
             test.eq(catalog_item(owner, "examples:publishable").id, "publishable")
-            test.eq(catalog_item(owner, "flows:" .. flow_id).flow_ref.id, flow_id)
+            local flow_detail = catalog_item(owner, "flows:" .. flow_id)
+            test.eq(flow_detail.flow_ref.id, flow_id)
+            test.eq(flow_detail.description, "Reconciles quarterly ledger discrepancies")
 
             -- Reject invalid section, invalid query, and mismatched section + catalog_id.
             local bad_sec = call_error(owner, READ_TOOL, { action = "catalog", section = "bogus" })

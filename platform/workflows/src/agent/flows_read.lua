@@ -88,7 +88,7 @@ local CATALOG_SECTIONS: { [string]: boolean } = {
     node_kinds = true,
 }
 
-local CATALOG_SEARCH_FIELDS = { "id", "label", "summary", "category", "ref" }
+local CATALOG_SEARCH_FIELDS = { "id", "label", "summary", "blurb", "description", "category", "ref" }
 
 local function array_field(value: any): { any }
     if type(value) == "table" and next(value :: Map) ~= nil then return value :: { any } end
@@ -228,6 +228,17 @@ local function lookup_catalog_item(selector: string, section: string?): (Map?, e
     return nil, nil
 end
 
+local function search_flow_summaries(tokens: { string }, limit: integer, offset: integer): ({ Map }?, error?, integer?)
+    local matcher = function(candidate: Map): boolean
+        return matches_query(flow_row(candidate), tokens)
+    end
+    return published_catalog.search_summaries({
+        matcher = matcher,
+        limit = limit,
+        offset = offset,
+    })
+end
+
 local function do_catalog(args: Map): (any, error?)
     local section: string? = nil
     if args.section ~= nil then
@@ -252,8 +263,13 @@ local function do_catalog(args: Map): (any, error?)
     local limit = args.limit == nil and 25 or (args.limit :: integer)
     local offset = args.offset == nil and 0 or (args.offset :: integer)
 
-    if section == "flows" and not tokens then
-        local descriptors, err, flow_next = published_catalog.catalog({ limit = limit, offset = offset })
+    if section == "flows" then
+        local descriptors, err, flow_next
+        if tokens then
+            descriptors, err, flow_next = search_flow_summaries(tokens, limit, offset)
+        else
+            descriptors, err, flow_next = published_catalog.summaries({ limit = limit, offset = offset })
+        end
         if err then return nil, err end
         local summaries: { Map } = table.create(1, 0)
         for _, item in ipairs(descriptors or {}) do
@@ -297,34 +313,41 @@ local function do_catalog(args: Map): (any, error?)
     end
     table.sort(rows, function(a, b) return tostring(a.section) .. ":" .. tostring(a.id) < tostring(b.section) .. ":" .. tostring(b.id) end)
 
-    if tokens and (section == nil or section == "flows") then
-        local flow_off = 0
-        while true do
-            local descriptors, err, flow_next = published_catalog.catalog({ limit = 100, offset = flow_off })
-            if err then return nil, err end
-            for _, item in ipairs(descriptors or {}) do
-                local row = flow_row(item :: Map)
-                if matches_query(row, tokens) then rows[#rows + 1] = row end
-            end
-            if not flow_next or flow_next <= flow_off then break end
-            flow_off = flow_next
-        end
-    end
-
     local selected, next_offset, page_err = page(rows, args)
     if page_err then return nil, page_err end
-    if section == nil and not tokens and not next_offset then
+    if section == nil and not next_offset then
         local flow_offset = math.max(0, offset - #rows)
         local remaining = limit - #(selected :: { any })
-        if remaining > 0 then
-            local descriptors, err, flow_next = published_catalog.catalog({ limit = remaining, offset = flow_offset })
-            if err then return nil, err end
-            for _, item in ipairs(descriptors or {}) do
-                (selected :: { any })[#(selected :: { any }) + 1] = flow_row(item :: Map)
+        if tokens then
+            if remaining > 0 then
+                local descriptors, err, flow_next = search_flow_summaries(tokens, remaining, flow_offset)
+                if err then return nil, err end
+                for _, item in ipairs(descriptors or {}) do
+                    (selected :: { any })[#(selected :: { any }) + 1] = flow_row(item :: Map)
+                end
+                next_offset = flow_next and (#rows + flow_next) :: integer or nil
+            else
+                local probe, err = search_flow_summaries(tokens, 1, 0)
+                if err then return nil, err end
+                if probe and #probe > 0 then
+                    next_offset = (offset + #(selected :: { any })) :: integer
+                end
             end
-            next_offset = flow_next and (#rows + flow_next) :: integer or nil
         else
-            next_offset = (offset + #(selected :: { any })) :: integer
+            if remaining > 0 then
+                local descriptors, err, flow_next = published_catalog.summaries({ limit = remaining, offset = flow_offset })
+                if err then return nil, err end
+                for _, item in ipairs(descriptors or {}) do
+                    (selected :: { any })[#(selected :: { any }) + 1] = flow_row(item :: Map)
+                end
+                next_offset = flow_next and (#rows + flow_next) :: integer or nil
+            else
+                local probe, err, probe_next = published_catalog.summaries({ limit = 1, offset = 0 })
+                if err then return nil, err end
+                if (probe and #probe > 0) or probe_next ~= nil then
+                    next_offset = (offset + #(selected :: { any })) :: integer
+                end
+            end
         end
     end
     local summaries: { Map } = table.create(1, 0)

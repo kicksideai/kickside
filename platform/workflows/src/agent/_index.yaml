@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 version: "1.0"
 namespace: kickside.workflows.agent
 
@@ -118,7 +119,7 @@ entries:
             },
             "query": {
               "type": "string",
-              "description": "catalog: case-insensitive whitespace-tokenized AND substring search across id, label, summary, category, and ref."
+              "description": "catalog: case-insensitive whitespace-tokenized AND substring search across id, label, summary, blurb, description, category, and ref."
             },
             "published": { "type": "boolean", "description": "list: keep only workflows with a published version." }
           },

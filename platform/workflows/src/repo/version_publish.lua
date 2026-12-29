@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- Workflow-version publication folds the definition read model at its head sequence,
 -- compiles it, and inserts an immutable snapshot with its compiled command stream and
 -- frozen exact-id allowlist. Allocation and the non-projected version.published marker
@@ -19,6 +20,7 @@ type Map = { [string]: any }
 local function new(dependencies: any?): any
 local supplied = type(dependencies) == "table" and dependencies or {}
 local block_catalog = supplied.block_catalog or blocks.catalog
+local read_policy = supplied.policy or policy.policy
 local M = {}
 
 local now = store_state.now
@@ -28,6 +30,24 @@ local function encode(v: any): (string?, error?)
     if err then return nil, errors.new({ kind = errors.INTERNAL, message = "encode workflow version: " .. tostring(err) }) end
     if not out then return nil, errors.new({ kind = errors.INTERNAL, message = "encode workflow version returned no JSON" }) end
     return out, nil
+end
+
+local function document_size_failure(document: Map, runtime_policy: any): (string?, Map?, error?)
+    local doc_json, encode_err = encode(document)
+    if encode_err or not doc_json then return nil, nil, encode_err end
+    local cap = (runtime_policy :: any).document_bytes
+    if #doc_json > cap then
+        return doc_json, {
+            ok = false,
+            errors = {
+                {
+                    code = "document_too_large",
+                    message = "document exceeds the " .. tostring(cap) .. "-byte cap",
+                },
+            },
+        }, nil
+    end
+    return doc_json, nil, nil
 end
 
 local function insert_version(tx: any, params: { any }): any?
@@ -92,6 +112,8 @@ end
 -- compiles it without allocating or inserting a workflow_versions row.
 function M.compile_working(workflow_id: any): (Map?, error?)
     if type(workflow_id) ~= "string" or workflow_id == "" then return nil, errors.new({ kind = errors.INVALID, message = "workflow id required" }) end
+    local runtime_policy, policy_err = read_policy()
+    if policy_err or not runtime_policy then return nil, policy_err end
     local db, db_err = store.open_db()
     if not db then return nil, db_err end
     local raw, rerr = store.read_state(db, workflow_id)
@@ -100,8 +122,20 @@ function M.compile_working(workflow_id: any): (Map?, error?)
     local head = tonumber((raw :: Map).head_seq) or 0
 
     local document = build_document(workflow.build(raw, head))
+    local _, size_failure, encode_err = document_size_failure(document, runtime_policy)
+    if encode_err then return nil, encode_err end
+    if size_failure then
+        return { document = document, def_seq = head, compiled = size_failure }, nil
+    end
     local compiled, cerr = M.compile_document(document, workflow_id, 0)
     if cerr then return nil, cerr end
+    if type(compiled) == "table" and (compiled :: Map).ok == true then
+        local _, post_size_failure, post_encode_err = document_size_failure(document, runtime_policy)
+        if post_encode_err then return nil, post_encode_err end
+        if post_size_failure then
+            return { document = document, def_seq = head, compiled = post_size_failure }, nil
+        end
+    end
     return { document = document, def_seq = head, compiled = compiled }, nil
 end
 
@@ -109,7 +143,7 @@ end
 -- { ok=true, version, def_seq, hash }. On a validation failure: { ok=false, errors }.
 function M.publish(workflow_id: any, actor: any): (Map?, error?)
     if type(workflow_id) ~= "string" or workflow_id == "" then return nil, errors.new({ kind = errors.INVALID, message = "workflow id required" }) end
-    local runtime_policy, policy_err = policy.policy()
+    local runtime_policy, policy_err = read_policy()
     if policy_err or not runtime_policy then return nil, policy_err end
 
     -- The document is folded and compiled INSIDE the transaction at the
@@ -130,11 +164,9 @@ function M.publish(workflow_id: any, actor: any): (Map?, error?)
     local raw, rerr = store.read_state(tx, workflow_id)
     if rerr then return abort(nil, rerr) end
     local document = build_document(workflow.build(raw, head))
-    local doc_json, encode_err = encode(document)
+    local doc_json, size_failure, encode_err = document_size_failure(document, runtime_policy)
     if encode_err then return abort(nil, encode_err) end
-    if #doc_json > (runtime_policy :: any).document_bytes then
-        return abort({ ok = false, errors = { { code = "document_too_large", message = "document exceeds the " .. tostring((runtime_policy :: any).document_bytes) .. "-byte cap" } } }, nil)
-    end
+    if size_failure then return abort(size_failure, nil) end
 
     local prev_rows, qerr = tx:query("SELECT COALESCE(MAX(version), 0) AS v FROM " .. types.TABLES.VERSIONS .. " WHERE workflow_id = $1", { workflow_id })
     if qerr then return abort(nil, errors.wrap(qerr, "version read failed")) end
@@ -154,11 +186,9 @@ function M.publish(workflow_id: any, actor: any): (Map?, error?)
         return abort({ ok = false, errors = (compiled :: Map) and (compiled :: Map).errors or {} }, nil)
     end
 
-    doc_json, encode_err = encode(document)
+    doc_json, size_failure, encode_err = document_size_failure(document, runtime_policy)
     if encode_err then return abort(nil, encode_err) end
-    if #doc_json > (runtime_policy :: any).document_bytes then
-        return abort({ ok = false, errors = { { code = "document_too_large", message = "document exceeds the " .. tostring((runtime_policy :: any).document_bytes) .. "-byte cap" } } }, nil)
-    end
+    if size_failure then return abort(size_failure, nil) end
 
     -- def_seq is the folded head; the marker at head+1 references it.
     local def_seq = head
