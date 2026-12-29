@@ -43,8 +43,8 @@ entries:
     kind: security.policy
     meta:
       private: true
-      comment: Members may open the transfer scratch filesystem for transient export/import staging.
-    groups: []
+      service_only: true
+      comment: Service-only access to the transfer scratch filesystem for transient export/import staging inside transfer server operations.
     policy:
       resources: []
       actions:
@@ -65,5 +65,3 @@ entries:
         path: .groups +=
       - entry: kickside.transfer.security:module_runtime
         path: .groups +=
-      - entry: kickside.transfer.security:scratch_storage_access
-        path: ".groups +="

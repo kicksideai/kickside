@@ -165,6 +165,20 @@ local function define_tests()
             test.eq(state.counters().assembled, 0)
         end)
 
+        test.it("authorizes component shells before opening scratch storage on export", function()
+            state.reject("storage", errors.new({ kind = errors.UNAVAILABLE, message = "scratch storage should not be opened" }))
+            state.reject_envelope("export", {
+                success = false,
+                kind = errors.PERMISSION_DENIED,
+                retryable = false,
+                error = "Component not found or insufficient access (ADMIN required)",
+            })
+            local info, exp_err = orchestrator.export({ "unauthorized-component" })
+            test.is_nil(info)
+            test.not_nil(exp_err)
+            test.is_true(errors.is(exp_err, errors.PERMISSION_DENIED), tostring(exp_err))
+        end)
+
         test.it("preserves kind, retryable, and details from failed export and import service envelopes", function()
             state.allow_mkdir()
             state.reject_envelope("export", {

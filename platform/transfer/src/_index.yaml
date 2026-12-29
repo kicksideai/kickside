@@ -107,6 +107,9 @@ entries:
     modules: [fs]
     imports:
       orchestrator: kickside.transfer:orchestrator
+    security:
+      policies:
+        - kickside.transfer.security:scratch_storage_access
 
   - name: upload_import_stage.universal
     kind: registry.entry

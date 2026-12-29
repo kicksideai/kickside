@@ -43,7 +43,12 @@ local function define_tests()
 
             local policy_entry = registry.get(SCRATCH_POLICY)
             test.not_nil(policy_entry)
+            local policy_meta = (policy_entry :: any).meta or {}
+            test.is_true(policy_meta.private == true, "scratch_storage_access must be private")
+            test.is_true(policy_meta.service_only == true, "scratch_storage_access must be service_only")
             local policy_data = (policy_entry :: PolicyEntry).data or (policy_entry :: PolicyData)
+            local groups = (policy_data :: any).groups
+            test.is_true(groups == nil or #groups == 0, "scratch_storage_access must not belong to any user group")
             local rule = policy_data and policy_data.policy or nil
             test.not_nil(rule)
             local has_storage = false
@@ -51,6 +56,38 @@ local function define_tests()
                 if res == storage_id then has_storage = true end
             end
             test.is_true(has_storage, "scratch_storage_access must include bound scratch storage id")
+
+            -- user_security_scope must NOT bind scratch_storage_access to member groups.
+            local user_scope_req = registry.get("kickside.transfer.security:user_security_scope")
+            test.not_nil(user_scope_req)
+            local user_scope_data = (user_scope_req :: RequirementEntry).data or (user_scope_req :: Requirement)
+            for _, target in ipairs(user_scope_data.targets or {}) do
+                test.is_true(target.entry ~= SCRATCH_POLICY, "user_security_scope must not target service_only scratch_storage_access")
+            end
+
+            -- Server transfer entrypoints that stage scratch files must attach scratch_storage_access
+            -- without overriding the caller actor; list_exportable must not attach it.
+            local function has_policy(entry_id: string, policy_id: string): (boolean, any)
+                local entry = registry.get(entry_id)
+                test.not_nil(entry, entry_id)
+                local data = (entry :: any).data or entry
+                local sec = data.security or {}
+                for _, p in ipairs(sec.policies or {}) do
+                    if p == policy_id then return true, sec.actor end
+                end
+                return false, sec.actor
+            end
+            for _, id in ipairs({
+                "kickside.transfer.api:export",
+                "kickside.transfer.api:import",
+                "kickside.transfer:upload_import_stage",
+            }) do
+                local attached, actor_override = has_policy(id, SCRATCH_POLICY)
+                test.is_true(attached, id .. " must attach " .. SCRATCH_POLICY)
+                test.is_nil(actor_override, id .. " must preserve caller actor")
+            end
+            local list_attached = has_policy("kickside.transfer.api:list_exportable", SCRATCH_POLICY)
+            test.is_false(list_attached, "list_exportable must not attach scratch_storage_access")
         end)
     end)
 end

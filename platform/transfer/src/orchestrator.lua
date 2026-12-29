@@ -180,6 +180,18 @@ function M.export(component_ids)
     local svc, serr = service()
     if not svc then return nil, serr end
 
+    -- Authorize and export every component shell BEFORE opening scratch storage so
+    -- unauthorized or nonexistent component requests never touch the filesystem.
+    local shells = {}
+    for _, cid in ipairs(component_ids) do
+        local shell_res, shell_err = svc:export({ component_id = cid })
+        if shell_err then return nil, shell_err end
+        if not shell_res or not shell_res.success then
+            return nil, envelope_error(shell_res, "component export fails")
+        end
+        shells[#shells + 1] = { cid = cid, res = shell_res }
+    end
+
     local storage_id = consts.scratch_storage()
     local storage, ferr = fs.get(storage_id)
     if ferr then return nil, ferr end
@@ -195,12 +207,9 @@ function M.export(component_ids)
     end
 
     local components = {}
-    for _, cid in ipairs(component_ids) do
-        local shell_res, shell_err = svc:export({ component_id = cid })
-        if shell_err then return fail(shell_err) end
-        if not shell_res or not shell_res.success then
-            return fail(envelope_error(shell_res, "component export fails"))
-        end
+    for _, item in ipairs(shells) do
+        local cid = item.cid
+        local shell_res = item.res
 
         local parts = {}
         if shell_res.has_portable then

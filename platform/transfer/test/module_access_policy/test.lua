@@ -94,8 +94,18 @@ local function define_tests()
             test.not_nil(storage_cfg)
             local storage_id = ((storage_cfg :: any).data or storage_cfg).storage_id
             test.is_true(type(storage_id) == "string" and storage_id ~= "")
-            test.eq(scope:evaluate(actor, "fs.get", storage_id), "allow")
+            -- Scratch storage is strictly service_only: members must NEVER receive raw fs.get.
+            test.eq(scope:evaluate(actor, "fs.get", storage_id), "undefined")
+            test.eq(scope:evaluate(actor, "fs.get", "app:tmp"), "undefined")
             test.eq(scope:evaluate(actor, "fs.get", "app:unrelated_fs"), "undefined")
+            local scratch_policy, scratch_err = registry.get("kickside.transfer.security:scratch_storage_access")
+            test.is_nil(scratch_err)
+            test.not_nil(scratch_policy)
+            test.is_true(scratch_policy.meta and scratch_policy.meta.private == true)
+            test.is_true(scratch_policy.meta and scratch_policy.meta.service_only == true)
+            for _, child in ipairs(declaration.meta.includes or {}) do
+                test.is_true(child ~= "kickside.transfer.security:scratch_storage_access", "module_access must not include service_only scratch_storage_access")
+            end
             for _, action in ipairs({ "access", "registry.get", "funcs.call" }) do
                 test.eq(scope:evaluate(actor, action, "unrelated.module:list.endpoint"), "undefined", action)
             end

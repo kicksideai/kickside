@@ -16,6 +16,13 @@ local http_errors = require("http_errors")
 
 local COMPONENT_SERVICE = "kickside.component:component_service"
 local EXPORTABLE_IMPL = "app:test_exportable_binding"
+local PORTABLE_IMPL = "app:test_portable_binding"
+
+local RUNNERS: { [string]: string } = {
+    list_exportable = "app:transfer_acl_list_runner",
+    export = "app:transfer_acl_export_runner",
+    import = "app:transfer_acl_import_runner",
+}
 
 local function test_scope(): any
     local pol, perr = security.policy("app:user")
@@ -78,11 +85,13 @@ local function invoke_http(
     req: { action: string, body: string?, query: { [string]: string }?, file_bytes: string? },
     scope: any?
 ): any
+    local runner_id = RUNNERS[req.action]
+    if not runner_id then error("unknown action: " .. tostring(req.action)) end
     local actor = security.new_actor(actor_id, {})
     local res, err = funcs.new()
         :with_actor(actor)
         :with_scope(scope or test_scope())
-        :call("app:transfer_acl_live_runner", req)
+        :call(runner_id, { body = req.body, query = req.query, file_bytes = req.file_bytes })
     if err then error("runner failed: " .. tostring(err)) end
     return res
 end
@@ -344,9 +353,32 @@ local function define_tests()
             test.is_true(has_component(after.body.components, comp_id))
         end)
 
-        test.it("lets a non-admin member with only module_access export and import own component while enforcing component ownership ACL", function()
+        test.it("keeps scratch fs.get strictly service_only while allowing non-admin members to export/import shell-only and real portable components", function()
             local member_id = "transfer-member-" .. suffix
             local other_owner_id = "transfer-other-owner-" .. suffix
+
+            -- Verify the test runners carry the EXACT same security.policies as the real transfer API functions.
+            local function security_policies_of(entry_id: string): { string }
+                local entry, eerr = registry.get(entry_id)
+                test.is_nil(eerr, entry_id)
+                test.not_nil(entry, entry_id)
+                local data = (entry :: any).data or entry
+                local sec = data.security or {}
+                local out: { string } = {}
+                for _, p in ipairs(sec.policies or {}) do out[#out + 1] = tostring(p) end
+                table.sort(out)
+                return out
+            end
+            for action, prod_id in pairs({
+                list_exportable = "kickside.transfer.api:list_exportable",
+                export = "kickside.transfer.api:export",
+                import = "kickside.transfer.api:import",
+            }) do
+                local runner_id = RUNNERS[action] :: string
+                local runner_policies = security_policies_of(runner_id)
+                local prod_policies = security_policies_of(prod_id)
+                test.eq(json.encode(runner_policies), json.encode(prod_policies), action .. " policy parity")
+            end
 
             local member_reg = component_call(member_id, "register", {
                 impl_id = EXPORTABLE_IMPL,
@@ -364,17 +396,28 @@ local function define_tests()
             assert(other_reg and other_reg.success, "other register failed: " .. tostring(other_reg and other_reg.error))
             local other_comp_id = tostring(other_reg.component_id)
 
-            -- Prove the test harness grants ZERO fs.get on scratch storage without transfer module_access,
-            -- and that kickside.transfer.security:module_access grants fs.get ONLY on the bound scratch storage.
+            -- Prove members NEVER hold raw fs.get on app:tmp, bound scratch storage (app:uploads),
+            -- or any unrelated filesystem — with or without kickside.transfer.security:module_access.
             local member_actor = security.new_actor(member_id, {})
             local base_scope = member_scope_without_transfer()
-            test.eq(base_scope:evaluate(member_actor, "fs.get", "app:uploads"), "undefined")
-
             local mscope = member_scope_with_transfer()
-            test.eq(mscope:evaluate(member_actor, "fs.get", "app:uploads"), "allow")
-            test.eq(mscope:evaluate(member_actor, "fs.get", "app:unrelated_fs"), "undefined")
+            for _, target_fs in ipairs({ "app:tmp", "app:uploads", "app:unrelated_fs" }) do
+                test.eq(base_scope:evaluate(member_actor, "fs.get", target_fs), "undefined", "base " .. target_fs)
+                test.eq(mscope:evaluate(member_actor, "fs.get", target_fs), "undefined", "member " .. target_fs)
+            end
 
-            -- (a) Member CAN export their OWN component (HTTP 200, valid KXB1 bundle)
+            -- Direct call to the portable adapter outside transfer's service_only handler MUST fail on fs.get.
+            local direct_res, direct_err = funcs.new()
+                :with_actor(member_actor)
+                :with_scope(mscope)
+                :with_context({ component_id = member_comp_id, payload = "direct-probe" })
+                :call("app:test_portable_export", { storage_id = "app:uploads", path = "transfer/direct-probe" })
+            test.is_nil(direct_err)
+            test.not_nil(direct_res)
+            test.is_false(direct_res.success, "direct portable export must NOT access scratch fs outside transfer handler")
+            test.not_nil((string.find(tostring(direct_res.error), "storage:", 1, true)), tostring(direct_res.error))
+
+            -- (1) Shell-only component: member CAN export (HTTP 200) and import back (HTTP 200)
             local export_res = invoke_http(member_id, {
                 action = "export",
                 body = json.encode({ component_ids = { member_comp_id } }),
@@ -387,7 +430,6 @@ local function define_tests()
             test.eq(#parsed.components, 1)
             test.eq(parsed.components[1].component_id, member_comp_id)
 
-            -- (a) Member CAN import that KXB1 bundle back (HTTP 200) and owns the imported component
             local import_res = invoke_http(member_id, {
                 action = "import",
                 file_bytes = export_res.body,
@@ -405,19 +447,76 @@ local function define_tests()
             test.is_true(has_component(list_res.body.components, imported_id))
             test.is_false(has_component(list_res.body.components, other_comp_id))
 
-            -- (b) Attempting to export ANOTHER user's component returns HTTP 403 from component ownership ACL
-            -- (NOT a filesystem access error on scratch storage).
-            local denied_res = invoke_http(member_id, {
+            -- (2) REAL kickside.contract:portable adapter: writes files on export and reads files on import via fs.get(storage_id)
+            local portable_payload = "portable-data-line1\nKXB1 1\nline2-" .. suffix
+            local member_port_reg = component_call(member_id, "register", {
+                impl_id = PORTABLE_IMPL,
+                private_context = { payload = portable_payload },
+                meta = { title = "Member Portable Component " .. suffix },
+            })
+            assert(member_port_reg and member_port_reg.success, "member portable register failed: " .. tostring(member_port_reg and member_port_reg.error))
+            local member_port_id = tostring(member_port_reg.component_id)
+
+            local other_port_reg = component_call(other_owner_id, "register", {
+                impl_id = PORTABLE_IMPL,
+                private_context = { payload = "other-user-secret-" .. suffix },
+                meta = { title = "Other Portable Component " .. suffix },
+            })
+            assert(other_port_reg and other_port_reg.success, "other portable register failed: " .. tostring(other_port_reg and other_port_reg.error))
+            local other_port_id = tostring(other_port_reg.component_id)
+
+            local port_export_res = invoke_http(member_id, {
                 action = "export",
-                body = json.encode({ component_ids = { other_comp_id } }),
+                body = json.encode({ component_ids = { member_port_id } }),
             }, mscope)
-            test.eq(denied_res.status, 403)
-            test.eq(denied_res.content_type, "application/json")
-            test.is_false(denied_res.body.success)
-            test.eq(denied_res.body.kind, errors.PERMISSION_DENIED)
-            test.is_true(type(denied_res.body.error) == "string" and #denied_res.body.error > 0)
-            test.is_nil((string.find(denied_res.body.error, "not allowed to access filesystem", 1, true)))
-            test.not_nil((string.find(denied_res.body.error, "ADMIN required", 1, true)))
+            test.eq(port_export_res.status, 200, tostring(port_export_res.body and port_export_res.body.error))
+            test.eq(port_export_res.content_type, "application/octet-stream")
+            local port_parsed, port_perr = bundle.parse(port_export_res.body)
+            test.is_nil(port_perr)
+            test.not_nil(port_parsed)
+            test.eq(#port_parsed.components, 1)
+            test.eq(port_parsed.components[1].component_id, member_port_id)
+            test.is_true(port_parsed.components[1].has_portable)
+            test.eq(#port_parsed.components[1].parts, 1)
+            test.eq(port_parsed.components[1].parts[1].name, "data/payload.bin")
+            test.eq(port_parsed.components[1].parts[1].bytes, portable_payload)
+
+            local port_import_res = invoke_http(member_id, {
+                action = "import",
+                file_bytes = port_export_res.body,
+            }, mscope)
+            test.eq(port_import_res.status, 200, tostring(port_import_res.body and port_import_res.body.error))
+            test.eq(port_import_res.content_type, "application/json")
+            test.is_true(port_import_res.body.success)
+            test.eq(port_import_res.body.count, 1)
+            local imported_port_id = port_import_res.body.created and port_import_res.body.created[1]
+            test.is_true(type(imported_port_id) == "string" and imported_port_id ~= "" and imported_port_id ~= member_port_id)
+
+            -- Verify the portable adapter actually read the staged file and persisted it under the member actor.
+            local queried = component_call(member_id, "query", {
+                component_ids = { imported_port_id },
+                include = { meta = true },
+            })
+            test.is_true(queried and queried.success)
+            test.eq(#queried.components, 1)
+            test.eq(queried.components[1].meta.imported_payload, portable_payload)
+            test.eq(queried.components[1].meta.imported_by, member_id)
+
+            -- (3) Cross-user export ACL: attempting to export ANOTHER user's shell-only OR portable component
+            -- returns HTTP 403 from component ownership ACL (NOT a filesystem access error on scratch storage).
+            for _, denied_id in ipairs({ other_comp_id, other_port_id }) do
+                local denied_res = invoke_http(member_id, {
+                    action = "export",
+                    body = json.encode({ component_ids = { denied_id } }),
+                }, mscope)
+                test.eq(denied_res.status, 403)
+                test.eq(denied_res.content_type, "application/json")
+                test.is_false(denied_res.body.success)
+                test.eq(denied_res.body.kind, errors.PERMISSION_DENIED)
+                test.is_true(type(denied_res.body.error) == "string" and #denied_res.body.error > 0)
+                test.is_nil((string.find(denied_res.body.error, "not allowed to access filesystem", 1, true)))
+                test.not_nil((string.find(denied_res.body.error, "ADMIN required", 1, true)))
+            end
         end)
     end)
 end

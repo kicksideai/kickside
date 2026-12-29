@@ -340,6 +340,38 @@ entries:
         methods:
           get_status: app:test_exportable_status
 
+  - name: test_portable_export
+    kind: function.lua
+    source: file://test_portable_adapter.lua
+    method: export
+    modules: [fs, ctx, security]
+    imports:
+      component: kickside.component:component
+      portable_io: kickside.component.portability:portable_io
+
+  - name: test_portable_import
+    kind: function.lua
+    source: file://test_portable_adapter.lua
+    method: import_into
+    modules: [fs, ctx, security]
+    imports:
+      component: kickside.component:component
+      portable_io: kickside.component.portability:portable_io
+
+  - name: test_portable_binding
+    kind: contract.binding
+    meta:
+      portable_schema:
+        context: true
+    contracts:
+      - contract: kickside.contract:component
+        methods:
+          get_status: app:test_exportable_status
+      - contract: kickside.contract:portable
+        methods:
+          export: app:test_portable_export
+          import_into: app:test_portable_import
+
   - name: transfer_acl_http_fixture
     kind: library.lua
     source: file://transfer_acl_http_fixture.lua
@@ -377,19 +409,29 @@ entries:
   - name: member_test_runtime
     kind: security.policy
     meta:
-      comment: Minimal non-admin member runtime grants for transfer ACL tests — intentionally grants NO fs.get on any filesystem so scratch access must come solely from kickside.transfer.security:module_access.
+      comment: Minimal non-admin member runtime grants for transfer ACL tests — intentionally grants NO fs.get on any filesystem so scratch access must come solely from service_only transfer handler policies.
     policy:
       resources:
         - app:db
         - app:test_exportable_binding
-        - app:transfer_acl_live_runner
+        - app:test_portable_binding
+        - app:test_portable_export
+        - app:test_portable_import
+        - app:transfer_acl_list_runner
+        - app:transfer_acl_export_runner
+        - app:transfer_acl_import_runner
+        - kickside.contract:portable
         - security
+        - context
         - export
         - import
+        - import_into
         - delete
         - register
         - query
         - grant_subtree
+        - get_access_context
+        - set_meta
       actions:
         - db.get
         - registry.get
@@ -399,14 +441,39 @@ entries:
         - contract.call
         - contract.implementations
         - contract.security
+        - contract.context
         - funcs.call
         - funcs.security
+        - funcs.context
       effect: allow
 
-  - name: transfer_acl_live_runner
+  - name: transfer_acl_list_runner
     kind: function.lua
     source: file://transfer_acl_live_runner.lua
-    method: call
+    method: list_exportable
+    imports:
+      http_fixture: app:transfer_acl_http_fixture
+      list_exportable: app:list_exportable_live_subject
+      export_handler: app:export_live_subject
+      import_handler: app:import_live_subject
+
+  - name: transfer_acl_export_runner
+    kind: function.lua
+    source: file://transfer_acl_live_runner.lua
+    method: export
+    imports:
+      http_fixture: app:transfer_acl_http_fixture
+      list_exportable: app:list_exportable_live_subject
+      export_handler: app:export_live_subject
+      import_handler: app:import_live_subject
+    security:
+      policies:
+        - kickside.transfer.security:scratch_storage_access
+
+  - name: transfer_acl_import_runner
+    kind: function.lua
+    source: file://transfer_acl_live_runner.lua
+    method: import
     imports:
       http_fixture: app:transfer_acl_http_fixture
       list_exportable: app:list_exportable_live_subject
@@ -417,6 +484,7 @@ entries:
         - kickside.transfer.security:multipart_settings_lookup
         - kickside.transfer.security:multipart_settings_binding
         - kickside.transfer.security:multipart_settings_read
+        - kickside.transfer.security:scratch_storage_access
 
   - name: transfer_acl_http_test
     kind: function.lua
