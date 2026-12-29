@@ -12,6 +12,7 @@ type CallbackMessage = {
     iss: string?,
     error: string?,
     error_description: string?,
+    callback_params: { [string]: string }?,
 }
 
 -- Error messages
@@ -82,6 +83,7 @@ local function handler()
         iss = optional_string(callback_data.iss),
         error = optional_string(callback_data.error),
         error_description = optional_string(callback_data.error_description),
+        callback_params = type(callback_data.callback_params) == "table" and callback_data.callback_params or nil,
     }
     local response_data, wait_err = callback_waiter.deliver(tostring(callback_data.state), callback_message)
     if wait_err == "session_not_found" then

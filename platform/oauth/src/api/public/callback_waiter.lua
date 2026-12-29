@@ -41,6 +41,7 @@ type CallbackMessage = {
     iss: string?,
     error: string?,
     error_description: string?,
+    callback_params: { [string]: string }?,
 }
 
 type LookupRetryOptions = {

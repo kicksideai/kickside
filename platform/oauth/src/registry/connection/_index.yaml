@@ -68,6 +68,10 @@ entries:
                     "type": "string",
                     "description": "Error description from OAuth response"
                   },
+                  "callback_params": {
+                    "type": "object",
+                    "description": "Allowlisted extra query parameters from the OAuth callback redirect, declared via oauth_callback_params"
+                  },
                   "stored_data": {
                     "type": "object",
                     "description": "Data retrieved from storage using state token"

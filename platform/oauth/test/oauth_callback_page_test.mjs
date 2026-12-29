@@ -123,3 +123,18 @@ test('preserves the success state and messages', async () => {
     }]);
     assert.deepEqual(storage.get('oauth_result_state-token-123'), { success: true });
 });
+
+test('forwards extra callback query params like realmId without duplicating protocol or secret params', async () => {
+    const sent = [];
+    const { elements } = await runCallback(async (url, request) => {
+        sent.push([url, JSON.parse(request.body)]);
+        return { ok: true, json: async () => ({ success: true }) };
+    }, '?code=auth-code&state=state-token-123&realmId=1234567890&access_token=secret&session_state=sess-1&error_uri=https://example.test');
+    assert.equal(elements.get('success-state').classList.contains('active'), true);
+    assert.deepEqual(sent, [['/api/public/oauth/callback', {
+        code: 'auth-code',
+        state: 'state-token-123',
+        provider: 'oauth',
+        callback_params: { realmId: '1234567890' }
+    }]]);
+});

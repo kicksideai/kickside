@@ -7,6 +7,12 @@ registry:
 override:
   "app:protocol_e2e_test:meta.token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
   "app:protocol_e2e_test:meta.discover_endpoint": "http://127.0.0.1:${http_port}/api/oauth/providers/discover"
+  "app:callback_params_test:meta.callback_endpoint": "http://127.0.0.1:${http_port}/public/oauth/callback"
+  "app:cb_quickbooks_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
+  "app:cb_precedence_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/rotating-token"
+  "app:cb_failure_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
+  "app:cb_reserved_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
+  "app:cb_legacy_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/protocol-token"
   "app:refresh_endpoint_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/test-token"
   "app:rotating_vendor_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/rotating-token"
   "app:idle_vendor_provider:connector_contract.context_values.oauth_token_endpoint": "http://127.0.0.1:${http_port}/public/rotating-token"

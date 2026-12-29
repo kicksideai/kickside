@@ -181,7 +181,12 @@ local function handle(request_dto)
         expires_at = os.time() + token_data.expires_in
     end
 
-    local kept, kept_err = token_answer.kept(token_data, (ctx.get("oauth_token_fields")))
+    local kept, kept_err = token_answer.provider_specific(
+        token_data,
+        (ctx.get("oauth_token_fields")),
+        request_dto.callback_params,
+        (ctx.get("oauth_callback_params"))
+    )
     if kept_err then return { success = false, error = kept_err } end
     local idle_lifetime, idle_err = token_answer.idle_lifetime((ctx.get("oauth_idle_lifetime_seconds")))
     if idle_err then return { success = false, error = idle_err } end

@@ -77,6 +77,74 @@ local function define_tests()
             test.eq(callback_params.blank_to_nil("x"), "x")
         end)
 
+        test.it("extracts extra callback query params from query string and JSON body while excluding reserved names", function()
+            local query_req = {
+                query = function(_self: any, key: string): any
+                    local q: { [string]: string } = { code = "c1", state = "s1", realmId = "1234567890" }
+                    return q[key]
+                end,
+                query_params = function(): { [string]: string }
+                    return {
+                        code = "c1",
+                        state = "s1",
+                        iss = "https://issuer.example",
+                        error_uri = "https://issuer.example/err",
+                        session_state = "sess",
+                        provider = "quickbooks",
+                        access_token = "tok",
+                        refresh_token = "ref",
+                        id_token = "idt",
+                        client_secret = "sec",
+                        token = "raw",
+                        ACCESS_TOKEN = "upper-tok",
+                        realmId = "1234567890",
+                        tenant = "acme",
+                    }
+                end,
+                method = function(): string return "POST" end,
+                is_content_type = function(): boolean return true end,
+                body_json = function(): any
+                    return {
+                        code = "c2",
+                        state = "s2",
+                        callback_params = {
+                            realmId = "from-body",
+                            region = "us",
+                            state = "spoofed-state",
+                            access_token = "spoofed-token",
+                        },
+                    }
+                end,
+            }
+            local extracted = callback_params.extract(query_req)
+            test.eq(extracted.code, "c1")
+            test.eq(extracted.state, "s1")
+            test.not_nil(extracted.callback_params)
+            -- Query string takes precedence over JSON body for shared keys.
+            test.eq(extracted.callback_params.realmId, "1234567890")
+            test.eq(extracted.callback_params.tenant, "acme")
+            test.eq(extracted.callback_params.region, "us")
+            -- Reserved protocol and secret-like names are never forwarded in callback_params.
+            for _, forbidden in ipairs({
+                "code", "state", "iss", "error", "error_description", "error_uri",
+                "session_state", "provider", "access_token", "refresh_token",
+                "id_token", "client_secret", "token", "ACCESS_TOKEN",
+            }) do
+                test.is_nil(extracted.callback_params[forbidden], "expected excluded key: " .. forbidden)
+            end
+
+            -- Oversized values are bounded at 513 bytes so downstream >512 validation still rejects them.
+            local oversized = callback_params.normalize({
+                code = "c1",
+                state = "s1",
+                callback_params = { realmId = ("9"):rep(1000) },
+            })
+            test.eq(#oversized.callback_params.realmId, 513)
+
+            -- Absent extra params keep callback_params nil.
+            test.is_nil(callback_params.normalize({ code = "c1", state = "s1" }).callback_params)
+        end)
+
         test.it("releases the response listener when the negotiator send fails", function()
             local response_ch = fake_channel("response")
             local unlistened = nil
