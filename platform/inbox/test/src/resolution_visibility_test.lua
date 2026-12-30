@@ -73,6 +73,26 @@ return { run = test.run_cases(function()
             test.eq(notice.action, "dismiss")
         end)
 
+        test.it("removes a deleted item from the list before the deletion returns", function()
+            local caller = frame("inbox-delete-visible-" .. uuid.v4())
+            local ids = {}
+            for index = 1, 5 do
+                ids[index] = create_pending(caller, "notice", "Notice " .. index, "Delete me")
+            end
+            local _, catchup_err = caller:call("app:inbox_catchup_probe", {})
+            test.is_nil(catchup_err, tostring(catchup_err))
+
+            for index, id in ipairs(ids) do
+                local deleted, delete_err = caller:call("app:inbox_delivery_probe", { operation = "delete", id = id })
+                test.is_nil(delete_err, tostring(delete_err))
+                test.is_true(deleted)
+                local all, list_err = caller:call("app:inbox_read_probe", { list = true })
+                test.is_nil(list_err, tostring(list_err))
+                test.eq(#all.items, #ids - index)
+                test.eq(all.counts.pending_count, #ids - index)
+            end
+        end)
+
         test.it("commits dismissal while the projection is paused, rejects retries as conflict, and hides it after resume", function()
             local caller = frame("inbox-dismiss-paused-" .. uuid.v4())
             local notice_id = create_pending(caller, "notice", "Paused projection notice", "Wait for fold")
