@@ -148,9 +148,19 @@ local function define_tests()
                 assert(session_index.record_minted(minted, user_id, 1, now:add(2 * time.HOUR):format(time.RFC3339)))
 
                 local dialect = tostring(db:type())
+                -- The token store's cleaner reclaims an expired token at any time, so its session is written with it.
+                local expired = assert(db:begin())
                 if dialect == sql.type.POSTGRES then
-                    assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
+                    assert(expired:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, decode('746f6b', 'hex'), (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 hour')]], { exp_tok }))
+                else
+                    assert(expired:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
+                        VALUES ($1, X'746f6b', $2)]], { exp_tok, now_unix - 3600 }))
+                end
+                assert(expired:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
+                    VALUES ($1,$2,1,$3,$4)]], { exp_tok, user_id, past_iso, past_iso }))
+                assert(expired:commit())
+                if dialect == sql.type.POSTGRES then
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, decode('746f6b', 'hex'), (NOW() AT TIME ZONE 'UTC') + INTERVAL '1 hour')]], { live_tok }))
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
@@ -165,8 +175,6 @@ local function define_tests()
                         VALUES ($1, decode('746f6b', 'hex'), '-infinity'::timestamp)]], { ninf_tok }))
                 else
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
-                        VALUES ($1, X'746f6b', $2)]], { exp_tok, now_unix - 3600 }))
-                    assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, X'746f6b', $2)]], { live_tok, now_unix + 3600 }))
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, X'746f6b', NULL)]], { null_tok }))
@@ -175,8 +183,6 @@ local function define_tests()
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, X'746f6b', $2)]], { mismatched_live_tok, now_unix + 3600 }))
                 end
-                assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
-                    VALUES ($1,$2,1,$3,$4)]], { exp_tok, user_id, past_iso, past_iso }))
                 assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
                     VALUES ($1,$2,1,$3,$4)]], { live_tok, user_id, now_iso, future_iso }))
                 assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
