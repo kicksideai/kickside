@@ -1,3 +1,15 @@
+/* The theme sheet hardcodes the resting border, corners, fill and shadow, once per colour
+   scheme, instead of reading the --p-select-* tokens. The doubled class places these rules
+   above it and below the hover, invalid, disabled and focus states. */
+.p-select.p-select,
+.p-select.p-select:not(.w-theme-light *):not(.w-theme-light),
+.p-select.p-select:is(.w-theme-dark, .w-theme-dark *) {
+  background: var(--p-select-background);
+  border-color: var(--p-select-border-color);
+  border-radius: var(--p-select-border-radius);
+  box-shadow: var(--p-select-shadow);
+}
+
 .p-select:not(.p-disabled).p-focus,
 .p-select:not(.p-disabled).p-focus:not(.w-theme-light *):not(.w-theme-light),
 .p-select:not(.p-disabled).p-focus:is(.w-theme-dark, .w-theme-dark *) {

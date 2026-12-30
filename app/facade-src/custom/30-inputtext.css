@@ -1,5 +1,11 @@
 .p-inputtext.p-component {
+  border-radius: var(--p-inputtext-border-radius);
   font-size: 13px;
+}
+
+/* The theme's base sheet paints every placeholder one fixed grey, below 4.5:1 on a light field. */
+:is(input, textarea):placeholder-shown::placeholder {
+  color: var(--p-inputtext-placeholder-color);
 }
 
 .p-inputtext.p-component:enabled:focus {

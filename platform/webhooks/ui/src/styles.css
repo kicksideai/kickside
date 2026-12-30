@@ -137,6 +137,12 @@ wippy-loading, wippy-error { height: 100%; }
   gap: 8px;
   padding-top: 4px;
 }
+/* In a dialog the form carries its own footer, drawn as the dialog footer. */
+.kx-modal-body > .kx-form > .kx-form-foot {
+  margin: 4px -18px -18px;
+  padding: var(--p-dialog-footer-padding);
+  border-top: 1px solid var(--p-dialog-footer-border-color);
+}
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
 .kx-field-hint-inline { font-weight: 400; color: var(--p-text-muted-color); }

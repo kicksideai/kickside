@@ -90,7 +90,7 @@
 
   "--p-select-background": "var(--p-content-background)",
   "--p-select-border-color": "var(--p-content-border-color)",
-  "--p-select-border-radius": "6px",
+  "--p-select-border-radius": "8px",
   "--p-select-color": "var(--p-text-color)",
   "--p-select-shadow": "none",
   "--p-select-padding-x": "10px",
@@ -148,7 +148,7 @@
 
   "--p-inputtext-background": "var(--p-content-background)",
   "--p-inputtext-border-color": "var(--p-content-border-color)",
-  "--p-inputtext-border-radius": "6px",
+  "--p-inputtext-border-radius": "8px",
   "--p-inputtext-color": "var(--p-text-color)",
   "--p-inputtext-placeholder-color": "var(--p-text-muted-color)",
   "--p-inputtext-shadow": "none",
