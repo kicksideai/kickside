@@ -183,6 +183,8 @@ local function define_tests()
             test.eq(events(db, id), 3)
             assert(pin.pin_release(db, {thread_id = id, consumer_key = "consumer",
                 expected_pin_generation = generation, terminal_op_id = "terminal"}))
+            live_pass(db, traversal)
+            test.eq(events(db, id), 0)
             db:release()
         end)
     end)
