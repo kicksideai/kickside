@@ -313,7 +313,7 @@ function restartMessage(e: unknown): string {
 
 function reportUpdated(message: string, restart: string | null) {
   if (restart) updateAllError.value = { kind: 'warn', message: restart }
-  showToast(restart ? 'error' : 'ok', restart ?? message)
+  else showToast('ok', message)
 }
 
 async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
