@@ -446,8 +446,8 @@ it('serializes bulk mark_unread after in-flight autoMarkRead, evicts resolutions
   await flushPromises()
 })
 
-it('updates resolvedCountFloor when items in resolutions are archived or partially deleted and keeps autoMarkRead in sync', async () => {
-  // (1) Archive r1 while r1 is still in `resolutions` (2 pending items r1, r2).
+it('lowers the resolved count when a just-resolved item is archived', async () => {
+  // Archive r1 while r1 is still in `resolutions` (2 pending items r1, r2).
   let archivedR1 = false
   const rows1 = [
     { id: 'r1', item_type: 'system', title: 'Item r1', content: 'Body 1', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
@@ -492,8 +492,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(view.get('.kx-sub').text()).toContain('1 pending')
   view.unmount()
+})
 
-  // (2) Partial delete of 1 of 2 items in `resolutions` decrements resolvedCountFloor from 2 to 1.
+it('lowers the resolved count when one of two just-resolved items is deleted', async () => {
+  // Partial delete of 1 of 2 items in `resolutions` decrements resolvedCountFloor from 2 to 1.
   let deletedP1 = false
   const rows2 = [
     { id: 'p1', item_type: 'system', title: 'Item p1', content: 'Body 1', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
@@ -539,8 +541,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(view.get('.kx-sub').text()).toContain('1 pending')
   view.unmount()
+})
 
-  // (3) autoMarkRead updates `resolutions` so a later lagging reconcile() never reverts a resolved item back to unread.
+it('keeps an opened resolved item read across a lagging reload', async () => {
+  // autoMarkRead updates `resolutions` so a later lagging reconcile() never reverts a resolved item back to unread.
   const rows3 = [
     { id: 'u1', item_type: 'system', title: 'Item u1', content: 'Body 1', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
     { id: 'u2', item_type: 'system', title: 'Item u2', content: 'Body 2', status: 'pending', priority: 'normal', is_read: true, created_at: 29 },
@@ -586,8 +590,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(view.get('[data-testid=inbox-toggle-read]').attributes('aria-label')).toBe('Mark unread')
   view.unmount()
+})
 
-  // (4) Exact 4-item [a, b, c, d] trace: dismiss a, b, c; server acknowledges a only; then archive or delete a.
+it('counts pending and resolved exactly when an acknowledged item is archived or deleted', async () => {
+  // Exact 4-item [a, b, c, d] trace: dismiss a, b, c; server acknowledges a only; then archive or delete a.
   // Pending count must stay 1 (d) and resolved count must become 2 (b, c), never 0 pending / 3 resolved.
   for (const op of ['archive', 'delete'] as const) {
     let stage: 'initial' | 'a_acked' | 'a_removed' = 'initial'
@@ -661,8 +667,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
     expect(view.get('.kx-sub').text()).toContain('1 pending')
     view.unmount()
   }
+})
 
-  // (5) Failing autoMarkRead rolls back unread state & unread_count cleanly.
+it('restores the unread state and count when marking read fails', async () => {
+  // Failing autoMarkRead rolls back unread state & unread_count cleanly.
   const rows5 = [
     { id: 'f1', item_type: 'system', title: 'Item f1', content: 'Body 1', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
     { id: 'f2', item_type: 'system', title: 'Item f2', content: 'Body 2', status: 'pending', priority: 'normal', is_read: false, created_at: 29 },
@@ -678,8 +686,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   expect(view.get('[data-testid=inbox-toggle-read]').attributes('aria-label')).toBe('Mark read')
   expect(view.get('.kx-sub').text()).toContain('1 unread')
   view.unmount()
+})
 
-  // (6) resolve(x) does NOT block behind a stalled autoMarkRead(x), normalizes omitted `is_read`
+it('resolves without waiting for a stalled mark-read and keeps the item unread when that fails', async () => {
+  // resolve(x) does NOT block behind a stalled autoMarkRead(x), normalizes omitted `is_read`
   // from resolve_item.lua, and evicts `resolutions` cleanly when GET /inbox returns `is_read: false`.
   let rejectMarkReadX!: (err: Error) => void
   let resolvedX = false
@@ -729,8 +739,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   expect(view.get('[data-testid=inbox-toggle-read]').attributes('aria-label')).toBe('Mark read')
   expect(view.get('.kx-sub').text()).toContain('1 unread')
   view.unmount()
+})
 
-  // (7) linkedItem open + concurrent load() excluding item from projected + autoMarkRead failing -> unread_count stays exact (no +1 inflation).
+it('keeps the unread count exact when marking a linked item outside the list fails', async () => {
+  // linkedItem open + concurrent load() excluding item from projected + autoMarkRead failing -> unread_count stays exact (no +1 inflation).
   let rejectLinkMarkRead!: (err: Error) => void
   const linkedRow = { id: 'lnk', item_type: 'system', title: 'Linked item', content: 'Body lnk', status: 'pending', priority: 'normal', is_read: false, created_at: 10 }
   const visibleRow = { id: 'vis', item_type: 'system', title: 'Visible item', content: 'Body vis', status: 'pending', priority: 'normal', is_read: false, created_at: 20 }
@@ -763,8 +775,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   expect(view.get('.kx-sub').text()).toContain('2 unread')
   view.unmount()
   hostProps.value = {}
+})
 
-  // (8) Two in-flight autoMarkRead failures when server unread_count === 1 restore unread_count to 1 (not 2).
+it('restores one unread item when two mark-read requests fail against a server count of one', async () => {
+  // Two in-flight autoMarkRead failures when server unread_count === 1 restore unread_count to 1 (not 2).
   let rejectM1!: (err: Error) => void
   let rejectM2!: (err: Error) => void
   const budgetRows = [
@@ -797,8 +811,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(view.get('.kx-sub').text()).toContain('1 unread')
   view.unmount()
+})
 
-  // (9) Partial bulk failure only mutates `succeeded`, keeps failed IDs selected, and renders error banner.
+it('keeps failed items selected and says so after a partial bulk failure', async () => {
+  // Partial bulk failure only mutates `succeeded`, keeps failed IDs selected, and renders error banner.
   let bulkPartialRows = [
     { id: 'ba', item_type: 'system', title: 'Bulk A', content: 'Body A', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
     { id: 'bb', item_type: 'system', title: 'Bulk B', content: 'Body B', status: 'pending', priority: 'normal', is_read: true, created_at: 29 },
@@ -823,8 +839,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   expect((view.get('[data-testid=inbox-select-bb]').element as HTMLInputElement).checked).toBe(true)
   expect(view.text()).toContain('1 of 2 items could not be updated.')
   view.unmount()
+})
 
-  // (10) resolve() awaits in-flight autoMarkRead before building receipt so subsequent Mark unread runs cleanly after read: true.
+it('marks unread after the pending mark-read of a resolved item has finished', async () => {
+  // resolve() awaits in-flight autoMarkRead before building receipt so subsequent Mark unread runs cleanly after read: true.
   let releasePendingRead!: () => void
   const stateBodies: Array<{ read?: boolean }> = []
   let resolvedS = false
@@ -877,8 +895,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(stateBodies).toEqual([{ read: true }, { read: false }])
   view.unmount()
+})
 
-  // (11) runBulk('dismiss') moves succeeded pending items into `resolutions` and bumps `resolvedCountFloor`.
+it('moves bulk-dismissed items to resolved while the list lags', async () => {
+  // runBulk('dismiss') moves succeeded pending items into `resolutions` and bumps `resolvedCountFloor`.
   const bulkDismissRows = [
     { id: 'bd1', item_type: 'system', title: 'Bulk D1', content: 'Body 1', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
     { id: 'bd2', item_type: 'system', title: 'Bulk D2', content: 'Body 2', status: 'pending', priority: 'normal', is_read: true, created_at: 29 },
@@ -910,8 +930,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   expect(view.findAll('.kx-item')).toHaveLength(2)
   expect(view.get('.kx-sub').text()).toContain('2 resolved')
   view.unmount()
+})
 
-  // (12) runBulk('dismiss') while autoMarkRead fails in-flight snapshots post-rollback state (preserves is_read: false).
+it('keeps a bulk-dismissed item unread when its mark-read fails', async () => {
+  // runBulk('dismiss') while autoMarkRead fails in-flight snapshots post-rollback state (preserves is_read: false).
   let rejectBulkRead!: (err: Error) => void
   const bulkFailReadRows = [
     { id: 'bf0', item_type: 'system', title: 'Item bf0', content: 'Body 0', status: 'pending', priority: 'normal', is_read: true, created_at: 30 },
@@ -949,8 +971,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   await flushPromises()
   expect(view.get('[data-testid=inbox-toggle-read]').attributes('aria-label')).toBe('Mark read')
   view.unmount()
+})
 
-  // (13) Concurrent del(id) calls fire only 1 DELETE request (guarded by stateBusy).
+it('sends one delete request for repeated clicks', async () => {
+  // Concurrent del(id) calls fire only 1 DELETE request (guarded by stateBusy).
   let releaseDel!: () => void
   let delCalls = 0
   const delRow = { id: 'd1', item_type: 'system', title: 'Done 1', content: 'Body 1', status: 'dismissed', action: 'dismiss', priority: 'normal', is_read: true, created_at: 30 }
@@ -979,8 +1003,10 @@ it('updates resolvedCountFloor when items in resolutions are archived or partial
   releaseDel()
   await flushPromises()
   view.unmount()
+})
 
-  // (14) resolve() is ignored while stateBusy/bulkBusy/resolvingId is active (including via WC inbox-resolve event),
+it('ignores a resolve while another change is running', async () => {
+  // resolve() is ignored while stateBusy/bulkBusy/resolvingId is active (including via WC inbox-resolve event),
   // and resolvingId clears immediately after POST /dismiss before awaiting autoMarkRead(nextItem).
   let releaseBusyBulk!: () => void
   let resolvePosts = 0
