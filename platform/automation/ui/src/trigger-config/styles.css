@@ -73,8 +73,7 @@
 .kx-tc-specific { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(104px, 1fr) minmax(116px, 1fr); gap: 8px; align-items: start; }
 .kx-tc-specific .kx-tc-sub { grid-column: 1 / -1; margin-top: 0; }
 
-/* The schedule/history choosers are PrimeVue Selects (facade --p-select-* tokens
-   theme them); only ensure each fills its field row. */
+/* Each schedule chooser fills its field row. */
 .kx-tc-select { width: 100%; min-width: 0; }
 
 /* Structural fields locked while v1 rejects a structural reconfigure. */

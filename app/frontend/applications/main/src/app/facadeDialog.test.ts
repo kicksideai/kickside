@@ -32,6 +32,11 @@ describe('dialog chrome', () => {
   })
 })
 
+it('embedded components keep the font of the page around them', () => {
+  const children = readFileSync(join(repo, 'app/facade-src/children/05-font-inheritance.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  expect(children).toMatch(/:host \{\s*font-family: inherit;\s*\}/)
+})
+
 // The theme sheet hardcodes field colours and corners and ignores the --p-select-* and --p-inputtext-* tokens.
 describe('fields', () => {
   const select = ['.p-select.p-select', '.p-select.p-select:not(.w-theme-light *):not(.w-theme-light)', '.p-select.p-select:is(.w-theme-dark, .w-theme-dark *)'].join(',\n')
