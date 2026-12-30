@@ -380,16 +380,32 @@ entries:
     source: file://nav_declared_fixture.lua
     imports:
       ui_types: kickside.ui:types
+  - name: nav_declared_security
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_http
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_registry_nav
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_splash
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
   - name: nav_declared_subject
     kind: library.lua
     source: file://nav_subject.lua
     modules: [registry, logger]
     imports:
-      security: kickside.ui:nav_declared_fixture
-      http: kickside.ui:nav_declared_fixture
+      security: kickside.ui:nav_declared_security
+      http: kickside.ui:nav_declared_http
       contract: kickside.ui:nav_declared_fixture
-      registry_nav: kickside.ui:nav_declared_fixture
-      splash: kickside.ui:nav_declared_fixture
+      registry_nav: kickside.ui:nav_declared_registry_nav
+      splash: kickside.ui:nav_declared_splash
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers
       nav_badges: kickside.ui:nav_badges
