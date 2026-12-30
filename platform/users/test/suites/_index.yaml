@@ -378,7 +378,7 @@ entries:
     meta:
       type: test
       suite: users
-      comment: Membership writers preserve session snapshots for verified expansions and revoke them for reductions.
+      comment: Membership writers keep every session and snapshot, and the roles held now decide the access.
     source: file://run_as_membership_test.lua
     security:
       actor: { id: app:test_runner }

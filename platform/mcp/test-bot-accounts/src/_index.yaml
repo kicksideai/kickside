@@ -393,40 +393,21 @@ entries:
   kind: registry.entry
   meta: {type: kickside.security.role}
   role_id: app.security:admin
-- name: role_continuity_base
-  kind: registry.entry
-  meta: {type: kickside.security.role}
-  role_id: app.security:continuity_base
 - name: role_continuity_team
   kind: registry.entry
   meta: {type: kickside.security.role}
   role_id: app.security:continuity_team
-- name: continuity_base_endpoints
+- name: continuity_core_access
   kind: security.policy
   meta:
-    comment: Endpoints of the base role used by the permission continuity suite.
-  groups: [app.security:continuity_base]
+    comment: The endpoint and the tool every member of the permission continuity suite reaches.
+  groups: [kickside.security.groups:members]
   policy:
-    actions: access
+    actions: [funcs.call, registry.get, access]
     resources:
+    - app:continuity_core
     - app:continuity_core.endpoint
-    - kickside.users.api:me.endpoint
-    - kickside.mcp.api:create_credential.endpoint
     effect: allow
-- name: continuity_base_runtime
-  kind: security.policy
-  meta:
-    comment: Runtime access of the base role; endpoints and the module tools need their own grant.
-  groups: [app.security:continuity_base]
-  policy:
-    actions: '*'
-    resources: '*'
-    effect: allow
-    conditions:
-    - {field: action, operator: ne, value: access}
-    - field: resource
-      operator: nin
-      value: [app:continuity_first, app:continuity_second]
 - name: continuity_team_marker
   kind: security.policy
   groups: [app.security:continuity_team]

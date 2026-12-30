@@ -219,7 +219,7 @@ local function define_tests()
             end
         end)
 
-        test.it("permanently refuses legacy credentials after a delegated authority reduction", function()
+        test.it("permanently refuses legacy credentials after the authority epoch of their account advances", function()
             seed(consts.STATUS.ACTIVE, nil)
             subjects.put(actor_id, subjects.STATUS.ACTIVE, {}, nil, { delegation = 0 })
             local admitted, initial_status = rpc("tools/list", {}, raw_token)

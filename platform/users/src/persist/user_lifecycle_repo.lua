@@ -95,18 +95,18 @@ function M.update_in(db, user_id, update_data)
         if audit_err then return nil, audit_err end
     end
 
-    local invalidated = nil
+    local revoked = 0
     if update_data.password or (update_data.status and update_data.status ~= stored.status) then
-        local invalidate_err
-        invalidated, invalidate_err = session_index.invalidate_user_in(db, user_id, {revoke_delegations = true})
+        local invalidated, invalidate_err = session_index.invalidate_user_in(db, user_id, {revoke_delegations = true})
         if invalidate_err then return nil, invalidate_err end
+        revoked = invalidated.revoked
     end
 
     return {
         user_id = user_id,
         updated = true,
         rows_affected = result.rows_affected,
-        sessions_revoked = invalidated and invalidated.revoked or nil,
+        sessions_revoked = revoked,
     }
 end
 

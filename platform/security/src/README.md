@@ -77,7 +77,9 @@ inlined, so generated entries never contribute authority. A change to a role
 applies on the next request, and existing tokens and sign-ins stay valid. A group
 that no declaration or enabled row feeds is not found. Groups the caller names in
 `assigned` are a person's stored roles: one that is deleted or disabled grants
-nothing and is listed in the answer's `unavailable`. The role catalog reads role permissions through the same resolver;
+nothing and is listed in the answer's `unavailable`. A disabled role gives no
+rights: a custom role stands on its enabled stored row, and a policy, delegation or
+composition that names the role gives its rights again when the role is enabled. The role catalog reads role permissions through the same resolver;
 `base_policies` comes from the resolver without the rows that add permissions to that role itself.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned

@@ -13,9 +13,11 @@ local lifecycle = require("lifecycle")
 local trigger_reconcile = require("trigger_reconcile")
 
 local PASSWORD = "Continuity-fixture-123!"
-local ADMIN, BASE, TEAM = "app.security:admin", "app.security:continuity_base", "app.security:continuity_team"
+local ADMIN, BASE, TEAM = "app.security:admin", "kickside.security.groups:members", "app.security:continuity_team"
 local MODULE, SECOND = "app:continuity_module", "app:continuity_module_second"
 local ACCESS = "app:continuity_module_access"
+-- What a role that is a person's only role needs for the endpoint, the token and the core tool.
+local ONLY = {"app:continuity_core_access", "kickside.mcp.security:module_access"}
 local TOOLS = {"app:continuity_core", "app:continuity_first", "app:continuity_second"}
 local ALL = {first = true, second = true, endpoint = true}
 local NONE = {first = false, second = false, endpoint = false}
@@ -232,6 +234,7 @@ return {run = test.run_cases(function()
 
         test.it("applies a role that is created, extended, narrowed, disabled, enabled and deleted", function()
             local slug, role = new_role({SECOND})
+            both(NONE, "after creating the role")
             assign(role)
             both({first = false, second = true, endpoint = false}, "after assigning the new role")
             save_role(slug, {SECOND, MODULE})
@@ -261,12 +264,14 @@ return {run = test.run_cases(function()
         end)
 
         test.it("keeps the sign-in of a person whose only role is disabled and returns the rights with the role", function()
-            local slug, role = new_role({"app:continuity_base_endpoints", "app:continuity_base_runtime"})
+            local slug, role = new_role(ONLY)
             local only = person("single role", {role})
-            save_role(slug, {"app:continuity_base_endpoints", "app:continuity_base_runtime"}, false)
+            continues(only, NONE, "with the only role")
+            save_role(slug, ONLY, false)
             local refused = request("GET", "/api/test/continuity-core", only.session)
             test.eq(refused.status_code, 403, tostring(refused.body))
-            save_role(slug, {"app:continuity_base_endpoints", "app:continuity_base_runtime"}, true)
+            tool_answers(only, "continuity_core", false, "with the only role disabled")
+            save_role(slug, ONLY, true)
             continues(only, NONE, "after enabling the only role")
         end)
 
@@ -332,13 +337,24 @@ return {run = test.run_cases(function()
         end)
 
         test.it("keeps the sign-in and the token when an account is saved with its stored status", function()
-            for _, who in ipairs({member, administrator}) do
-                succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed person"}))
-                succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed again", status = "active"}))
-                test.not_nil((admin_repo.update(who.id, {full_name = "Renamed in the repository", status = "active"})))
-                test.not_nil((lifecycle.update(who.id, {full_name = "Renamed in the lifecycle", status = "active"})))
+            for _, save in ipairs({
+                {title = "the name through the API", apply = function(who)
+                    return succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed person"})).result
+                end},
+                {title = "the name and the status through the API", apply = function(who)
+                    return succeed(request("PUT", "/api/users/" .. who.id, operator,
+                        {full_name = "Renamed again", status = "active"})).result
+                end},
+                {title = "the account through the repository", apply = function(who)
+                    return assert(admin_repo.update(who.id, {full_name = "Renamed in the repository", status = "active"}))
+                end},
+                {title = "the account through the lifecycle", apply = function(who)
+                    return assert(lifecycle.update(who.id, {full_name = "Renamed in the lifecycle", status = "active"}))
+                end},
+            }) do
+                for _, who in ipairs({member, administrator}) do test.eq(save.apply(who).sessions_revoked, 0, save.title) end
+                both(NONE, "after saving " .. save.title)
             end
-            both(NONE, "after saving the name")
         end)
 
         test.it("issues a new token from a sign-in made before a role edit", function()

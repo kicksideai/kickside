@@ -372,23 +372,8 @@ local function define_tests()
                 meta.delegation_fencer = ""
                 local changes = assert(registry.snapshot()):changes()
                 changes:update({id = tostring(config.id), kind = config.kind, meta = meta, data = config.data})
-                changes:create({id = "app:delegation_fence_barrier", kind = "security.policy",
-                    meta = {intent = "module_access"}, data = {
-                        policy = {actions = "access", resources = "app:delegation_fence_barrier", effect = "allow"}}})
                 test.is_nil(select(2, changes:apply()))
-                local deadline = time.now():add(5 * time.SECOND)
-                local projected = false
-                while time.now():before(deadline) do
-                    local scope = source_scope.resolve("app:declared_members")
-                    if scope and scope:evaluate(security.new_actor("member"), "access",
-                        "app:delegation_fence_barrier") == "allow" then
-                        projected = true
-                        break
-                    end
-                    time.sleep("25ms")
-                end
-                test.is_true(projected, "the registry event did not establish the delegation barrier")
-                local reply, reply_err = request(pid, {slug = "delegation_fence_deleted_role"})
+                local reply, reply_err = request(pid, {slug = "unconfigured_cleanup_deleted_role"})
                 test.is_nil(reply_err)
                 test.is_false(reply.success)
                 test.contains(tostring(reply.error), "host delegation fencer is unconfigured")

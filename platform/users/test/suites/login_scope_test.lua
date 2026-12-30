@@ -167,6 +167,49 @@ local function define_tests()
             test.eq(assert(user_groups_repo.get_user_with_groups(uid)).security_groups[1], SCOPE_ID)
         end)
 
+        test.it("gives no rights and no membership from a disabled role and returns them with the role", function()
+            local uid, slug = "disabled_role_member", "disabled_role_delegation"
+            local role, other = "kickside.security.scopes:" .. slug, "app.security:scope_support"
+            local granted, delegation = "app:disabled_role_policy", "app:disabled_role_delegation"
+            local root = "disabled-role-root"
+            fixture = {uid = uid, slug = slug, policies = {granted, delegation},
+                config = assert(registry.get("kickside.security:composition_config"))}
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = granted, kind = "security.policy", data = {
+                policy = {actions = "access", resources = "app:disabled_role.endpoint", effect = "allow"}}})
+            changes:create({id = delegation, kind = "security.policy",
+                meta = {managed_by = "kickside.security", intent = "execution_delegation", active = true},
+                data = {groups = {role}, policy = {actions = "security.actor.delegate", resources = "*", effect = "allow",
+                    conditions = {{field = "resource", operator = "eq", value = root}}}}})
+            test.is_nil(select(2, changes:apply()))
+            local function save(enabled)
+                test.not_nil((scope_store.upsert({slug = slug, policies = {granted}, enabled = enabled}, "tester")))
+                test.not_nil((trigger_reconcile.trigger()))
+            end
+            save(true)
+            test.not_nil((user_repo.create({user_id = uid, email = uid .. "@test.local", password = PASSWORD, status = "active"})))
+            test.not_nil((user_group_sources_repo.set_user_groups(uid, {role, other})))
+            local minted = assert(session.mint(assert(user_groups_repo.get_user_with_groups(uid))))
+            local tokens = assert(security.token_store("kickside.users.security:tokens"))
+            local function holds(expected, step)
+                local actor, scope, validate_err = tokens:validate(minted.token)
+                test.is_nil(validate_err, step)
+                test.eq(scope:evaluate(actor, "access", "app:disabled_role.endpoint"), expected and "allow" or "undefined", step)
+                test.eq(scope:evaluate(actor, "security.actor.delegate", root), expected and "allow" or "undefined", step)
+                local found = assert(funcs.call("kickside.users.binding:subject_lookup", {subject_id = uid}))
+                local member = {}
+                for _, group in ipairs(found.groups) do member[group] = true end
+                test.eq(member[role] == true, expected, step)
+                test.is_true(member[other] == true, step)
+            end
+            holds(true, "while the role is enabled")
+            save(false)
+            holds(false, "while the role is disabled")
+            save(true)
+            holds(true, "after the role is enabled again")
+            tokens:close()
+        end)
+
         test.it("applies added group policies to an existing token without login", function()
             local uid, slug = "session_allow_expansion", "session_allow_expansion"
             local group = "kickside.security.scopes:" .. slug

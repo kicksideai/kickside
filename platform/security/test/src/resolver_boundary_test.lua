@@ -68,6 +68,67 @@ local function run()
                 test.is_true(errors.is(malformed_err, errors.INVALID))
             end)
         end
+        for _, state in ipairs({"disabled", "deleted"}) do
+            test.it("gives nothing from a " .. state .. " role that a managed delegation and a composition name", function()
+                local original = assert(registry.current_version())
+                local gone_slug = "resolver_delegated_" .. state
+                local live, gone = "kickside.security.scopes:" .. slug, "kickside.security.scopes:" .. gone_slug
+                local delegation, inherited = "app:resolver_delegated_role", "app:resolver_delegated_source_policy"
+                local resource = "delegated-root"
+                local function save(enabled)
+                    assert(store.upsert({slug = gone_slug, policies = {"app.security:user.app_shell_access"}, enabled = enabled}))
+                end
+                local function resolve(request)
+                    return funcs.call("kickside.security.runtime:resolve_groups", request)
+                end
+                local ok, failure = pcall(function()
+                    save(true)
+                    local changes = assert(registry.snapshot()):changes()
+                    changes:create({id = delegation, kind = "security.policy",
+                        meta = {managed_by = "kickside.security", intent = "execution_delegation", active = true},
+                        data = {groups = {gone}, policy = {actions = "security.actor.delegate", resources = "*",
+                            effect = "allow", conditions = {{field = "resource", operator = "eq", value = resource}}}}})
+                    changes:create({id = inherited, kind = "security.policy", data = {
+                        groups = {"app:resolver_delegated_source"},
+                        policy = {actions = "read", resources = "app:source_record", effect = "allow"}}})
+                    changes:create({id = "app:resolver_delegated_composition", kind = "registry.entry",
+                        meta = {type = "kickside.security.group_composition"},
+                        data = {group_id = gone, groups = {"app:resolver_delegated_source"}}})
+                    assert(changes:apply())
+                    assert(trigger.trigger())
+                    local rights = table.concat({delegation, inherited, "app.security:user.app_shell_access",
+                        "app:module_access", "app:module_runtime"}, ",")
+                    local function answers_with_role(step)
+                        local selected = assert(resolve({groups = {live, gone}, assigned = {live, gone}}))
+                        local expected = {}
+                        for id in rights:gmatch("[^,]+") do expected[#expected + 1] = id end
+                        table.sort(expected)
+                        test.eq(table.concat(selected.policy_ids, ","), table.concat(expected, ","), step)
+                        test.eq(#selected.unavailable, 0, step)
+                    end
+                    answers_with_role("while the role is enabled")
+
+                    if state == "disabled" then save(false) else assert(store.delete(gone_slug)) end
+                    assert(trigger.trigger())
+                    local selected, err = resolve({groups = {live, gone}, assigned = {live, gone}})
+                    test.is_nil(err, tostring(err))
+                    test.eq(table.concat(selected.policy_ids, ","), "app:module_access,app:module_runtime")
+                    test.eq(table.concat(selected.unavailable, ","), gone)
+                    local required, required_err = resolve({groups = {live, gone}})
+                    test.is_nil(required)
+                    test.is_true(errors.is(required_err, errors.NOT_FOUND))
+                    test.eq(required_err:details().group_id, gone)
+
+                    save(true)
+                    assert(trigger.trigger())
+                    answers_with_role("after the role is enabled again")
+                end)
+                assert(store.delete(gone_slug))
+                test.is_true(assert(registry.apply_version(original)))
+                assert(trigger.trigger())
+                if not ok then error(failure) end
+            end)
+        end
         for _, projected in ipairs({false, true}) do
             test.it("resolves source compositions before projection: " .. tostring(projected), function()
                 local original = assert(registry.current_version())

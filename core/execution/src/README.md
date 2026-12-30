@@ -7,13 +7,13 @@ shared text normalization in `kickside/contract`.
 
 Requests authenticated with an MCP credential check current status and optional
 provider authority epochs through the Users-owned `kickside.contract:scope_resolver`.
-MCP captures the issuing native policy ids and security groups for new credentials,
-and reconstructs that finite scope together with its control-plane denies. Component
-subtree restrictions and dispatcher tool ceilings only narrow authority. Access
-expansion requires normal reissue. A policy or role that is narrowed or removed
-narrows the credential on its next request, and the access returns with the policy
-or role. A credential ends only through revocation, expiry, or the end of its
-account's authority epoch.
+MCP records the issuing native policy ids and security groups with a new credential.
+Each request runs with the policies its account holds then, together with MCP's
+control-plane denies. Component subtree restrictions and dispatcher tool ceilings only
+narrow authority. Access added to a policy or role reaches the credential on its next
+request, within the credential's own tools and restrictions; access that is taken away
+stops on the next request and returns with the policy or role. A credential ends only
+through revocation, expiry, or the end of its account's authority epoch.
 
 `execution_identity.capture_authority(identity)` checks canonical admission and the
 ambient issuing actor, then returns `{policy_ids, groups, epochs?}`. The durable
@@ -25,11 +25,11 @@ retain their existing behavior. Legacy credentials without snapshots bind to the
 initial epochs; unavailable historical issuing policies cannot be reconstructed.
 
 Users owns the durable generations and advances them in password, changed-status,
-disable and deletion transactions. Role and policy changes leave them unchanged. Deletion retains generation tombstones. Normal
-logout-all remains independent of durable MCP credentials. Snapshot resolution uses
-the optional `authority_only` hint to avoid materializing current group policies;
-status and membership checks remain active. No runtime-private
-session record is rewritten.
+disable and deletion transactions. Role and policy changes leave them unchanged.
+Deletion retains generation tombstones. Normal logout-all remains independent of
+durable MCP credentials. Snapshot resolution uses the optional `authority_only` hint to
+avoid materializing current group policies; status and membership checks remain active.
+No runtime-private session record is rewritten.
 
 `execution_identity.authorize(identity, opts)` validates a declared principal through
 that same Users resolver and applies live credential/link restrictions. It returns

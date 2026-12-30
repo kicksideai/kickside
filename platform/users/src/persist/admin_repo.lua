@@ -138,7 +138,7 @@ function M.update(identifier, update_data, groups)
             return abort(db, tx, consts.new_error(consts.ERROR_CODE.DB_OPERATION_FAILED, { message = consts.ERROR.DB_OPERATION_FAILED .. ": account changed during membership classification" }))
         end
 
-        local sessions_revoked = nil
+        local sessions_revoked = 0
         if next(update_data) ~= nil then
             local updated, update_err = user_lifecycle_repo.update_in(tx, current.user_id, update_data)
             if update_err then return abort(db, tx, update_err) end
@@ -149,7 +149,6 @@ function M.update(identifier, update_data, groups)
             local replace_err
             group_result, replace_err = user_group_sources_repo.replace_in(tx, current.user_id, groups, group_preflight)
             if replace_err then return abort(db, tx, replace_err) end
-            sessions_revoked = sessions_revoked or group_result.sessions_revoked
         end
 
         local ok, commit_err = finish(db, tx)
