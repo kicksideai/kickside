@@ -324,9 +324,10 @@ return {run = test.run_cases(function()
         end)
 
         test.it("takes the administrator role away without ending the sign-in or the token", function()
+            local session = administrator.session
             succeed(request("PUT", "/api/users/" .. administrator.id .. "/groups", operator, {groups = {BASE}}))
             continues(administrator, NONE, "after losing the administrator role")
-            local listing = request("GET", "/api/users", administrator.session)
+            local listing = request("GET", "/api/users", session)
             test.eq(listing.status_code, 403, tostring(listing.body))
         end)
 
