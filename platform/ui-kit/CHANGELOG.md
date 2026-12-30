@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.7](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.6...ui-kit-v1.8.7) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [1.8.6](https://github.com/kicksideai/kickside/compare/ui-kit-v1.8.5...ui-kit-v1.8.6) (2026-12-29)
 
 

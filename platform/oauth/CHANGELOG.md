@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.60](https://github.com/kicksideai/kickside/compare/oauth-v0.1.59...oauth-v0.1.60) (2026-12-30)
+
+
+### Features
+
+* **oauth:** support declarative oauth_callback_params allowlist ([#1645](https://github.com/kicksideai/kickside/issues/1645)) ([b741611](https://github.com/kicksideai/kickside/commit/b741611b1c686f7299896a30c0a236ead949f532))
+
 ## [0.1.59](https://github.com/kicksideai/kickside/compare/oauth-v0.1.58...oauth-v0.1.59) (2026-12-27)
 
 

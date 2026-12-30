@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.48](https://github.com/kicksideai/kickside/compare/transfer-v0.1.47...transfer-v0.1.48) (2026-12-30)
+
+
+### Bug Fixes
+
+* **transfer,models,workflows:** service_only scratch boundary, ProviderRow tooltips, and Draft run origin ([#1639](https://github.com/kicksideai/kickside/issues/1639)) ([c0e90f1](https://github.com/kicksideai/kickside/commit/c0e90f145228bac80d5b76d5f5931f686fc15d19))
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.1.47](https://github.com/kicksideai/kickside/compare/transfer-v0.1.46...transfer-v0.1.47) (2026-12-29)
 
 

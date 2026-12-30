@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.132](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.131...knowledge-v0.1.132) (2026-12-30)
+
+
+### Features
+
+* **inbox,knowledge:** notices as steps to tick off, knowledge base descriptions on hover ([#1302](https://github.com/kicksideai/kickside/issues/1302)) ([b56f859](https://github.com/kicksideai/kickside/commit/b56f859177e8b42fd21a2bc7362016941bf61c45))
+
+
+### Bug Fixes
+
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.1.131](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.130...knowledge-v0.1.131) (2026-12-28)
 
 

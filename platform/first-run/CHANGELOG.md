@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.15](https://github.com/kicksideai/kickside/compare/first-run-v0.1.14...first-run-v0.1.15) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.1.14](https://github.com/kicksideai/kickside/compare/first-run-v0.1.13...first-run-v0.1.14) (2026-12-29)
 
 
