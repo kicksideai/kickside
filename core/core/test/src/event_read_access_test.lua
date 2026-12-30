@@ -117,14 +117,14 @@ local function execute(query: string, args: table)
     db:release()
     test.is_nil(err)
 end
-local function claim_projection(registration: table): table
+local function claim_projection(registration: table, lease_for: string?): table
     local db = assert(sql.get("app:db"))
     local dialect = assert(db:type())
     local tx = assert(db:begin())
     local token = uuid.v4()
     local now = time.now():utc()
     local lease = assert(claim.lease_row(tx, dialect, registration.job_id, token,
-        now:add("45s"):format_rfc3339(), now:format_rfc3339()))
+        now:add(lease_for or "45s"):format_rfc3339(), now:format_rfc3339()))
     assert(tx:commit())
     assert(db:release())
     return {
@@ -2209,9 +2209,20 @@ M.run = test.run_cases(function()
     end)
 end)
 
--- Instrument the broker and fold commit in the harness registry. Both engines
--- run the production await implementation with independent caller coroutines.
-local function instrument_load(cursor_id: string, topic: string, fold_topic: string, wake_topic: string): ()
+local LOAD_CALLERS, LOAD_GROUPS, LOAD_FOLDS = 10000, 50, 4
+local LOAD_COHORT = LOAD_CALLERS // LOAD_FOLDS
+local LOAD_MEMORY = 4 * 1024 * 1024 * 1024
+-- The broker's floor between two refresh reads of one cursor.
+local REFRESH_NS = 250000000
+-- An observation token is valid for 15 minutes. Callers wait that long, so the
+-- folds decide when a caller returns.
+local LOAD_WAIT_NS = "900000000000"
+
+-- Instrument the broker, the callers' wait and the fold commit in the harness
+-- registry. Both engines run the production await implementation with
+-- independent caller coroutines.
+local function instrument_load(cursor_id: string, topic: string, fold_topic: string, wake_topic: string,
+    recheck_topic: string): ()
     local changes = assert(registry.snapshot()):changes()
     changed_source(changes, BROKER_ENTRY, function(data: table)
         local function insert(at: string, code: string): ()
@@ -2219,39 +2230,67 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
             assert(start and finish, "broker probe site is present")
             data.source = data.source:sub(1, finish) .. "\n" .. code .. "\n" .. data.source:sub(finish + 1)
         end
+        insert('local COMMIT = "kickside.core.threads:cursor_committed"',
+            "local answered = {covered = 0, other = 0}")
+        insert('    local sent, send_err = process.send(waiter.reply_pid, waiter.reply_topic, body)', [[
+            if body.terminal and sent and not send_err then
+                local kind = body.kind == "covered" and "covered" or "other"
+                answered[kind] = answered[kind] + 1
+            end
+        ]])
         local diagnostic = string.format([[
         local watch_cursor, diagnostic_topic, observer = %q, %q, %q
-        local reads, wakes = 0, 0
-        local function report(phase, seq)
+        local reads, wakes, registered, notices, opened = 0, 0, 0, 0, 0
+        local function report(phase, seq, checked_at)
             process.send(observer, diagnostic_topic, {
                 phase = phase, reads = reads, wakes = wakes, waiters = #deadlines.entries,
                 cursors = #checks.entries, seq = seq, pid = tostring(process.pid()),
-                at = time.now():unix_nano(),
+                registered = registered, notices = notices, opened = opened,
+                covered = answered.covered, other = answered.other,
+                checked_at = checked_at, at = time.now():unix_nano(),
                 empty = next(waiters) == nil and next(freshness) == nil,
             })
         end
         report("start")
     ]], cursor_id, topic, tostring(process.pid()))
         insert('    local checks = index("check_at")', diagnostic)
+        insert('            freshness[id] = freshness[id] or {}',
+            '            if id == watch_cursor then opened = opened + 1 end')
         insert('        local current, err = read_progress(cursor)',
             '        if cursor.id == watch_cursor then reads = reads + 1 end')
-        insert('                    cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
-            '                    wakes = wakes + 1; report("wake")')
-        insert('        add(request, now)', [[
-            if #deadlines.entries == 10000 then
-                report("admitted")
-            elseif #deadlines.entries == 5000 or #deadlines.entries == 9900 then
-                report("admission_percentile", #deadlines.entries)
-            elseif #deadlines.entries % 1000 == 0 then
-                report("admission_progress", #deadlines.entries)
-            end
-        ]])
+        insert('                    -- Notices only schedule a read. Replies prove committed state.',
+            '                    if cursor.id == watch_cursor then notices = notices + 1 end')
+        insert('                        cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
+            '                        wakes = wakes + 1; report("wake")')
+        insert('        add(request, now)', string.format([[
+            registered = registered + 1
+            if registered %% %d == 0 then report("registered") end
+        ]], LOAD_CALLERS // 100))
         local settle = '        if not first then return end'
-        data.source = data.source:gsub(settle, [[
+        local count
+        data.source, count = data.source:gsub(settle, [[
             if cursor.id == watch_cursor then
-                report(first and "checked" or "drained", current and current.last_seq)
+                report(first and "checked" or "drained", current and current.last_seq, checked_at)
             end
     ]] .. settle, 1)
+        test.eq(count, 1)
+        data.source, count = data.source:gsub("now %+ 30000000000", "now + " .. LOAD_WAIT_NS)
+        test.eq(count, 1)
+    end)
+    changed_source(changes, "kickside.core.threads:await_projection_method", function(data: table)
+        local count
+        data.source, count = data.source:gsub("SERVER_BOUND_NS = 30000000000", "SERVER_BOUND_NS = " .. LOAD_WAIT_NS)
+        test.eq(count, 1)
+        local modules = {}
+        for index, name in ipairs(data.modules) do modules[index] = name end
+        modules[#modules + 1] = "process"
+        data.modules = modules
+        local site = "    local function recheck(): (readers.Snapshot?, error?)"
+        local _, finish = data.source:find(site, 1, true)
+        assert(finish, "caller probe site is present")
+        data.source = data.source:sub(1, finish) .. string.format([[
+            require("process").send(%q, %q, true)
+        ]], tostring(process.pid()), recheck_topic) .. data.source:sub(finish + 1)
     end)
     changed_source(changes, "kickside.core.projections.persist:writer", function(data: table)
         local modules = {}
@@ -2287,47 +2326,76 @@ local function instrument_load(cursor_id: string, topic: string, fold_topic: str
 end
 
 function M.load_fold(registration: table): (table?, error?)
-    return run_projection(registration)
+    return invoke.run(claim_projection(registration, "24h"))
 end
 
-local function broker_sample(inbox: any, phase: string, bound: string, seq: number?, previous_pid: string?,
-    clients: table?): table
-    local timer = time.after(bound)
-    local events = clients and process.events() or nil
-    local cases = {inbox:case_receive(), timer:case_receive()}
-    if events then cases[#cases + 1] = events:case_receive() end
-    local last: table? = nil
-    while true do
-        local selected = channel.select(cases)
-        if selected.channel == inbox then
-            last = selected.value
-            if last.phase == phase and (seq == nil or last.seq == seq) and last.pid ~= previous_pid then
-                return last
-            end
-        elseif selected.channel == timer then
-            error("broker does not report " .. phase .. " within " .. bound .. ". Last sample " .. assert(json.encode(last)))
-        else
-            local event = selected.value
-            if clients and event.kind == process.event.EXIT and clients[tostring(event.from)] then
-                test.is_nil(event.result.error)
-                test.is_true(event.result.value == nil, "client group exits before the fold")
+-- Everything a load scenario waits for arrives as a message: broker reports,
+-- wake transactions, caller rechecks and process exits. The entry's timeout
+-- ends a run whose messages stop.
+local function load_events(inbox: any, wake_transactions: any, rechecks: any): table
+    local outcomes = process.events()
+    local cases = {inbox:case_receive(), wake_transactions:case_receive(), rechecks:case_receive(),
+        outcomes:case_receive()}
+    local seen = {sessions = {}, groups = {}, results = {}, down = {}, wake_transactions = 0, folding = 0, last = nil}
+
+    local function within_budget(report: table): ()
+        local session = seen.sessions[report.pid]
+        test.is_true(report.notices <= seen.folding, "a fold gives the broker at most one notice")
+        local refreshes = math.floor((report.at - session.at) / REFRESH_NS)
+        test.is_true(report.reads <= report.notices + report.opened + refreshes,
+            "waiters share the broker's reads: " .. assert(json.encode(report)))
+    end
+
+    function seen.follow(done: () -> boolean): ()
+        while not done() do
+            local selected = channel.select(cases)
+            local value = selected.value
+            if selected.channel == inbox then
+                if value.phase == "start" then seen.sessions[value.pid] = {at = value.at} end
+                local session = seen.sessions[value.pid]
+                if session then
+                    session.last = value
+                    within_budget(value)
+                    test.eq(value.waiters, value.registered - value.covered - value.other,
+                        "every registration is held until its one answer")
+                    test.eq(value.other, 0, "callers are answered by coverage")
+                    seen.last = value
+                end
+            elseif selected.channel == wake_transactions then
+                if value == "drained" then seen.wakes_drained = true
+                else seen.wake_transactions = seen.wake_transactions + 1 end
+            elseif selected.channel == rechecks then
+                test.eq(value, "drained", "a caller waits for its answer without another read")
+                seen.rechecks_drained = true
+            elseif value.kind == process.event.EXIT or value.kind == process.event.MONITOR_DOWN then
+                local pid = tostring(value.from)
+                seen.down[pid] = true
+                if seen.groups[pid] then
+                    seen.groups[pid] = nil
+                    test.is_nil(value.result.error)
+                    test.eq(seen.folding, LOAD_FOLDS, "client group exits before its last fold")
+                    for n, result in ipairs(value.result.value) do
+                        test.is_true(result.covered)
+                        seen.results[#seen.results + 1] = {fold = (n - 1) % LOAD_FOLDS + 1, at = result.returned_at}
+                    end
+                end
             end
         end
     end
+    return seen
 end
 
 M.run_load = test.run_cases(function()
     test.describe("Projection freshness load", function()
-        local version, inbox, folds, wake_transactions
+        local version, inbox, folds, wake_transactions, rechecks
         local started = {}
         local memory_limit, gc_percent, postgres
         local audit = "load_dispatch_" .. uuid.v4():gsub("-", "")
         test.before_all(function()
             -- Public dispatch holds a Lua worker per caller for this load test.
             memory_limit = assert(system.memory.get_limit())
-            local load_limit = 4 * 1024 * 1024 * 1024
-            if memory_limit >= 0 and memory_limit < load_limit then
-                assert(system.memory.set_limit(load_limit))
+            if memory_limit >= 0 and memory_limit < LOAD_MEMORY then
+                assert(system.memory.set_limit(LOAD_MEMORY))
             end
             gc_percent = assert(system.gc.set_percent(200))
             local db = assert(sql.get("app:db"))
@@ -2352,11 +2420,12 @@ M.run_load = test.run_cases(function()
             execute("DROP TABLE IF EXISTS " .. audit, {})
         end)
         test.after_each(function()
-            for pid in pairs(started) do process.terminate(pid) end
+            for _, pid in ipairs(started) do process.terminate(pid) end
             started = {}
             if inbox then process.unlisten(inbox); inbox = nil end
             if folds then process.unlisten(folds); folds = nil end
             if wake_transactions then process.unlisten(wake_transactions); wake_transactions = nil end
+            if rechecks then process.unlisten(rechecks); rechecks = nil end
             if version then assert(registry.apply_version(version)); version = nil end
             clear_fixtures()
         end)
@@ -2379,92 +2448,111 @@ M.run_load = test.run_cases(function()
                     })).token or write.token
                 end
                 execute("UPDATE kickside_job SET scheduled_at=$1 WHERE id=$2",
-                    {time.now():add("10m"):format_rfc3339(), registration.job_id})
+                    {time.now():add("24h"):format_rfc3339(), registration.job_id})
                 local topic = "test.freshness.load." .. uuid.v7()
                 inbox = assert(process.listen(topic))
                 local fold_topic = topic .. ".fold"
                 folds = assert(process.listen(fold_topic))
                 local wake_topic = topic .. ".wake"
                 wake_transactions = assert(process.listen(wake_topic))
+                local recheck_topic = topic .. ".recheck"
+                rechecks = assert(process.listen(recheck_topic))
+                local seen = load_events(inbox, wake_transactions, rechecks)
                 version = assert(registry.current_version())
-                local previous = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
-                instrument_load(registration.cursor_id, topic, fold_topic, wake_topic)
-                local _, terminate_err = process.terminate(previous)
-                if terminate_err and not errors.is(terminate_err, errors.NOT_FOUND) then error(terminate_err) end
-                local before = broker_sample(inbox, "start", "12s", nil, previous)
+                local previous = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
+                instrument_load(registration.cursor_id, topic, fold_topic, wake_topic, recheck_topic)
+                if previous then
+                    local _, terminate_err = process.terminate(previous)
+                    if terminate_err and not errors.is(terminate_err, errors.NOT_FOUND) then error(terminate_err) end
+                end
+                seen.follow(function(): boolean
+                    return seen.last ~= nil and seen.last.phase == "start" and seen.last.pid ~= tostring(previous)
+                end)
+                local before = seen.last
                 test.eq(before.waiters, 0)
                 test.eq(before.cursors, 0)
                 test.is_true(before.empty)
 
+                assert(system.gc.collect())
                 local memory_before = assert(system.memory.stats()).heap_alloc
                 local launched_at = time.now():unix_nano()
-                local outcomes = process.events()
-                for group = 1, 50 do
-                    local pid = assert(process.spawn_monitored("event.read.test:freshness_load_clients", "app:processes",
-                        {thread_id = id, tokens = tokens, reader = head and READER or nil}))
-                    started[tostring(pid)] = true
-                    time.sleep("20ms")
+                for _ = 1, LOAD_GROUPS do
+                    local pid = tostring(assert(process.spawn_monitored("event.read.test:freshness_load_clients",
+                        "app:processes", {thread_id = id, tokens = tokens, reader = head and READER or nil})))
+                    started[#started + 1] = pid
+                    seen.groups[pid] = true
                 end
-                local admission_p50 = broker_sample(inbox, "admission_percentile", "25s", 5000, nil, started)
-                local admission_p99 = broker_sample(inbox, "admission_percentile", "25s", 9900, nil, started)
-                local admitted = broker_sample(inbox, "admitted", "25s", nil, nil, started)
-                test.eq(admitted.waiters, 10000)
+                local function admitted(count: integer): table
+                    seen.follow(function(): boolean return seen.last.registered >= count end)
+                    return seen.last
+                end
+                local admission_p50, admission_p99 = admitted(LOAD_CALLERS // 2), admitted(LOAD_CALLERS * 99 // 100)
+                local parked = admitted(LOAD_CALLERS)
+                test.eq(parked.registered, LOAD_CALLERS)
+                test.eq(parked.waiters, LOAD_CALLERS)
+                assert(system.gc.collect())
                 local memory_parked = assert(system.memory.stats()).heap_alloc
-                local requested = slot_state(registration.job_id).dispatch_requested_at
-                local wake_deadline = time.now():add("2s")
-                while not head and not requested and time.now():before(wake_deadline) do
-                    time.sleep("5ms")
-                    requested = slot_state(registration.job_id).dispatch_requested_at
+                test.is_true(memory_parked <= LOAD_MEMORY, "parked callers fit the load's memory")
+                if head then
+                    test.is_nil(slot_state(registration.job_id).dispatch_requested_at)
+                else
+                    seen.follow(function(): boolean
+                        test.is_true(seen.last.reads < 2 or seen.last.wakes > 0, "a refresh offers the wake to a writer")
+                        return seen.wake_transactions > 0
+                            and slot_state(registration.job_id).dispatch_requested_at ~= nil
+                    end)
                 end
-                if head then test.is_nil(requested) else test.not_nil(requested) end
-                local current_broker = assert(process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT))
                 local first_session = {reads = 0, wakes = 0}
-                local per_fold, checked = {}, admitted.reads
-                for slot = 1, 4 do
-                    if slot == 2 and restart then assert(process.terminate(current_broker)) end
+                local per_fold, reads = {}, seen.last.reads
+                for slot = 1, LOAD_FOLDS do
+                    if slot == 2 and restart then
+                        local broker = seen.last.pid
+                        assert(process.monitor(broker))
+                        assert(process.terminate(broker))
+                        seen.follow(function(): boolean return seen.down[broker] end)
+                        seen.follow(function(): boolean return seen.last.pid ~= broker end)
+                        first_session = seen.sessions[broker].last
+                    end
+                    seen.folding = slot
                     local run = assert(funcs.call("event.read.test:freshness_load_fold", registration))
-                    local committed = receive_notice(folds)
+                    test.eq(run.last_seq, slot + 1)
+                    local committed = folds:receive()
                     test.eq(committed.seq, slot + 1)
                     commits[slot] = committed.committed_at
-                    test.eq(run.last_seq, slot + 1)
-                    if slot < 4 and (not restart or slot == 1) then
-                        local sample = broker_sample(inbox, "checked", "8s", slot + 1)
-                        local fold_reads = sample.reads - checked
-                        test.is_true(fold_reads <= 16)
-                        per_fold[slot] = fold_reads
-                        checked = sample.reads
-                        if restart then first_session = sample end
+                    if not restart or slot == 1 then
+                        -- The first read that starts after the commit answers exactly this fold's callers.
+                        seen.follow(function(): boolean
+                            return seen.last.checked_at ~= nil
+                                and (seen.last.seq == slot + 1 or seen.last.checked_at > commits[slot])
+                        end)
+                        test.eq(seen.last.seq, slot + 1)
+                        test.eq(seen.last.covered, slot * LOAD_COHORT)
+                        test.eq(seen.last.waiters, LOAD_CALLERS - slot * LOAD_COHORT)
+                        per_fold[slot], reads = seen.last.reads - reads, seen.last.reads
                     end
                 end
 
+                seen.follow(function(): boolean return next(seen.groups) == nil end)
+                test.eq(#seen.results, LOAD_CALLERS)
                 local samples = {}
-                local timer = time.after("30s")
-                while next(started) do
-                    local selected = channel.select({outcomes:case_receive(), timer:case_receive()})
-                    test.eq(selected.channel, outcomes, "the callers finish")
-                    local event = selected.value :: process.Event
-                    local pid = tostring(event.from)
-                    if event.kind == process.event.EXIT and started[pid] then
-                        started[pid] = nil
-                        test.is_nil(event.result.error)
-                        for n, result in ipairs(event.result.value) do
-                            test.is_true(result.covered)
-                            samples[#samples + 1] = math.max(0,
-                                (result.returned_at - commits[(n - 1) % 4 + 1]) / 1000000)
-                        end
-                    end
+                for n, result in ipairs(seen.results) do
+                    samples[n] = math.max(0, (result.at - commits[result.fold]) / 1000000)
                 end
-                test.eq(#samples, 10000)
                 table.sort(samples)
-                local after = broker_sample(inbox, "drained", "3s")
+                local expected = restart and LOAD_CALLERS - LOAD_COHORT or LOAD_CALLERS
+                seen.follow(function(): boolean
+                    return seen.last.phase == "drained" and seen.last.covered >= expected
+                end)
+                local after = seen.last
+                test.eq(after.registered, expected, "each caller registers once with a broker")
+                test.eq(after.covered, expected)
                 test.eq(after.waiters, 0)
                 test.eq(after.cursors, 0)
                 test.is_true(after.empty)
-                local wake_count = 0
                 assert(process.send(tostring(process.pid()), wake_topic, "drained"))
-                while receive_notice(wake_transactions) ~= "drained" do
-                    wake_count = wake_count + 1
-                end
+                assert(process.send(tostring(process.pid()), recheck_topic, "drained"))
+                seen.follow(function(): boolean return seen.wakes_drained and seen.rechecks_drained end)
+                local wake_count = seen.wake_transactions
                 local wake_offers = after.wakes + first_session.wakes
                 if head then
                     test.eq(wake_count, 0)
@@ -2479,15 +2567,13 @@ M.run_load = test.run_cases(function()
                 assert(db:release())
                 local committed_wakes = tonumber(publications[1].total)
                 test.eq(committed_wakes, head and 0 or 1, "only the write cohort publishes a durable dispatch request")
-                test.is_true(after.reads + first_session.reads < 120)
-                if not restart then per_fold[4] = after.reads - checked end
-                local metrics = assert(json.encode({waiters = #samples, restart = restart, broker_before = before,
+                local metrics = assert(json.encode({waiters = #seen.results, restart = restart, broker_before = before,
                     broker_after = after, broker_before_restart = first_session, folds = #commits,
                     reads_between_folds = per_fold, p50_ms = samples[5000], p99_ms = samples[9900],
                     wake_transactions = wake_count, wake_offers = wake_offers, committed_wakes = committed_wakes,
                     admission_p50_ms = (admission_p50.at - launched_at) / 1000000,
                     admission_p99_ms = (admission_p99.at - launched_at) / 1000000,
-                    admission_all_ms = (admitted.at - launched_at) / 1000000,
+                    admission_all_ms = (parked.at - launched_at) / 1000000,
                     runtime_heap_before = memory_before, runtime_heap_parked = memory_parked,
                     runtime_heap_after = assert(system.memory.stats()).heap_alloc}))
                 local storage = assert(require("fs").get("app:uploads"))
