@@ -13,6 +13,7 @@ entries:
     imports:
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers
+      registry_nav: kickside.ui:registry_nav
       nav_badges: kickside.ui:nav_badges
       splash: kickside.ui:splash
       ui_types: kickside.ui:types

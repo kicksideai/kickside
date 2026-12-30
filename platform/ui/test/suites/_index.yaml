@@ -314,6 +314,11 @@ entries:
     modules: [funcs, security, contract]
     imports: {test: wippy.test:test, shell: kickside.ui:shell_discovery, ui_types: kickside.ui:types,
       policy_composition: kickside.security:policy_composition}
+  - name: shell_declared_nav_probe
+    kind: function.lua
+    source: file://shell_declared_nav_probe.lua
+    method: run
+    imports: {registry_nav: kickside.ui:registry_nav}
   - name: nav.gated_fixture
     kind: registry.entry
     meta: {type: ui.nav_item, path: /gated-fixture, route_name: gated_fixture, title: Gated fixture}
@@ -353,6 +358,7 @@ entries:
       security: kickside.ui:nav_caller
       http: kickside.ui:nav_http
       contract: kickside.ui:nav_settings_failure
+      registry_nav: kickside.ui:registry_nav
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers
       nav_badges: kickside.ui:nav_badges
@@ -368,6 +374,52 @@ entries:
       test: wippy.test:test
       nav_subject: kickside.ui:nav_subject
       nav_settings_failure: kickside.ui:nav_settings_failure
+
+  - name: nav_declared_fixture
+    kind: library.lua
+    source: file://nav_declared_fixture.lua
+    imports:
+      ui_types: kickside.ui:types
+  - name: nav_declared_security
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_http
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_registry_nav
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_splash
+    kind: library.lua
+    source: file://nav_declared_seam.lua
+    imports: {fixture: kickside.ui:nav_declared_fixture}
+  - name: nav_declared_subject
+    kind: library.lua
+    source: file://nav_subject.lua
+    modules: [registry, logger]
+    imports:
+      security: kickside.ui:nav_declared_security
+      http: kickside.ui:nav_declared_http
+      contract: kickside.ui:nav_declared_fixture
+      registry_nav: kickside.ui:nav_declared_registry_nav
+      splash: kickside.ui:nav_declared_splash
+      nav: kickside.ui:nav
+      nav_providers: kickside.ui:nav_providers
+      nav_badges: kickside.ui:nav_badges
+      ui_types: kickside.ui:types
+      branding: kickside.ui:branding
+  - name: nav_declared_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_ui_nav}
+    source: file://nav_declared_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      nav_declared_subject: kickside.ui:nav_declared_subject
+      nav_declared_fixture: kickside.ui:nav_declared_fixture
 
   - name: nav_caller
     kind: library.lua

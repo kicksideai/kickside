@@ -20,13 +20,15 @@ local function define_tests()
                 for _, entry in ipairs(entries) do visible[entry.id] = true end
                 test.eq(visible["kickside.ui:tab.gated_fixture"] == true, not denied)
                 test.is_true(visible["kickside.ui:tab.appearance"] == true)
-                local listed, list_err = funcs.new():with_actor(actor):with_scope(security.new_scope(policies))
-                    :call("kickside.ui:shell_nav_probe")
-                test.is_nil(list_err)
-                local routes = {}
-                for _, item in ipairs(listed.items) do routes[item.id] = item end
-                test.eq(routes["kickside.ui:nav.gated_fixture"] ~= nil, not denied)
-                if not denied then test.is_nil(routes["kickside.ui:nav.gated_fixture"].access) end
+                for _, probe in ipairs({"kickside.ui:shell_nav_probe", "kickside.ui:shell_declared_nav_probe"}) do
+                    local listed, list_err = funcs.new():with_actor(actor):with_scope(security.new_scope(policies))
+                        :call(probe)
+                    test.is_nil(list_err)
+                    local routes = {}
+                    for _, item in ipairs(listed.items) do routes[item.id] = item end
+                    test.eq(routes["kickside.ui:nav.gated_fixture"] ~= nil, not denied)
+                    if not denied then test.is_nil(routes["kickside.ui:nav.gated_fixture"].access) end
+                end
             end
         end)
 
