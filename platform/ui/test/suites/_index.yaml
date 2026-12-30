@@ -314,6 +314,11 @@ entries:
     modules: [funcs, security, contract]
     imports: {test: wippy.test:test, shell: kickside.ui:shell_discovery, ui_types: kickside.ui:types,
       policy_composition: kickside.security:policy_composition}
+  - name: shell_declared_nav_probe
+    kind: function.lua
+    source: file://shell_declared_nav_probe.lua
+    method: run
+    imports: {registry_nav: kickside.ui:registry_nav}
   - name: nav.gated_fixture
     kind: registry.entry
     meta: {type: ui.nav_item, path: /gated-fixture, route_name: gated_fixture, title: Gated fixture}
@@ -353,6 +358,7 @@ entries:
       security: kickside.ui:nav_caller
       http: kickside.ui:nav_http
       contract: kickside.ui:nav_settings_failure
+      registry_nav: kickside.ui:registry_nav
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers
       nav_badges: kickside.ui:nav_badges

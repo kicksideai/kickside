@@ -12,6 +12,7 @@ local security = require("security")
 local logger = require("logger"):named("kickside.ui.appearance")
 local nav = require("nav")
 local nav_providers = require("nav_providers")
+local registry_nav = require("registry_nav")
 local ui_types = require("ui_types")
 local branding = require("branding")
 local chat_appearance = require("chat_appearance")
@@ -181,7 +182,7 @@ local function nav_provider_port(actor: any, scope: any): (any?, any?)
         return future, nil
     end
 
-    return { bindings = bindings, start = start }, nil
+    return { declared = registry_nav.list, bindings = bindings, start = start }, nil
 end
 
 local function caller_locale(actor: any, scope: any): string
