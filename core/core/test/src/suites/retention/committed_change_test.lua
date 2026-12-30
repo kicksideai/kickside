@@ -39,6 +39,14 @@ local function make_thread(db: sql.DB, aged_events: integer): string
     return id
 end
 
+-- Stored events are immutable, so an aged copy replaces the thread's one event.
+local function store_aged(db: sql.DB, thread_id: string): ()
+    local event = assert(db:query("SELECT id,type,role,body,seq FROM kickside_event WHERE thread_id=$1", {thread_id}))[1]
+    execute(db, "DELETE FROM kickside_event WHERE id=$1", {event.id})
+    execute(db, [[INSERT INTO kickside_event (id,thread_id,type,role,body,seq,created_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7)]], {event.id, thread_id, event.type, event.role, event.body, event.seq, AGED})
+end
+
 local function register(db: sql.DB, thread_id: string): table
     return assert(projections.register_projection(db, thread_id, {kind = "committed-change",
         worker_ref = "func://app:test_count_worker", system_identity = true, start_seq = 0}))
@@ -109,11 +117,11 @@ local function define_tests()
             local db = assert(sql.get("app:db"))
             local id = make_thread(db, 0)
             local traversal = started(db)
-            local result, err = commit({operation = "append", thread_id = id, events = {{type = "test:event", body_json = "{}"}}})
+            local result, err = commit({operation = "append", thread_id = id,
+                events = {{type = "test:event", body_json = "{}", created_at = AGED}}})
             test.is_nil(err, tostring(err))
             test.eq(result.inserted, 1)
             test.eq(events(db, id), 1)
-            execute(db, "UPDATE kickside_event SET created_at=$2 WHERE thread_id=$1", {id, AGED})
             live_pass(db, traversal)
             test.eq(events(db, id), 0)
             db:release()
@@ -144,7 +152,7 @@ local function define_tests()
             test.is_true(result.purged)
             test.eq(result.notified[1], subscriber)
             test.eq(events(db, subscriber), 1)
-            execute(db, "UPDATE kickside_event SET created_at=$2 WHERE thread_id=$1", {subscriber, AGED})
+            store_aged(db, subscriber)
             live_pass(db, traversal)
             test.eq(events(db, subscriber), 0)
             db:release()
