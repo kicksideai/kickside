@@ -146,7 +146,7 @@ end
 local function module_policy(resources)
     local entry = assert(registry.get(MODULE))
     return {id = MODULE, kind = entry.kind, meta = entry.meta,
-        data = {policy = {actions = {"funcs.call", "access"}, resources = resources, effect = "allow"}}}
+        data = {policy = {actions = {"funcs.call", "registry.get", "access"}, resources = resources, effect = "allow"}}}
 end
 
 local function save_role(slug, policies, enabled)

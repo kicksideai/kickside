@@ -389,6 +389,10 @@ entries:
   meta: {type: tool, llm_alias: continuity_second}
   source: file://echo_tool.lua
   method: run
+- name: role_admin
+  kind: registry.entry
+  meta: {type: kickside.security.role}
+  role_id: app.security:admin
 - name: role_continuity_base
   kind: registry.entry
   meta: {type: kickside.security.role}
@@ -432,7 +436,7 @@ entries:
   meta:
     comment: Access that an installable module brings to the roles composing it.
   policy:
-    actions: [funcs.call, access]
+    actions: [funcs.call, registry.get, access]
     resources:
     - app:continuity_first
     - app:continuity_second
@@ -440,7 +444,7 @@ entries:
     effect: allow
 - name: continuity_module_second
   kind: security.policy
-  policy: {actions: funcs.call, resources: 'app:continuity_second', effect: allow}
+  policy: {actions: [funcs.call, registry.get], resources: 'app:continuity_second', effect: allow}
 - name: permission_continuity_test
   kind: function.lua
   source: file://permission_continuity_test.lua
