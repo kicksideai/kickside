@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.35](https://github.com/kicksideai/kickside/compare/settings-v0.3.34...settings-v0.3.35) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.3.34](https://github.com/kicksideai/kickside/compare/settings-v0.3.33...settings-v0.3.34) (2026-12-29)
 
 

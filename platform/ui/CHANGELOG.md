@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34](https://github.com/kicksideai/kickside/compare/ui-v0.2.33...ui-v0.2.34) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/ui-v0.2.32...ui-v0.2.33) (2026-12-25)
 
 

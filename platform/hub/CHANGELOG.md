@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.104](https://github.com/kicksideai/kickside/compare/hub-v0.1.103...hub-v0.1.104) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.1.103](https://github.com/kicksideai/kickside/compare/hub-v0.1.102...hub-v0.1.103) (2026-12-29)
 
 

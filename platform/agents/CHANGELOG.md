@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.46](https://github.com/kicksideai/kickside/compare/agents-v0.2.45...agents-v0.2.46) (2026-12-30)
+
+
+### Features
+
+* **agents:** support atomic batch trait_ids in Capabilities activate/deactivate ([#1562](https://github.com/kicksideai/kickside/issues/1562)) ([d67920a](https://github.com/kicksideai/kickside/commit/d67920ae18e0af66d3559e74e6e1237f5145e030))
+
+
+### Bug Fixes
+
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.2.45](https://github.com/kicksideai/kickside/compare/agents-v0.2.44...agents-v0.2.45) (2026-12-28)
 
 

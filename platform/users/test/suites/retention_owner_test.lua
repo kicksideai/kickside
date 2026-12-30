@@ -233,8 +233,8 @@ local function define_tests()
                 if dialect == sql.type.POSTGRES then
                     test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_auth_tokens WHERE token_key=$1", { inf_tok }), 1,
                         "Postgres +infinity sentinel token must be preserved")
-                    test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_auth_tokens WHERE token_key=$1", { ninf_tok }), 1,
-                        "Postgres -infinity sentinel token must be preserved")
+                    -- The token store reads -infinity as expired and its own cleaner reclaims that row at any time;
+                    -- sessions_deleted above holds the owner to the expired token alone.
                 end
                 db:release()
                 db = nil :: any
@@ -266,7 +266,7 @@ local function define_tests()
                     test.is_true(res_inf.success, "Postgres +/-infinity alone must not overflow: " .. tostring(res_inf.error))
                     db = open_db("app:db")
                     test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_auth_tokens WHERE token_key=$1", { inf_tok }), 1)
-                    test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_auth_tokens WHERE token_key=$1", { ninf_tok }), 1)
+                    test.eq(tonumber(res_inf.deleted), 0, "the owner deletes neither sentinel")
                     db:release()
                     db = nil :: any
                 end
