@@ -40,6 +40,20 @@ return {run = test.run_cases(function()
                 end
             end
         end
+        test.it("a committed change logs its failed notification with the cause", function()
+            for _, stage in ipairs({"call", ""}) do
+                fixture.reset(stage, errors.new({kind = errors.UNAVAILABLE, message = "node is not available", retryable = true}), nil)
+                local change = {kind = "events_appended", thread_ids = {"thread"}}
+                notifier.notify_committed(change)
+                test.eq(fixture.calls, 1)
+                test.eq(fixture.sent_data, change)
+                test.eq(#fixture.warnings, stage == "call" and 1 or 0)
+                if stage == "call" then
+                    test.eq(fixture.warnings[1].fields.kind, "events_appended")
+                    test.contains(fixture.warnings[1].fields.error, "node is not available")
+                end
+            end
+        end)
         test.it("retains absent-process boot recovery", function()
             fixture.reset("", nil, nil)
             local delivered, err = notifier.deliver({})

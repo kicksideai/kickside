@@ -1,8 +1,14 @@
 local process = require("process")
-local M = {stage = "", source = nil, pid = nil, lookups = 0, sends = 0, real = false}
+local M: any = {stage = "", source = nil, pid = nil, lookups = 0, sends = 0, real = false, calls = 0, warnings = {}}
 function M.reset(stage: string, source: any, pid: any, real: boolean?)
     M.stage, M.source, M.pid, M.real = stage, source, pid, real == true
-    M.lookups, M.sends = 0, 0
+    M.lookups, M.sends, M.calls, M.warnings = 0, 0, 0, {}
+end
+function M.call(_target: string, change: any): (any, error?)
+    M.calls = M.calls + 1
+    M.sent_data = change
+    if M.stage == "call" then return nil, M.source end
+    return true, nil
 end
 function M.lookup(name: string, consistency: any): (any, error?)
     M.lookups = M.lookups + 1

@@ -72,7 +72,7 @@ entries:
     meta:
       comment: Wake the Core retention service after committed eligibility changes.
     source: file://notifier.lua
-    modules: [process, funcs]
+    modules: [process, funcs, logger]
 
   # Change delivery runs under the retention identity: producers commit
   # eligibility changes under their own actors and need no process messaging
@@ -103,7 +103,7 @@ entries:
       comment: Delivers one committed retention change to the registered sweeper process.
     source: file://notifier.lua
     method: deliver
-    modules: [process, funcs]
+    modules: [process, funcs, logger]
     security:
       actor:
         id: kickside.core.retention:notify
