@@ -124,6 +124,7 @@ function confirmRestore() {
     header: 'Restore as new draft',
     message: restoreDraftMessage(selected.value),
     rejectLabel: 'Cancel',
+    rejectProps: { severity: 'secondary', outlined: true },
     acceptLabel: 'Create new draft',
     accept: () => { void restoreAsDraft() },
   }

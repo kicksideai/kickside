@@ -85,7 +85,9 @@ export async function confirmSettingChange(s: DestructiveSetting, value: unknown
     return host.confirm({
       header: `Reduce ${title}?`,
       message: `${title}: ${String(s.value)} → ${String(value)}. Existing data outside the shorter retention window may be permanently deleted. This cannot be undone.`,
-      icon: 'tabler:alert-triangle', acceptLabel: action, rejectLabel: 'Cancel', acceptClass: 'p-button-danger',
+      icon: 'tabler:alert-triangle', acceptLabel: action, rejectLabel: 'Cancel',
+      acceptProps: { severity: 'danger' },
+      rejectProps: { severity: 'secondary', outlined: true },
     })
   }
   const intWindow = (v: unknown) => {
@@ -100,6 +102,8 @@ export async function confirmSettingChange(s: DestructiveSetting, value: unknown
   return host.confirm({
     header: `Reduce ${title}?`,
     message: `${title}: ${display(s.value, before)} → ${display(value, after)}. Existing data outside the shorter retention window may be permanently deleted. This cannot be undone.`,
-    icon: 'tabler:alert-triangle', acceptLabel: action, rejectLabel: 'Cancel', acceptClass: 'p-button-danger',
+    icon: 'tabler:alert-triangle', acceptLabel: action, rejectLabel: 'Cancel',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
 }

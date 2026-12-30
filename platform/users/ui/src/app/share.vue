@@ -194,7 +194,8 @@ async function revoke(row: AccessRow) {
       message: `Remove ${row.label}’s access to ${resource}?`,
       acceptLabel: 'Remove access',
       rejectLabel: 'Cancel',
-      acceptClass: 'p-button-danger kxs-revoke-accept',
+      acceptProps: { severity: 'danger' },
+      rejectProps: { severity: 'secondary', outlined: true },
       defaultFocus: 'reject',
     })
     if (accepted && dialogOpen.value && cfg.value.share_url === shareUrl) {

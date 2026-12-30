@@ -264,7 +264,8 @@ async function onDelete(s: Session) {
     icon: 'tabler:alert-triangle',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   try {

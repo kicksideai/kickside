@@ -128,6 +128,8 @@ const stopGuard = router.beforeEach(async (to, from) => {
       message: 'Leaving these settings will discard your draft.',
       acceptLabel: 'Discard changes',
       rejectLabel: 'Keep editing',
+      acceptProps: { severity: 'danger' },
+      rejectProps: { severity: 'secondary', outlined: true },
     })
   } finally {
     confirming = false

@@ -236,7 +236,8 @@ async function askDeleteProfile(profile: Profile) {
     icon: 'tabler:trash',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   await store.deleteProfile(profile.id)
@@ -250,7 +251,8 @@ async function askDeleteModel(model: ModelCard) {
     icon: 'tabler:trash',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   await store.deleteCard(model.name)

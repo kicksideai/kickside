@@ -126,7 +126,9 @@ async function askRevoke(row: WebhookRow) {
   const ok = await host.confirm({
     message: `Revoke “${row.label || row.webhook_id}”? The secret stops working and subscribed automations receive no further events. This can't be undone.`,
     header: 'Revoke webhook', icon: 'tabler:ban',
-    acceptLabel: 'Revoke', rejectLabel: 'Cancel', acceptClass: 'p-button-danger',
+    acceptLabel: 'Revoke', rejectLabel: 'Cancel',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   try {
@@ -151,7 +153,9 @@ async function askDelete(row: WebhookRow) {
   const ok = await host.confirm({
     message: `Remove “${row.label || row.webhook_id}”? This deletes the webhook and its endpoint. This can't be undone.`,
     header: 'Remove webhook', icon: 'tabler:trash',
-    acceptLabel: 'Remove', rejectLabel: 'Cancel', acceptClass: 'p-button-danger',
+    acceptLabel: 'Remove', rejectLabel: 'Cancel',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   try {
