@@ -148,6 +148,22 @@ return {run = test.run_cases(function()
             test.is_nil(next(handover.waiters))
         end)
 
+        test.it("ends a registration 30 seconds after admission when its deadline is later", function()
+            fixture.reset()
+            fixture.snapshot.last_seq = 0
+            register("capped", 90000000000)
+            enqueue("timer", nil, 30999999999)
+            enqueue("timer", nil, 31000000000)
+            enqueue("events", {kind = "outdated"})
+            local handover = assert(broker.main())
+            local ended = {}
+            for _, message in ipairs(fixture.replies) do
+                if message.terminal then ended[#ended + 1] = message.kind end
+            end
+            test.eq(table.concat(ended, ","), "uncovered")
+            test.is_nil(next(handover.waiters))
+        end)
+
         test.it("skips both stalled leaders in the same wake round", function()
             fixture.reset()
             fixture.snapshot.last_seq = 0

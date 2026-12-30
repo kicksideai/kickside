@@ -3,6 +3,7 @@ local time = require("time")
 local channel = require("channel")
 local contract = require("contract")
 local security = require("security")
+local process = require("process")
 
 local function main(args: table): (table?, error?)
     local definition = assert(contract.get("kickside.core:threads"))
@@ -26,8 +27,9 @@ local function main(args: table): (table?, error?)
             complete:send({error = err})
         end)
     end
-    for _ = 1, 200 do
+    for finished = 1, 200 do
         local result = complete:receive()
+        if finished == 1 then assert(process.send(args.observer, args.topic, {kind = "first answer"})) end
         if result.error then return nil, result.error end
     end
     return results, nil

@@ -63,7 +63,7 @@ entries:
     kind: process.lua
     source: file://freshness_load_clients.lua
     method: main
-    modules: [channel, time, contract, security]
+    modules: [channel, time, contract, security, process]
   - name: callback_fold
     kind: function.lua
     source: file://event_read_callback_worker.lua
