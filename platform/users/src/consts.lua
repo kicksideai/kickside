@@ -280,16 +280,33 @@ function consts.derive_scope(config, security_groups)
     return scope_id, is_admin, scope_groups
 end
 
+-- resolve_scope(config, groups, authority_only, signed_in) resolves the live
+-- authority of a person's stored roles. A stored role that is deleted or disabled
+-- gives no rights and no membership; a missing baseline is an error.
 function consts.resolve_scope(config, groups, authority_only, signed_in)
     local primary, is_admin, effective = consts.derive_scope(config, groups)
     if authority_only == true then
         effective = membership_groups(config, groups, signed_in == true)
     end
-    local resolved, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = effective})
+    local required, assigned = {}, {}
+    for _, group in ipairs(consts.with_baseline_group(config, {})) do required[group] = true end
+    for _, group in ipairs(consts.with_role_aliases(config, groups)) do
+        if not required[group] then assigned[#assigned + 1] = group end
+    end
+    local resolved, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = effective, assigned = assigned})
     if err then return nil, is_admin, effective, err end
     if type(resolved) ~= "table" or type(resolved.groups) ~= "table" or type(resolved.policy_ids) ~= "table" then
         return nil, is_admin, effective, errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "Security scope resolver returned no authority descriptor"})
+    end
+    local unavailable, live = {}, {}
+    for _, group in ipairs(resolved.unavailable or {}) do unavailable[group] = true end
+    if next(unavailable) then
+        for _, group in ipairs(groups) do
+            if not unavailable[group] then live[#live + 1] = group end
+        end
+        primary, is_admin = consts.derive_scope(config, live)
+        effective = membership_groups(config, live, authority_only ~= true or signed_in == true)
     end
     return primary, is_admin, effective, nil, resolved
 end

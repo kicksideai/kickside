@@ -10,6 +10,9 @@ local get_db = support.get_db
 local hash_password = support.hash_password
 local M = {}
 
+-- update_in writes account fields in the caller's transaction. A password or a
+-- status that differs from the stored one ends the person's sign-ins and
+-- delegations in that same transaction.
 function M.update_in(db, user_id, update_data)
     if not db then return nil, consts.new_error(consts.ERROR_CODE.DB_CONNECTION_FAILED) end
     if not user_id or user_id == "" then
@@ -74,15 +77,15 @@ function M.update_in(db, user_id, update_data)
         })
     end
 
+    local locked, lock_err = session_index.lock_accounts(db, { user_id })
+    if lock_err then return nil, lock_err end
+    local stored = locked[1]
+    if not stored then return nil, consts.new_error(consts.ERROR_CODE.USER_NOT_FOUND) end
     local executor = query:run_with(db)
     local result, err = executor:exec()
 
     if err then
         return nil, consts.propagate_error(err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED)
-    end
-
-    if result.rows_affected == 0 then
-        return nil, consts.new_error(consts.ERROR_CODE.USER_NOT_FOUND)
     end
 
     if bot then
@@ -92,10 +95,18 @@ function M.update_in(db, user_id, update_data)
         if audit_err then return nil, audit_err end
     end
 
+    local invalidated = nil
+    if update_data.password or (update_data.status and update_data.status ~= stored.status) then
+        local invalidate_err
+        invalidated, invalidate_err = session_index.invalidate_user_in(db, user_id, {revoke_delegations = true})
+        if invalidate_err then return nil, invalidate_err end
+    end
+
     return {
         user_id = user_id,
         updated = true,
-        rows_affected = result.rows_affected
+        rows_affected = result.rows_affected,
+        sessions_revoked = invalidated and invalidated.revoked or nil,
     }
 end
 
@@ -112,15 +123,6 @@ function M.update(user_id, update_data)
         tx:rollback()
         db:release()
         return nil, update_err
-    end
-    if update_data.password or update_data.status then
-        local invalidated, invalidate_err = session_index.invalidate_user_in(tx, user_id, {revoke_delegations = true})
-        if invalidate_err then
-            tx:rollback()
-            db:release()
-            return nil, invalidate_err
-        end
-        result.sessions_revoked = invalidated.revoked
     end
     local _, commit_err = tx:commit()
     if commit_err then

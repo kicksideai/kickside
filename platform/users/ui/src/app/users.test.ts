@@ -144,6 +144,26 @@ it('shows two roles and a +N chip listing the rest, the administrator role first
   expect(chips[2].attributes('title')).toBe('Role r3, Role r4, Role r5, Role r6')
 })
 
+it.each([
+  { change: 'name', field: '[aria-label="Full name"]', value: 'Renamed Admin', sent: { full_name: 'Renamed Admin' }, status: false },
+  { change: 'status', field: '[aria-label="Status"]', value: 'inactive', sent: { status: 'inactive' }, status: true },
+])('sends the account status only when it changes: $change', async ({ field, value, sent, status }) => {
+  const view = await mountWith(true)
+  vi.mocked(api.put).mockResolvedValue({ data: { success: true } } as Awaited<ReturnType<typeof api.put>>)
+  await view.get('button[aria-label="Edit Sam Admin"]').trigger('click')
+  await flushPromises()
+  const input = document.body.querySelector<HTMLInputElement | HTMLSelectElement>(field)!
+  input.value = value
+  input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'))
+  const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
+    .find(button => /^save/i.test(button.textContent?.trim() ?? ''))!
+  save.click()
+  await flushPromises()
+  const body = vi.mocked(api.put).mock.calls[0][1] as Record<string, unknown>
+  expect(body).toMatchObject(sent)
+  expect('status' in body).toBe(status)
+})
+
 it('shows the server reason when a save is refused', async () => {
   const view = await mountWith(true)
   const reason = 'The last active administrator cannot be removed, deactivated or deleted'

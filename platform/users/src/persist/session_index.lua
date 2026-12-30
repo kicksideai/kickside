@@ -204,8 +204,6 @@ local function invalidate_delegations_in(tx, user_id)
     return true, nil
 end
 
-M.invalidate_delegations_in = invalidate_delegations_in
-
 -- invalidate_user_in is deliberately usable from a caller's existing account
 -- mutation transaction. Update the generation first: that write takes the
 -- account lock, so concurrent mint attempts wait and then observe the new
@@ -267,8 +265,8 @@ function M.invalidate_user(user_id)
     return result, nil
 end
 
--- Explicit session invalidation keeps its existing allow-only contract. Custom
--- scope writes use fence_groups directly and always advance authority epochs.
+-- Whether the changed groups leave a member's authority covered by its current
+-- policies. Explicit session invalidation skips such members.
 local function authority_unchanged(tx, user_id, changed, options)
     local memberships, read_err = sql.builder.select("group_id"):from("app_user_groups")
         :where("user_id = ?", user_id):run_with(tx):query()

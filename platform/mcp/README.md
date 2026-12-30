@@ -46,7 +46,7 @@ commit regenerated tracked assets with the source.
 
 ## Use
 
-Create an MCP credential from **MCP**, choose allowed capabilities and resources, and copy its token once. Use the displayed endpoint and bearer token in the external client. Tool calls retain the credential’s authority ceiling and Component restrictions; changing group access can reduce or revoke authority. Use `kickside/mcp-client` for outbound connections to an external server.
+Create an MCP credential from **MCP**, choose allowed capabilities and resources, and copy its token once. Use the displayed endpoint and bearer token in the external client. Tool calls retain the credential’s authority ceiling and Component restrictions; module and role changes add or narrow its tools on the next request and never end it. A token ends through revocation, expiry, a password change, a changed account status, or disabling or deleting its owner. Use `kickside/mcp-client` for outbound connections to an external server.
 
 Tools that declare an `output_schema` must return a JSON object that conforms to
 that schema. MCP sends the object as `structuredContent` alongside its JSON text,

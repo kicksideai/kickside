@@ -20,14 +20,23 @@ local function list_error(values: any, field: string): error?
     if count ~= #values then return invalid(field .. " must be a dense array") end
     return nil
 end
--- resolve(groups, options?) -> {groups = {}, policy_ids}. Native group policies
+-- resolve(groups, options?) -> {groups = {}, policy_ids, unavailable}. Native group policies
 -- are always inlined, so callers never expand a group through the Runtime's
 -- group index. options.without_rows_of = <group> leaves out the stored rows that
 -- add permissions to that group (a role's original permissions).
+-- options.assigned lists the requested groups that are a person's stored roles:
+-- such a role that is deleted or disabled grants nothing and is named in the
+-- answer's unavailable list. Every other group must exist.
 function M.resolve(groups: any, options: any?): (any?, error?)
     local input_err = list_error(groups, "groups")
     if input_err then return nil, input_err end
     local excluded = type(options) == "table" and options.without_rows_of or nil
+    local assigned = {}
+    if type(options) == "table" and options.assigned ~= nil then
+        local assigned_err = list_error(options.assigned, "assigned")
+        if assigned_err then return nil, assigned_err end
+        for _, group in ipairs(options.assigned) do assigned[group] = true end
+    end
     local declarations, declaration_err = composition.composition_index(registry.find)
     if declaration_err then return nil, declaration_err end
     local scope_targeted
@@ -84,6 +93,14 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         active[group], visited[group] = nil, true
         return nil
     end
+    local required = {}
+    for _, group in ipairs(groups) do
+        if not assigned[group] then
+            local err = visit(group, 1)
+            if err then return nil, err end
+        end
+    end
+    for group in pairs(visited) do required[group] = true end
     for _, group in ipairs(groups) do
         local err = visit(group, 1)
         if err then return nil, err end
@@ -115,8 +132,11 @@ function M.resolve(groups: any, options: any?): (any?, error?)
             end
         end
     end
+    local unavailable = {}
     for group in pairs(visited) do
-        if not live[group] then
+        if not live[group] and not required[group] then
+            unavailable[group] = true
+        elseif not live[group] then
             return nil, errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy group not found",
                 details = {code = "group_not_found", group_id = group}})
         end
@@ -133,6 +153,6 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     if selection_err then return nil, selection_err end
     for _, id in ipairs(expanded) do granted[id] = true end
     for _, id in ipairs(selected) do granted[id] = true end
-    return {groups = {}, policy_ids = ids(granted)}, nil
+    return {groups = {}, policy_ids = ids(granted), unavailable = ids(unavailable)}, nil
 end
 return M

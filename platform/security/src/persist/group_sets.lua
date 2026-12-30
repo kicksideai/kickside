@@ -55,7 +55,7 @@ function M.current(name, revision)
 end
 
 -- mark_materialized records the registry revision only after that revision's
--- projection and any reduction fence complete. It never rewrites groups.
+-- projection completes. It never rewrites groups.
 function M.mark_materialized(names, revision)
     if type(names) ~= "table" then return nil, (errors.new({kind = errors.INVALID, retryable = false, message = "group set names are required"}) :: error) end
     if type(revision) ~= "string" or revision == "" then return nil, (errors.new({kind = errors.INVALID, retryable = false, message = "group set revision is required"}) :: error) end

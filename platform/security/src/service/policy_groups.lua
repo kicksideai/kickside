@@ -10,9 +10,6 @@ local function projected_id(kind, id)
     end)
 end
 
-M.compare = coverage.compare
-M.fingerprint = coverage.fingerprint
-
 -- Return the canonical JSON shape of a table, or nil when canonical_json would
 -- reject its keys. Empty tables need their encoded form checked: Wippy retains
 -- an explicit empty-object marker which ordinary table iteration cannot see.
@@ -95,12 +92,12 @@ local function same_value(left: any, right: any, depth: integer, active_left: an
     return equal
 end
 
--- plan(scopes, effective, snap) plans native group bindings against the
+-- plan(scopes, snap) plans native group bindings against the
 -- projection pass's registry snapshot.
-function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
+function M.plan(scopes: any, snap: any): (any?, error?)
     local entries, read_err = snap:find({ [".kind"] = consts.POLICY_KIND })
     if read_err then return nil, read_err end
-    local native, projected, previous = {}, {}, {}
+    local native, projected = {}, {}
     for _, entry in ipairs(entries or {}) do
         local meta = entry.meta or {}
         if meta.managed_by == consts.MANAGED_BY and
@@ -108,29 +105,6 @@ function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
             projected[tostring(entry.id)] = entry
         else
             native[tostring(entry.id)] = entry
-        end
-    end
-    local profiles, rules_by_digest = {}, {}
-    local function remember(policy)
-        local fingerprint, err = coverage.remember(policy, profiles)
-        if err then return nil, err end
-        rules_by_digest[fingerprint.digest] = coverage.normalize(policy)
-        return fingerprint, nil
-    end
-    for _, entry in pairs(projected) do
-        if entry.meta.scope_projection_policy ~= nil then
-            local _, err = remember(entry.data.policy)
-            if err then return nil, err end
-        end
-    end
-    local fingerprints = {}
-    for id, entry in pairs(native) do
-        local fingerprint, fingerprint_err = remember(entry.data.policy)
-        if fingerprint_err then return nil, fingerprint_err end
-        fingerprints[id] = fingerprint
-        for _, group in ipairs(entry.data.groups or {}) do
-            previous[group] = previous[group] or {}
-            previous[group][id] = fingerprints[id]
         end
     end
     local desired, by_policy = {}, {}
@@ -146,16 +120,10 @@ function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
             by_policy[id] = by_policy[id] or {}
             by_policy[id][group] = true
         end
-        local policy_set = canonical_json.object({})
-        for id in pairs(effective[group] or {}) do
-            if not fingerprints[id] then return nil, (errors.new({kind = errors.NOT_FOUND, retryable = false, message = "effective policy unavailable: " .. tostring(id)}) :: error) end
-            policy_set[id] = fingerprints[id]
-        end
         local id = projected_id("metadata", group)
         desired[id] = {
             id = id, kind = consts.POLICY_KIND,
-            meta = {private = true, managed_by = consts.MANAGED_BY, scope_metadata = true,
-                scope_projection_effective = policy_set},
+            meta = {private = true, managed_by = consts.MANAGED_BY, scope_metadata = true},
             data = {groups = {group}, policy = {actions = "registry.get", resources = group, effect = "allow"}},
         }
     end
@@ -170,30 +138,9 @@ function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
             data = {groups = groups, policy = coverage.normalize(native[source].data.policy)},
         }
     end
-    local plan = {creates = {}, updates = {}, deletes = {}, changed_groups = {}, reduced_groups = {}, allow_only = true, previous_group_rules = {}}
-    local function mark_changed(group, old, new, has_previous_fingerprints)
-        local change = M.compare(old, new, profiles)
-        if not change.changed then return end
-        plan.changed_groups[#plan.changed_groups + 1] = group
-        if change.reduced then
-            plan.reduced_groups[#plan.reduced_groups + 1] = group
-            local rules, complete = {}, has_previous_fingerprints
-            for _, fingerprint in pairs(old or {}) do
-                local rule = rules_by_digest[fingerprint.digest]
-                if rule then rules[#rules + 1] = rule else complete = false end
-            end
-            if complete then plan.previous_group_rules[group] = rules end
-            if not change.allow_only then plan.allow_only = false end
-        end
-    end
+    local plan = {creates = {}, updates = {}, deletes = {}}
     for id, want in pairs(desired) do
         local have = projected[id]
-        if want.meta.scope_metadata then
-            local old = have and (have.meta or {}).scope_projection_effective
-            local has_previous_fingerprints = old ~= nil
-            if have and not old then old = previous[want.data.groups[1]] or {} end
-            mark_changed(want.data.groups[1], old, want.meta.scope_projection_effective, has_previous_fingerprints)
-        end
         if not have then
             plan.creates[#plan.creates + 1] = want
         elseif not (same_value(have.meta, want.meta, 2) and same_value(have.data, want.data, 2)) then
@@ -204,17 +151,9 @@ function M.plan(scopes: any, effective: any, snap: any): (any?, error?)
             if old_hash ~= new_hash then plan.updates[#plan.updates + 1] = want end
         end
     end
-    for id, have in pairs(projected) do
-        if not desired[id] then
-            plan.deletes[#plan.deletes + 1] = id
-            if have.meta.scope_metadata then
-                local old = have.meta.scope_projection_effective
-                mark_changed(have.data.groups[1], old, nil, old ~= nil)
-            end
-        end
+    for id in pairs(projected) do
+        if not desired[id] then plan.deletes[#plan.deletes + 1] = id end
     end
-    table.sort(plan.changed_groups)
-    table.sort(plan.reduced_groups)
     return plan, nil
 end
 

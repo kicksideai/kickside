@@ -52,26 +52,33 @@ expire normally. The application requires Relay 0.3.20 or newer to keep these
 per-login facts out of authority comparison while retaining other actor metadata
 and authority epochs.
 
-Custom-scope writes ask the existing Security writer to fence the affected groups,
-including composed memberships, before changing their DB selections. The writer
-calls `kickside.users.persist:delegation_fencer`; Users locks those accounts and
-advances their delegation epochs transactionally. This path uses no policy-body
-coverage proof. Saved sessions retain their bearer tokens, ownership rows and
-authentication generation while live validation reflects the current selection.
+A token or sign-in ends only through revocation, expiry, logout, a password
+change, a changed account status, or disabling or deleting the person. Module
+installs, updates and removals, role edits and role assignments apply to the
+person's existing tokens and sign-ins on their next request, administrators
+included. Saving an account with its stored status ends nothing.
+
+Each request resolves the person's stored roles. A stored role that is deleted or
+disabled gives no rights and no sharing membership, and the person's other roles
+keep working. Assigning an unknown role is refused. The person's baseline role
+must resolve; while it is missing, the lookup answers a retryable error.
+
+Security calls `kickside.users.persist:delegation_fencer` with
+`deleted_group_ids` when a custom role is deleted; Users removes the memberships
+of that role.
 
 The authenticated logout handler calls `kickside.users.persist:session_revoker`
 through a private runtime policy. It takes the account identity from the
 authenticated actor for logout-all and the presented bearer token for single
 logout. The revoker also supports group revocation.
 Omitting `preserve_sessions` revokes group sessions and delegation authority.
-The published `preserve_sessions = true` request retains its fencing behavior;
-new callers use the explicit delegation operation. The published
+The published `preserve_sessions = true` request ends delegations and keeps
+sessions. The published
 `session_index.invalidate_groups` option retains the same dispatch at the
 revocation boundary.
 
 The explicit `session_index.invalidate_groups` API retains its `allow_only`
-coverage behavior for native group invalidation. Custom-scope writes use the
-separate delegation fence and do not use that session-invalidation option.
+coverage behavior for native group invalidation.
 
 ## Runtime compatibility
 
@@ -84,8 +91,3 @@ Both are minimum versions, so existing locks must advance to implementations
 that provide the public resolver and preserve selected policies during run-as.
 Security retains its native named-scope and materialization APIs for older
 consumers; this Users client does not depend on its persistence or generated IDs.
-
-Native compatibility projection also retains its post-projection reduction
-fence. It closes the window in which an older native-scope consumer could
-capture the previous grants after the source pre-write fence but before the
-registry update. Authentication generations and token records remain unchanged.
