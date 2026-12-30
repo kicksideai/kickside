@@ -298,6 +298,7 @@ type SubtreeResult = {
     root_component_id: string,
     affected: integer,
     changes_made: boolean,
+    access_mask: integer?,
 }
 
 M.JsonMap = JsonMap

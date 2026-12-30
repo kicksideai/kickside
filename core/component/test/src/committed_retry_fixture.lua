@@ -43,6 +43,11 @@ function M.created() return nil end
 function M.committed() return M.stage == "notify" and M.source or nil end
 function M.check_user_access(...) return true, nil end
 function M.lock_tree(...) return nil end
+function M.is_access_admin(...) return false, nil end
+function M.has_admin_access(...) return true, nil end
+function M.has_write_access(...) return true, nil end
+function M.prepare_reparent_check(...) return nil, nil end
+function M.check_reparent_access_tx(...) return nil end
 function M.set_public_meta(tx, ...)
     local _, err = tx:execute("UPDATE native_component_effect SET n=n+1 WHERE id=$1", {"effect"})
     if err then return nil, nil, err end

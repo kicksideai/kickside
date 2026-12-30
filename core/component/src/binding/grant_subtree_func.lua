@@ -140,12 +140,16 @@ local function handle(request_dto: any): any
     end
     if err then return envelope.from_error(err) end
 
-    return {
+    local out: { [string]: any } = {
         root_component_id = root_id,
         affected = result.affected,
         changes_made = result.changes_made,
-        success = true
+        success = true,
     }
+    if result.access_mask ~= nil then
+        out.access_mask = result.access_mask
+    end
+    return out
 end
 
 return { handle = handle }

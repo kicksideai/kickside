@@ -425,6 +425,43 @@ entries:
       actions: contract.call
       effect: allow
 
+  # Component sharing (grant_subtree / revoke_subtree) and reparenting
+  # (set_placement) validate share subjects, resolve email aliases, and inspect
+  # live group memberships under these private function-scoped policies after
+  # verifying caller ADMIN / component.access.admin authority.
+  - name: share_directory_contracts
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting look up the principal directory and security scopes contracts.
+    policy:
+      resources: [kickside.contract:directory, kickside.contract:security_scopes]
+      actions: contract.get
+      effect: allow
+
+  - name: share_directory_implementations
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting open the bound principal directory and security scopes implementations.
+    policy:
+      resources: '*'
+      actions: [contract.open, contract.security]
+      effect: allow
+
+  - name: share_directory_methods
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting validate principals, resolve aliases, and read group memberships.
+    policy:
+      resources: [exists, resolve, groups, list]
+      actions: contract.call
+      effect: allow
+
   - name: notify_access
     kind: function.lua
     meta:

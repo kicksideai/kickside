@@ -1922,7 +1922,7 @@ local function define_tests()
             tx:commit()
             db:release()
 
-            -- Propagate db_type() errors instead of silently falling back to SQLite dialect.
+            -- Propagate db_type() errors and reject nil/empty dialect with INTERNAL instead of falling back to SQLite.
             local fault = errors.new({ kind = errors.UNAVAILABLE, message = "dialect probe failed", retryable = true })
             local fake_tx: any = {
                 db_type = function() return nil, fault end,
@@ -1941,6 +1941,208 @@ local function define_tests()
             test.is_nil(bad_res)
             test.not_nil(bad_err)
             test.is_true(errors.is(bad_err, errors.UNAVAILABLE))
+
+            for _, missing_val in ipairs({ false, "" }) do
+                local missing_tx: any = {
+                    db_type = function() return missing_val == false and nil or "", nil end,
+                    query = function() error("must not execute SQL after nil/empty dialect") end,
+                    execute = function() error("must not execute SQL after nil/empty dialect") end,
+                }
+                local nil_res, nil_err = ops.dispatch(missing_tx, missing_tx, {
+                    type = ops.COMMAND_TYPES.GRANT_ACCESS,
+                    payload = {
+                        component_id = cid,
+                        subject_id = target,
+                        subject_type = "user",
+                        access_mask = ACCESS.READ,
+                    },
+                })
+                test.is_nil(nil_res)
+                test.not_nil(nil_err)
+                test.is_true(errors.is(nil_err, errors.INTERNAL))
+                test.is_false(nil_err:retryable())
+            end
+
+            -- grant_subtree surfaces preserved access_mask on deny-only updates and clears.
+            local deny_res = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.WRITE,
+            })
+            test.is_true(deny_res.success == true, tostring(deny_res.error))
+            test.eq(deny_res.access_mask, ACCESS.FULL)
+            local clear_res = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(clear_res.success == true, tostring(clear_res.error))
+            test.eq(clear_res.access_mask, ACCESS.FULL)
+        end)
+
+        test.it("set_placement reparent blocks owner-deny bypasses and zero-admin lockouts", function()
+            -- (a1) Co-admin bob cannot move alice-owned Child into EvilFolder where alice has a direct user deny.
+            local alice = "r7-mv-alice-" .. suffix
+            local bob = "r7-mv-bob-" .. suffix
+            local child = register_as(alice, nil, "r7-alice-child")
+            test.is_true(open_service(alice):grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            local evil_direct = register_as(bob, nil, "r7-evil-direct")
+            test.is_true(open_service(bob):grant_subtree({
+                root_component_id = evil_direct,
+                subject = { subject_id = alice, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+
+            local blocked_direct = open_service(bob):set_placement({
+                component_id = child,
+                parent_id = evil_direct,
+            })
+            test.is_false(blocked_direct.success == true)
+            test.eq(blocked_direct.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(blocked_direct.error or ""), "owner")
+            -- Alice still has full access to her child and child stayed at root.
+            local alice_after = open_service(alice):get({ component_id = child })
+            test.is_true(alice_after.success == true)
+            test.is_nil(alice_after.parent_id)
+
+            -- (a2) Co-admin bob cannot move alpha_alice-owned Child into EvilFolder with a group deny on grp-alpha!
+            local alpha_alice = "r7-mv-grp-alpha-" .. suffix
+            local alpha_child = register_as(alpha_alice, nil, "r7-alpha-child")
+            test.is_true(open_service(alpha_alice):grant_subtree({
+                root_component_id = alpha_child,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local evil_group = register_as(bob, nil, "r7-evil-group")
+            test.is_true(open_service(bob):grant_subtree({
+                root_component_id = evil_group,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.READ,
+            }).success)
+
+            local blocked_group = open_service(bob):set_placement({
+                component_id = alpha_child,
+                parent_id = evil_group,
+            })
+            test.is_false(blocked_group.success == true)
+            test.eq(blocked_group.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(blocked_group.error or ""), "owner")
+            test.is_true(open_service(alpha_alice):get({ component_id = alpha_child }).success == true)
+
+            -- (b) Moving Child where bob only inherited ADMIN from OldParent, and sole direct admin alice
+            -- is denied ADMIN on TargetFolder (where bob has only READ_WRITE, no ADMIN), leaves 0 effective admins -> INVALID!
+            local old_parent = register_as(bob, nil, "r7-old-parent")
+            test.is_true(open_service(bob):grant_subtree({
+                root_component_id = old_parent,
+                subject = { subject_id = alice, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+            local target_holder = "r7-target-holder-" .. suffix
+            local no_admin_child = register_as(alice, old_parent, "r7-no-admin-child")
+            -- Clear recorded owner on no_admin_child so owner-protection does not short-circuit before zero-admin check.
+            local db = assert(sql.get("app:db"))
+            local _, del_err = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { no_admin_child })
+            db:release()
+            test.is_nil(del_err)
+
+            -- Create TargetFolder where target_holder is denied ADMIN via site_admin, bob has READ_WRITE (no ADMIN),
+            -- and alice has explicit ADMIN deny.
+            local target_folder = register_as(target_holder, nil, "r7-target-folder")
+            test.is_true(open_service(target_holder):grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+            test.is_true(open_service(target_holder):grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = alice, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+            local sa_svc = open_service("r7-sa-" .. suffix, {}, site_admin_scope())
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = target_holder, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            local zero_admin_move = open_service(bob):set_placement({
+                component_id = no_admin_child,
+                parent_id = target_folder,
+            })
+            test.is_false(zero_admin_move.success == true)
+            test.eq(zero_admin_move.kind, errors.INVALID)
+            test.contains(tostring(zero_admin_move.error or ""), "admin")
+
+            -- (c) Clean reparent into an un-denied folder where Child retains its admin succeeds cleanly.
+            local clean_folder = register_as(bob, nil, "r7-clean-folder")
+            local ok_move = open_service(bob):set_placement({
+                component_id = child,
+                parent_id = clean_folder,
+            })
+            test.is_true(ok_move.success == true, tostring(ok_move.error))
+            test.eq(ok_move.parent_id, clean_folder)
+            test.is_true(open_service(alice):get({ component_id = child }).success == true)
+        end)
+
+        test.it("grant_subtree and revoke_subtree succeed under a caller scope lacking direct directory access", function()
+            local owner = "r7-nodir-own-" .. suffix
+            local target = "r7-nodir-tgt-" .. suffix
+            local sa = "r7-nodir-sa-" .. suffix
+            local cid = register_as(owner, nil, "r7-nodir-item")
+
+            local no_dir_pol = assert(security.policy("app.component_suites.binding:no_directory_caller_policy"))
+            local owner_actor = security.new_actor(owner, { security_groups = {} })
+            -- Confirm the caller's own policy grants ZERO access to the principal directory contract.
+            test.eq(no_dir_pol:evaluate(owner_actor, "contract.get", "kickside.contract:directory"), "undefined")
+            test.eq(no_dir_pol:evaluate(owner_actor, "contract.call", "exists"), "undefined")
+            test.eq(no_dir_pol:evaluate(owner_actor, "contract.call", "resolve"), "undefined")
+            test.eq(no_dir_pol:evaluate(owner_actor, "contract.call", "groups"), "undefined")
+
+            local restricted_scope = security.new_scope({ no_dir_pol })
+            local restricted_owner = open_service(owner, {}, restricted_scope)
+
+            -- User grant, email-alias grant, group grant, and revoke all succeed via function-scoped policies!
+            local g_user = restricted_owner:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_true(g_user.success == true, tostring(g_user.error))
+
+            local g_email = restricted_owner:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "member@northwind.example", subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_true(g_email.success == true, tostring(g_email.error))
+
+            local g_group = restricted_owner:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_true(g_group.success == true, tostring(g_group.error))
+
+            local r_email = restricted_owner:revoke_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "member@northwind.example", subject_type = "user" },
+            })
+            test.is_true(r_email.success == true, tostring(r_email.error))
+
+            -- Site admin WITHOUT directory_access can also apply explicit deny via function-scoped policies!
+            local admin_pol = assert(security.policy("app.component_suites.binding:component_access_admin_policy"))
+            local restricted_sa = open_service(sa, {}, security.new_scope({ no_dir_pol, admin_pol }))
+            local sa_deny = restricted_sa:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(sa_deny.success == true, tostring(sa_deny.error))
         end)
     end)
 end

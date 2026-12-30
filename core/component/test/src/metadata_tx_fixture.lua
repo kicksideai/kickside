@@ -42,6 +42,25 @@ function M.check_user_access(...)
 end
 function M.lock_component_tx(...) return M.stage == "lock" and M.source or nil end
 function M.lock_tree(...) return nil end
+function M.is_access_admin(...) return false, nil end
+function M.has_admin_access(...) return true, nil end
+function M.has_write_access(...) return true, nil end
+function M.prepare_reparent_check(...)
+    M.reparent_prepares = (M.reparent_prepares or 0) + 1
+    return nil, nil
+end
+function M.check_reparent_access_tx(...)
+    if M.reparent_stale_remaining and M.reparent_stale_remaining > 0 then
+        M.reparent_stale_remaining = M.reparent_stale_remaining - 1
+        return errors.new({
+            kind = errors.CONFLICT,
+            retryable = true,
+            message = "reparent snapshot stale",
+            details = { code = "component_access_check_stale" },
+        })
+    end
+    return nil
+end
 function M.component_summary_tx(...)
     M.summary_calls = M.summary_calls + 1
     local stage = M.summary_calls == 1 and "summary" or M.summary_calls == 2 and "parent_summary" or "previous_summary"

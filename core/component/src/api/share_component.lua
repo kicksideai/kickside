@@ -243,7 +243,11 @@ local function new(dependencies: any?): any
             action = response_action,
         }
         if not revoke and (has_deny_mask or preserve_access_mask) then
-            if mask ~= nil then response_result.access_mask = mask end
+            local effective_mask = mask
+            if effective_mask == nil and type(result) == "table" and result.access_mask ~= nil then
+                effective_mask = result.access_mask
+            end
+            if effective_mask ~= nil then response_result.access_mask = effective_mask end
             response_result.deny_mask = deny_mask
         end
         res:set_status(http.STATUS.OK)

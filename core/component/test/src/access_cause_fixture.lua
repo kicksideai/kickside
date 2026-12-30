@@ -3,6 +3,7 @@ function M.reset(route, source) M.route, M.source, M.calls, M.releases = route, 
 function M.executor(): any
     local db: any = {}
     function db:release() M.releases = M.releases + 1 end
+    function db:db_type() return "sqlite", nil end
     function db:query()
         M.calls = M.calls + 1
         if M.route == "stored_grants" then return M.rows, nil end

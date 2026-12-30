@@ -97,6 +97,17 @@ return {run = test.run_cases(function()
                     test.is_nil(fixture.last_command.payload.parent_id); test.eq(fixture.access_calls, 1)
                 end)
             end
+            test.it("retries stale reparent snapshot conflict and succeeds on attempt 2", function()
+                fixture.reset(false, "", nil)
+                fixture.reparent_prepares = 0
+                fixture.reparent_stale_remaining = 1
+                local result = invoke()
+                test.is_true(result.success)
+                test.eq(fixture.reparent_prepares, 2)
+                test.eq(fixture.rollbacks, 1)
+                test.eq(fixture.commits, 1)
+                test.eq(fixture.releases, 2)
+            end)
         end
     end)
 end)}

@@ -41,31 +41,34 @@ local function payload_subject(payload: any): (Subject?, error?)
 end
 
 local function is_postgres(tx: any, db: any): (boolean?, error?)
+    local dialect: any = nil
+    local dialect_err: error? = nil
     if type(tx) == "table" or type(tx) == "userdata" then
         if type(tx.db_type) == "function" then
-            local dialect, dialect_err = tx:db_type()
-            if dialect_err then return nil, internal("failed to determine database dialect", dialect_err) end
-            return dialect == sql.type.POSTGRES, nil
-        end
-        if type(tx.type) == "function" then
-            local dialect, dialect_err = tx:type()
-            if dialect_err then return nil, internal("failed to determine database dialect", dialect_err) end
-            return dialect == sql.type.POSTGRES, nil
+            dialect, dialect_err = tx:db_type()
+        elseif type(tx.type) == "function" then
+            dialect, dialect_err = tx:type()
         end
     end
-    if type(db) == "table" or type(db) == "userdata" then
+    if dialect == nil and dialect_err == nil and (type(db) == "table" or type(db) == "userdata") then
         if type(db.type) == "function" then
-            local dialect, dialect_err = db:type()
-            if dialect_err then return nil, internal("failed to determine database dialect", dialect_err) end
-            return dialect == sql.type.POSTGRES, nil
-        end
-        if type(db.db_type) == "function" then
-            local dialect, dialect_err = db:db_type()
-            if dialect_err then return nil, internal("failed to determine database dialect", dialect_err) end
-            return dialect == sql.type.POSTGRES, nil
+            dialect, dialect_err = db:type()
+        elseif type(db.db_type) == "function" then
+            dialect, dialect_err = db:db_type()
         end
     end
-    return false, nil
+    if dialect_err then
+        return nil, internal("failed to determine database dialect", dialect_err)
+    end
+    if type(dialect) ~= "string" or dialect == "" then
+        return nil, (errors.new({
+            message = "database dialect unavailable",
+            kind = errors.INTERNAL,
+            retryable = false,
+            details = { code = "component_dialect", field = "db.type" },
+        }) :: error)
+    end
+    return dialect == sql.type.POSTGRES, nil
 end
 
 -- GRANT_ACCESS payload: { component_id, subject_id, subject_type, access_mask?,
@@ -697,7 +700,7 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
     -- (0, 0, 0) row or leave a dead pure-deny row behind.
     if not revoke and preserve_access and deny_mask == 0 then
         if existing_row == nil then
-            return { root_component_id = root_component_id, affected = before :: integer, changes_made = false }, nil
+            return { root_component_id = root_component_id, affected = before :: integer, changes_made = false, access_mask = 0 }, nil
         end
         if (existing_row :: any).access_mask == 0 then
             local del_res, del_err = revoke_access(tx, db, {
@@ -715,6 +718,7 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
                 root_component_id = root_component_id,
                 affected = after :: integer,
                 changes_made = (del_res and del_res.changes_made) == true,
+                access_mask = 0,
             }, nil
         end
     end
@@ -754,7 +758,26 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
         affected = after :: integer
     end
     local changed = (res and res.changes_made) == true
-    return { root_component_id = root_component_id, affected = affected, changes_made = changed }, nil
+    local stored_access_mask: integer? = nil
+    if not revoke then
+        if preserve_access then
+            if deny_mask == 0 and res and res.access_mask ~= nil then
+                stored_access_mask = res.access_mask :: integer
+            elseif existing_row ~= nil then
+                stored_access_mask = (existing_row :: any).access_mask :: integer
+            else
+                stored_access_mask = 0
+            end
+        else
+            stored_access_mask = access_mask
+        end
+    end
+    return {
+        root_component_id = root_component_id,
+        affected = affected,
+        changes_made = changed,
+        access_mask = stored_access_mask,
+    }, nil
 end
 
 local function grant_rows(rows: { any }?): ({ any }?, error?)
@@ -942,6 +965,321 @@ local function has_admin_access(user_id: string?, component_id: string?): (boole
     return ok == true, err
 end
 
+local function has_write_access(user_id: string?, component_id: string?): (boolean, error?)
+    local ok, err = with_db(function(db: sql.DB): (any, error?)
+        return check_user_access(db, user_id, component_id, component_types.ACCESS.WRITE)
+    end)
+    return ok == true, err
+end
+
+type ReparentCheckSnapshot = {
+    checked_deny_groups: { [string]: boolean },
+    checked_admin_denied_groups: { [string]: boolean },
+    checked_owners: { [string]: boolean }?,
+    checked_admins: { [string]: boolean }?,
+    denied_owner_users: { [string]: boolean },
+    admin_denied_users: { [string]: boolean },
+}
+
+-- Deny rows (deny_mask > 0) reaching parent_id (parent_id and its strict ancestors).
+local function parent_deny_rows_tx(tx: Executor, parent_id: string): ({ any }?, error?)
+    local rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.deny_mask FROM "
+        .. component_types.TABLES.ACCESS .. " g"
+        .. " WHERE g.deny_mask > 0 AND (g.component_id = $1 OR g.component_id IN ("
+        .. "SELECT a.ancestor_id FROM " .. component_types.TABLES.ANCESTOR .. " a WHERE a.component_id = $2 AND a.depth > 0))",
+        { parent_id, parent_id })
+    if err then return nil, internal("failed to read parent denies", err) end
+    return (rows or {}) :: { any }, nil
+end
+
+-- Rows carrying ADMIN allow or ADMIN deny across the post-move ancestor chain
+-- of component_id ({ component_id } union { parent_id } union ancestors(parent_id)).
+local function reparent_admin_rows_tx(tx: Executor, component_id: string, parent_id: string?): ({ any }?, error?)
+    local ADMIN = component_types.ACCESS.ADMIN
+    local rows: { any }?
+    local err: error?
+    if parent_id ~= nil then
+        rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.access_mask, g.deny_mask FROM "
+            .. component_types.TABLES.ACCESS .. " g"
+            .. " WHERE ((g.access_mask & $1) = $2 OR (g.deny_mask & $3) <> 0)"
+            .. " AND (g.component_id = $4 OR g.component_id = $5 OR g.component_id IN ("
+            .. "SELECT a.ancestor_id FROM " .. component_types.TABLES.ANCESTOR .. " a WHERE a.component_id = $6 AND a.depth > 0))",
+            { ADMIN, ADMIN, ADMIN, component_id, parent_id, parent_id })
+    else
+        rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.access_mask, g.deny_mask FROM "
+            .. component_types.TABLES.ACCESS .. " g"
+            .. " WHERE ((g.access_mask & $1) = $2 OR (g.deny_mask & $3) <> 0)"
+            .. " AND g.component_id = $4",
+            { ADMIN, ADMIN, ADMIN, component_id })
+    end
+    if err then return nil, internal("failed to read post-move admin grants", err) end
+    return (rows or {}) :: { any }, nil
+end
+
+-- Resolve group memberships OUTSIDE lock_tree(tx) for a reparent operation so
+-- check_reparent_access_tx can enforce subtree-owner deny protection and
+-- post-move effective-admin preservation with zero external RPCs under lock.
+-- Makes 0 directory RPCs when no group denies reach parent_id or component_id.
+local function prepare_reparent_check(component_id: string, parent_id: string?, site_admin: boolean?): (ReparentCheckSnapshot?, error?)
+    local is_sa = site_admin == true
+    local ADMIN = component_types.ACCESS.ADMIN
+    local db_snap, db_err = with_db(function(db: sql.DB): (any, error?)
+        local parent_denies: { any } = {}
+        if parent_id ~= nil then
+            local p_rows, p_err = parent_deny_rows_tx(db, parent_id)
+            if p_err then return nil, p_err end
+            parent_denies = (p_rows or {}) :: { any }
+        end
+        local admin_rows, a_err = reparent_admin_rows_tx(db, component_id, parent_id)
+        if a_err then return nil, a_err end
+
+        local parent_deny_groups: { [string]: boolean } = {}
+        local parent_user_denies: { [string]: boolean } = {}
+        for _, r in ipairs(parent_denies) do
+            local stype = (r :: any).subject_type
+            local sid = (r :: any).subject_id
+            if type(sid) == "string" and sid ~= "" then
+                if stype == component_types.SUBJECT_TYPES.GROUP then
+                    parent_deny_groups[sid] = true
+                elseif stype == component_types.SUBJECT_TYPES.USER then
+                    parent_user_denies[sid] = true
+                end
+            end
+        end
+
+        local admin_denied_groups: { [string]: boolean } = {}
+        local admin_users: { string } = {}
+        local admin_seen: { [string]: boolean } = {}
+        for _, r in ipairs((admin_rows or {}) :: { any }) do
+            local stype = (r :: any).subject_type
+            local sid = (r :: any).subject_id
+            local amask = math.floor(tonumber((r :: any).access_mask) or 0) :: integer
+            local dmask = math.floor(tonumber((r :: any).deny_mask) or 0) :: integer
+            if type(sid) == "string" and sid ~= "" then
+                if stype == component_types.SUBJECT_TYPES.GROUP and access_policy.has_all(dmask, ADMIN) then
+                    admin_denied_groups[sid] = true
+                end
+                if stype == component_types.SUBJECT_TYPES.USER
+                    and access_policy.has_all(amask, ADMIN)
+                    and not execution_identity.is_maintenance_key(sid)
+                    and not admin_seen[sid] then
+                    admin_seen[sid] = true
+                    admin_users[#admin_users + 1] = sid
+                end
+            end
+        end
+
+        local owners: { string } = {}
+        if not is_sa and (next(parent_deny_groups) ~= nil or next(parent_user_denies) ~= nil) then
+            local o_rows, o_err = subtree_owners_tx(db, component_id)
+            if o_err then return nil, o_err end
+            owners = (o_rows or {}) :: { string }
+        end
+
+        return {
+            parent_deny_groups = parent_deny_groups,
+            parent_user_denies = parent_user_denies,
+            admin_denied_groups = admin_denied_groups,
+            admin_users = admin_users,
+            owners = owners,
+        }, nil
+    end)
+    if db_err or not db_snap then return nil, db_err end
+
+    local parent_deny_groups = (db_snap :: any).parent_deny_groups :: { [string]: boolean }
+    local parent_user_denies = (db_snap :: any).parent_user_denies :: { [string]: boolean }
+    local admin_denied_groups = (db_snap :: any).admin_denied_groups :: { [string]: boolean }
+    local has_parent_deny_groups = next(parent_deny_groups) ~= nil
+    local has_admin_denied_groups = next(admin_denied_groups) ~= nil
+
+    local checked_owners: { [string]: boolean }? = (not is_sa and has_parent_deny_groups) and {} or nil
+    local checked_admins: { [string]: boolean }? = has_admin_denied_groups and {} or nil
+    local denied_owner_users: { [string]: boolean } = {}
+    local admin_denied_users: { [string]: boolean } = {}
+    local candidates: { string } = {}
+    local candidate_seen: { [string]: boolean } = {}
+
+    local function enqueue(uid: string?)
+        if type(uid) == "string" and uid ~= "" and not execution_identity.is_maintenance_key(uid) and not candidate_seen[uid] then
+            candidate_seen[uid] = true
+            candidates[#candidates + 1] = uid
+        end
+    end
+
+    if not is_sa then
+        for _, oid in ipairs((db_snap :: any).owners) do
+            if parent_user_denies[oid] then
+                return nil, (errors.new({
+                    message = "cannot move component under a parent that denies a subtree owner",
+                    kind = errors.PERMISSION_DENIED,
+                }) :: error)
+            end
+            if checked_owners then
+                (checked_owners :: { [string]: boolean })[oid] = true
+                enqueue(oid)
+            end
+        end
+    end
+    if checked_admins then
+        for _, aid in ipairs((db_snap :: any).admin_users) do
+            (checked_admins :: { [string]: boolean })[aid] = true
+            enqueue(aid)
+        end
+    end
+
+    for _, uid in ipairs(candidates) do
+        local groups, groups_err = access_subjects.directory_user_groups(uid)
+        if groups_err then return nil, groups_err end
+        for _, g in ipairs(groups or {}) do
+            if parent_deny_groups[g] then
+                denied_owner_users[uid] = true
+            end
+            if admin_denied_groups[g] then
+                admin_denied_users[uid] = true
+            end
+        end
+    end
+
+    if not is_sa and has_parent_deny_groups then
+        for _, oid in ipairs((db_snap :: any).owners) do
+            if denied_owner_users[oid] then
+                return nil, (errors.new({
+                    message = "cannot move component under a parent that denies a subtree owner",
+                    kind = errors.PERMISSION_DENIED,
+                }) :: error)
+            end
+        end
+    end
+
+    return {
+        checked_deny_groups = parent_deny_groups,
+        checked_admin_denied_groups = admin_denied_groups,
+        checked_owners = checked_owners,
+        checked_admins = checked_admins,
+        denied_owner_users = denied_owner_users,
+        admin_denied_users = admin_denied_users,
+    }, nil
+end
+
+-- Under lock_tree(tx), enforce that reparenting component_id under parent_id:
+--  1. (non-site-admin) never subjects any subtree owner to a deny reaching parent_id
+--  2. never leaves component_id with zero effective active admins after the move.
+-- Re-verifies any group-deny / owner / admin snapshot prepared outside lock_tree
+-- and returns retryable CONFLICT (component_access_check_stale) when stale.
+local function check_reparent_access_tx(tx: Executor, component_id: string, parent_id: string?, site_admin: boolean?, snapshot: ReparentCheckSnapshot?): error?
+    local is_sa = site_admin == true
+    local ADMIN = component_types.ACCESS.ADMIN
+
+    if parent_id ~= nil and not is_sa then
+        local parent_denies, p_err = parent_deny_rows_tx(tx, parent_id)
+        if p_err then return p_err end
+        local parent_user_denies: { [string]: boolean } = {}
+        local current_deny_groups: { [string]: boolean } = {}
+        for _, r in ipairs((parent_denies or {}) :: { any }) do
+            local stype = (r :: any).subject_type
+            local sid = (r :: any).subject_id
+            if type(sid) == "string" and sid ~= "" then
+                if stype == component_types.SUBJECT_TYPES.USER then
+                    parent_user_denies[sid] = true
+                elseif stype == component_types.SUBJECT_TYPES.GROUP then
+                    current_deny_groups[sid] = true
+                end
+            end
+        end
+        local has_deny_groups = next(current_deny_groups) ~= nil
+        if has_deny_groups then
+            if not snapshot then
+                return stale_check_conflict("reparent group deny snapshot missing; retry")
+            end
+            for gid in pairs(current_deny_groups) do
+                if not snapshot.checked_deny_groups[gid] then
+                    return stale_check_conflict("parent group denies changed during reparent; retry")
+                end
+            end
+        end
+        if has_deny_groups or next(parent_user_denies) ~= nil then
+            local owners, o_err = subtree_owners_tx(tx, component_id)
+            if o_err then return o_err end
+            for _, oid in ipairs(owners or {}) do
+                if parent_user_denies[oid]
+                    or (snapshot ~= nil and snapshot.denied_owner_users[oid] == true) then
+                    return (errors.new({
+                        message = "cannot move component under a parent that denies a subtree owner",
+                        kind = errors.PERMISSION_DENIED,
+                    }) :: error)
+                end
+                if has_deny_groups then
+                    if not snapshot or not snapshot.checked_owners or not snapshot.checked_owners[oid] then
+                        return stale_check_conflict("subtree owner changed during reparent; retry")
+                    end
+                end
+            end
+        end
+    end
+
+    local admin_rows, a_err = reparent_admin_rows_tx(tx, component_id, parent_id)
+    if a_err then return a_err end
+    local allow_admin: { [string]: Subject } = {}
+    local deny_admin: { [string]: boolean } = {}
+    local current_admin_denied_groups: { [string]: boolean } = {}
+    local current_admin_users: { [string]: boolean } = {}
+    for _, r in ipairs((admin_rows or {}) :: { any }) do
+        local stype = (r :: any).subject_type
+        local sid = (r :: any).subject_id
+        local amask = math.floor(tonumber((r :: any).access_mask) or 0) :: integer
+        local dmask = math.floor(tonumber((r :: any).deny_mask) or 0) :: integer
+        if type(stype) == "string" and type(sid) == "string" and sid ~= "" then
+            local key = stype .. ":" .. sid
+            if access_policy.has_all(amask, ADMIN) then
+                allow_admin[key] = { subject_type = stype, subject_id = sid }
+                if stype == component_types.SUBJECT_TYPES.USER and not execution_identity.is_maintenance_key(sid) then
+                    current_admin_users[sid] = true
+                end
+            end
+            if access_policy.has_all(dmask, ADMIN) then
+                deny_admin[key] = true
+                if stype == component_types.SUBJECT_TYPES.GROUP then
+                    current_admin_denied_groups[sid] = true
+                end
+            end
+        end
+    end
+
+    local has_admin_denied_groups = next(current_admin_denied_groups) ~= nil
+    if has_admin_denied_groups then
+        if not snapshot then
+            return stale_check_conflict("reparent admin deny snapshot missing; retry")
+        end
+        for gid in pairs(current_admin_denied_groups) do
+            if not snapshot.checked_admin_denied_groups[gid] then
+                return stale_check_conflict("group admin denies changed during reparent; retry")
+            end
+        end
+        for aid in pairs(current_admin_users) do
+            if not snapshot.checked_admins or not snapshot.checked_admins[aid] then
+                return stale_check_conflict("admin set changed during reparent; retry")
+            end
+        end
+    end
+
+    local active_admins = 0
+    for key, subj in pairs(allow_admin) do
+        local is_maint = subj.subject_type == component_types.SUBJECT_TYPES.USER
+            and execution_identity.is_maintenance_key(subj.subject_id)
+        if not is_maint and not deny_admin[key] then
+            local group_denied = subj.subject_type == component_types.SUBJECT_TYPES.USER
+                and snapshot ~= nil and snapshot.admin_denied_users[subj.subject_id] == true
+            if not group_denied then
+                active_admins = active_admins + 1
+            end
+        end
+    end
+    if active_admins == 0 then
+        return invalid("move would leave component without an active admin")
+    end
+    return nil
+end
+
 -- Resolve existing/new group ADMIN denies and subtree-owner / direct-admin
 -- group memberships OUTSIDE any database transaction or tree lock so
 -- apply_subtree_access can enforce cross-subject last-admin and owner
@@ -1093,7 +1431,10 @@ return {
     revoke_access = revoke_access,
     check_user_access = check_user_access,
     has_admin_access = has_admin_access,
+    has_write_access = has_write_access,
     prepare_subtree_access_check = prepare_subtree_access_check,
+    prepare_reparent_check = prepare_reparent_check,
+    check_reparent_access_tx = check_reparent_access_tx,
     apply_subtree_access = apply_subtree_access,
     list_access = list_access,
     reaching_grants = reaching_grants,

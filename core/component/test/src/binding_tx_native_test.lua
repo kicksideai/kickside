@@ -82,6 +82,19 @@ return {run = test.run_cases(function()
                     test.is_false(result.success); test.eq(result.kind, errors.PERMISSION_DENIED); test.eq(fixture.effects, 0)
                     test.eq(fixture.rollbacks, 1); test.eq(fixture.releases, 1)
                 end)
+                test.it(operation .. "/retries stale snapshot conflict and succeeds on attempt 2", function()
+                    fixture.reset(operation, "", nil); fixture.stale_remaining = 1
+                    local result = invoke(operation)
+                    test.is_true(result.success); test.eq(fixture.prepares, 2); test.eq(fixture.effects, 2)
+                    test.eq(fixture.rollbacks, 1); test.eq(fixture.commits, 1); test.eq(fixture.releases, 2)
+                end)
+                test.it(operation .. "/exhausts 3-attempt retry cap on persistent stale snapshot conflict", function()
+                    fixture.reset(operation, "", nil); fixture.stale_remaining = 5
+                    local result = invoke(operation)
+                    test.is_false(result.success); test.eq(result.kind, errors.CONFLICT)
+                    test.eq(fixture.prepares, 3); test.eq(fixture.effects, 3)
+                    test.eq(fixture.rollbacks, 3); test.eq(fixture.commits, 0); test.eq(fixture.releases, 3)
+                end)
             end
         end
         for _, refusal in ipairs({"permission", "confined", "maintenance"}) do

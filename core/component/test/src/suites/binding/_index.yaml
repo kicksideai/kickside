@@ -202,6 +202,23 @@ entries:
       resources: [kickside.component:components]
       effect: allow
 
+  - name: no_directory_caller_policy
+    kind: security.policy
+    policy:
+      actions: [db.get, registry.get, contract.get, contract.open, contract.call, contract.security, funcs.call]
+      resources:
+        - app:db
+        - kickside.component:db_config
+        - kickside.test:acl_hardening
+        - kickside.component:component_service
+        - kickside.component.binding:component_service_impl
+        - grant_subtree
+        - revoke_subtree
+        - list_access
+        - get
+        - set_placement
+      effect: allow
+
   - name: acl_hardening_test
     kind: function.lua
     meta:
