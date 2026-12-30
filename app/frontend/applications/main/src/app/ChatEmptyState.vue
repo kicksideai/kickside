@@ -165,14 +165,11 @@ onMounted(async () => {
 .kx-chat-empty__cta:hover { filter: brightness(1.06); }
 .kx-chat-empty__input { display: block; width: 100%; padding: 16px; border: 1px solid var(--p-content-border-color); border-radius: 14px; background: var(--p-content-background); color: var(--p-text-color); font: inherit; font-size: 1.08rem; line-height: 1.45; resize: vertical; }
 .kx-chat-empty__input::placeholder { color: var(--p-text-muted-color); }
-.kx-chat-empty__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kx-chat-empty__links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; }
 .kx-chat-empty__link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--p-content-border-color); border-radius: 12px; background: var(--p-content-background); color: var(--p-text-color); text-decoration: none; transition: border-color .14s ease, background-color .14s ease; }
 .kx-chat-empty__link:hover { border-color: var(--p-primary-color); background: color-mix(in srgb, var(--p-primary-color) 5%, var(--p-content-background)); }
 .kx-chat-empty__link > svg { flex: none; font-size: 18px; color: var(--p-text-muted-color); }
 .kx-chat-empty__link-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 12.5px; line-height: 1.3; }
 .kx-chat-empty__link-text strong { font-weight: 600; }
 .kx-chat-empty__link-text span { color: var(--p-text-muted-color); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) {
-  .kx-chat-empty__links { grid-template-columns: minmax(0, 1fr); }
-}
 </style>
