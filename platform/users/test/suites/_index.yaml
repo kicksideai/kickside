@@ -378,7 +378,7 @@ entries:
     meta:
       type: test
       suite: users
-      comment: Membership writers keep every session and snapshot, and the roles held now decide the access.
+      comment: Membership writers preserve session snapshots for verified expansions and revoke them for reductions.
     source: file://run_as_membership_test.lua
     security:
       actor: { id: app:test_runner }
@@ -776,9 +776,11 @@ entries:
     kind: function.lua
     source: file://delegation_fencing_source.lua
     method: run
+    modules: [logger]
     imports:
       user_consts: kickside.users:consts
-      user_groups_repo: kickside.users:delegation_fencing_failure
+      session_index: kickside.users:delegation_fencing_failure
+      user_groups_repo: kickside.users.persist:user_groups_repo
   - name: delegation_fencing_native_test
     kind: function.lua
     meta: {type: test, suite: users}

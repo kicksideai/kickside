@@ -53,14 +53,6 @@ local function commit_and_release(db, tx)
     return true, nil
 end
 
-local function database_failure(err)
-    return consts.propagate_error(err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED)
-end
-
-local function invalid_user_id(code)
-    return consts.new_error(code, {message = consts.ERROR[code] .. "user_id", details = {field = "user_id"}})
-end
-
 -- Account ids per lock statement; bounds the bound-parameter count.
 local LOCK_BATCH = 500
 
@@ -75,10 +67,10 @@ local LOCK_BATCH = 500
 -- foreign-key inserts that reference the account unblocked. SQLite runs every
 -- transaction on its single connection, which already orders them.
 function M.lock_accounts(tx, user_ids)
-    if not tx then return nil, consts.new_error(consts.ERROR_CODE.DB_CONNECTION_FAILED) end
+    if not tx then return nil, consts.ERROR.DB_CONNECTION_FAILED end
     local ids, seen = {}, {}
     for _, id in ipairs(user_ids or {}) do
-        if type(id) ~= "string" or id == "" then return nil, invalid_user_id(consts.ERROR_CODE.INVALID_FIELD_VALUE) end
+        if type(id) ~= "string" or id == "" then return nil, consts.ERROR.INVALID_FIELD_VALUE .. "user_id" end
         if not seen[id] then
             seen[id] = true
             ids[#ids + 1] = id
@@ -86,7 +78,7 @@ function M.lock_accounts(tx, user_ids)
     end
     table.sort(ids)
     local dialect, dialect_err = tx:db_type()
-    if dialect_err then return nil, database_failure(dialect_err) end
+    if dialect_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(dialect_err) end
     local postgres = dialect == sql.type.POSTGRES
     local locked = {}
     for first = 1, #ids, LOCK_BATCH do
@@ -101,7 +93,7 @@ function M.lock_accounts(tx, user_ids)
             :order_by(postgres and 'user_id COLLATE "C"' or "user_id")
         if postgres then query = query:suffix("FOR NO KEY UPDATE") end
         local rows, err = query:run_with(tx):query()
-        if err then return nil, database_failure(err) end
+        if err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(err) end
         for _, row in ipairs(rows or {}) do locked[#locked + 1] = row end
     end
     return locked, nil
@@ -204,13 +196,15 @@ end
 
 local function invalidate_delegations_in(tx, user_id)
     local _, insert_err = tx:execute("INSERT INTO app_user_delegation_epochs (user_id, generation) VALUES ($1, 0) ON CONFLICT (user_id) DO NOTHING", {user_id})
-    if insert_err then return nil, database_failure(insert_err) end
+    if insert_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(insert_err) end
     local _, delegation_err = sql.builder.update("app_user_delegation_epochs")
         :set("generation", sql.builder.expr("generation + 1"))
         :where("user_id = ?", user_id):run_with(tx):exec()
-    if delegation_err then return nil, database_failure(delegation_err) end
+    if delegation_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(delegation_err) end
     return true, nil
 end
+
+M.invalidate_delegations_in = invalidate_delegations_in
 
 -- invalidate_user_in is deliberately usable from a caller's existing account
 -- mutation transaction. Update the generation first: that write takes the
@@ -218,17 +212,17 @@ end
 -- generation. The matching token-store and index rows then disappear in the same
 -- commit as the mutation.
 function M.invalidate_user_in(tx, user_id, options)
-    if not tx then return nil, consts.new_error(consts.ERROR_CODE.DB_CONNECTION_FAILED) end
+    if not tx then return nil, consts.ERROR.DB_CONNECTION_FAILED end
     if not user_id or user_id == "" then
-        return nil, invalid_user_id(consts.ERROR_CODE.MISSING_REQUIRED_FIELD)
+        return nil, consts.ERROR.MISSING_REQUIRED_FIELD .. "user_id"
     end
 
     local bumped, bump_err = sql.builder.update("app_users")
         :set("auth_generation", sql.builder.expr("auth_generation + 1"))
         :where("user_id = ?", user_id)
         :run_with(tx):exec()
-    if bump_err then return nil, database_failure(bump_err) end
-    if not bumped or bumped.rows_affected == 0 then return nil, consts.new_error(consts.ERROR_CODE.USER_NOT_FOUND) end
+    if bump_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(bump_err) end
+    if not bumped or bumped.rows_affected == 0 then return nil, consts.ERROR.USER_NOT_FOUND end
 
     if options and options.revoke_delegations == true then
         local invalidated, delegation_err = invalidate_delegations_in(tx, user_id)
@@ -242,19 +236,19 @@ function M.invalidate_user_in(tx, user_id, options)
         :from(SESSIONS)
         :where("user_id = ?", user_id)
         :run_with(tx):query()
-    if owned_err then return nil, database_failure(owned_err) end
+    if owned_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(owned_err) end
     local revoked = 0
     for _, row in ipairs(owned or {}) do
         local removed, token_err = sql.builder.delete(TOKENS)
             :where("token_key = ?", row.token_key)
             :run_with(tx):exec()
-        if token_err then return nil, database_failure(token_err) end
+        if token_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(token_err) end
         revoked = revoked + ((removed and removed.rows_affected) or 0)
     end
     local removed_sessions, session_err = sql.builder.delete(SESSIONS)
         :where("user_id = ?", user_id)
         :run_with(tx):exec()
-    if session_err then return nil, database_failure(session_err) end
+    if session_err then return nil, consts.ERROR.DB_OPERATION_FAILED .. ": " .. tostring(session_err) end
     return {
         revoked = revoked,
         sessions_removed = (removed_sessions and removed_sessions.rows_affected) or 0,
@@ -273,8 +267,8 @@ function M.invalidate_user(user_id)
     return result, nil
 end
 
--- Whether the changed groups leave a member's authority covered by its current
--- policies. Explicit session invalidation skips such members.
+-- Explicit session invalidation keeps its existing allow-only contract. Custom
+-- scope writes use fence_groups directly and always advance authority epochs.
 local function authority_unchanged(tx, user_id, changed, options)
     local memberships, read_err = sql.builder.select("group_id"):from("app_user_groups")
         :where("user_id = ?", user_id):run_with(tx):query()
