@@ -166,7 +166,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-toggle input:checked::before, .km-check input:checked::before { transform: rotate(45deg) scale(1); }.km-toggle input:disabled, .km-check input:disabled { opacity: .55; cursor: not-allowed; }
 .km-toggle:has(input:disabled), .km-check:has(input:disabled) { cursor: not-allowed; }
 .km-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
-.km-msg > .km-i { flex: none; }
+.km-msg-text { position: relative; flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; padding-left: 24px; }
+.km-msg-text > .km-i { position: absolute; left: 0; top: calc((1.5em - 16px) / 2); }
 .km-msg .km-code { flex: none; }
 .km-msg .km-mt { margin: 0 0 0 auto; }
 .km-msg-err { background: color-mix(in srgb, var(--p-danger-500) 12%, transparent); color: var(--kx-ink-danger); }
