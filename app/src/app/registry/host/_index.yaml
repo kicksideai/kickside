@@ -79,6 +79,7 @@ entries:
     kind: process.host
     meta:
       depends_on:
+        - app:db
         - kickside.users:instance_check.service
     host:
       max_processes: 1000

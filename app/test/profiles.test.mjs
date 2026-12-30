@@ -27,6 +27,15 @@ test('the published runtime sections carry the logmanager', () => {
   assert.ok(manifest.publish.runtime.sections.includes('logmanager'))
 })
 
+test('the process host stops before the database its processes use', () => {
+  const { entries } = load('src/app/registry/host/_index.yaml')
+  const processes = entries.find((item) => item.name === 'processes')
+  assert.ok(
+    processes.meta.depends_on.includes('app:db'),
+    'app:processes must declare app:db, services stop in reverse dependency order',
+  )
+})
+
 test('core host and storage entries gate boot via meta.depends_on without mutating lifecycle for live updates', () => {
   const hostEntries = load('src/app/registry/host/_index.yaml').entries
   const storageEntries = load('src/app/registry/storage/_index.yaml').entries
