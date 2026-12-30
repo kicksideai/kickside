@@ -16,8 +16,12 @@ local PASSWORD = "Continuity-fixture-123!"
 local ADMIN, BASE, TEAM = "app.security:admin", "kickside.security.groups:members", "app.security:continuity_team"
 local MODULE, SECOND = "app:continuity_module", "app:continuity_module_second"
 local ACCESS = "app:continuity_module_access"
--- What a role that is a person's only role needs for the endpoint, the token and the core tool.
-local ONLY = {"app:continuity_core_access", "kickside.mcp.security:module_access"}
+-- A person's only role: the host wiring, the core modules of the application's user group and MCP.
+local ONLY = {"app:continuity_core_access", "app:continuity_host_calls", "app:continuity_host_context",
+    "app:continuity_host_environment", "app:continuity_host_data", "app:continuity_host_security", "app:continuity_host_identity",
+    "kickside.core.jobs.security:module_access", "kickside.component.security:module_access",
+    "kickside.contract.security:module_access", "kickside.core.security:module_access",
+    "kickside.execution.security:module_access", "kickside.mcp.security:module_access"}
 local TOOLS = {"app:continuity_core", "app:continuity_first", "app:continuity_second"}
 local ALL = {first = true, second = true, endpoint = true}
 local NONE = {first = false, second = false, endpoint = false}
