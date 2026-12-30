@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { api, on } from '@wippy-fe/proxy'
 import Knowledge from './knowledge.vue'
@@ -284,6 +284,87 @@ describe('knowledge.vue detail + create', () => {
     await flushPromises()
 
     expect(w.text()).toContain('Renamed Docs')
+    w.unmount()
+  })
+
+  it('omits tabindex on detail h1 when empty description and untruncated, and sets tabindex=0 when description exists or heading is truncated', async () => {
+    ;(globalThis as any).__props__ = { route: 'kb1' }
+    ;(globalThis as any).__api__['/knowledge/kb1'] = { success: true, id: 'kb1', name: 'Docs KB', description: '   ', kb_type: 'document' }
+    const wEmpty = mount(Knowledge, { attachTo: document.body })
+    await flushPromises()
+    expect(wEmpty.get('h1[data-kb-name]').attributes('tabindex')).toBeUndefined()
+    wEmpty.unmount()
+
+    // Empty description + truncated heading (scrollWidth > clientWidth) -> ResizeObserver updates cutName -> tabindex="0".
+    const resizeCbs: ResizeObserverCallback[] = []
+    const OrigRO = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) { resizeCbs.push(cb) }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    try {
+      const wCut = mount(Knowledge, { attachTo: document.body })
+      await flushPromises()
+      const h1 = wCut.get('h1[data-kb-name]').element as HTMLElement
+      Object.defineProperty(h1, 'scrollWidth', { configurable: true, value: 420 })
+      Object.defineProperty(h1, 'clientWidth', { configurable: true, value: 180 })
+      for (const cb of resizeCbs) cb([], {} as ResizeObserver)
+      await flushPromises()
+      expect(wCut.get('h1[data-kb-name]').attributes('tabindex')).toBe('0')
+      wCut.unmount()
+    } finally {
+      globalThis.ResizeObserver = OrigRO
+    }
+
+    ;(globalThis as any).__api__['/knowledge/kb1'] = { success: true, id: 'kb1', name: 'Docs KB', description: 'Product documentation.', kb_type: 'document' }
+    const wDesc = mount(Knowledge, { attachTo: document.body })
+    await flushPromises()
+    expect(wDesc.get('h1[data-kb-name]').attributes('tabindex')).toBe('0')
+    wDesc.unmount()
+  })
+
+  it('teleports card KbTip out of .kx-card, hides it on click or .kx scroll, and keeps card navigation clean', async () => {
+    ;(globalThis as any).__api__['/knowledge/list'] = {
+      success: true,
+      items: [
+        { id: 'kb1', name: 'Docs KB', description: 'Guides and manuals.', kb_type: 'document', document_count: 3, access_level: 3 },
+        { id: 'kb2', name: 'Wiki KB', description: 'Team handbook.', kb_type: 'wiki', document_count: 2, access_level: 3 },
+      ],
+    }
+    ;(globalThis as any).__api__['/knowledge/kb2'] = { success: true, id: 'kb2', name: 'Wiki KB', description: 'Team handbook.', kb_type: 'wiki' }
+    const w = mount(Knowledge, { attachTo: document.body, global: { stubs: { Teleport: false } } })
+    await flushPromises()
+
+    await w.get('.kx-card button.kx-card-open').trigger('focusin')
+    await flushPromises()
+
+    const tip = w.get('[role="tooltip"]')
+    expect(tip.text()).toContain('Guides and manuals.')
+    // Teleported to .kx, outside .kx-card so it is never trapped in card stacking contexts.
+    expect(tip.element.closest('.kx-card')).toBeNull()
+    expect(tip.element.closest('.kx')).toBe(w.element)
+
+    // Clicking the tooltip closes it without navigating into KB detail.
+    await tip.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+    expect(w.find('.kx-bar h1').exists()).toBe(false)
+    expect(w.findAll('.kx-card')).toHaveLength(2)
+
+    // Reopen tooltip and scroll `.kx`: tooltip must hide so it never floats detached inside ShadowRoot.
+    await w.get('.kx-card button.kx-card-open').trigger('focusin')
+    await flushPromises()
+    expect(w.find('[role="tooltip"]').exists()).toBe(true)
+    w.element.dispatchEvent(new Event('scroll'))
+    await flushPromises()
+    expect(w.find('[role="tooltip"]').exists()).toBe(false)
+
+    // Clicking the second card's open button navigates cleanly to Wiki KB.
+    await w.findAll('.kx-card button.kx-card-open')[1].trigger('click')
+    await flushPromises()
+    expect(w.get('.kx-bar h1').text()).toBe('Wiki KB')
     w.unmount()
   })
 })

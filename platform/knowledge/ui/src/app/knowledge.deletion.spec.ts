@@ -53,6 +53,69 @@ it('offers recovery after the first catalog failure and creation after an empty 
   expect(wrapper.findAll('[data-testid="knowledge-create"]')).toHaveLength(1)
 })
 
+it('says what a knowledge base holds from its name, in the list and in its detail', async () => {
+  const kb = {
+    id: 'manuals',
+    name: 'Manuals',
+    description: 'Install and service guides.',
+    access_level: 1,
+    stat_items: [{ label: 'documents', value: 4 }],
+  }
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === '/api/v1/knowledge/list') return { data: { success: true, items: [kb] } } as never
+    if (url.endsWith('/manuals')) return { data: { success: true, ...kb } } as never
+    return { data: { success: true, engines: [] } } as never
+  })
+  wrapper = mount(Knowledge, { global: { plugins: [PrimeVuePlugin] } })
+  await flushPromises()
+  const name = wrapper.get('[aria-label="Open Manuals"]')
+  expect(name.attributes('title')).toBeUndefined()
+  await name.trigger('focusin')
+  expect(wrapper.get('[role=tooltip]').text()).toBe('Install and service guides.')
+  await name.trigger('click')
+  await flushPromises()
+  await wrapper.get('h1.kx-title').trigger('focusin')
+  expect(wrapper.get('[role=tooltip]').text()).toBe('Install and service guides.')
+})
+
+it('opens KbTip only on name hover or focus, not when hovering card body or stats', async () => {
+  vi.useFakeTimers()
+  try {
+    const kb = {
+      id: 'manuals',
+      name: 'Manuals',
+      description: 'Install and service guides.',
+      access_level: 1,
+      stat_items: [{ label: 'documents', value: 4 }],
+    }
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/api/v1/knowledge/list') return { data: { success: true, items: [kb] } } as never
+      if (url.endsWith('/manuals')) return { data: { success: true, ...kb } } as never
+      return { data: { success: true, engines: [] } } as never
+    })
+    wrapper = mount(Knowledge, { global: { plugins: [PrimeVuePlugin] } })
+    await flushPromises()
+
+    await wrapper.get('.kx-card').trigger('mouseenter')
+    await wrapper.get('.kx-card-desc').trigger('mouseenter')
+    await wrapper.get('.kx-stats').trigger('mouseenter')
+    await wrapper.get('button.kx-card-open').trigger('mouseenter')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(wrapper.find('[role=tooltip]').exists()).toBe(false)
+
+    await wrapper.get('[data-kb-name]').trigger('mouseenter')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.get('[role=tooltip]').text()).toBe('Install and service guides.')
+
+    // Clicking the card open button opens the knowledge base detail.
+    await wrapper.get('button.kx-card-open').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h1.kx-title').text()).toBe('Manuals')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('honors the individual access bits on catalog cards and detail actions', async () => {
   const read = { id: 'shared', name: 'Shared library', access_level: 1 }
   const write = { id: 'editable', name: 'Editable library', access_level: 3 }

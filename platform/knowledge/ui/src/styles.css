@@ -50,7 +50,8 @@ wippy-loading, wippy-error { height: 100%; }
      under — no floating white gap above an edge-to-edge engine surface. */
   border-bottom: 1px solid var(--p-content-border-color);
 }
-.kx-bar-l { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; overflow: hidden; }
+/* 4px breathing inset keeps focus rings on Back / detail title unclipped by overflow: hidden without trimming the gap to .kx-bar-r. */
+.kx-bar-l { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; overflow: hidden; padding: 4px; margin: -4px 0 -4px -4px; }
 .kx-bar-r { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: nowrap; }
 .kx-head-title { font-size: 17px; font-weight: 700; color: var(--p-text-color); margin: 0; }
 
@@ -90,9 +91,35 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .kx-card .kx-ficon { width: 38px; height: 38px; border-radius: 11px; flex: none; }
 .kx-card .kx-ficon svg { width: 20px; height: 20px; }
-.kx-card-open { text-align: start; }
+/* What a name says about its knowledge base, on hover and on focus (KbTip). */
+.kx-tip-trigger { display: flex; min-width: 0; max-width: 100%; }
+.kx-card-id > .kx-tip-trigger { align-self: flex-start; }
+.kx-tip-trigger > .kx-card-open { max-width: 100%; }
+.kx-tip-trigger > .kx-title:focus-visible {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+  border-radius: 4px;
+}
+.anchored-panel:has(> .kx-tip) { overflow: visible; pointer-events: none; }
+.kx-tip {
+  display: grid; gap: 4px; padding: 9px 12px;
+  width: fit-content; max-width: 100%;
+  max-height: var(--anchored-panel-available-height, 340px); overflow-y: auto;
+  pointer-events: auto;
+  border: 1px solid var(--p-content-border-color); border-radius: 8px;
+  background: var(--p-content-background); color: var(--p-text-color);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--p-text-color) 14%, transparent);
+  font-size: 12.5px; font-weight: 400; line-height: 1.5; letter-spacing: normal;
+  overflow-wrap: anywhere; white-space: normal;
+}
+.kx-tip strong { font-weight: 700; }
+.kx-card-open { text-align: start; cursor: pointer; }
 .kx-card-open:not(:disabled)::after { content: ''; position: absolute; inset: 0; }
-.kx-card-actions { z-index: 1; }
+.kx-card-name-text {
+  position: relative; z-index: 1; display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.kx-card-actions { position: relative; z-index: 1; }
 .kx-card-open:focus-visible { outline: none; }
 .kx-card:has(.kx-card-open:focus-visible) {
   border-color: var(--p-focus-ring-color);
