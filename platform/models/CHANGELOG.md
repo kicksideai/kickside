@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.119](https://github.com/kicksideai/kickside/compare/models-v0.1.118...models-v0.1.119) (2026-12-30)
+
+
+### Bug Fixes
+
+* **transfer,models,workflows:** service_only scratch boundary, ProviderRow tooltips, and Draft run origin ([#1639](https://github.com/kicksideai/kickside/issues/1639)) ([c0e90f1](https://github.com/kicksideai/kickside/commit/c0e90f145228bac80d5b76d5f5931f686fc15d19))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.1.118](https://github.com/kicksideai/kickside/compare/models-v0.1.117...models-v0.1.118) (2026-12-28)
 
 

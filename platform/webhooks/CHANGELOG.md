@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.59](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.58...webhooks-v0.1.59) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.1.58](https://github.com/kicksideai/kickside/compare/webhooks-v0.1.57...webhooks-v0.1.58) (2026-12-28)
 
 

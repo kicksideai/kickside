@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.50](https://github.com/kicksideai/kickside/compare/component-v0.3.49...component-v0.3.50) (2026-12-30)
+
+
+### Features
+
+* **component:** remove the grants of a group in one call ([#1649](https://github.com/kicksideai/kickside/issues/1649)) ([8c540fb](https://github.com/kicksideai/kickside/commit/8c540fb9f8307812737bb575b8e8e794c7d5d92d))
+
 ## [0.3.49](https://github.com/kicksideai/kickside/compare/component-v0.3.48...component-v0.3.49) (2026-12-26)
 
 

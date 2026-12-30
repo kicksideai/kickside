@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.54](https://github.com/kicksideai/kickside/compare/identity-v0.1.53...identity-v0.1.54) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.1.53](https://github.com/kicksideai/kickside/compare/identity-v0.1.52...identity-v0.1.53) (2026-12-24)
 
 

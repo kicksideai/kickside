@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.73](https://github.com/kicksideai/kickside/compare/automation-v0.2.72...automation-v0.2.73) (2026-12-30)
+
+
+### Bug Fixes
+
+* **automation:** skip concurrently vanished tasks in RecurringTasks list ([#1646](https://github.com/kicksideai/kickside/issues/1646)) ([6e7d836](https://github.com/kicksideai/kickside/commit/6e7d8369888ae7941b1063c2148f64a57b2182b0))
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.2.72](https://github.com/kicksideai/kickside/compare/automation-v0.2.71...automation-v0.2.72) (2026-12-29)
 
 

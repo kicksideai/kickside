@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.97](https://github.com/kicksideai/kickside/compare/inbox-v0.1.96...inbox-v0.1.97) (2026-12-30)
+
+
+### Features
+
+* **inbox,knowledge:** notices as steps to tick off, knowledge base descriptions on hover ([#1302](https://github.com/kicksideai/kickside/issues/1302)) ([b56f859](https://github.com/kicksideai/kickside/commit/b56f859177e8b42fd21a2bc7362016941bf61c45))
+
+
+### Bug Fixes
+
+* **inbox:** a deleted item is gone from the list at once ([#1653](https://github.com/kicksideai/kickside/issues/1653)) ([cb11ccb](https://github.com/kicksideai/kickside/commit/cb11ccb4f28322c57cad9110031d6835a8b64fdb))
+
 ## [0.1.96](https://github.com/kicksideai/kickside/compare/inbox-v0.1.95...inbox-v0.1.96) (2026-12-26)
 
 

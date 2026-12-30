@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.65](https://github.com/kicksideai/kickside/compare/sessions-v0.1.64...sessions-v0.1.65) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+* **ui:** rebuild interface bundles with the current shared styles ([#1648](https://github.com/kicksideai/kickside/issues/1648)) ([33b4594](https://github.com/kicksideai/kickside/commit/33b4594d991c1847f378b3c37d2a338845685c5e))
+
 ## [0.1.64](https://github.com/kicksideai/kickside/compare/sessions-v0.1.63...sessions-v0.1.64) (2026-12-28)
 
 

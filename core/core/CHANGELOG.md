@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.86](https://github.com/kicksideai/kickside/compare/core-v0.3.85...core-v0.3.86) (2026-12-30)
+
+
+### Bug Fixes
+
+* **threads,workflows:** consistent related-thread listings and reported store errors ([#1652](https://github.com/kicksideai/kickside/issues/1652)) ([5043ad0](https://github.com/kicksideai/kickside/commit/5043ad061774e631fdf805f04918a3f438742f77))
+
 ## [0.3.85](https://github.com/kicksideai/kickside/compare/core-v0.3.84...core-v0.3.85) (2026-12-28)
 
 

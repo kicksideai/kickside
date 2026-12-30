@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.64](https://github.com/kicksideai/kickside/compare/uploads-v0.3.63...uploads-v0.3.64) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.3.63](https://github.com/kicksideai/kickside/compare/uploads-v0.3.62...uploads-v0.3.63) (2026-12-28)
 
 

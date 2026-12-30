@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.22](https://github.com/kicksideai/kickside/compare/contract-v0.3.21...contract-v0.3.22) (2026-12-30)
+
+
+### Features
+
+* **contract:** save one row, mark columns for people, and merge a load ([#1248](https://github.com/kicksideai/kickside/issues/1248)) ([f4cb3ec](https://github.com/kicksideai/kickside/commit/f4cb3eccb11a294b8f009dbf572c946ef2243817))
+
 ## [0.3.21](https://github.com/kicksideai/kickside/compare/contract-v0.3.20...contract-v0.3.21) (2026-12-25)
 
 

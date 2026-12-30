@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.51](https://github.com/kicksideai/kickside/compare/workflows-v0.2.50...workflows-v0.2.51) (2026-12-30)
+
+
+### Features
+
+* **workflows:** add read-only draft validate and filtered catalog discovery to WorkflowsRead ([#1561](https://github.com/kicksideai/kickside/issues/1561)) ([2e3c884](https://github.com/kicksideai/kickside/commit/2e3c884580e7125e658a6aa975bde49d31e1398d))
+
+
+### Bug Fixes
+
+* **threads,workflows:** consistent related-thread listings and reported store errors ([#1652](https://github.com/kicksideai/kickside/issues/1652)) ([5043ad0](https://github.com/kicksideai/kickside/commit/5043ad061774e631fdf805f04918a3f438742f77))
+* **transfer,models,workflows:** service_only scratch boundary, ProviderRow tooltips, and Draft run origin ([#1639](https://github.com/kicksideai/kickside/issues/1639)) ([c0e90f1](https://github.com/kicksideai/kickside/commit/c0e90f145228bac80d5b76d5f5931f686fc15d19))
+* **ui:** matching fonts, dropdowns and labels in embedded forms ([#1654](https://github.com/kicksideai/kickside/issues/1654)) ([5d1d70e](https://github.com/kicksideai/kickside/commit/5d1d70ebdb8aee67a3c1625666621e7fdf99ba2c))
+* **ui:** one look for every dialog and confirm window ([#1650](https://github.com/kicksideai/kickside/issues/1650)) ([b02cce0](https://github.com/kicksideai/kickside/commit/b02cce0bb1309da130c87fd9ec2544468adb4888))
+
 ## [0.2.50](https://github.com/kicksideai/kickside/compare/workflows-v0.2.49...workflows-v0.2.50) (2026-12-29)
 
 
