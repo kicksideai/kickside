@@ -5664,7 +5664,8 @@ const yr = /* @__PURE__ */ Ue({
         icon: "tabler:trash",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))
         try {
           const { data: l } = await he.delete(`/api/v1/skills/${encodeURIComponent(k.skill_id)}`);
@@ -6161,4 +6162,4 @@ const yr = /* @__PURE__ */ Ue({
 export {
   Ma as mountConfig
 };
-//# sourceMappingURL=lazy-mount-CYhqnRib.js.map
+//# sourceMappingURL=lazy-mount-R88o4emC.js.map

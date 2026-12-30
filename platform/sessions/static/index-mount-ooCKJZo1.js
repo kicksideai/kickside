@@ -1,7 +1,7 @@
 import { B as Ue, L as lt, j as ce, l as le, o as ut, U as ct, q as je, h as dt, r as ft, t as Ve, w as pt, d as mt, c as vt, g as ht, x as Se, y as bt, m as yt, P as kt } from "./wc-runtime-BBSBE2tV.js";
 import { watch as Fe, onBeforeUnmount as Me, defineComponent as Be, ref as _, computed as E, onMounted as ze, openBlock as d, createElementBlock as p, normalizeClass as R, createElementVNode as i, createVNode as h, unref as v, withDirectives as be, withKeys as Ee, withModifiers as Le, vModelText as He, toDisplayString as F, createTextVNode as J, createCommentVNode as S, withCtx as U, nextTick as Oe, resolveComponent as Ae, resolveDirective as gt, createBlock as ye, mergeProps as H, Transition as wt, renderSlot as ae, Fragment as W, resolveDynamicComponent as xt, renderList as Pe } from "vue";
 import { Icon as k } from "@iconify/vue";
-import { s as se, d as _t, u as Ct, a as $t, b as St, e as Et, f as Lt, g as Ne } from "./useInventoryRefresh-B0gL3BNI.js";
+import { s as se, d as _t, u as $t, a as Ct, b as St, e as Et, f as Lt, g as Ne } from "./useInventoryRefresh-B0gL3BNI.js";
 import { on as ve, host as Ot } from "@wippy-fe/proxy";
 import { u as Dt } from "./useSessionsApi-BIuCYu5K.js";
 import { v as Ft } from "./cutTitle-D7TT1NGn.js";
@@ -34,7 +34,7 @@ const Bt = ["title", "aria-label"], Rt = {
   },
   emits: ["resume", "restart", "preview", "delete", "favorite", "rename"],
   setup(e, { emit: t }) {
-    const a = e, s = t, u = _(!1), l = _(""), w = _(null), x = _(null), C = _(null), M = _(null), O = _(!1), g = E(() => a.session.title?.trim() || "Untitled chat"), P = E(() => {
+    const a = e, s = t, u = _(!1), l = _(""), w = _(null), x = _(null), $ = _(null), M = _(null), O = _(!1), g = E(() => a.session.title?.trim() || "Untitled chat"), P = E(() => {
       const f = a.session.meta, c = f && typeof f == "object" ? f.provider : void 0, m = typeof c == "string" ? c.trim().toLowerCase() : "", b = a.providers;
       return m && b && Object.hasOwn(b, m) ? b[m] : m ? { icon: "tabler:plug-connected", label: m } : (a.session.kind || "").toUpperCase() === "DM" ? { icon: "tabler:message-dots", label: "Direct message" } : { icon: "tabler:message-circle", label: "Chat" };
     }), A = E(() => (a.session.status || "idle").toLowerCase()), G = E(() => A.value === "failed" || A.value === "error"), B = E(() => {
@@ -76,7 +76,7 @@ const Bt = ["title", "aria-label"], Rt = {
       O.value = !0, await Oe(), M.value?.querySelector('[role="menuitem"]:not(:disabled)')?.focus();
     }
     function I(f = !1) {
-      O.value = !1, f && Oe(() => C.value?.focus());
+      O.value = !1, f && Oe(() => $.value?.focus());
     }
     function Y() {
       O.value ? I() : V();
@@ -187,7 +187,7 @@ const Bt = ["title", "aria-label"], Rt = {
         }, 8, ["class", "title", "aria-label", "aria-pressed"]),
         h(v(se), {
           ref_key: "menuTrigger",
-          ref: C,
+          ref: $,
           type: "button",
           severity: "secondary",
           text: "",
@@ -341,13 +341,13 @@ var Qt = Wt.extend("focustrap", {
     bind: function(t, a) {
       var s = this, u = a.value || {}, l = u.onFocusIn, w = u.onFocusOut;
       t.$_pfocustrap_mutationobserver = new MutationObserver(function(x) {
-        x.forEach(function(C) {
-          if (C.type === "childList" && !t.contains(document.activeElement)) {
+        x.forEach(function($) {
+          if ($.type === "childList" && !t.contains(document.activeElement)) {
             var M = function(g) {
               var P = je(g) ? je(g, s.getComputedSelector(t.$_pfocustrap_focusableselector)) ? g : le(t, s.getComputedSelector(t.$_pfocustrap_focusableselector)) : le(g);
               return dt(P) ? P : g.nextSibling && M(g.nextSibling);
             };
-            ce(M(C.nextSibling));
+            ce(M($.nextSibling));
           }
         });
       }), t.$_pfocustrap_mutationobserver.disconnect(), t.$_pfocustrap_mutationobserver.observe(t, {
@@ -369,7 +369,7 @@ var Qt = Wt.extend("focustrap", {
       });
     },
     autoElementFocus: function(t, a) {
-      var s = a.value || {}, u = s.autoFocusSelector, l = u === void 0 ? "" : u, w = s.firstFocusableSelector, x = w === void 0 ? "" : w, C = s.autoFocus, M = C === void 0 ? !1 : C, O = le(t, "[autofocus]".concat(this.getComputedSelector(l)));
+      var s = a.value || {}, u = s.autoFocusSelector, l = u === void 0 ? "" : u, w = s.firstFocusableSelector, x = w === void 0 ? "" : w, $ = s.autoFocus, M = $ === void 0 ? !1 : $, O = le(t, "[autofocus]".concat(this.getComputedSelector(l)));
       M && !O && (O = le(t, this.getComputedSelector(x))), ce(O);
     },
     onFirstHiddenElementFocus: function(t) {
@@ -381,7 +381,7 @@ var Qt = Wt.extend("focustrap", {
       ce(l);
     },
     createHiddenFocusableElements: function(t, a) {
-      var s = this, u = a.value || {}, l = u.tabIndex, w = l === void 0 ? 0 : l, x = u.firstFocusableSelector, C = x === void 0 ? "" : x, M = u.lastFocusableSelector, O = M === void 0 ? "" : M, g = function(B) {
+      var s = this, u = a.value || {}, l = u.tabIndex, w = l === void 0 ? 0 : l, x = u.firstFocusableSelector, $ = x === void 0 ? "" : x, M = u.lastFocusableSelector, O = M === void 0 ? "" : M, g = function(B) {
         return ct("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: w,
@@ -392,7 +392,7 @@ var Qt = Wt.extend("focustrap", {
           onFocus: B?.bind(s)
         });
       }, P = g(this.onFirstHiddenElementFocus), A = g(this.onLastHiddenElementFocus);
-      P.$_pfocustrap_lasthiddenfocusableelement = A, P.$_pfocustrap_focusableselector = C, P.setAttribute("data-pc-section", "firstfocusableelement"), A.$_pfocustrap_firsthiddenfocusableelement = P, A.$_pfocustrap_focusableselector = O, A.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(P), t.append(A);
+      P.$_pfocustrap_lasthiddenfocusableelement = A, P.$_pfocustrap_focusableselector = $, P.setAttribute("data-pc-section", "firstfocusableelement"), A.$_pfocustrap_firsthiddenfocusableelement = P, A.$_pfocustrap_focusableselector = O, A.setAttribute("data-pc-section", "lastfocusableelement"), t.prepend(P), t.append(A);
     }
   }
 });
@@ -853,7 +853,7 @@ var qe = {
   }
 }, un = ["data-p"], cn = ["role", "aria-modal", "data-p"];
 function dn(e, t, a, s, u, l) {
-  var w = Ae("Button"), x = Ae("Portal"), C = gt("focustrap");
+  var w = Ae("Button"), x = Ae("Portal"), $ = gt("focustrap");
   return d(), ye(x, null, {
     default: U(function() {
       return [u.containerVisible ? (d(), p("div", H({
@@ -932,7 +932,7 @@ function dn(e, t, a, s, u, l) {
             key: 0,
             ref: l.footerContainerRef,
             class: e.cx("footer")
-          }, e.ptm("footer")), [ae(e.$slots, "footer")], 16)) : S("", !0)], 64))], 16, cn)), [[C]]) : S("", !0)];
+          }, e.ptm("footer")), [ae(e.$slots, "footer")], 16)) : S("", !0)], 64))], 16, cn)), [[$]]) : S("", !0)];
         }),
         _: 3
       }, 16, ["onEnter", "onAfterEnter", "onBeforeLeave", "onLeave", "onAfterLeave"])], 16, un)) : S("", !0)];
@@ -1027,14 +1027,14 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
             }),
             x[0] || (x[0] = J(" Loading messages… ", -1))
           ])) : e.error ? (d(), p("div", bn, F(e.error), 1)) : l.value.length ? (d(), p("ol", kn, [
-            (d(!0), p(W, null, Pe(l.value, (C) => (d(), p("li", {
-              key: C.id,
-              class: R(["kx-msg", { "kx-msg-user": C.user }])
+            (d(!0), p(W, null, Pe(l.value, ($) => (d(), p("li", {
+              key: $.id,
+              class: R(["kx-msg", { "kx-msg-user": $.user }])
             }, [
-              i("span", gn, F(C.role), 1),
+              i("span", gn, F($.role), 1),
               i("pre", {
-                class: R(["kx-msg-body", { "kx-msg-hidden": C.hidden }])
-              }, F(C.body), 3)
+                class: R(["kx-msg-body", { "kx-msg-hidden": $.hidden }])
+              }, F($.body), 3)
             ], 2))), 128))
           ])) : (d(), p("div", yn, "No messages yet."))
         ])
@@ -1045,10 +1045,10 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
 }), xn = {
   key: 0,
   class: "kx-side-head"
-}, _n = ["title"], Cn = {
+}, _n = ["title"], $n = {
   key: 1,
   class: "kx-head"
-}, $n = { class: "kx-head-icon" }, Sn = { class: "kx-head-actions" }, En = { class: "kx-search" }, Ln = ["aria-pressed", "disabled", "title"], On = {
+}, Cn = { class: "kx-head-icon" }, Sn = { class: "kx-head-actions" }, En = { class: "kx-search" }, Ln = ["aria-pressed", "disabled", "title"], On = {
   key: 0,
   class: "kx-side-section-title"
 }, Dn = {
@@ -1086,7 +1086,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
 }, Jn = ["aria-current"], he = 100, ue = 25, Gn = /* @__PURE__ */ Be({
   __name: "sessions",
   setup(e) {
-    const t = (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+") + "Shift+O", a = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, s = Dt(), u = _t(), l = Ct(), w = E(() => u.value?.mode === "sidebar"), x = E(() => u.value?.mode === "navigation"), C = E(() => w.value || x.value), M = E(() => u.value?.activeSessionId || ""), O = E(() => !!u.value?.artifactsActive), g = _([]), P = _({}), A = _({}), G = _(!1), B = _(0), X = _(!1), oe = _(null), pe = _(null);
+    const t = (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+") + "Shift+O", a = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, s = Dt(), u = _t(), l = $t(), w = E(() => u.value?.mode === "sidebar"), x = E(() => u.value?.mode === "navigation"), $ = E(() => w.value || x.value), M = E(() => u.value?.activeSessionId || ""), O = E(() => !!u.value?.artifactsActive), g = _([]), P = _({}), A = _({}), G = _(!1), B = _(0), X = _(!1), oe = _(null), pe = _(null);
     let q = 0;
     const T = _(""), ee = _(""), V = _(""), I = _(!1), Y = [], Z = /* @__PURE__ */ new Map(), K = /* @__PURE__ */ new Set();
     function z(o) {
@@ -1172,33 +1172,33 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
     async function Xe() {
       const o = [...Z];
       Z.clear();
-      const n = new Set(g.value.map(($) => $.session_id)), r = /* @__PURE__ */ new Map();
-      await Promise.all(o.map(async ([$, Q]) => {
-        if (!(Q.deleted || K.has($) || !Q.read && n.has($)))
+      const n = new Set(g.value.map((C) => C.session_id)), r = /* @__PURE__ */ new Map();
+      await Promise.all(o.map(async ([C, Q]) => {
+        if (!(Q.deleted || K.has(C) || !Q.read && n.has(C)))
           try {
-            r.set($, await s.session($));
+            r.set(C, await s.session(C));
           } catch (ie) {
             ne(ie);
           }
       }));
-      const y = new Map(g.value.map(($) => [$.session_id, $]));
+      const y = new Map(g.value.map((C) => [C.session_id, C]));
       let D = !1, L = !1;
-      for (const [$, Q] of o) {
-        const ie = r.get($);
-        if (Q.deleted || ie === null || K.has($) || Z.get($)?.deleted)
-          D = y.delete($) || D;
+      for (const [C, Q] of o) {
+        const ie = r.get(C);
+        if (Q.deleted || ie === null || K.has(C) || Z.get(C)?.deleted)
+          D = y.delete(C) || D;
         else if (ie)
-          y.set($, ie), L = !0;
+          y.set(C, ie), L = !0;
         else {
-          const $e = y.get($);
-          $e && (Object.hasOwn(Q.patch, "last_message_date") && Q.patch.last_message_date !== $e.last_message_date && (L = !0), Object.assign($e, Q.patch));
+          const Ce = y.get(C);
+          Ce && (Object.hasOwn(Q.patch, "last_message_date") && Q.patch.last_message_date !== Ce.last_message_date && (L = !0), Object.assign(Ce, Q.patch));
         }
       }
       if (D && q++, !D && !L) return;
-      const j = [...y.values()].filter(($) => !K.has($.session_id) && !Z.get($.session_id)?.deleted).sort(Ne);
-      g.value = B.value ? j.slice(0, j.map(($) => n.has($.session_id)).lastIndexOf(!0) + 1) : j;
+      const j = [...y.values()].filter((C) => !K.has(C.session_id) && !Z.get(C.session_id)?.deleted).sort(Ne);
+      g.value = B.value ? j.slice(0, j.map((C) => n.has(C.session_id)).lastIndexOf(!0) + 1) : j;
     }
-    const { refreshing: ge, refresh: me, queueUpdates: et } = $t(Ye, Xe);
+    const { refreshing: ge, refresh: me, queueUpdates: et } = Ct(Ye, Xe);
     Mt(pe, oe, () => g.value, () => void Qe());
     function ne(o) {
       ee.value = o.message;
@@ -1249,7 +1249,8 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
         icon: "tabler:alert-triangle",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))
         try {
           await s.remove(o.session_id), K.add(o.session_id), te(o.session_id, {}, !1, !0);
@@ -1257,13 +1258,13 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
           ne(r);
         }
     }
-    const we = _(!1), Ie = _(""), xe = _([]), _e = _(!1), Ce = _("");
+    const we = _(!1), Ie = _(""), xe = _([]), _e = _(!1), $e = _("");
     async function it(o) {
-      we.value = !0, Ie.value = o.title?.trim() || "Untitled chat", xe.value = [], Ce.value = "", _e.value = !0;
+      we.value = !0, Ie.value = o.title?.trim() || "Untitled chat", xe.value = [], $e.value = "", _e.value = !0;
       try {
         xe.value = await s.messages(o.session_id);
       } catch (n) {
-        Ce.value = n.message;
+        $e.value = n.message;
       } finally {
         _e.value = !1;
       }
@@ -1282,7 +1283,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
     }), yt(me), Me(() => {
       Y.forEach((o) => o());
     }), (o, n) => (d(), p("div", {
-      class: R(["kx", { "kx-sidebar": C.value }])
+      class: R(["kx", { "kx-sidebar": $.value }])
     }, [
       w.value ? (d(), p("header", xn, [
         n[8] || (n[8] = i("h1", { class: "kx-side-title" }, "Chats", -1)),
@@ -1298,8 +1299,8 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
             "aria-hidden": "true"
           })
         ], 8, _n)
-      ])) : x.value ? S("", !0) : (d(), p("header", Cn, [
-        i("span", $n, [
+      ])) : x.value ? S("", !0) : (d(), p("header", $n, [
+        i("span", Cn, [
           h(v(k), {
             icon: "tabler:messages",
             "aria-hidden": "true"
@@ -1395,7 +1396,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
         ref: oe,
         class: "kx-body"
       }, [
-        C.value ? (d(), p("div", On, "Chats and tasks")) : S("", !0),
+        $.value ? (d(), p("div", On, "Chats and tasks")) : S("", !0),
         ee.value ? (d(), p("div", Dn, [
           h(v(k), {
             icon: "tabler:alert-triangle",
@@ -1465,7 +1466,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
           i("div", { class: "kx-empty-sub" }, "Star a session to pin it to the top and find it here.", -1)
         ])])) : m.value.length ? (d(), p(W, { key: 8 }, [
           i("div", Tn, [
-            (d(!0), p(W, null, Pe(C.value ? m.value : re.value, (r) => (d(), ye(qt, {
+            (d(!0), p(W, null, Pe($.value ? m.value : re.value, (r) => (d(), ye(qt, {
               key: r.session_id,
               session: r,
               agent: f(r),
@@ -1480,7 +1481,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
               onDelete: (y) => rt(r)
             }, null, 8, ["session", "agent", "providers", "favorite", "active", "onResume", "onRestart", "onPreview", "onFavorite", "onRename", "onDelete"]))), 128))
           ]),
-          C.value && B.value ? (d(), p("div", {
+          $.value && B.value ? (d(), p("div", {
             key: 0,
             ref_key: "olderEl",
             ref: pe,
@@ -1491,7 +1492,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
               J("Loading older chats")
             ], 64)) : S("", !0)
           ], 512)) : S("", !0),
-          !C.value && N.value > 1 ? (d(), p("nav", Kn, [
+          !$.value && N.value > 1 ? (d(), p("nav", Kn, [
             i("span", Un, F(Ze.value) + "–" + F(We.value) + " of " + F(m.value.length), 1),
             i("div", Vn, [
               i("button", {
@@ -1564,7 +1565,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
         title: Ie.value,
         messages: xe.value,
         loading: _e.value,
-        error: Ce.value,
+        error: $e.value,
         onClose: n[7] || (n[7] = (r) => we.value = !1)
       }, null, 8, ["open", "title", "messages", "loading", "error"])
     ], 2));
@@ -1576,4 +1577,4 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
 export {
   oa as mountConfig
 };
-//# sourceMappingURL=index-mount-CMiOMOQk.js.map
+//# sourceMappingURL=index-mount-ooCKJZo1.js.map

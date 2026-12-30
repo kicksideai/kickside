@@ -1,10 +1,10 @@
 import { j as ue, u as pe, m as ve, P as fe } from "./wc-runtime-BREvwtdZ.js";
-import { defineComponent as ne, computed as G, openBlock as u, createElementBlock as p, withModifiers as A, Fragment as Q, createElementVNode as r, createTextVNode as D, toDisplayString as E, createCommentVNode as L, createVNode as c, unref as d, watch as X, onBeforeUnmount as me, ref as b, withDirectives as B, vModelText as _e, withCtx as q, normalizeClass as H, renderList as he, withKeys as te } from "vue";
-import { s as P, v as J, _ as ge } from "./AgentForm.vue_vue_type_script_setup_true_lang-BX-vP35T.js";
+import { defineComponent as ne, computed as G, openBlock as u, createElementBlock as p, withModifiers as P, Fragment as Q, createElementVNode as r, createTextVNode as D, toDisplayString as E, createCommentVNode as L, createVNode as c, unref as d, watch as X, onBeforeUnmount as me, ref as b, withDirectives as B, vModelText as _e, withCtx as q, normalizeClass as H, renderList as he, withKeys as te } from "vue";
+import { s as O, v as J, _ as ge } from "./AgentForm.vue_vue_type_script_setup_true_lang-BX-vP35T.js";
 import { s as be } from "./index-C6kCivCd.js";
 import { on as ke, host as ye, api as K, loadByTagName as xe } from "@wippy-fe/proxy";
 import { Icon as x } from "@iconify/vue";
-import { e as M } from "./WcMount.vue_vue_type_script_setup_true_lang-DeFg3QZK.js";
+import { e as I } from "./WcMount.vue_vue_type_script_setup_true_lang-DeFg3QZK.js";
 import { l as Ce } from "./toolCatalog-W6OjlU7E.js";
 const je = { key: 0 }, we = /* @__PURE__ */ ne({
   __name: "ComponentDeletion",
@@ -18,9 +18,9 @@ const je = { key: 0 }, we = /* @__PURE__ */ ne({
       key: 0,
       class: "component-deletion",
       role: "status",
-      onClick: s[1] || (s[1] = A(() => {
+      onClick: s[1] || (s[1] = P(() => {
       }, ["stop"])),
-      onKeydown: s[2] || (s[2] = A(() => {
+      onKeydown: s[2] || (s[2] = P(() => {
       }, ["stop"]))
     }, [
       g.value ? (u(), p(Q, { key: 0 }, [
@@ -28,12 +28,12 @@ const je = { key: 0 }, we = /* @__PURE__ */ ne({
           s[3] || (s[3] = D("Deletion failed", -1)),
           a.state.deletion_job?.last_error ? (u(), p("span", je, ": " + E(a.state.deletion_job.last_error), 1)) : L("", !0)
         ]),
-        c(d(P), {
+        c(d(O), {
           label: "Retry deletion",
           severity: "secondary",
           size: "small",
           outlined: "",
-          onClick: s[0] || (s[0] = A((i) => f.$emit("retry"), ["stop"]))
+          onClick: s[0] || (s[0] = P((i) => f.$emit("retry"), ["stop"]))
         })
       ], 64)) : (u(), p(Q, { key: 1 }, [
         c(d(be), {
@@ -45,18 +45,18 @@ const je = { key: 0 }, we = /* @__PURE__ */ ne({
     ], 32)) : L("", !0);
   }
 });
-function O(a) {
+function M(a) {
   return !!a && typeof a == "object" && !Array.isArray(a);
 }
 function $e(a, l) {
   return a;
 }
 function Ee(a, l, g) {
-  const f = O(a) ? a : {}, s = [
+  const f = M(a) ? a : {}, s = [
     f,
-    O(f.data) ? f.data : null,
-    O(f.payload) ? f.payload : null,
-    O(f.detail) ? f.detail : null
+    M(f.data) ? f.data : null,
+    M(f.payload) ? f.payload : null,
+    M(f.detail) ? f.detail : null
   ].filter(Boolean);
   for (const i of s) {
     if (i.event !== "component.meta.changed" && i.event !== "component.deleting" && i.event !== "component.deleted") continue;
@@ -66,7 +66,7 @@ function Ee(a, l, g) {
     return i.event === "component.deleting" && typeof i.deletion_job_id == "string" && i.deletion_job_id ? { event: i.event, component_id: C, deletion_job_id: i.deletion_job_id } : i.event !== "component.meta.changed" ? { event: i.event, component_id: C } : {
       event: "component.meta.changed",
       component_id: C,
-      meta: $e(O(i.meta) ? i.meta : {}),
+      meta: $e(M(i.meta) ? i.meta : {}),
       deleted: Array.isArray(i.deleted) ? i.deleted.map(String) : []
     };
   }
@@ -125,7 +125,7 @@ function Ne() {
     return () => l === a;
   };
 }
-const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-icon" }, Me = { class: "kx-head-actions" }, Oe = { class: "kx-count-muted" }, Pe = { class: "kx-search kx-search-bar" }, Ue = {
+const Re = { class: "kx" }, Pe = { class: "kx-head" }, Ae = { class: "kx-head-icon" }, Ie = { class: "kx-head-actions" }, Me = { class: "kx-count-muted" }, Oe = { class: "kx-search kx-search-bar" }, Ue = {
   key: 0,
   class: "kx-err"
 }, Ve = {
@@ -186,7 +186,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
         if (!t?.success) throw new Error(t?.error || "failed to load agents");
         e() && (s.value = t.agents || [], y.value = !0);
       } catch (t) {
-        e() && (g.value = M(t, "could not load agents"));
+        e() && (g.value = I(t, "could not load agents"));
       } finally {
         e() && (l.value = !1);
       }
@@ -202,19 +202,19 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
         if (t?.success === !1 && t?.error) throw new Error(String(t.error));
         w.value = t?.success ? t.traits || [] : [];
       } catch (t) {
-        w.value = [], W(t) || e.push(M(t, "could not load capabilities"));
+        w.value = [], W(t) || e.push(I(t, "could not load capabilities"));
       }
       try {
         $.value = await Ce();
       } catch (t) {
-        $.value = [], W(t) || e.push(M(t, "could not load tools"));
+        $.value = [], W(t) || e.push(I(t, "could not load tools"));
       }
       try {
         const { data: t } = await K.get("/api/v1/models/list?capability=generate", { headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } });
         if (t?.success === !1 && t?.error) throw new Error(String(t.error));
         C.value = t?.success ? t.models || [] : [];
       } catch (t) {
-        C.value = [], W(t) || e.push(M(t, "could not load models"));
+        C.value = [], W(t) || e.push(I(t, "could not load models"));
       }
       e.length && (f.value = e[0]);
     }
@@ -262,7 +262,8 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
         icon: "tabler:trash",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       })) {
         g.value = "";
         try {
@@ -270,16 +271,16 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
           if (!n?.success) throw new Error(n?.error || "delete failed");
           ce(e.id, n), await j();
         } catch (n) {
-          g.value = M(n, "delete failed");
+          g.value = I(n, "delete failed");
         }
       }
     }
-    const I = b(!1), F = b(null), R = b(null);
+    const A = b(!1), F = b(null), R = b(null);
     function le(e) {
-      F.value = e, I.value = !0;
+      F.value = e, A.value = !0;
     }
     function re() {
-      I.value = !1, F.value = null;
+      A.value = !1, F.value = null;
     }
     async function de() {
       const e = F.value;
@@ -297,15 +298,15 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
         title: e.title || ""
       })), t.style.display = "block", t.addEventListener("close", re), R.value.appendChild(t);
     }
-    X([I, R], async () => {
-      I.value && R.value && await de();
+    X([A, R], async () => {
+      A.value && R.value && await de();
     }), ve(async () => {
       await Promise.all([j(), oe()]);
     });
     const { acceptDeletion: ce } = De(s, (e) => e.id, void 0, j);
     return (e, t) => (u(), p("div", Re, [
-      r("header", Ae, [
-        r("div", Ie, [
+      r("header", Pe, [
+        r("div", Ae, [
           c(d(x), {
             icon: "tabler:robot",
             "aria-hidden": "true"
@@ -315,15 +316,15 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
           r("h1", { class: "kx-title" }, "Agents"),
           r("p", { class: "kx-head-sub" }, "Configured assistants — a model, a prompt, and the capabilities and tools they use.")
         ], -1)),
-        r("div", Me, [
-          r("span", Oe, [
+        r("div", Ie, [
+          r("span", Me, [
             c(d(x), {
               icon: "tabler:robot",
               "aria-hidden": "true"
             }),
             D(" " + E(s.value.length) + " agent" + E(s.value.length !== 1 ? "s" : ""), 1)
           ]),
-          r("div", Pe, [
+          r("div", Oe, [
             c(d(x), {
               icon: "tabler:search",
               class: "kx-search-ico",
@@ -338,7 +339,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
               [_e, i.value]
             ])
           ]),
-          c(d(P), {
+          c(d(O), {
             type: "button",
             "data-testid": "agents-create",
             label: "New agent",
@@ -374,7 +375,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
             onClick: (h) => !n.deleting_at && V(n),
             onKeydown: [
               te((h) => !n.deleting_at && V(n), ["enter"]),
-              te(A((h) => !n.deleting_at && V(n), ["prevent"]), ["space"])
+              te(P((h) => !n.deleting_at && V(n), ["prevent"]), ["space"])
             ]
           }, [
             c(we, {
@@ -418,10 +419,10 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
               ]),
               r("div", {
                 class: "kx-card-actions",
-                onClick: t[1] || (t[1] = A(() => {
+                onClick: t[1] || (t[1] = P(() => {
                 }, ["stop"]))
               }, [
-                c(d(P), {
+                c(d(O), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -440,7 +441,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                c(d(P), {
+                c(d(O), {
                   type: "button",
                   severity: "secondary",
                   outlined: "",
@@ -459,7 +460,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
                   ]),
                   _: 1
                 }, 8, ["aria-label", "onClick", "disabled"]),
-                c(d(P), {
+                c(d(O), {
                   type: "button",
                   severity: "danger",
                   outlined: "",
@@ -488,7 +489,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
             r("button", {
               class: "kx-card-chat",
               disabled: !!n.deleting_at || !n.start_token,
-              onClick: A((h) => se(n), ["stop"]),
+              onClick: P((h) => se(n), ["stop"]),
               title: n.start_token ? "Chat with this agent" : n.model ? "Chat unavailable" : "Choose a model to chat with this agent"
             }, [
               c(d(x), {
@@ -522,7 +523,7 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
         onClose: Y,
         onSaved: ie
       }, null, 8, ["open", "agent-id", "traits", "tools", "models", "agents"]),
-      I.value ? (u(), p("div", {
+      A.value ? (u(), p("div", {
         key: 3,
         ref_key: "shareHost",
         ref: R
@@ -536,4 +537,4 @@ const Re = { class: "kx" }, Ae = { class: "kx-head" }, Ie = { class: "kx-head-ic
 export {
   mt as mountConfig
 };
-//# sourceMappingURL=lazy-mount-BSTEHs-l.js.map
+//# sourceMappingURL=lazy-mount-CsL-upVU.js.map
