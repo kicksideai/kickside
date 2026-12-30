@@ -110,17 +110,16 @@ local function define_tests(register)
             test.is_true(current.delegation_generation > account.delegation_generation)
             test.eq(payload(token), before)
         end)
-        for _, operation in ipairs({"explicit_fence", "published_fence", "omitted_flag", "false_flag"}) do
+        for _, operation in ipairs({"published_fence", "omitted_flag", "false_flag"}) do
             test.it("retains session and delegation semantics at " .. operation, function()
                 local token = mint(false)
                 local before = payload(token)
                 local account = assert(user_groups_repo.get_user_with_groups(uid))
-                local fencing = operation == "explicit_fence" or operation == "published_fence"
+                local fencing = operation == "published_fence"
                 local request = {group_ids = {GROUP}}
-                if operation == "published_fence" then request.preserve_sessions = true end
+                if fencing then request.preserve_sessions = true end
                 if operation == "false_flag" then request.preserve_sessions = false end
-                local result, err = funcs.call(operation == "explicit_fence"
-                    and "kickside.users.persist:delegation_fencer" or "kickside.users.persist:session_revoker", request)
+                local result, err = funcs.call("kickside.users.persist:session_revoker", request)
                 test.is_nil(err, tostring(err)); test.is_true(result.success)
                 local current = assert(user_groups_repo.get_user_with_groups(uid))
                 test.is_true(current.delegation_generation > account.delegation_generation)
@@ -147,8 +146,8 @@ local function define_tests(register)
                     local changes = projection_changes()
                     changes:delete(fixture_id("app:continuity_removed"))
                     test.is_nil(select(2, changes:apply()))
-                    local result, err = funcs.call("kickside.users.persist:delegation_fencer", {
-                        group_ids = {GROUP}, allow_only = false,
+                    local result, err = funcs.call("kickside.users.persist:session_revoker", {
+                        group_ids = {GROUP}, preserve_sessions = true,
                         previous_group_rules = {[GROUP] = {
                             {actions = "smoke.continuity", resources = fixture_id("app:continuity_retained"), effect = "allow"},
                             {actions = "smoke.continuity", resources = fixture_id("app:continuity_removed"), effect = "allow"},
@@ -189,8 +188,8 @@ local function define_tests(register)
                 changes = projection_changes()
                 changes:delete(fixture_id("app:continuity_excluded"))
                 test.is_nil(select(2, changes:apply()))
-                local result, err = funcs.call("kickside.users.persist:delegation_fencer", {
-                    group_ids = {GROUP}, allow_only = proof == "missing_previous_rules_allow_only",
+                local result, err = funcs.call("kickside.users.persist:session_revoker", {
+                    group_ids = {GROUP}, preserve_sessions = true, allow_only = proof == "missing_previous_rules_allow_only",
                     previous_group_rules = proof == "lost_excluded_action" and {[GROUP] = {
                         {actions = "smoke.excluded", resources = fixture_id("app:continuity_excluded"), effect = "allow"},
                     }} or (proof == "malformed_previous_rules" and {[GROUP] = "unavailable"} or nil),
@@ -220,8 +219,8 @@ local function define_tests(register)
                         groups = {GROUP}, policy = {actions = "smoke.continuity", resources = fixture_id("app:continuity_retained"), effect = "deny"}}})
                 end
                 test.is_nil(select(2, changes:apply()))
-                local result, err = funcs.call(boundary == "explicit_revoke" and "kickside.users.persist:session_revoker" or "kickside.users.persist:delegation_fencer", {
-                    group_ids = {GROUP}, allow_only = false,
+                local result, err = funcs.call("kickside.users.persist:session_revoker", {
+                    group_ids = {GROUP}, allow_only = false, preserve_sessions = boundary ~= "explicit_revoke",
                     reason = "group policy composition changes",
                 })
                 test.is_nil(err, tostring(err)); test.is_true(result.success)
@@ -243,8 +242,8 @@ local function define_tests(register)
             end)
         end
         for _, legacy in ipairs({false, true}) do
-            test.it(legacy and "preserves unindexed credentials through group delegation fences"
-                or "preserves indexed credentials through group delegation fences", function()
+            test.it(legacy and "keeps unindexed credentials and their delegations when a role changes"
+                or "keeps indexed credentials and their delegations when a role changes", function()
                 local token = mint(legacy)
                 local before = payload(token)
                 local account = assert(user_groups_repo.get_user_with_groups(uid))
@@ -258,8 +257,8 @@ local function define_tests(register)
                     test.eq(payload(token), before)
                     local current = assert(user_groups_repo.get_user_with_groups(uid))
                     test.eq(current.auth_generation, account.auth_generation)
-                    test.is_true(current.delegation_generation > account.delegation_generation)
-                    account = current
+                    test.eq(current.delegation_generation, account.delegation_generation)
+                    test.eq(result.users_invalidated, 0)
                     local s = store()
                     local actor, scope, validate_err = s:validate(token)
                     s:close()
@@ -298,11 +297,17 @@ local function define_tests(register)
 
         local function continuity_cases()
         for _, legacy in ipairs({false, true}) do
-            test.it(legacy and "denies an unindexed policy-ID token immediately after removing its user's group"
-                or "revokes a saved session immediately after removing its group", function()
+            test.it(legacy and "keeps an unindexed policy-ID token without the rights of its user's removed group"
+                or "keeps a saved session without the rights of its removed group", function()
                 local token = mint(legacy)
                 test.not_nil((user_groups_repo.remove_user_from_group(uid, GROUP)))
                 denied(token)
+                local s = store()
+                local actor, scope, validate_err = s:validate(token)
+                s:close()
+                test.is_nil(validate_err, tostring(validate_err))
+                test.eq(actor:id(), uid)
+                test.eq(scope:evaluate(actor, "smoke.continuity", fixture_id("app:continuity_retained")), "undefined")
             end)
             test.it(legacy and "denies a disabled user's unindexed policy-ID token"
                 or "denies a disabled user's saved session", function()

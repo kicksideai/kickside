@@ -31,6 +31,44 @@ local function run()
             test.eq(result.selected.policy_ids[1], "app:module_access")
             test.eq(#result.selected.groups, 0)
         end)
+        for _, state in ipairs({"disabled", "deleted"}) do
+            test.it("names a " .. state .. " assigned role and keeps the policies of the other roles", function()
+                local gone_slug = "resolver_assigned_" .. state
+                local live, gone = "kickside.security.scopes:" .. slug, "kickside.security.scopes:" .. gone_slug
+                assert(store.upsert({slug = gone_slug, policies = {"app.security:user.app_shell_access"}}))
+                if state == "disabled" then
+                    assert(store.upsert({slug = gone_slug, policies = {"app.security:user.app_shell_access"}, enabled = false}))
+                else
+                    assert(store.delete(gone_slug))
+                end
+                local function resolve(request)
+                    return funcs.call("kickside.security.runtime:resolve_groups", request)
+                end
+                local selected, err = resolve({groups = {live, gone}, assigned = {live, gone}})
+                local only, only_err = resolve({groups = {gone}, assigned = {gone}})
+                local required, required_err = resolve({groups = {live, gone}, assigned = {live}})
+                local unassigned, unassigned_err = resolve({groups = {live, gone}})
+                local malformed, malformed_err = resolve({groups = {live}, assigned = {""}})
+                if state == "disabled" then assert(store.delete(gone_slug)) end
+
+                test.is_nil(err, tostring(err))
+                test.eq(#selected.policy_ids, 1)
+                test.eq(selected.policy_ids[1], "app:module_access")
+                test.eq(#selected.unavailable, 1)
+                test.eq(selected.unavailable[1], gone)
+                test.is_nil(only_err, tostring(only_err))
+                test.eq(#only.policy_ids, 0)
+                test.eq(only.unavailable[1], gone)
+                for _, refused in ipairs({{required, required_err}, {unassigned, unassigned_err}}) do
+                    test.is_nil(refused[1])
+                    test.is_true(errors.is(refused[2], errors.NOT_FOUND))
+                    test.eq(refused[2]:details().code, "group_not_found")
+                    test.eq(refused[2]:details().group_id, gone)
+                end
+                test.is_nil(malformed)
+                test.is_true(errors.is(malformed_err, errors.INVALID))
+            end)
+        end
         for _, projected in ipairs({false, true}) do
             test.it("resolves source compositions before projection: " .. tostring(projected), function()
                 local original = assert(registry.current_version())

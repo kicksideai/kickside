@@ -551,10 +551,20 @@ local function define_delegation_cases()
                 test.eq(assert(identity.scope_from_groups(after.scope_groups or {}, after.scope_policy_ids)):evaluate(security.new_actor(bot), "access", resource), "undefined")
             end)
         end
-        test.it("retries deferred resolution after an active user's policy group disappears", function()
+        test.it("resolves an active user without a role whose policies disappear and with it once they return", function()
             local group = "app:transient_group_" .. assert(crypto.random.uuid())
+            local extension = "app:transient_resource"
             local policy = {id = group .. "_policy", kind = "security.policy", data = {
-                groups = {group}, policy = {actions = "access", resources = resource, effect = "allow"}}}
+                groups = {group}, policy = {actions = "access", resources = extension, effect = "allow"}}}
+            local function resolves(expected)
+                local row = allowed(true)
+                local held = false
+                for _, id in ipairs(row.groups) do if id == group then held = true end end
+                test.eq(held, expected == "allow")
+                local scope = assert(identity.scope_from_groups(row.scope_groups or {}, row.scope_policy_ids))
+                test.eq(scope:evaluate(security.new_actor(bot), "access", extension), expected)
+                test.eq(scope:evaluate(security.new_actor(bot), "access", resource), "allow")
+            end
             local changes = assert(registry.snapshot()):changes()
             changes:create(policy)
             test.is_nil(select(2, changes:apply()))
@@ -562,22 +572,17 @@ local function define_delegation_cases()
             grant(bot, root, {operator_group})
             test.not_nil((groups.set_user_groups(operator, {baseline, operator_group})))
             test.not_nil((groups.set_user_groups(bot, {baseline, access, group})))
-            allowed(true)
+            resolves("allow")
 
             changes = assert(registry.snapshot()):changes()
             changes:delete(policy.id)
             test.is_nil(select(2, changes:apply()))
-            local result, err = resolve(true)
-            test.is_nil(result)
-            test.contains(tostring(err), "policy group not found")
-            test.is_true(errors.is(err, errors.UNAVAILABLE), tostring(err))
-            test.eq(err:retryable(), true)
-            test.eq(err:details().error_kind, "infrastructure")
+            resolves("undefined")
 
             changes = assert(registry.snapshot()):changes()
             changes:create(policy)
             test.is_nil(select(2, changes:apply()))
-            allowed(true)
+            resolves("allow")
 
             test.not_nil((lifecycle.update(bot, {status = "inactive"})))
             local inactive = denied(true)

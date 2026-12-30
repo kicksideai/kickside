@@ -103,20 +103,16 @@ local function execute(statement: string): ()
     if err then error("scope lifecycle fixture schema: " .. tostring(err)) end
 end
 
-local function projected_replacement(group: string, old_resource: string, new_resource: string): (any, any)
+local function projected_replacement(group: string, old_resource: string, new_resource: string): any
     local deadline = time.now():add(5 * time.SECOND)
-    local scope, calls
+    local scope
     while time.now():before(deadline) do
         scope = assert(security.named_scope(group))
-        local records = assert(storage.get("app:invalidation_records"))
-        calls = records:get("calls") or {}
-        records:release()
         if scope:evaluate(security.new_actor("member"), "access", old_resource) == "undefined"
-            and scope:evaluate(security.new_actor("member"), "access", new_resource) == "allow"
-            and #calls > 0 then break end
+            and scope:evaluate(security.new_actor("member"), "access", new_resource) == "allow" then break end
         time.sleep("25ms")
     end
-    return scope, calls
+    return scope
 end
 
 local function commit(build: (any) -> ()): ()
@@ -140,28 +136,33 @@ local function recorded_calls(): { any }
     return calls
 end
 
--- Delegation fences record their call before they wait, so a recorded call
--- names a fence that is pending until the configured delay elapses.
-local function hold_fences(delay: string): ()
+-- A request that names a role without a stored row ends its pass with the host
+-- membership clean-up. The clean-up records its call before it waits, so a
+-- recorded call names a pass that is held until the configured delay elapses.
+local HELD_SLUG = "lifecycle_deleted_role"
+local HELD_ROLE = consts.CUSTOM_SCOPE_NS .. ":" .. HELD_SLUG
+
+local function hold_cleanup(delay: string): ()
     local records = assert(storage.get("app:invalidation_records"))
     records:set("calls", {})
     records:set("delay", delay)
     records:release()
 end
 
-local function fence_pending(group: string): boolean
+local function cleanup_pending(): boolean
     for _, call in ipairs(recorded_calls()) do
-        for _, id in ipairs(call.groups) do
-            if id == group then return true end
+        for _, id in ipairs(call.deleted or {}) do
+            if id == HELD_ROLE then return true end
         end
     end
     return false
 end
 
-local function set_name(groups: { string }): string
+-- The decision of the materialized scope that unions the groups.
+local function set_decision(groups: { string }, resource: string): string
     local set, set_err = projection.group_set(groups)
     if not set then error("group set unavailable: " .. tostring(set_err)) end
-    return set.scope_name
+    return assert(security.named_scope(set.scope_name)):evaluate(security.new_actor("member"), "access", resource)
 end
 
 local function is_current(groups: { string }): boolean
@@ -252,15 +253,15 @@ local function define_tests()
             test.is_nil(ready_err)
             test.is_true(ready.success)
 
-            -- A delegation fence holds the next pass in a one second session
-            -- invalidation, so the requests below queue behind it. Each pass that
+            -- A one second membership clean-up holds the next pass, so the
+            -- requests below queue behind it. Each pass that
             -- composes new group sets applies one registry version; a pass per
             -- request would apply one version per queued request.
             local records = assert(storage.get("app:invalidation_records"))
             records:set("delay", "1s")
             records:release()
             local before = assert(registry.current_version()):id()
-            local held = process.send(projector, "reconcile", { fence_groups = { GROUPS[1] },
+            local held = process.send(projector, "reconcile", { slug = HELD_SLUG,
                 reply_pid = tostring(process.pid()), reply_topic = "test.scope_lifecycle.held:" .. tostring(process.pid()) })
             test.is_true(held)
             local topic = "test.scope_lifecycle.queued:" .. tostring(process.pid())
@@ -308,42 +309,41 @@ local function define_tests()
             test.eq(again.scope_name, first.scope_name)
         end)
 
-        test.it("keeps a current group set current while an unrelated group has a pending reduction fence", function()
+        test.it("keeps a current group set current while the membership clean-up of a deleted role is pending", function()
             local projector = spawn_projector()
             local groups = { QUEUED_GROUPS[1] }
-            local unrelated = QUEUED_GROUPS[2]
             materialize_through(projector, groups)
             local version = assert(registry.current_version()):id()
 
-            hold_fences("1s")
-            local replies = assert(send_request(projector, { fence_groups = { unrelated } }))
-            test.is_true(await(function() return fence_pending(unrelated) end, 3000), "the unrelated fence never started")
+            hold_cleanup("1s")
+            local replies = assert(send_request(projector, { slug = HELD_SLUG }))
+            test.is_true(await(cleanup_pending, 3000), "the clean-up never started")
 
-            test.is_true(is_current(groups), "an unrelated pending fence makes the group set stale")
-            test.eq(assert(registry.current_version()):id(), version, "an unrelated pending fence changes the registry")
+            test.is_true(is_current(groups), "a pending clean-up makes the group set stale")
+            test.eq(assert(registry.current_version()):id(), version, "a pending clean-up changes the registry")
             local reply, reply_err = await_reply(replies)
             test.is_nil(reply_err)
             test.is_true(reply.success, tostring(reply.error))
         end)
 
-        test.it("holds a group set stale while a reduction fence on its group is pending and marks it current after", function()
+        test.it("narrows a group set in the pass that follows a policy removal without a host call", function()
             local projector = spawn_projector()
             local group = QUEUED_GROUPS[1]
             local groups = { group }
             add_extra_policy(group)
             materialize_through(projector, groups)
 
-            local scope_name = set_name(groups)
-            hold_fences("1s")
+            test.eq(set_decision(groups, group .. "_extra_resource"), "allow")
+            hold_cleanup("1s")
             remove_extra_policy(group)
-            test.is_true(await(function() return fence_pending(scope_name) end, 3000), "the reduction fence never started")
-
-            test.is_false(is_current(groups), "the group set is current while its reduction fence is pending")
             test.is_true(await(function() return is_current(groups) end, 8000),
-                "the group set is never current after its reduction fence completes")
+                "the group set is never current after the policy removal")
+            test.eq(set_decision(groups, group .. "_extra_resource"), "undefined")
+            test.eq(set_decision(groups, group .. "_resource"), "allow")
+            test.eq(#recorded_calls(), 0)
         end)
 
-        test.it("refuses to materialize a group set whose own scope has a pending reduction fence", function()
+        test.it("materializes a group set whose group lost a policy without a host call", function()
             local group = QUEUED_GROUPS[2]
             local groups = { group }
             add_extra_policy(group)
@@ -351,7 +351,6 @@ local function define_tests()
             test.is_nil(first_err)
             test.not_nil(first)
             test.is_true(is_current(groups))
-            local scope_name = first.scope_name
 
             remove_extra_policy(group)
             local records = assert(storage.get("app:invalidation_records"))
@@ -360,13 +359,15 @@ local function define_tests()
             records:release()
             local result, err = projection.materialize(groups)
 
-            test.is_nil(result, "materialization reports success while the set's reduction fence has not completed")
-            test.not_nil(err)
-            test.is_true(fence_pending(scope_name), "the set's own scope was not part of the reduction fence")
-            test.is_false(is_current(groups), "the set is marked materialized after a failed reduction fence")
+            test.is_nil(err, tostring(err))
+            test.eq(result.scope_name, first.scope_name)
+            test.is_true(is_current(groups))
+            test.eq(set_decision(groups, group .. "_extra_resource"), "undefined")
+            test.eq(set_decision(groups, group .. "_resource"), "allow")
+            test.eq(#recorded_calls(), 0)
         end)
 
-        test.it("holds a composed group set stale while a reduction fence on its source group is pending", function()
+        test.it("narrows a composed group set after its source group loses a policy without a host call", function()
             local projector = spawn_projector()
             local source = QUEUED_GROUPS[3]
             local composed = "app:lifecycle_composed"
@@ -379,15 +380,14 @@ local function define_tests()
             add_extra_policy(source)
             materialize_through(projector, groups)
 
-            local scope_name = set_name(groups)
-            hold_fences("1s")
+            test.eq(set_decision(groups, source .. "_extra_resource"), "allow")
+            hold_cleanup("1s")
             remove_extra_policy(source)
-            test.is_true(await(function() return fence_pending(scope_name) end, 3000), "the source reduction fence never started")
-
-            test.is_false(is_current(groups), "the composed group set is current while its source's reduction fence is pending")
-            test.is_true(fence_pending(composed), "the composed group is not part of the source's reduction fence")
             test.is_true(await(function() return is_current(groups) end, 8000),
-                "the composed group set is never current after the source fence completes")
+                "the composed group set is never current after its source loses a policy")
+            test.eq(set_decision(groups, source .. "_extra_resource"), "undefined")
+            test.eq(set_decision(groups, source .. "_resource"), "allow")
+            test.eq(#recorded_calls(), 0)
         end)
 
         test.it("composes source policy scopes without the projector", function()
@@ -441,13 +441,12 @@ local function define_tests()
             end, time.now():add(5 * time.SECOND))
             test.is_nil(fixture_err)
 
-            local updated_scope, calls = projected_replacement("kickside.security.groups:members", old_resource, new_resource)
+            local updated_scope = projected_replacement("kickside.security.groups:members", old_resource, new_resource)
             test.eq(updated_scope:evaluate(security.new_actor("member"), "access", old_resource), "undefined",
                 "the members group retains a removed policy")
             test.eq(updated_scope:evaluate(security.new_actor("member"), "access", new_resource), "allow",
                 "the members group never receives a replacement policy")
-            test.eq(#calls, 1, "native compatibility replacement retains reduction fencing")
-            test.eq(calls[1].allow_only, true)
+            test.eq(#recorded_calls(), 0, "a replaced policy reaches holders through live resolution")
         end)
 
         test.it("removes a missing composition source from a live direct member group after its registry commit", function()
@@ -499,13 +498,12 @@ local function define_tests()
             end, time.now():add(5 * time.SECOND))
             test.is_nil(fixture_err)
 
-            local updated_scope, calls = projected_replacement(group, old_resource, new_resource)
+            local updated_scope = projected_replacement(group, old_resource, new_resource)
             test.eq(updated_scope:evaluate(security.new_actor("member"), "access", old_resource), "undefined",
                 "the direct member group retains a removed composition policy")
             test.eq(updated_scope:evaluate(security.new_actor("member"), "access", new_resource), "allow",
                 "the direct member group never receives a replacement policy")
-            test.eq(#calls, 1, "native compatibility source replacement retains reduction fencing")
-            test.eq(calls[1].allow_only, true)
+            test.eq(#recorded_calls(), 0, "a replaced source policy reaches holders through live resolution")
         end)
 
         -- A scope saved during a pass references a policy the pass's snapshot
@@ -520,7 +518,7 @@ local function define_tests()
             records:release()
             local topic = "test.scope_lifecycle.stale:" .. tostring(process.pid())
             local replies = process.listen(topic)
-            local sent = process.send(projector, "reconcile", { fence_groups = { GROUPS[1] },
+            local sent = process.send(projector, "reconcile", { slug = HELD_SLUG,
                 reply_pid = tostring(process.pid()), reply_topic = topic })
             test.is_true(sent, "stale pass request")
             time.sleep("200ms")
@@ -544,7 +542,7 @@ local function define_tests()
             test.is_true((scope_store.delete(slug)))
         end)
 
-        test.it("keeps answering requests after a source selection fence fails", function()
+        test.it("keeps answering requests after the membership clean-up of a deleted role fails", function()
             local projector = spawn_projector()
             local slug, policy = "lifecycle_fence_failure", "app:lifecycle_fence_failure_policy"
             local _, policy_err = registry_fixture.apply(function(changes)
@@ -562,17 +560,23 @@ local function define_tests()
             records:set("fail_at", 1)
             records:release()
             local row, write_err = scope_store.upsert({slug = slug, policies = {}}, "test-actor")
-            test.is_nil(row)
-            test.is_true(errors.is(write_err, errors.INTERNAL))
-            test.eq(assert(scope_store.get(slug)).policies[1], policy, "a failed authority fence prevents the source selection write")
+            test.is_nil(write_err)
+            test.eq(#row.policies, 0)
+            test.eq(#recorded_calls(), 0, "a source selection write needs no host call")
+            test.is_true((scope_store.delete(slug)))
+            local failed = assert(await_reply(assert(send_request(projector, { slug = slug }))))
+            test.is_false(failed.success)
             local reply, reply_err = request(projector)
             records = assert(storage.get("app:invalidation_records"))
             records:delete("fail_at")
             records:release()
-            test.is_nil(reply_err, "a request queued behind a failed commit pass is never answered")
+            test.is_nil(reply_err, "a request after a failed clean-up is never answered")
             test.is_true(reply.success, tostring(reply.error))
-            test.is_true((scope_store.delete(slug)))
-            test.is_true(request(projector).success)
+            local cleaned = assert(await_reply(assert(send_request(projector, { slug = slug }))))
+            test.is_true(cleaned.success, tostring(cleaned.error))
+            local calls = recorded_calls()
+            test.eq(#calls, 2)
+            test.eq(calls[2].deleted[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
         end)
 
         test.it("keeps serving under its registered name after a failed registry reconcile", function()
