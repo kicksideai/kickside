@@ -2374,6 +2374,7 @@ local function load_events(topics: LoadTopics, channels: {[string]: any}): table
     end
 
     local function broker_report(value: table): ()
+        if value.pid == seen.retired then return end
         if value.phase == "held" then
             seen.held = value.pid
             if not seen.closed then seen.open(value.pid) end
@@ -2504,11 +2505,12 @@ M.run_load = test.run_cases(function()
                 local previous = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
                 instrument_load(registration.cursor_id, topics)
                 if previous then
+                    seen.retired = tostring(previous)
                     local _, terminate_err = process.terminate(previous)
                     if terminate_err and not errors.is(terminate_err, errors.NOT_FOUND) then error(terminate_err) end
                 end
                 seen.follow(function(): boolean
-                    return seen.last ~= nil and seen.last.phase == "start" and seen.last.pid ~= tostring(previous)
+                    return seen.last ~= nil and seen.last.phase == "start"
                 end)
                 local before = seen.last
                 test.eq(before.waiters, 0)
