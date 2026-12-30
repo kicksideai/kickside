@@ -2392,7 +2392,10 @@ local function load_events(cursor_id: string, topics: LoadTopics, channels: {[st
             if not seen.closed then seen.open(value.pid) end
             return
         end
-        if value.phase == "start" then seen.brokers[value.pid] = value end
+        if value.phase == "start" then
+            seen.brokers[value.pid] = value
+            assert(process.monitor(value.pid))
+        end
         if not seen.brokers[value.pid] then return end
         seen.brokers[value.pid], seen.last = value, value
         if value.hint == seen.cursor_id and value.seq == seen.folding + 1 then seen.hints = seen.hints + 1 end
@@ -2438,6 +2441,7 @@ local function load_events(cursor_id: string, topics: LoadTopics, channels: {[st
             elseif value.kind == process.event.EXIT or value.kind == process.event.MONITOR_DOWN then
                 local pid = tostring(value.from)
                 seen.down[pid] = true
+                test.is_true(seen.brokers[pid] == nil or pid == seen.stopped, "the broker stays up")
                 if seen.groups[pid] then caller_exit(pid, value.result) end
             end
         end
@@ -2573,7 +2577,7 @@ M.run_load = test.run_cases(function()
                     if absent then
                         local broker = seen.last.pid
                         seen.closed = true
-                        assert(process.monitor(broker))
+                        seen.stopped = broker
                         assert(process.terminate(broker))
                         seen.follow(function(): boolean return seen.down[broker] ~= nil and seen.held ~= nil end)
                         first_session = seen.brokers[broker]
