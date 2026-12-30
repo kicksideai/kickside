@@ -184,6 +184,8 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   const resultError = ref<string | null>(null)
   const resultCode = ref<string | null>(null)
   const resultErrorDetails = ref<unknown>(null)
+  // Set when the install is in force and a restart completes it; the dialog then stays open until closed.
+  const restartWarning = ref<string | null>(null)
   const resultExecution = computed(() => executionSteps(result.value || resultErrorDetails.value))
   const progressPhase = ref('')
   const progressStepCounter = ref<HubStepCounter | null>(null)
@@ -259,6 +261,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     resultCode.value = null
     resultError.value = null
     resultErrorDetails.value = null
+    restartWarning.value = null
     if (!dryRun) startProgress()
     let changed = false
     try {
@@ -268,6 +271,11 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
       }
       const res = await installPlanned(hub, planned, dryRun)
       if (!isCurrent()) return
+      if (res.restart) {
+        restartWarning.value = res.restart
+        activeSection.value = 'review'
+        notifyModulesChanged()
+      }
       if (!dryRun && setupDescriptors.value.length) {
         correlator.pause()
         progressStepCounter.value = null
@@ -278,7 +286,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
       }
       if (!isCurrent()) return
       result.value = res
-      if (!dryRun) {
+      if (!dryRun && !res.restart) {
         const verb = props.mode === 'update' ? 'updated' : 'installed'
         showToast('ok', `Module ${verb}: ${res.dependency?.id || props.component}`)
         notifyModulesChanged()
@@ -462,6 +470,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     resultError.value = null
     resultCode.value = null
     resultErrorDetails.value = null
+    restartWarning.value = null
     resetRequirements()
     resetScanForPlan()
     readme.value = ''
@@ -518,7 +527,10 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     if (planTimer) clearTimeout(planTimer)
   })
 
-  function close() { abortAI(); installGen++; running.value = false; dryRunning.value = false; stopProgress(); emit('close') }
+  function close() {
+    abortAI(); installGen++; running.value = false; dryRunning.value = false; stopProgress()
+    if (restartWarning.value) emit('changed'); else emit('close')
+  }
 
   return {
     // nav
@@ -542,7 +554,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     // scan
     scan, acknowledged, criticalConfirmed, softFindings, notes, scanIssueCount, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, runScanNow, skipScan,
     // execution
-    running, dryRunning, result, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, progressStepCounter, progressPercent, progressReassurance, elapsedSec,
+    running, dryRunning, result, restartWarning, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, progressStepCounter, progressPercent, progressReassurance, elapsedSec,
     requirementStatusMessage, primaryDisabled, previewDisabled, primaryLabel, primaryAction, preview, refreshPlan,
     close,
   }

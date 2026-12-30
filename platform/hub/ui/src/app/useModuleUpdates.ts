@@ -292,26 +292,24 @@ function plannedVersionFor(plan: HubInstallPlan, component: string, fallback: st
   return node?.version || fallback
 }
 
-async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>) {
+async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>): Promise<string | undefined> {
   const offered = updateScan.value[KEEPER_COMPONENT]?.latestVersion
   setUpdateInfo(KEEPER_COMPONENT, { currentVersion: legacy.active, status: 'planning' })
   try {
-    const version = await activateKeeperForAppUpdate(hub!, legacy, offered)
+    const { version, restart } = await activateKeeperForAppUpdate(hub!, legacy, offered)
     setUpdateInfo(KEEPER_COMPONENT, { status: 'updated', currentVersion: version, latestVersion: version })
+    return restart
   } catch (e: unknown) {
     setUpdateInfo(KEEPER_COMPONENT, { status: 'failed', message: errorMessage(e, 'Keeper update failed') })
     throw e
   }
 }
 
-// Keeper answers `installed` when the new versions are in force and a restart completes them.
-function restartMessage(e: unknown): string {
-  const details = e instanceof KeeperHubError ? e.details as { installed?: boolean } | undefined : undefined
-  if (details?.installed !== true) throw e
-  return errorMessage(e, 'Restart the application to complete the update.')
+function keeperUpdatedNote(restart?: string): string {
+  return restart ? `Keeper was updated. ${restart}` : 'Keeper was updated.'
 }
 
-function reportUpdated(message: string, restart: string | null) {
+function reportUpdated(message: string, restart?: string) {
   if (restart) updateAllError.value = { kind: 'warn', message: restart }
   else showToast('ok', message)
 }
@@ -322,6 +320,7 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
   updatingComponent.value = dep.component
   updateAllError.value = null
   let keeperUpdated = false
+  let keeperRestart: string | undefined
   let moduleUpdated = false
   let phase: 'plan' | 'install' = 'plan'
   startProgress(`Planning update for ${dep.component}…`, {
@@ -358,14 +357,14 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
       setProgressPhase('install', 'Updating Keeper prerequisite…', {
         percent: null, stepCounter: null, components: [KEEPER_COMPONENT],
       })
-      await stageKeeper(legacy)
+      keeperRestart = await stageKeeper(legacy)
       keeperUpdated = true
       phase = 'plan'
       setProgressPhase('plan', `Re-planning ${dep.component}…`, { percent: null, stepCounter: null })
       planned = await planRootUpdate(dep, version)
       if (!planned) {
         const message = updateInfoForDep(dep)?.message || 'KickSide update paused'
-        setUpdateInfo(dep.component, { message: `Keeper was updated. ${message}` })
+        setUpdateInfo(dep.component, { message: `${keeperUpdatedNote(keeperRestart)} ${message}` })
         return false
       }
     }
@@ -377,19 +376,14 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: [dep.component],
     })
-    let restart: string | null = null
-    try {
-      await installPlanned(hub, planned)
-    } catch (e: unknown) {
-      restart = restartMessage(e)
-    }
+    const { restart } = await installPlanned(hub, planned)
     moduleUpdated = true
     setUpdateInfo(dep.component, {
       status: 'updated',
       currentVersion: targetVersion,
       latestVersion: targetVersion,
     })
-    reportUpdated(`Updated ${dep.component} to ${targetVersion}`, restart)
+    reportUpdated(`Updated ${dep.component} to ${targetVersion}`, restart ?? keeperRestart)
     return true
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
@@ -405,7 +399,7 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
       return false
     }
     const message = errorMessage(e, phase === 'plan' ? 'update plan failed' : 'update failed')
-    const display = keeperUpdated ? `Keeper was updated. ${message}` : message
+    const display = keeperUpdated ? `${keeperUpdatedNote(keeperRestart)} ${message}` : message
     setUpdateInfo(dep.component, { status: 'failed', message: display })
     updateAllError.value = {
       kind: 'err',
@@ -442,7 +436,7 @@ async function refreshUpdateStatus() {
   }
 }
 
-async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: boolean) {
+async function planAvailableUpdates(pending: InstalledRow[], keeperNote?: string) {
   for (const dep of pending) setUpdateInfo(dep.component, { status: 'planning' })
   const plan = await hub!.planBatchInstall({
     dependencies: pending.map(dep => ({
@@ -464,9 +458,9 @@ async function planAvailableUpdates(pending: InstalledRow[], keeperUpdated: bool
     })
     const message = blockers.size
       ? [...blockers].map(([component, text]) => `${component}: ${text}`).join('. ')
-      : keeperUpdated ? 'Update plan cannot be applied.' : 'Update plan cannot be applied. No modules were changed.'
+      : keeperNote ? 'Update plan cannot be applied.' : 'Update plan cannot be applied. No modules were changed.'
     updateAllError.value = {
-      message: keeperUpdated ? `Keeper was updated. ${message}` : message,
+      message: keeperNote ? `${keeperNote} ${message}` : message,
       code: 'PLAN_NOT_APPLICABLE',
     }
     showToast('error', updateAllError.value.message)
@@ -484,6 +478,7 @@ async function updateAllAvailable() {
   updateAllError.value = null
   let pending = [...availableUpdates.value]
   let keeperUpdated = false
+  let keeperRestart: string | undefined
   let batchUpdated = false
   let phase: 'plan' | 'install' = 'plan'
   startProgress(`Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`, {
@@ -493,19 +488,19 @@ async function updateAllAvailable() {
   })
   try {
     const legacy = pending.some(dep => dep.component === APP_COMPONENT) ? await legacyKeeperForAppUpdate(hub!) : null
-    let plan = await planAvailableUpdates(pending, false)
+    let plan = await planAvailableUpdates(pending)
     if (!plan) return
     if (legacy) {
       phase = 'install'
       setProgressPhase('install', 'Updating Keeper prerequisite…', {
         percent: null, stepCounter: null, components: [KEEPER_COMPONENT],
       })
-      await stageKeeper(legacy)
+      keeperRestart = await stageKeeper(legacy)
       keeperUpdated = true
       pending = pending.filter(dep => dep.component !== KEEPER_COMPONENT)
       phase = 'plan'
       setProgressPhase('plan', `Planning batch (${pending.length} module${pending.length === 1 ? '' : 's'})…`, { percent: null, stepCounter: null })
-      plan = await planAvailableUpdates(pending, true)
+      plan = await planAvailableUpdates(pending, keeperUpdatedNote(keeperRestart))
       if (!plan) return
     }
     const count = pending.length + (keeperUpdated ? 1 : 0)
@@ -514,15 +509,10 @@ async function updateAllAvailable() {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: pending.map(dep => dep.component),
     })
-    let restart: string | null = null
-    try {
-      await installPlanned(hub!, plan)
-    } catch (e: unknown) {
-      restart = restartMessage(e)
-    }
+    const { restart } = await installPlanned(hub!, plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
-    reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, restart)
+    reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, restart ?? keeperRestart)
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
       for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
@@ -537,7 +527,7 @@ async function updateAllAvailable() {
       return
     }
     const error = errorMessage(e, 'update failed')
-    const message = keeperUpdated ? `Keeper was updated. ${error}` : error
+    const message = keeperUpdated ? `${keeperUpdatedNote(keeperRestart)} ${error}` : error
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'failed', message })
     updateAllError.value = {
       kind: 'err',

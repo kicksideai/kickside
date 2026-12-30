@@ -351,8 +351,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
             </div>
 
             <div v-else-if="c.scan.value.status === 'skipped'" class="km-msg km-msg-info">
-              <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-              Security scan skipped. Install can continue without a scan result.
+              <span class="km-msg-text"><Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />Security scan skipped. Install can continue without a scan result.</span>
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:shield-check" class="km-i" aria-hidden="true" /> Run scan</Button>
             </div>
 
@@ -372,19 +371,17 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
             </div>
 
             <div v-else-if="c.scan.value.status === 'unavailable'" class="km-msg km-msg-info" role="status">
-              <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-              <strong>Security scan unavailable.</strong> {{ c.scan.value.error }}
+              <span class="km-msg-text"><Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" /><strong>Security scan unavailable.</strong> {{ c.scan.value.error }}</span>
               <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
             </div>
 
             <template v-else>
               <div v-if="c.scan.value.status === 'timed_out' || c.scan.value.timeoutReason" class="km-msg km-msg-info" role="status">
-                <Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" />
-                <strong>The security review timed out.</strong> {{ c.scan.value.timeoutReason || c.scan.value.error }}
+                <span class="km-msg-text"><Icon icon="tabler:shield-off" class="km-i" aria-hidden="true" /><strong>The security review timed out.</strong> {{ c.scan.value.timeoutReason || c.scan.value.error }}</span>
                 <Button size="small" severity="secondary" outlined class="km-mt" :disabled="!c.planCurrent.value" @click="c.runScanNow()"><Icon icon="tabler:refresh" class="km-i" aria-hidden="true" /> Retry</Button>
               </div>
               <p v-else-if="c.scan.value.summary" class="km-scan-overall">{{ c.scan.value.summary }}</p>
-              <div v-if="c.scan.value.status === 'critical'" class="km-msg km-msg-err"><Icon icon="tabler:shield-x" class="km-i" aria-hidden="true" /> Critical findings must be reviewed and confirmed before install.</div>
+              <div v-if="c.scan.value.status === 'critical'" class="km-msg km-msg-err"><span class="km-msg-text"><Icon icon="tabler:shield-x" class="km-i" aria-hidden="true" />Critical findings must be reviewed and confirmed before install.</span></div>
 
               <div v-for="m in c.scan.value.modules.filter(module => module.outcomeCode !== 'TIMEOUT')" :key="m.module" class="km-scan-mod">
                 <div class="km-scan-mod-head">
@@ -471,6 +468,9 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               </div>
             </details>
 
+            <div v-if="c.restartWarning.value" class="km-msg km-msg-warn" role="alert">
+              <span class="km-msg-text"><Icon icon="tabler:alert-triangle" class="km-i" aria-hidden="true" />{{ c.restartWarning.value }}</span>
+            </div>
             <div v-if="c.result.value" class="km-panel km-panel-ok">
               <div class="km-panel-title">{{ c.result.value.dry_run ? 'Dry-run preview' : 'Applied' }}</div>
               <template v-if="c.result.value.dry_run">
@@ -514,6 +514,10 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
           </div>
           <div v-if="c.progressReassurance.value" class="km-progress-hint" role="status" aria-live="polite">{{ c.progressReassurance.value }}</div>
         </div>
+        <template v-else-if="c.restartWarning.value">
+          <span class="km-grow" />
+          <Button size="small" @click="c.close()">Close</Button>
+        </template>
         <template v-else>
           <span v-if="c.blockingSection.value === 'requirements'" class="km-foot-note"><Icon icon="tabler:alert-triangle" class="km-i-sm" aria-hidden="true" /> {{ c.requirementStatusMessage.value }}</span>
           <Button v-if="c.blockingSection.value === 'requirements'" size="small" severity="secondary" outlined :disabled="c.autoFitCount.value === 0" @click="c.autoFitRequirements()">
