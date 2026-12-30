@@ -1,79 +1,29 @@
 import { WippyElement, define } from '@wippy-fe/webcomponent-core'
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-core'
 import { loadByTagName } from '@wippy-fe/proxy'
+import { noticeStyles } from './notice-styles'
+import { loadTicks, patchTicks } from './notice-ticks'
+import { createNoticeView } from './notice-view'
 
 /** Parsed props: schema keys are the literal attribute names, camelCased. */
 interface NoticeProps {
   content: string
   dataMeta: string
+  itemId: string
+  itemTitle: string
 }
 
-interface NoticeField {
-  label: unknown
-  value: unknown
-}
+const SAVE_ERROR = 'Could not save your checklist change. It stays on this page until you leave.'
 
-/** Component-scoped CSS injected into the shadow root — `:host` applies here. */
-const inlineCss = `
-  :host { display: block; color: inherit; font-family: inherit; }
-  .notice { display: flex; flex-direction: column; gap: 14px; }
-  .content { display: block; margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--p-text-color, currentColor); }
-  .fields { border: 1px solid var(--p-content-border-color, currentColor); border-radius: 10px; overflow: hidden; }
-  .field { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border-bottom: 1px solid var(--p-content-border-color, currentColor); font-size: 13px; }
-  .field:last-child { border-bottom: 0; }
-  .label { color: var(--p-text-muted-color, currentColor); flex: none; }
-  .value { color: var(--p-text-color, currentColor); font-weight: 600; text-align: right; white-space: pre-wrap; word-break: break-word; }
-`
-
-function esc(v: unknown): string {
-  return String(v ?? '').replace(/[&<>"']/g, (ch) => (({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  } as Record<string, string>)[ch] || ch))
-}
-
-function readFields(dataMeta: string): NoticeField[] {
-  if (!dataMeta) return []
-  try {
-    const meta: unknown = JSON.parse(dataMeta)
-    const fields = (meta as { fields?: unknown } | null)?.fields
-    return Array.isArray(fields) ? (fields as NoticeField[]) : []
-  } catch {
-    return []
-  }
-}
-
-function formatFieldValue(v: unknown): string {
-  if (v === null || v === undefined) return ''
-  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return String(v)
-  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean')) {
-    return v.map(String).join(', ')
-  }
-  try { return JSON.stringify(v, null, 2) } catch { return String(v) }
-}
-
-function renderNotice(props: NoticeProps): string {
-  const content = props.content ?? ''
-  const fields = readFields(props.dataMeta ?? '')
-
-  const contentHtml = content ? `<wc-render-markdown class="content" source="${esc(content)}"></wc-render-markdown>` : ''
-  const fieldsHtml = fields.length
-    ? `<div class="fields">${fields
-        .map((f) => `<div class="field"><span class="label">${esc(f.label)}</span><span class="value">${esc(formatFieldValue(f.value))}</span></div>`)
-        .join('')}</div>`
-    : ''
-
-  return `<div class="notice">${contentHtml}${fieldsHtml}</div>`
+function readMeta(dataMeta: string): unknown {
+  try { return dataMeta ? JSON.parse(dataMeta) : null } catch { return null }
 }
 
 /**
- * Built-in renderer for inbox "notice" items. Lightweight, non-Vue: extends the
- * framework-agnostic `WippyElement` so the markup lives in shadow DOM (where the
- * `:host` rule applies) while staying an innerHTML renderer, as intended for the
- * fallback detail body. Reads `content` and `data-meta` attributes.
+ * Built-in renderer for inbox "notice" items, and the body of any item type that
+ * declares no component. Lightweight, non-Vue: extends the framework-agnostic
+ * `WippyElement` so the markup lives in shadow DOM (where the `:host` rule applies).
+ * Reads the `content`, `data-meta`, `item-id` and `item-title` attributes.
  */
 class KicksideInboxNoticeElement extends WippyElement<NoticeProps> {
   // Return type is the base's un-parameterized config: the static getter on
@@ -87,28 +37,156 @@ class KicksideInboxNoticeElement extends WippyElement<NoticeProps> {
         properties: {
           content: { type: 'string' },
           'data-meta': { type: 'string' },
+          'item-id': { type: 'string' },
+          'item-title': { type: 'string' },
         },
       } as WippyPropsSchema,
-      // Self-styled fallback body; no host CSS needed (theme vars have fallbacks).
+      // Self-styled body; no host CSS needed (theme vars have fallbacks).
       hostCssKeys: [],
-      inlineCss,
+      inlineCss: noticeStyles,
     }
   }
 
   private container: HTMLElement | null = null
+  private ticked = new Set<string>()
+  private unticked = new Set<string>()
+  private touched = new Set<string>()
+  private failedKeys = new Set<string>()
+  private ticksFor = ''
+  private restoringFor = ''
+  private restoreSeq = 0
+  private shown = ''
+  private note: HTMLElement | null = null
+  private syncTicks: (() => void) | null = null
 
   protected onMount(_shadow: ShadowRoot, container: HTMLElement, initialProps: NoticeProps): void {
     this.container = container
-    container.innerHTML = renderNotice(initialProps)
+    this.draw(initialProps)
     void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch((error: unknown) => this.onError(error))
   }
 
   protected onPropsChanged(props: NoticeProps): void {
-    if (this.container) this.container.innerHTML = renderNotice(props)
+    this.draw(props)
   }
 
   protected onUnmount(): void {
     this.container = null
+    this.syncTicks = null
+    this.note = null
+    this.ticksFor = ''
+    this.restoringFor = ''
+    this.restoreSeq += 1
+    this.ticked.clear()
+    this.unticked.clear()
+    this.touched.clear()
+    this.failedKeys.clear()
+    this.shown = ''
+  }
+
+  private draw(props: NoticeProps): void {
+    if (!this.container) return
+    const content = props.content ?? ''
+    const id = props.itemId ?? ''
+    if (id !== this.ticksFor) {
+      this.ticksFor = id
+      this.restoringFor = ''
+      this.restoreSeq += 1
+      this.ticked = new Set()
+      this.unticked = new Set()
+      this.touched = new Set()
+      this.failedKeys = new Set()
+      this.shown = ''
+    }
+    // A refresh that changes nothing keeps what the reader opened and where they are.
+    const shown = JSON.stringify([content, props.itemTitle ?? '', props.dataMeta ?? ''])
+    if (shown === this.shown) return
+    this.shown = shown
+    this.note = null
+    const view = createNoticeView(content, props.itemTitle ?? '', readMeta(props.dataMeta ?? ''), {
+      ticked: this.ticked,
+      unticked: this.unticked,
+      onTick: (key, on, defaultDone) => this.tick(key, on, defaultDone),
+    })
+    this.syncTicks = view.syncTicks
+    this.container.replaceChildren(view.element)
+    if (this.failedKeys.size > 0) this.say(SAVE_ERROR)
+    if (id && this.restoringFor !== id && this.container.querySelector('.row')) {
+      this.restoringFor = id
+      void this.restore(id)
+    }
+  }
+
+  private async restore(id: string): Promise<void> {
+    const seq = this.restoreSeq
+    let entries: string[]
+    try {
+      entries = await loadTicks(id)
+    } catch {
+      if (seq === this.restoreSeq && this.restoringFor === id) this.restoringFor = ''
+      return
+    }
+    if (seq !== this.restoreSeq || id !== this.ticksFor || !this.container || !entries.length) return
+    for (const entry of entries) {
+      if (entry.startsWith('!')) {
+        const key = entry.slice(1)
+        if (key && !this.touched.has(key)) {
+          this.unticked.add(key)
+          this.ticked.delete(key)
+        }
+      } else if (entry && !this.touched.has(entry)) {
+        this.ticked.add(entry)
+        this.unticked.delete(entry)
+      }
+    }
+    // Update checkboxes and progress in place so open <details> and newer props stay intact.
+    this.syncTicks?.()
+  }
+
+  private tick(key: string, on: boolean, defaultDone: boolean): void {
+    this.touched.add(key)
+    if (on === defaultDone) {
+      this.ticked.delete(key)
+      this.unticked.delete(key)
+    } else if (on) {
+      this.ticked.add(key)
+      this.unticked.delete(key)
+    } else {
+      this.ticked.delete(key)
+      this.unticked.add(key)
+    }
+    const id = this.ticksFor
+    if (!id) return
+    const state = on === defaultDone ? 'default' : (on ? 'on' : 'off')
+    patchTicks(id, { [key]: state }).then(
+      () => {
+        if (id !== this.ticksFor || !this.container) return
+        this.failedKeys.delete(key)
+        if (this.failedKeys.size === 0) this.say('')
+      },
+      () => {
+        if (id !== this.ticksFor || !this.container) return
+        this.failedKeys.add(key)
+        this.say(SAVE_ERROR)
+      },
+    )
+  }
+
+  private say(text: string): void {
+    if (!this.container) return
+    if (!text) {
+      this.note?.remove()
+      this.note = null
+      return
+    }
+    if (!this.note) {
+      this.note = document.createElement('p')
+      this.note.className = 'note'
+      this.note.setAttribute('role', 'status')
+      const progress = this.container.querySelector('.progress')
+      if (progress) progress.after(this.note)
+      else this.container.prepend(this.note)
+    }
+    this.note.textContent = text
   }
 }
 

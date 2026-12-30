@@ -117,7 +117,18 @@ describe('Embedded Inbox Web Component host contract', () => {
     expect(mounted.resolving).toBe(true)
     expect(mounted.meta).toEqual({ score: 100 })
 
-    // Standard CustomEvents bubble cleanly to host emits.
+    // Mutation CustomEvents are suppressed while resolving or stateBusy is true.
+    mounted.dispatchEvent(new CustomEvent('inbox-resolve', { detail: { action: 'approve', form: { ok: true } } }))
+    mounted.dispatchEvent(new CustomEvent('inbox-mark-read', { detail: { read: false } }))
+    mounted.dispatchEvent(new CustomEvent('inbox-archive', { detail: { archived: true } }))
+    mounted.dispatchEvent(new CustomEvent('inbox-delete', { detail: {} }))
+    expect(view.emitted('resolve')).toBeUndefined()
+    expect(view.emitted('mark-read')).toBeUndefined()
+    expect(view.emitted('archive')).toBeUndefined()
+    expect(view.emitted('delete')).toBeUndefined()
+
+    // Standard CustomEvents bubble cleanly to host emits once idle.
+    await view.setProps({ resolving: false })
     mounted.dispatchEvent(new CustomEvent('inbox-resolve', { detail: { action: 'approve', form: { ok: true } } }))
     mounted.dispatchEvent(new CustomEvent('inbox-mark-read', { detail: { read: false } }))
     mounted.dispatchEvent(new CustomEvent('inbox-archive', { detail: { archived: true } }))

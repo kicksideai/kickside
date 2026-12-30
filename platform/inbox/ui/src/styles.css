@@ -420,9 +420,9 @@ wippy-loading, wippy-error { height: 100%; }
 /* Sizing is .kx-tag-sm. What is left is where the marker sits in the row, and
    the fact that the status strings arrive lowercase. */
 .kx-status { margin-top: 6px; text-transform: capitalize; }
-.kx-detail-pane { flex: 1; min-width: 0; overflow-y: auto; padding: 20px; }
-.kx-detail-empty { height: 100%; display: flex; align-items: center; justify-content: center; }
-.kx-detail-card { min-height: 100%; container: kx-detail / inline-size; }
+.kx-detail-pane { flex: 1; min-width: 0; min-height: 0; padding: 20px 0 16px 20px; }
+.kx-detail-empty { height: 100%; display: flex; align-items: center; justify-content: center; padding-right: 20px; }
+.kx-detail-card { height: 100%; min-height: 0; container: kx-detail / inline-size; }
 /* A wide detail puts the notice's fields in a column beside its text. */
 @container kx-detail (min-width: 880px) {
   .kx-notice-body:has(> .kx-md + .kx-fields) {
@@ -430,9 +430,11 @@ wippy-loading, wippy-error { height: 100%; }
   }
 }
 
-.kx-detail { min-height: 100%; display: flex; flex-direction: column; }
+/* The title and the actions hold still; only the body between them scrolls. */
+.kx-detail { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .kx-detail-head {
-  display: flex; align-items: flex-start; gap: 12px; padding-bottom: 16px; margin-bottom: 16px;
+  flex: none;
+  display: flex; align-items: flex-start; gap: 12px; padding-bottom: 14px; margin-right: 20px;
   border-bottom: 1px solid var(--p-content-border-color);
 }
 .kx-detail-tools {
@@ -441,6 +443,15 @@ wippy-loading, wippy-error { height: 100%; }
   gap: 2px;
   flex: none;
 }
+.kx-steps { flex: none; display: flex; align-items: center; gap: 2px; }
+/* Match kx-controls.css PrimeVue small icon-only button dimensions so all four header actions align cleanly. */
+.kx-detail-tools .p-button.p-button-icon-only.p-button-sm,
+.kx-steps .p-button.p-button-icon-only.p-button-sm {
+  width: var(--kx-control-height-sm);
+  height: var(--kx-control-height-sm);
+  padding: 0;
+}
+.kx-step-count { margin-right: 6px; color: var(--p-text-muted-color); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kx-detail-icon {
   width: 38px; height: 38px; border-radius: 10px; flex: none;
   display: flex; align-items: center; justify-content: center;
@@ -452,7 +463,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 5px; color: var(--p-text-muted-color); font-size: 11.5px; }
 /* Sizing is .kx-tag-sm; the priority and status strings arrive lowercase. */
 .kx-pill { text-transform: capitalize; }
-.kx-detail-body { flex: 1; min-height: 0; overflow-y: auto; }
+.kx-detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 24px 0; }
 .kx-wc-wrap { min-height: 100%; }
 .kx-wc-loading {
   display: inline-flex;
@@ -489,10 +500,11 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-checkbox-row label { cursor: pointer; }
 .kx-form-hint { margin: 0; font-size: 12px; color: var(--p-text-muted-color); }
 .kx-detail-foot {
-  display: flex; align-items: center; gap: 8px; padding-top: 16px; margin-top: 16px;
+  flex: none;
+  display: flex; align-items: center; gap: 8px; padding-top: 14px; margin-right: 20px;
   border-top: 1px solid var(--p-content-border-color);
 }
-.kx-resolved { flex: 1; color: var(--p-text-muted-color); font-size: 12px; }
+.kx-resolved { flex: 1; min-width: 0; color: var(--p-text-muted-color); font-size: 12px; }
 
 /* Phones: the top bar names the page and the ui-kit header hides its title, so the tabs start under the bar. */
 @media (max-width: 767px) {
@@ -512,9 +524,30 @@ wippy-loading, wippy-error { height: 100%; }
 
 @media (max-width: 760px) {
   .kx-shell { flex-direction: column; }
-  .kx-list-pane { flex: 1; width: 100%; border-right: 0; }
+  .kx-list-pane { flex: 1; min-height: 0; width: 100%; border-right: 0; }
   .kx-back-bar { flex: none; padding: 12px 16px 0; }
-  .kx-detail-pane { padding: 16px; }
+  /* On narrow screens the detail pane scrolls as one column so the footer
+     grows downward when an open item ends elsewhere: .kx-resolved keeps the
+     decision button row's coordinates and Delete wraps strictly below them. */
+  .kx-detail-pane { overflow-y: auto; padding: 0 16px 16px; }
+  .kx-detail-empty { padding-right: 0; }
+  .kx-detail-card, .kx-detail { height: auto; min-height: 0; }
+  .kx-detail-head {
+    position: sticky; top: 0; z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+    column-gap: 8px;
+    align-items: center;
+    margin-right: 0; padding: 12px 0 10px;
+    background: var(--p-content-background);
+  }
+  .kx-detail-title-block { grid-column: 1 / -1; }
+  .kx-detail-tools { grid-column: 1; justify-self: start; }
+  .kx-steps { grid-column: 2; justify-self: end; }
+  .kx-detail-body { flex: 0 0 auto; overflow: visible; padding: 14px 0 20px; }
+  .kx-detail-foot { margin-right: 0; }
+  .kx-detail-icon, .kx-step-count { display: none; }
 }
 
 @media (max-width: 640px) {
