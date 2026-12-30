@@ -205,6 +205,29 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('shows a running uninstall as progress, not as blocked', async () => {
+    let finish = (_: unknown) => {}
+    const api = makeApi({
+      __post: (url: string, body: any) => {
+        if (url !== '/api/v1/keeper/hub/dependencies/uninstall') return undefined
+        if (body?.dry_run) return { success: true, preview: { removed: [{ name: 'kickside/core', version: '1.0.0' }] } }
+        return new Promise((resolve) => { finish = resolve })
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.find('.inst-row .km-danger').trigger('click')
+    await flushPromises()
+    await page.find('.km-modal-foot button:last-child').trigger('click')
+    await flushPromises()
+    expect(page.find('.km-running').exists()).toBe(true)
+    expect(page.text()).not.toContain('Uninstall blocked')
+    finish({ success: true, payload: { execution: [{ step: 'remove.entries', status: 'ok' }] } })
+    await flushPromises()
+    w.unmount()
+  })
+
   it('keeps uninstall clickable when preview returns no preview payload', async () => {
     const api = makeApi({
       __post: (url: string, body: any) => {

@@ -76,8 +76,8 @@ const drawerMeta = computed(() => {
   if (stage.value === 'pick') return { title: 'Add provider', icon: 'tabler:plug-connected', back: false }
   if (stage.value === 'provider') {
     return profileMode.value === 'edit'
-      ? { title: editingProfile.value?.name || 'Edit provider', icon: 'tabler:plug-connected', back: false }
-      : { title: selectedPreset.value?.title || 'Add provider', icon: 'tabler:plug-connected', back: true }
+      ? { title: 'Edit provider', icon: 'tabler:plug-connected', back: false }
+      : { title: 'Connect provider', icon: 'tabler:plug-connected', back: true }
   }
   if (stage.value === 'model') return { title: editingModel.value?.title || editingModel.value?.name || 'Edit model', icon: 'tabler:adjustments', back: false }
   return { title: '', icon: '', back: false }

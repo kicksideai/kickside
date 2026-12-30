@@ -317,15 +317,14 @@ function openTokenPanel() {
     <Dialog
       v-model:visible="uninstallDialogOpen"
       modal
+      header="Uninstall module"
       :closable="!uninstallRunning"
       :dismissable-mask="!uninstallRunning"
       :close-on-escape="!uninstallRunning"
       class="km-dialog"
-      :pt="{ header: { class: 'km-modal-head' }, content: { class: 'km-dialog-content' }, footer: { class: 'km-modal-foot' } }"
+      :pt="{ content: { class: 'km-dialog-content' }, footer: { class: 'km-modal-foot' } }"
       :style="{ width: 'min(560px, calc(100vw - 40px))' }"
     >
-        <template #header><span>Uninstall module</span></template>
-
         <div class="km-modal-body">
           <p class="km-uninstall-target">
             Uninstall <code class="km-mono">{{ uninstallDep?.component }}</code>

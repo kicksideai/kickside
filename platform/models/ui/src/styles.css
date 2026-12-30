@@ -1,6 +1,7 @@
 @import "@wippy-fe/theme/theme-config.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-controls.css";
 @import "@kickside/ui-kit/kx-cut.css";
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/kx-shell.css";
@@ -79,51 +80,6 @@ wippy-loading, wippy-error { height: 100%; }
   line-height: 1.45;
   resize: vertical;
 }
-
-.km-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.km-search-ico {
-  position: absolute;
-  left: 9px;
-  width: 16px;
-  height: 16px;
-  color: var(--p-text-muted-color);
-  pointer-events: none;
-}
-
-.km-search-input {
-  width: 100%;
-  height: 34px;
-  padding: 0 30px 0 30px;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--kx-radius-8);
-  background: var(--p-content-background);
-  color: var(--p-text-color);
-  font: inherit;
-  font-size: 13px;
-}
-.km-search-clear {
-  position: absolute;
-  right: 6px;
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  cursor: pointer;
-}
-
-.km-search-clear:hover { color: var(--p-text-color); background: var(--kx-overlay-hover); }
-.km-search-clear svg { width: 14px; height: 14px; }
 
 .km-select { min-width: 0; }
 
