@@ -3,9 +3,9 @@ import { ref, computed, onMounted, onUnmounted, nextTick, markRaw, watch, provid
 import { useRouter, useRoute } from 'vue-router'
 import { LayoutManager, LayoutManagerView } from '@wippy-fe/layout'
 import { useApi, useHost, useWippy } from '../composables/useWippy'
-import { useSurfaces } from '../composables/useSurfaces'
+import { canRender, useSurfaces } from '../composables/useSurfaces'
 import { connectionLost, watchConnection } from '../composables/useConnection'
-import { normalizePath } from '../router/path'
+import { normalizePath, resolveHomePath } from '../router/path'
 import { createRefreshLadder } from '../composables/useRefreshLadder'
 import CommandPalette from './CommandPalette.vue'
 import SplashHost from './SplashHost.vue'
@@ -148,11 +148,13 @@ function refreshFromHubLifecycle() {
   window.dispatchEvent(new CustomEvent(REGISTRY_CHANGED_EVENT))
 }
 
-// Honor the admin-configured home page: when landing on "/", redirect to the
-// chosen surface path. Only at the root so deep links and in-app nav are untouched.
+// Landing on "/" opens the person's home page. Only at the root so deep links and
+// in-app nav are untouched.
 function applyHome() {
-  const target = normalizePath(home.value || '')
-  if (route.path === '/' && target && target !== '/') router.replace(target)
+  if (route.path !== '/') return
+  const menu = renderableCategories.value.flatMap(category => category.items).filter(canRender)
+  const target = resolveHomePath(home.value, menu.map(item => item.path))
+  if (target) router.replace(target)
 }
 
 // The menu width and the collapsed category groups are the client-owned state of
