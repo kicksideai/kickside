@@ -5856,7 +5856,7 @@ function Vr({ hub: e, installed: t, installedError: n, installedCanUpdate: s, in
     return Pe(L, "Restart the application to complete the update.");
   }
   function Ye(L, U) {
-    U && (d.value = { kind: "warn", message: U }), l(U ? "error" : "ok", U ?? L);
+    U ? d.value = { kind: "warn", message: U } : l("ok", L);
   }
   async function vt(L) {
     if (!e || !L.component || O.value || z.value || B) return !1;
@@ -10850,4 +10850,4 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
 export {
   Vh as mountConfig
 };
-//# sourceMappingURL=lazy-mount-B8c3pkY3.js.map
+//# sourceMappingURL=lazy-mount-B-A7DlFX.js.map
