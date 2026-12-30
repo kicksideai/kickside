@@ -9,10 +9,34 @@ local canonical_json = require("canonical_json")
 local keyset = require("keyset")
 
 local KIND = "kickside.automation.recurring:task"
+local MAX_LIST_ROUNDS = 16
+local MAX_OFFSET = 9007199254740991
+local COMPONENT_ACCESS_DENIED_MESSAGE = "Component not found or access denied"
 local M = {}
 
 local function denied()
     return errors.new({ kind = errors.NOT_FOUND, message = "recurring task not found", retryable = false })
+end
+
+-- A task listed by component.query can disappear or lose READ access before the
+-- follow-up read_config/status calls run (for example during concurrent async
+-- deletion). Only skip the two canonical per-row vanished outcomes:
+--   1. read_config NOT_FOUND with details.reason == "automation_not_found"
+--      (never missing-binding automation_type_not_found or registry target errors)
+--   2. component get_access_context concealed PERMISSION_DENIED carrying
+--      details.error_kind == "access" and the canonical component-lookup refusal
+--      message (never actor-auth or dispatch/read-port refusals).
+local function is_vanished(err)
+    if type(err) ~= "userdata" then return false end
+    local details = (err :: any):details()
+    if type(details) ~= "table" then return false end
+    if errors.is(err, errors.NOT_FOUND) then
+        return details.reason == "automation_not_found"
+    end
+    if errors.is(err, errors.PERMISSION_DENIED) then
+        return details.error_kind == "access" and (err :: any):message() == COMPONENT_ACCESS_DENIED_MESSAGE
+    end
+    return false
 end
 
 local function task_row(id, actor, access_mask)
@@ -106,27 +130,65 @@ function M.handler(args)
     elseif a.action == "list" then
         local limit, cursor, page_err = keyset.args(a)
         if page_err then return nil, page_err end
+        local page_limit = limit :: integer
         local offset = 0
         if cursor ~= nil then
             local position = tonumber(cursor)
-            if not position or position ~= math.floor(position) or position < 0 then
+            if not position or position ~= position or position >= math.huge
+                or position ~= math.floor(position) or position < 0 or position > MAX_OFFSET then
                 return nil, errors.new({ kind = errors.INVALID, message = "cursor must be a next_cursor value from a previous page" })
             end
             offset = position :: integer
         end
-        local rows, err = component.query({ impl_ids = { KIND }, actor_id = actor:id(),
-            access_mask = component.ACCESS.READ, include = { meta = true },
-            order_by = { field = "created_at", direction = "DESC" }, limit = (limit :: integer) + 1, offset = offset })
-        if err then return nil, err end
         local tasks = {}
-        for index, row in ipairs(rows or {}) do
-            if index > limit then break end
-            local task, read_err = get(row.component_id, row, actor)
-            if read_err then return nil, read_err end
-            tasks[#tasks + 1] = task_summary(task)
+        local seen = {}
+        local query_offset = offset
+        local has_more = false
+        local skipped = 0
+        for round = 1, MAX_LIST_ROUNDS do
+            local remaining = page_limit - #tasks
+            local fetch_limit = remaining + 1 + math.min(skipped, page_limit + 1)
+            local rows, err = component.query({ impl_ids = { KIND }, actor_id = actor:id(),
+                access_mask = component.ACCESS.READ, include = { meta = true },
+                order_by = { field = "created_at", direction = "DESC" }, limit = fetch_limit, offset = query_offset })
+            if err then return nil, err end
+            local batch = rows or {}
+            skipped = 0
+            for _, row in ipairs(batch) do
+                if seen[row.component_id] then
+                    query_offset = query_offset + 1
+                elseif #tasks >= page_limit then
+                    has_more = true
+                    break
+                else
+                    seen[row.component_id] = true
+                    local task, read_err = get(row.component_id, row, actor)
+                    if read_err then
+                        if is_vanished(read_err) then
+                            skipped = skipped + 1
+                        else
+                            return nil, read_err
+                        end
+                    else
+                        tasks[#tasks + 1] = task_summary(task)
+                        query_offset = query_offset + 1
+                    end
+                end
+            end
+            if has_more or #batch < fetch_limit then break end
+            if round == MAX_LIST_ROUNDS then
+                if #tasks == 0 then
+                    return nil, errors.new({
+                        kind = errors.UNAVAILABLE,
+                        retryable = true,
+                        message = "recurring tasks changed concurrently during listing; retry",
+                    })
+                end
+                has_more = true
+            end
         end
         return { success = true, tasks = tasks, count = #tasks,
-            next_cursor = #(rows or {}) > (limit :: integer) and tostring(offset + (limit :: integer)) or nil }, nil
+            next_cursor = has_more and tostring(query_offset) or nil }, nil
     end
     if a.action ~= "get" and a.action ~= "update" and a.action ~= "pause" and a.action ~= "resume"
         and a.action ~= "delete" and a.action ~= "run_now" then

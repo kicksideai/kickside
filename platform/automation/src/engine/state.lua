@@ -370,11 +370,17 @@ function part.attach(M: any, dependencies: any, P: any): ()
         })
         if query_err then return nil, query_err end
         local row = rows and rows[1]
-        if not row or type(row.impl_id) ~= "string" or row.impl_id == "" then return nil, errors.new({ message = "automation not found", kind = errors.NOT_FOUND }) end
+        if not row or type(row.impl_id) ~= "string" or row.impl_id == "" then
+            return nil, errors.new({ message = "automation not found", kind = errors.NOT_FOUND,
+                details = { reason = "automation_not_found" } })
+        end
 
         local raw_entry, get_err = registry.get(row.impl_id :: string)
         local entry = raw_entry :: automation_types.RegistryEntry?
-        if get_err or not entry or entry.kind ~= "contract.binding" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation type not found" }) end
+        if get_err or not entry or entry.kind ~= "contract.binding" then
+            return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation type not found",
+                details = { reason = "automation_type_not_found" } })
+        end
         local meta: Map = entry.meta or {}
         if meta.type ~= AUTOMATION_TYPE then return nil, errors.new({ kind = errors.INTERNAL, message = "binding is not an automation type" }) end
         if meta.reconfigurable ~= true then return nil, errors.new({ message = "automation type does not support reconfigure", kind = errors.INVALID }) end
@@ -394,7 +400,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if legacy_err then return nil, legacy_err end
             context = legacy_context
         end
-        if type(context) ~= "table" then return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation not found" }) end
+        if type(context) ~= "table" then
+            return nil, errors.new({ kind = errors.NOT_FOUND, message = "automation not found",
+                details = { reason = "automation_not_found" } })
+        end
         local out = copy_private_state(context, true)
         -- Only the component snapshot can supply an authoritative revision.
         out._context_revision = revision

@@ -340,7 +340,7 @@ return { run = test.run_cases(function()
                 test.is_true(pages < 50)
             until cursor == nil
             for id in pairs(created) do test.is_true(seen[id], "task missing from the pages") end
-            for _, bad in ipairs({ "x", "-1", "1.5" }) do
+            for _, bad in ipairs({ "x", "-1", "1.5", "inf", "-inf", "nan" }) do
                 local result, err = call({ action = "list", cursor = bad })
                 test.is_nil(result)
                 test.not_nil(err)
@@ -348,6 +348,38 @@ return { run = test.run_cases(function()
             local zero, zero_err = call({ action = "list", limit = 0 })
             test.is_nil(zero)
             test.not_nil(zero_err)
+        end)
+        test.it("lists tasks cleanly both before and after deletion_worker completes an accepted delete", function()
+            local survivor = create()
+            local doomed = create()
+            local deleted, delete_err = call({ action = "delete", id = doomed })
+            test.is_nil(delete_err, tostring(delete_err))
+            test.is_false(deleted.result.deleted)
+            test.not_nil(h.query("SELECT deleting_at FROM kickside_components WHERE component_id=$1", { doomed })[1].deleting_at)
+
+            local while_pending, pending_err = call({ action = "list" })
+            test.is_nil(pending_err, tostring(pending_err))
+            local saw_survivor, saw_doomed = false, false
+            for _, task in ipairs(while_pending.tasks) do
+                if task.id == survivor then saw_survivor = true end
+                if task.id == doomed then saw_doomed = true end
+            end
+            test.is_true(saw_survivor)
+            test.is_true(saw_doomed)
+
+            local finished, finish_err = deletion_worker.run(doomed)
+            test.is_nil(finish_err, tostring(finish_err))
+            test.is_true(finished.deleted)
+
+            local after_delete, after_err = call({ action = "list" })
+            test.is_nil(after_err, tostring(after_err))
+            local still_survivor, still_doomed = false, false
+            for _, task in ipairs(after_delete.tasks) do
+                if task.id == survivor then still_survivor = true end
+                if task.id == doomed then still_doomed = true end
+            end
+            test.is_true(still_survivor)
+            test.is_false(still_doomed)
         end)
         test.it("retires a mapped receipt when its recurring owner is deleted", function()
             local id = create()

@@ -90,3 +90,41 @@ entries:
       test: wippy.test:test
       canonical_json: kickside.contract:canonical_json
       round_harness: kickside.automation:round_harness
+
+  - name: list_race_stub
+    kind: library.lua
+    source: file://recurring_list_race_stub.lua
+
+  - name: list_race_automations_stub
+    kind: library.lua
+    source: file://recurring_list_race_automations_stub.lua
+    imports:
+      stub: kickside.automation.recurring.fixture:list_race_stub
+
+  - name: list_race_handler
+    kind: library.lua
+    source: file://../../src_link/agent/recurring_tasks.lua
+    modules: [security, uuid]
+    imports:
+      canonical_json: kickside.contract:canonical_json
+      keyset: kickside.contract:keyset
+      failure_classification: kickside.automation:failure_classification
+      automations_lib: kickside.automation.recurring.fixture:list_race_automations_stub
+      component: kickside.automation.recurring.fixture:list_race_stub
+
+  - name: list_race_runner
+    kind: function.lua
+    source: file://recurring_list_race_runner.lua
+    method: run
+    imports:
+      stub: kickside.automation.recurring.fixture:list_race_stub
+      recurring_tasks: kickside.automation.recurring.fixture:list_race_handler
+
+  - name: list_race_test
+    kind: function.lua
+    meta: { type: test, suite: kickside_automation_recurring }
+    source: file://recurring_list_race_test.lua
+    method: run
+    modules: [funcs, security]
+    imports:
+      test: wippy.test:test
