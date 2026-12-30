@@ -5,8 +5,9 @@ local ui_types = require("ui_types")
 -- Stub port: the fan-out is driven entirely through injected native-future shaped
 -- calls, so the library is exercised without a contract, registry, or HTTP request.
 -- `calls` records the order providers were started in.
-local function stub_port(bindings, responses, calls, bindings_err)
+local function stub_port(bindings, responses, calls, bindings_err, declared)
     return {
+        declared = function() return declared or { items = {}, categories = {} }, nil end,
         bindings = function()
             if bindings_err then return nil, bindings_err end
             return bindings, nil
@@ -73,16 +74,20 @@ local function define_tests()
             test.eq(calls[3], "z:low")
         end)
 
-        test.it("pins the registry binding before an untrusted higher priority", function()
+        test.it("puts the declared entries before an untrusted higher priority", function()
             local registry_id = ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
+            local calls = {}
             local port = stub_port({
                 { id = "dynamic", priority = 999999 },
                 { id = registry_id, priority = 1000 },
             }, {
                 [registry_id] = { items = { item("declared", "/shared") } },
                 dynamic = { items = { item("dynamic", "/shared") } },
-            })
+            }, calls, nil, { items = { item("declared", "/shared") }, categories = {} })
             local collected = nav_providers.collect(port, {})
+            test.eq(#collected.items, 2)
+            test.eq(#calls, 1)
+            test.eq(calls[1], "dynamic")
             test.eq(collected.items[1].provider, registry_id)
             test.eq(collected.items[1].source, "declared")
             -- The canonical item is processed first, so first-wins de-duplication
@@ -105,15 +110,10 @@ local function define_tests()
             test.eq(collected.items[2].provider, "objects")
         end)
 
-        test.it("derives declaration provenance from the registry binding alone", function()
-            local registry_id = ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
-            local port = stub_port({
-                { id = registry_id, priority = 1000 },
-                { id = "dynamic", priority = 1 },
-            }, {
-                [registry_id] = { items = { item("declared", "/declared", { source = "provider" }) } },
+        test.it("derives declaration provenance from the declared read alone", function()
+            local port = stub_port({ { id = "dynamic", priority = 1 } }, {
                 dynamic = { items = { item("dynamic", "/dynamic", { source = "declared" }) } },
-            })
+            }, nil, nil, { items = { item("declared", "/declared", { source = "provider" }) }, categories = {} })
             local collected = nav_providers.collect(port, {})
             test.eq(collected.items[1].source, "declared")
             test.eq(collected.items[2].source, "provider")
@@ -217,6 +217,7 @@ local function define_tests()
 
         test.it("classifies missing native future channels per provider", function()
             local port = {
+                declared = function() return { items = {}, categories = {} }, nil end,
                 bindings = function()
                     return {
                         { id = "no_future", priority = 300 },
@@ -288,6 +289,18 @@ local function define_tests()
             test.eq(collected.diagnostics[2].code, "nav_provider_cancel")
             test.is_true(collected.diagnostics[2].error:find("cancel transport failed", 1, true) ~= nil)
             test.is_true((broken :: any).cancelled)
+        end)
+
+        test.it("a failed declared read is the answer and starts no provider", function()
+            local failure = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "registry unavailable"})
+            local calls = {}
+            local port = stub_port({ { id = "objects", priority = 0 } },
+                { objects = { items = { item("kind.product", "/product") } } }, calls)
+            port.declared = function() return nil, failure end
+            local collected, err = nav_providers.collect(port, {})
+            test.is_nil(collected)
+            test.eq(err, failure)
+            test.eq(#calls, 0)
         end)
 
         test.it("every provider failing leaves an empty menu with a diagnostic each", function()

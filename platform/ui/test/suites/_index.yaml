@@ -369,6 +369,36 @@ entries:
       nav_subject: kickside.ui:nav_subject
       nav_settings_failure: kickside.ui:nav_settings_failure
 
+  - name: nav_declared_fixture
+    kind: library.lua
+    source: file://nav_declared_fixture.lua
+    imports:
+      ui_types: kickside.ui:types
+  - name: nav_declared_subject
+    kind: library.lua
+    source: file://nav_subject.lua
+    modules: [registry, logger]
+    imports:
+      security: kickside.ui:nav_declared_fixture
+      http: kickside.ui:nav_declared_fixture
+      contract: kickside.ui:nav_declared_fixture
+      registry_nav: kickside.ui:nav_declared_fixture
+      splash: kickside.ui:nav_declared_fixture
+      nav: kickside.ui:nav
+      nav_providers: kickside.ui:nav_providers
+      nav_badges: kickside.ui:nav_badges
+      ui_types: kickside.ui:types
+      branding: kickside.ui:branding
+  - name: nav_declared_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_ui_nav}
+    source: file://nav_declared_test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      nav_declared_subject: kickside.ui:nav_declared_subject
+      nav_declared_fixture: kickside.ui:nav_declared_fixture
+
   - name: nav_caller
     kind: library.lua
     source: file://nav_caller.lua
