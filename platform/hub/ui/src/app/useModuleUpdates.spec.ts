@@ -145,6 +145,19 @@ describe('Update all status refresh', () => {
     expect(f.updates.updateScan.value['example/independent'].status).toBe('failed')
   })
 
+  it('shows modules as updated with a warning when the install is in force and a service is stopped', async () => {
+    const f = fixture(true)
+    const message = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    f.hub.install.mockRejectedValueOnce(new KeeperHubError('INTERNAL', message, 500, { installed: true }))
+    await f.updates.updateAllAvailable()
+    for (const row of f.plan.plans) {
+      expect(f.updates.updateScan.value[row.dependency.component].status).toBe('updated')
+    }
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
+    expect(f.showToast).toHaveBeenCalledWith('error', message)
+    expect(f.refreshAll).toHaveBeenCalledTimes(1)
+  })
+
   it('reports a refresh failure without replaying or reclassifying committed installs', async () => {
     const f = fixture()
     f.refreshAll.mockRejectedValueOnce(new Error('list unavailable'))
@@ -167,6 +180,19 @@ describe('single module update', () => {
       version: '>=1.1.0', migration_policy: 'up' })
     expect(f.hub.install).toHaveBeenCalledTimes(1)
     expect(f.hub.install.mock.calls[0][0]).toBe(payload)
+  })
+
+  it('shows the module as updated with a warning when the install is in force and a service is stopped', async () => {
+    const f = fixture()
+    const message = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    f.hub.planInstall.mockResolvedValueOnce({ success: true, applicable: true, requirements: [],
+      install_payload: { component: 'example/independent' } })
+    f.hub.install.mockRejectedValueOnce(new KeeperHubError('INTERNAL', message, 500, { installed: true }))
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(true)
+    expect(f.updates.updateScan.value['example/independent'].status).toBe('updated')
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
+    expect(f.showToast).toHaveBeenCalledWith('error', message)
+    expect(f.refreshAll).toHaveBeenCalledTimes(1)
   })
 
   it.each([
