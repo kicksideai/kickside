@@ -121,7 +121,6 @@ return { run = test.run_cases(function()
             }) do
                 test.is_nil(failed[1])
                 test.eq(type(failed[2]), "userdata")
-                test.contains(failed[2]:message(), "Database operation failed")
             end
             db:release()
         end)

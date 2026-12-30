@@ -442,8 +442,12 @@ local function define_tests()
 
         test.it("mints a session for a dynamically composed group outside the host role namespace", function()
             local uid = "login_dynamic_group"
-            local group = "kickside.security.scopes:sales_login_test"
+            local slug = "sales_login_test"
+            local group = "kickside.security.scopes:" .. slug
             local policy_id = "kickside.security.scopes.test:sales_login_policy"
+            fixture = {uid = uid, slug = slug, policies = {policy_id},
+                config = assert(registry.get("kickside.security:composition_config"))}
+            test.not_nil((scope_store.upsert({slug = slug, policies = {}}, "tester")))
             local snapshot, snapshot_err = registry.snapshot()
             test.is_nil(snapshot_err)
             local changes = snapshot:changes()
