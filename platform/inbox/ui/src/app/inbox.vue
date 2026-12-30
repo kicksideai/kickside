@@ -63,6 +63,7 @@ const items = ref<Item[]>([])
 const stats = ref<Stats>({})
 const totalCount = ref(0)
 const kinds = ref<Record<string, Kind>>({})
+const kindsLoaded = ref(false)
 const loading = ref(true)
 const error = ref('')
 const typeError = ref('')
@@ -86,6 +87,14 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null
 let disposed = false
 // A terminal write receipt remains authoritative until the projection returns it.
 const resolutions = new Map<string, Item>()
+// Tracks explicit read/unread commits (and autoMarkRead on items already in `resolutions`)
+// so lagging projections never revert them while non-explicit resolved receipts never pin eviction.
+const explicitReadPatches = new Map<string, boolean>()
+// Track in-flight auto-mark-read writes so concurrent GET /inbox reloads cannot revert them
+// and explicit state mutations serialize strictly after any in-flight read write.
+let markReadSeq = 0
+const readMutationSeq = new Map<string, number>()
+const inFlightMarkRead = new Map<string, { readAt: number; seq: number; appliedToStats: boolean; promise: Promise<void> }>()
 let resolvedCountFloor = 0
 
 const hostProps = useComponentProps()
@@ -101,7 +110,17 @@ const reading = computed(() => narrow.value && !!(selected.value || linkError.va
 const listPane = ref<HTMLElement | null>(null)
 let listPlace = 0
 const previews = computed(() => new Map(items.value.map(item => [item.id, itemPreview(item)])))
+const NOTICE_TAG = 'kickside-inbox-notice'
 const kindOf = (t: string): Kind | undefined => kinds.value[t]
+// Any item may list work or carry a conversation, so once item types have loaded,
+// the notice body serves every type that declares no component of its own (except
+// flow_decision, which collects a form in its own native body).
+function tagFor(item: Item): string | undefined {
+  const declared = kindOf(item.item_type)?.component_tag
+  if (declared) return declared
+  if (kindsLoaded.value && item.item_type !== 'flow_decision') return NOTICE_TAG
+  return undefined
+}
 const kindOptions = computed(() => Object.values(kinds.value).sort((a, b) => a.name.localeCompare(b.name)))
 const hasOwn = (obj: Record<string, unknown>, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
 const hasActiveFilters = computed(() => unreadOnly.value || searchQuery.value.trim() !== '' || typeFilter.value !== '' || priorityFilter.value !== '')
@@ -178,6 +197,7 @@ async function loadKinds() {
       }
     }
     kinds.value = map
+    kindsLoaded.value = true
     typeError.value = ''
   } catch (cause) { typeError.value = errMsg(cause, 'Could not load inbox item types.') }
 }
@@ -189,14 +209,57 @@ function matchesFilter(item: Item): boolean {
   return filter.value === 'resolved' ? item.status !== 'pending' : item.status === filter.value
 }
 
+function findKnownItem(id: string): Item | undefined {
+  return resolutions.get(id)
+    || items.value.find(item => item.id === id)
+    || (linkedItem.value?.id === id ? linkedItem.value : undefined)
+}
+
+function isUnarchivedResolved(item: Item | undefined): boolean {
+  return !!item && item.status !== 'pending' && !isArchived(item)
+}
+
+function hasUnarchivedResolutions(): boolean {
+  for (const item of resolutions.values()) {
+    if (!isArchived(item)) return true
+  }
+  return false
+}
+
 function reconcile(projected: Item[], counts: Stats, total: number, acknowledge = true): void {
   if (acknowledge) {
     for (const item of projected) {
-      if (item.status !== 'pending') resolutions.delete(item.id)
+      if (item.is_read === true || item.read_at !== undefined) {
+        readMutationSeq.set(item.id, ++markReadSeq)
+      }
+      const receipt = resolutions.get(item.id)
+      if (!receipt) continue
+      const explicitRead = explicitReadPatches.get(item.id)
+      const readMatches = explicitRead === undefined || isUnread(item) === !explicitRead
+      if (item.status !== 'pending'
+        && readMatches
+        && isArchived(item) === isArchived(receipt)) {
+        resolutions.delete(item.id)
+        explicitReadPatches.delete(item.id)
+      }
     }
   }
-  if (!resolutions.size) resolvedCountFloor = 0
-  const merged = new Map(projected.map(item => [item.id, item]))
+  if (!hasUnarchivedResolutions()) resolvedCountFloor = 0
+  let unreadAdjusted = 0
+  const adjustedIds = new Set<string>()
+  const merged = new Map<string, Item>()
+  for (const item of projected) {
+    const pending = inFlightMarkRead.get(item.id)
+    if (pending !== undefined && item.is_read === false && item.read_at === undefined) {
+      merged.set(item.id, { ...item, is_read: true, read_at: pending.readAt })
+      if (!isArchived(item)) {
+        unreadAdjusted += 1
+        adjustedIds.add(item.id)
+      }
+    } else {
+      merged.set(item.id, item)
+    }
+  }
   for (const item of resolutions.values()) {
     const wasListed = merged.has(item.id)
     if (matchesFilter(item)) {
@@ -215,6 +278,18 @@ function reconcile(projected: Item[], counts: Stats, total: number, acknowledge 
     archived_count: archived,
     resolved_count: resolved,
     pending_count: Math.max(0, unarchivedTotal - resolved),
+    unread_count: Math.max(0, (counts.unread_count || 0) - unreadAdjusted),
+  }
+  if (acknowledge) {
+    let remainingUnreadBudget = counts.unread_count || 0
+    for (const [id, entry] of inFlightMarkRead) {
+      if (adjustedIds.has(id) && remainingUnreadBudget > 0) {
+        entry.appliedToStats = true
+        remainingUnreadBudget -= 1
+      } else {
+        entry.appliedToStats = false
+      }
+    }
   }
   totalCount.value = total
   // Drop selected IDs that are no longer visible in the list.
@@ -303,16 +378,54 @@ function patchLocalItem(id: string, patch: Partial<Item>) {
 async function autoMarkRead(item: Item | undefined) {
   if (!item || item.is_read !== false || item.read_at !== undefined) return
   if (typeof api.post !== 'function') return
+  const existing = inFlightMarkRead.get(item.id)
+  if (existing) return existing.promise
+  const seq = ++markReadSeq
+  readMutationSeq.set(item.id, seq)
   const now = Math.floor(Date.now() / 1000)
+  const prevUnreadDecremented = !!(stats.value.unread_count && stats.value.unread_count > 0 && !isArchived(item))
   patchLocalItem(item.id, { is_read: true, read_at: now })
-  if (stats.value.unread_count && stats.value.unread_count > 0 && !isArchived(item)) {
-    stats.value = { ...stats.value, unread_count: stats.value.unread_count - 1 }
+  const prevRes = resolutions.get(item.id)
+  const hadRes = prevRes !== undefined
+  const prevResRead = prevRes?.is_read
+  const prevResReadAt = prevRes?.read_at
+  const hadExplicitRead = explicitReadPatches.has(item.id)
+  const prevExplicitRead = explicitReadPatches.get(item.id)
+  if (prevRes) {
+    resolutions.set(item.id, { ...prevRes, is_read: true, read_at: now })
+    explicitReadPatches.set(item.id, true)
   }
-  try {
-    await api.post(`/api/v1/inbox/${encodeURIComponent(item.id)}/state`, { read: true })
-  } catch {
-    // Non-blocking: the next reload reconciles authoritative server state.
+  if (prevUnreadDecremented) {
+    stats.value = { ...stats.value, unread_count: (stats.value.unread_count || 1) - 1 }
   }
+  const entry = { readAt: now, seq, appliedToStats: prevUnreadDecremented, promise: Promise.resolve() }
+  entry.promise = (async () => {
+    try {
+      await api.post(`/api/v1/inbox/${encodeURIComponent(item.id)}/state`, { read: true })
+    } catch {
+      const live = findKnownItem(item.id)
+      if (!disposed && live && readMutationSeq.get(item.id) === seq) {
+        patchLocalItem(item.id, { is_read: false, read_at: undefined })
+        if (entry.appliedToStats && !isArchived(live)) {
+          stats.value = { ...stats.value, unread_count: (stats.value.unread_count || 0) + 1 }
+        }
+        const curRes = resolutions.get(item.id)
+        if (curRes) {
+          resolutions.set(item.id, {
+            ...curRes,
+            is_read: hadRes ? prevResRead : false,
+            read_at: hadRes ? prevResReadAt : undefined,
+          })
+          if (hadExplicitRead && prevExplicitRead !== undefined) explicitReadPatches.set(item.id, prevExplicitRead)
+          else explicitReadPatches.delete(item.id)
+        }
+      }
+    } finally {
+      if (inFlightMarkRead.get(item.id)?.seq === seq) inFlightMarkRead.delete(item.id)
+    }
+  })()
+  inFlightMarkRead.set(item.id, entry)
+  return entry.promise
 }
 
 function selectItem(id: string) {
@@ -321,9 +434,26 @@ function selectItem(id: string) {
   clearLink()
   selectedId.value = id
   const chosen = items.value.find(item => item.id === id)
-  void autoMarkRead(chosen)
-  // An item that ended while it was open gives up its row now.
-  if (left && left.id !== id && !matchesFilter(left)) void load()
+  const markRead = autoMarkRead(chosen)
+  // An item that ended while it was open gives up its row now; wait for mark-read so reload does not revert it.
+  if (left && left.id !== id && !matchesFilter(left)) {
+    const snapshotFilter = filter.value
+    const snapshotQuery = listQueryUrl()
+    void markRead.finally(() => {
+      if (!disposed && filter.value === snapshotFilter && listQueryUrl() === snapshotQuery) {
+        void load()
+      }
+    })
+  } else {
+    void markRead
+  }
+}
+
+// The open item's place in the list, from 1; 0 for a linked item the list does not hold.
+const position = computed(() => items.value.findIndex(item => item.id === selectedId.value) + 1)
+function step(by: 1 | -1) {
+  const next = items.value[position.value ? position.value - 1 + by : 0]
+  if (next) selectItem(next.id)
 }
 
 // Leaves the open item for the list, at the place the person left it.
@@ -382,20 +512,47 @@ watch(() => hostProps.value.route, async (route) => {
 }, { immediate: true })
 
 async function updateItemState(id: string, patch: { read?: boolean; archived?: boolean }) {
+  if (stateBusy.value || bulkBusy.value || resolvingId.value !== '') return
   error.value = ''
   stateBusy.value = true
   try {
+    const pending = inFlightMarkRead.get(id)
+    if (pending) await pending.promise
+    if (disposed) return
+    const prevKnown = findKnownItem(id)
+    if (patch.read !== undefined) readMutationSeq.set(id, ++markReadSeq)
     const { data } = await api.post(`/api/v1/inbox/${encodeURIComponent(id)}/state`, patch)
     if (disposed) return
+    const prevRes = resolutions.get(id)
+    let nextItem: Item | undefined
     if (isRecord(data) && isItem(data.item)) {
+      nextItem = data.item
       patchLocalItem(id, data.item)
+      if (prevRes) {
+        resolutions.set(id, nextItem)
+        if (patch.read !== undefined) explicitReadPatches.set(id, patch.read)
+      }
     } else {
       const now = Math.floor(Date.now() / 1000)
       const local: Partial<Item> = {}
       if (patch.read !== undefined) { local.is_read = patch.read; local.read_at = patch.read ? now : undefined }
       if (patch.archived !== undefined) { local.is_archived = patch.archived; local.archived_at = patch.archived ? now : undefined }
       patchLocalItem(id, local)
+      if (prevRes) {
+        nextItem = { ...prevRes, ...local }
+        resolutions.set(id, nextItem)
+        if (patch.read !== undefined) explicitReadPatches.set(id, patch.read)
+      } else if (prevKnown) {
+        nextItem = { ...prevKnown, ...local }
+      }
     }
+    if (isUnarchivedResolved(prevKnown) && (!nextItem || !isUnarchivedResolved(nextItem))) {
+      resolvedCountFloor = Math.max(0, resolvedCountFloor - 1)
+    } else if (prevKnown && prevKnown.status !== 'pending' && isArchived(prevKnown)
+      && isUnarchivedResolved(nextItem) && hasUnarchivedResolutions()) {
+      resolvedCountFloor = Math.max(resolvedCountFloor, stats.value.resolved_count || 0) + 1
+    }
+    if (!hasUnarchivedResolutions()) resolvedCountFloor = 0
     if (patch.archived !== undefined && selectedId.value === id) {
       clearLink()
       if (narrow.value) back()
@@ -410,18 +567,73 @@ async function updateItemState(id: string, patch: { read?: boolean; archived?: b
 }
 
 async function runBulk(action: 'mark_read' | 'mark_unread' | 'archive' | 'unarchive' | 'dismiss' | 'delete') {
-  if (!selectedIds.value.length || bulkBusy.value) return
+  if (!selectedIds.value.length || bulkBusy.value || stateBusy.value || resolvingId.value !== '') return
   error.value = ''
   bulkBusy.value = true
   const ids = [...selectedIds.value]
   try {
-    await api.post('/api/v1/inbox/bulk', { action, ids })
+    const pending = ids.map(id => inFlightMarkRead.get(id)?.promise).filter((p): p is Promise<void> => !!p)
+    if (pending.length) await Promise.all(pending)
     if (disposed) return
-    selectedIds.value = []
+    const prevById = new Map(ids.map(id => [id, findKnownItem(id)]))
+    if (action === 'mark_read' || action === 'mark_unread' || action === 'delete') {
+      for (const id of ids) readMutationSeq.set(id, ++markReadSeq)
+    }
+    const { data } = await api.post('/api/v1/inbox/bulk', { action, ids })
+    if (disposed) return
+    const failedList = isRecord(data) && Array.isArray(data.failed) ? data.failed : []
+    const failedIds = new Set<string>(
+      failedList
+        .map(entry => (isRecord(entry) && typeof entry.id === 'string' ? entry.id : typeof entry === 'string' ? entry : ''))
+        .filter(Boolean),
+    )
+    const succeeded: string[] = isRecord(data) && Array.isArray(data.succeeded)
+      ? data.succeeded.filter((id): id is string => typeof id === 'string')
+      : ids.filter(id => !failedIds.has(id))
+    const succeededSet = new Set(succeeded)
+    const now = Math.floor(Date.now() / 1000)
+    const baseResolved = stats.value.resolved_count || 0
+    const unarchivingHasRes = action === 'unarchive'
+      && (hasUnarchivedResolutions() || succeeded.some(id => resolutions.has(id)))
+    for (const id of succeeded) {
+      const prevKnown = prevById.get(id)
+      const prevRes = resolutions.get(id)
+      if (action === 'delete') {
+        if (isUnarchivedResolved(prevKnown)) resolvedCountFloor = Math.max(0, resolvedCountFloor - 1)
+        resolutions.delete(id)
+        explicitReadPatches.delete(id)
+      } else if (action === 'archive') {
+        if (isUnarchivedResolved(prevKnown)) resolvedCountFloor = Math.max(0, resolvedCountFloor - 1)
+        if (prevRes) resolutions.set(id, { ...prevRes, is_archived: true, archived_at: now })
+      } else if (action === 'unarchive') {
+        if (prevRes) resolutions.set(id, { ...prevRes, is_archived: false, archived_at: undefined })
+        if (prevKnown && prevKnown.status !== 'pending' && isArchived(prevKnown) && unarchivingHasRes) {
+          resolvedCountFloor = Math.max(resolvedCountFloor, baseResolved) + 1
+        }
+      } else if (action === 'mark_read' && prevRes) {
+        resolutions.set(id, { ...prevRes, is_read: true, read_at: now })
+        explicitReadPatches.set(id, true)
+      } else if (action === 'mark_unread' && prevRes) {
+        resolutions.set(id, { ...prevRes, is_read: false, read_at: undefined })
+        explicitReadPatches.set(id, false)
+      } else if (action === 'dismiss' && prevKnown && prevKnown.status === 'pending') {
+        const receipt: Item = { ...prevKnown, status: 'dismissed', action: 'dismiss', resolved_at: now }
+        resolutions.set(id, receipt)
+        explicitReadPatches.delete(id)
+        if (!isArchived(receipt)) {
+          resolvedCountFloor = Math.max(resolvedCountFloor, baseResolved) + 1
+        }
+      }
+    }
+    if (!hasUnarchivedResolutions()) resolvedCountFloor = 0
+    selectedIds.value = selectedIds.value.filter(id => !succeededSet.has(id))
     if ((action === 'archive' || action === 'unarchive' || action === 'dismiss' || action === 'delete')
-      && ids.includes(selectedId.value)) {
+      && succeededSet.has(selectedId.value)) {
       clearLink()
       selectedId.value = ''
+    }
+    if (failedList.length > 0) {
+      error.value = `${failedList.length} of ${ids.length} items could not be updated.`
     }
     await load()
   } catch (e) {
@@ -432,9 +644,13 @@ async function runBulk(action: 'mark_read' | 'mark_unread' | 'archive' | 'unarch
 }
 
 async function resolve(payload: { id: string; action: string; form?: Record<string, unknown> }) {
+  if (resolvingId.value !== '' || stateBusy.value || bulkBusy.value) return
   error.value = ''
   resolvingId.value = payload.id
   resolvingAction.value = payload.action
+  // Working through the list goes on from where it was, not back to its top.
+  const index = items.value.findIndex(item => item.id === payload.id)
+  const following = index < 0 ? '' : (items.value[index + 1] || items.value[index - 1])?.id || ''
   const initialResolvedCount = stats.value.resolved_count || 0
   try {
     const body = payload.form ? { form: payload.form } : undefined
@@ -444,37 +660,84 @@ async function resolve(payload: { id: string; action: string; form?: Record<stri
       || data.item.id !== payload.id || data.item.status === 'pending' || data.item.action !== payload.action) {
       throw new Error('Invalid inbox resolution response.')
     }
+    const pendingRead = inFlightMarkRead.get(payload.id)
+    if (pendingRead) {
+      await pendingRead.promise.catch(() => {})
+      if (disposed) return
+    }
     ++requestId
+    if (data.item.is_read === true || data.item.read_at != null) {
+      readMutationSeq.set(payload.id, ++markReadSeq)
+    }
     clearLink()
+    const settledItem = findKnownItem(payload.id)
+    // `resolve_item.lua` omits `is_read` (setting `read_at` only when read),
+    // while `list_inbox.lua` returns `is_read: read_at ~= nil`. Normalize so
+    // an unread item resolved without `read_at` matches list projection parity.
+    const receipt: Item = data.item.is_read === undefined
+      ? {
+          ...data.item,
+          is_read: data.item.read_at != null || (settledItem ? !isUnread(settledItem) : false),
+        }
+      : data.item
     // Side by side the next item opens; alone, the person reads the outcome.
-    if (narrow.value) linkedItem.value = data.item
-    resolutions.set(payload.id, data.item)
-    resolvedCountFloor = Math.max(resolvedCountFloor + 1, initialResolvedCount + 1)
+    let autoOpened: Item | undefined
+    if (narrow.value) linkedItem.value = receipt
+    else if (filter.value === 'pending' && selectedId.value === payload.id && following) {
+      selectedId.value = following
+      autoOpened = items.value.find(row => row.id === following)
+    }
+    const hadPrevRes = resolutions.has(payload.id)
+    resolutions.set(payload.id, receipt)
+    explicitReadPatches.delete(payload.id)
+    if (!hadPrevRes && !isArchived(receipt)) {
+      resolvedCountFloor = Math.max(resolvedCountFloor + 1, initialResolvedCount + 1)
+    }
     reconcile(items.value, stats.value, totalCount.value, false)
+    if (resolvingId.value === payload.id) {
+      resolvingId.value = ''
+      resolvingAction.value = ''
+    }
+    if (autoOpened) await autoMarkRead(autoOpened)
+    if (disposed) return
     await load()
   } catch (e) {
     error.value = errMsg(e, 'Could not resolve this item.')
   } finally {
-    resolvingId.value = ''
-    resolvingAction.value = ''
+    if (resolvingId.value === payload.id) {
+      resolvingId.value = ''
+      resolvingAction.value = ''
+    }
   }
 }
 
 async function del(id: string) {
+  if (stateBusy.value || bulkBusy.value || resolvingId.value !== '') return
   error.value = ''
+  stateBusy.value = true
   try {
+    const pending = inFlightMarkRead.get(id)
+    if (pending) await pending.promise
+    if (disposed) return
+    const prevKnown = findKnownItem(id)
+    readMutationSeq.set(id, ++markReadSeq)
     await api.delete(`/api/v1/inbox/${encodeURIComponent(id)}`)
+    if (disposed) return
+    if (isUnarchivedResolved(prevKnown)) resolvedCountFloor = Math.max(0, resolvedCountFloor - 1)
     resolutions.delete(id)
-    if (!resolutions.size) resolvedCountFloor = 0
+    explicitReadPatches.delete(id)
+    if (!hasUnarchivedResolutions()) resolvedCountFloor = 0
     selectedIds.value = selectedIds.value.filter(x => x !== id)
-    clearLink()
     if (selectedId.value === id) {
+      clearLink()
       if (narrow.value) back()
       else selectedId.value = ''
     }
     await load()
   } catch (e) {
     error.value = errMsg(e, 'Could not delete this item.')
+  } finally {
+    stateBusy.value = false
   }
 }
 
@@ -501,6 +764,9 @@ onUnmounted(() => {
   ++requestId
   if (searchTimer) clearTimeout(searchTimer)
   resolutions.clear()
+  explicitReadPatches.clear()
+  readMutationSeq.clear()
+  inFlightMarkRead.clear()
   if (componentUnsub) componentUnsub()
   componentUnsub = null
   connectedComponentId = ''
@@ -640,7 +906,7 @@ onUnmounted(() => {
               type="button"
               class="kx-bulk-clear"
               data-testid="inbox-bulk-clear"
-              :disabled="bulkBusy"
+              :disabled="bulkBusy || !!resolvingId"
               aria-label="Clear selection"
               @click="selectedIds = []"
             >
@@ -652,11 +918,11 @@ onUnmounted(() => {
           </div>
 
           <div v-if="selectedIds.length > 0" class="kx-bulk-actions">
-            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-read" :disabled="bulkBusy" title="Mark read" @click="runBulk('mark_read')">
+            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-read" :disabled="bulkBusy || !!resolvingId" title="Mark read" @click="runBulk('mark_read')">
               <Icon icon="tabler:mail-opened" aria-hidden="true" />
               <span>Read</span>
             </button>
-            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-unread" :disabled="bulkBusy" title="Mark unread" @click="runBulk('mark_unread')">
+            <button type="button" class="kx-bulk-btn" data-testid="inbox-bulk-mark-unread" :disabled="bulkBusy || !!resolvingId" title="Mark unread" @click="runBulk('mark_unread')">
               <Icon icon="tabler:mail" aria-hidden="true" />
               <span>Unread</span>
             </button>
@@ -664,7 +930,7 @@ onUnmounted(() => {
               type="button"
               class="kx-bulk-btn"
               data-testid="inbox-bulk-archive"
-              :disabled="bulkBusy"
+              :disabled="bulkBusy || !!resolvingId"
               :title="filter === 'archived' ? 'Unarchive' : 'Archive'"
               @click="runBulk(filter === 'archived' ? 'unarchive' : 'archive')"
             >
@@ -676,14 +942,14 @@ onUnmounted(() => {
               type="button"
               class="kx-bulk-btn"
               data-testid="inbox-bulk-dismiss"
-              :disabled="bulkBusy"
+              :disabled="bulkBusy || !!resolvingId"
               title="Dismiss"
               @click="runBulk('dismiss')"
             >
               <Icon icon="tabler:check" aria-hidden="true" />
               <span>Dismiss</span>
             </button>
-            <button type="button" class="kx-bulk-btn kx-bulk-danger" data-testid="inbox-bulk-delete" :disabled="bulkBusy" title="Delete" @click="runBulk('delete')">
+            <button type="button" class="kx-bulk-btn kx-bulk-danger" data-testid="inbox-bulk-delete" :disabled="bulkBusy || !!resolvingId" title="Delete" @click="runBulk('delete')">
               <Icon icon="tabler:trash" aria-hidden="true" />
               <span>Delete</span>
             </button>
@@ -759,21 +1025,23 @@ onUnmounted(() => {
         </div>
         <div v-else-if="hasSnapshot && selected" class="kx-detail-card">
           <InboxItem
-            :key="selected.id"
             :item="selected"
-            :tag="kindOf(selected.item_type)?.component_tag"
+            :tag="tagFor(selected)"
             :icon="kindOf(selected.item_type)?.icon"
             :type-label="kindOf(selected.item_type)?.name"
             :actions="kindOf(selected.item_type)?.actions"
             :action-owner="kindOf(selected.item_type)?.action_owner"
             :resolving="resolvingId === selected.id"
             :resolving-action="resolvingAction"
-            :state-busy="stateBusy"
+            :state-busy="stateBusy || bulkBusy"
+            :position="position"
+            :count="items.length"
             @resolve="resolve"
             @delete="del"
             @mark-read="({ id, read }) => updateItemState(id, { read })"
             @archive="({ id, archived }) => updateItemState(id, { archived })"
             @refresh="load"
+            @step="step"
           />
         </div>
       </section>

@@ -153,3 +153,10 @@ it('opens the first item when the screen becomes wide with nothing chosen', asyn
   expect(list()).toBe(true)
   expect(open()).toBe('item-0')
 })
+
+it('renders the back bar and hides the list pane while reading an item on a narrow screen', async () => {
+  await openAt('item-1')
+  expect(visible('[data-testid="inbox-back"]')).toBe(true)
+  expect(visible('.kx-detail-pane')).toBe(true)
+  expect(list()).toBe(false)
+})

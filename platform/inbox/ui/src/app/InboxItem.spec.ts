@@ -4,7 +4,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import declarations from '../../../src/_index.yaml?raw'
 import InboxItem from './InboxItem.vue'
 
-vi.mock('@wippy-fe/proxy', () => ({ loadByTagName: async () => {} }))
+const loadMock = vi.hoisted(() => ({ fn: vi.fn(async (_tag?: string) => {}) }))
+vi.mock('@wippy-fe/proxy', () => ({ loadByTagName: (tag: string) => loadMock.fn(tag) }))
 
 function decisionItem(overrides: Record<string, unknown> = {}) {
   return {
@@ -420,6 +421,34 @@ describe('InboxItem component body', () => {
     await w.setProps({ item: item({ id: 'item-2' }) })
     await flushPromises()
     expect(w.find(TAG).element).not.toBe(body)
+    expect(w.find(TAG).attributes('item-id')).toBe('item-2')
+  })
+
+  it('preserves the title attribute contract on external WCs while omitting native title on kickside-inbox-notice', async () => {
+    const w = await open()
+    expect(w.find(TAG).attributes('title')).toBe('Approve: Send email')
+    expect(w.find(TAG).attributes('item-title')).toBe('Approve: Send email')
+
+    await w.setProps({ tag: 'kickside-inbox-notice' })
+    await flushPromises()
+    expect(w.find('kickside-inbox-notice').attributes('title')).toBeUndefined()
+    expect(w.find('kickside-inbox-notice').attributes('item-title')).toBe('Approve: Send email')
+  })
+
+  it('clears the previous custom element from host immediately while the next item WC is loading', async () => {
+    const w = await open()
+    expect(w.find(TAG).exists()).toBe(true)
+
+    let release!: () => void
+    loadMock.fn.mockImplementationOnce(() => new Promise<void>((res) => { release = res }))
+    await w.setProps({ item: item({ id: 'item-2', title: 'Second item' }) })
+
+    // Before loadByTagName resolves, Item 1's element must already be cleared from .kx-wc-host.
+    expect(w.find(TAG).exists()).toBe(false)
+    expect(w.find('[data-testid="inbox-wc-loading"]').exists()).toBe(true)
+
+    release()
+    await flushPromises()
     expect(w.find(TAG).attributes('item-id')).toBe('item-2')
   })
 })
