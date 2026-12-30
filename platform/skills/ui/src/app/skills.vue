@@ -462,7 +462,7 @@ const {acceptDeletion} = useComponentDeletion(skills, row => row.skill_id, undef
               <span class="kx-field-lbl">Name</span>
               <div class="kx-name-row">
                 <IconField class="kx-name-icon" v-model="form.icon" fallback="tabler:bulb" />
-                <input v-model="form.name" class="kx-input" type="text" :disabled="!!editing" placeholder="e.g. Triage a bug report" />
+                <input v-model="form.name" class="kx-input" type="text" :disabled="!!editing" placeholder="e.g. Triage a bug report" autofocus />
               </div>
             </div>
 

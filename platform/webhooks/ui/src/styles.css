@@ -93,7 +93,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Chips / status pills ───────────────────────────────────────────── */
 /* Sizing is .kx-tag-sm; the chip only asks not to be stretched by its row. */
 .kx-chip { flex: none; }
-.kx-chip.is-active { text-transform: uppercase; color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); }
+.kx-chip.is-active { text-transform: uppercase; color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 14%, transparent); }
 .kx-chip.is-revoked { text-transform: uppercase; color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
 .kx-chip.is-count { color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 
@@ -132,7 +132,16 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Forms ──────────────────────────────────────────────────────────── */
 .kx-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-form-foot {
-  display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--p-content-border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+/* In a dialog the form carries its own footer, drawn as the dialog footer. */
+.kx-modal-body > .kx-form > .kx-form-foot {
+  margin: 4px -18px -18px;
+  padding: var(--p-dialog-footer-padding);
+  border-top: 1px solid var(--p-dialog-footer-border-color);
 }
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }

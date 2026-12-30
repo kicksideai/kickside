@@ -32,6 +32,29 @@ describe('dialog chrome', () => {
   })
 })
 
+it('embedded components keep the font of the page around them', () => {
+  const children = readFileSync(join(repo, 'app/facade-src/children/05-font-inheritance.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  expect(children).toMatch(/:host \{\s*font-family: inherit;\s*\}/)
+})
+
+// The theme sheet hardcodes field colours and corners and ignores the --p-select-* and --p-inputtext-* tokens.
+describe('fields', () => {
+  const select = ['.p-select.p-select', '.p-select.p-select:not(.w-theme-light *):not(.w-theme-light)', '.p-select.p-select:is(.w-theme-dark, .w-theme-dark *)'].join(',\n')
+  const input = ['.p-inputtext.p-component', '.p-inputtext.p-component:not(.w-theme-light *):not(.w-theme-light)', '.p-inputtext.p-component:is(.w-theme-dark, .w-theme-dark *)'].join(',\n')
+  it.each([
+    ['80-select.css', select, 'background', '--p-select-background'],
+    ['80-select.css', select, 'border-color', '--p-select-border-color'],
+    ['80-select.css', select, 'border-radius', '--p-select-border-radius'],
+    ['80-select.css', select, 'box-shadow', '--p-select-shadow'],
+    ['30-inputtext.css', input, 'background', '--p-inputtext-background'],
+    ['30-inputtext.css', input, 'border-color', '--p-inputtext-border-color'],
+    ['30-inputtext.css', input, 'border-radius', '--p-inputtext-border-radius'],
+    ['30-inputtext.css', ':is(input, textarea):placeholder-shown::placeholder', 'color', '--p-inputtext-placeholder-color'],
+  ])('%s: %s takes its %s from %s', (sheet, selector, property, token) => {
+    expect(rule(sheet, selector)).toMatch(new RegExp(`(^|[\\s;])${property}:[^;]*var\\(${token}\\)`))
+  })
+})
+
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)

@@ -7,6 +7,7 @@ import { api, loadByTagName } from '@wippy-fe/proxy'
 import { useEvents, useProps } from '@wippy-fe/webcomponent-vue'
 import WcMount from '@widgets/app/WcMount.vue'
 import { errMsg } from '@kickside/ui-kit/errMsg'
+import { advancedChanges } from './advancedChanges'
 
 interface Props { config?: unknown; value?: unknown }
 interface Events {
@@ -134,6 +135,14 @@ const advancedOpen = ref(false)
 const configurableTraits = computed(() =>
   traitDetails.value.filter(t => !!t.web_component && traits.value.includes(t.id)))
 const lazyEnabled = computed(() => responseMode.value === 'lazy')
+const advancedChanged = computed(() => advancedChanges({
+  lazy: lazyEnabled.value,
+  traits: traits.value,
+  context: context.value,
+  rotateAfterIdle: rotateAfterIdle.value,
+  idleMinutes: idleMinutes.value,
+  runtimeIdleMinutes: runtimeIdleMinutes.value,
+}))
 
 const validationError = computed(() => {
   if (!title.value.trim()) return 'Name is required.'
@@ -343,7 +352,7 @@ function onAssessorModelSelect(e: Event) {
         <button type="button" class="kx-adv-toggle" @click="advancedOpen = !advancedOpen">
           <Icon :icon="advancedOpen ? 'tabler:chevron-down' : 'tabler:chevron-right'" aria-hidden="true" />
           Advanced
-          <span v-if="traits.length || context.trim() || rotateAfterIdle || runtimeIdleMinutes !== 10 || lazyEnabled" class="kx-adv-badge kx-tag-sm">{{ traits.length }}{{ context.trim() ? ' + context' : '' }}{{ rotateAfterIdle ? ' + chat cutoff' : '' }}{{ runtimeIdleMinutes !== 10 ? ' + runtime idle' : '' }}{{ lazyEnabled ? ' + lazy' : '' }}</span>
+          <span v-if="advancedChanged" class="kx-adv-badge kx-tag-sm">{{ advancedChanged }} changed</span>
         </button>
 
         <div v-if="advancedOpen" class="kx-adv-body">

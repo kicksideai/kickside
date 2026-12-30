@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+/* Tailwind's base layer declares its default font stack on :host, and most web
+   components include that layer. A component nested in a page, such as a connector's
+   settings form in a dialog, then leaves the app's font. Its text inherits instead. */
+:host {
+  font-family: inherit;
+}

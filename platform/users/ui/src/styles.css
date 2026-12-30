@@ -5,6 +5,7 @@
 @import "@kickside/ui-kit/kx-modal-head.css";
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-shell.css";
+@import "@kickside/ui-kit/kx-controls.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
@@ -103,6 +104,7 @@ wippy-loading, wippy-error { height: 100%; }
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color);
   border-radius: 8px; transition: border-color .15s;
 }
+.ku-field > .kx-nativeselect { width: 100%; }
 .ku-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .ku-check input { accent-color: var(--p-primary-color); margin-top: 3px; }
 .ku-check-text { display: flex; flex-direction: column; min-width: 0; }

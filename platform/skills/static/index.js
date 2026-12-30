@@ -13,7 +13,7 @@ class r extends a {
   }
   static get vueConfig() {
     return {
-      ...e(() => import("./lazy-mount-R88o4emC.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Skills page. Reload the page to try again.", timeout: 3e4 })
+      ...e(() => import("./lazy-mount-Bd1VRzTw.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Skills page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

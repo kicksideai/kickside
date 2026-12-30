@@ -127,7 +127,7 @@ async function submitImport() {
     </div>
 
     <template #footer>
-      <Button severity="secondary" text @click="emit('close')">Cancel</Button>
+      <Button severity="secondary" outlined @click="emit('close')">Cancel</Button>
       <Button :disabled="importBusy" :loading="importBusy" @click="submitImport">
         <Icon v-if="!importBusy" icon="tabler:file-import" aria-hidden="true" />
         <span>Import</span>

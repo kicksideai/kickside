@@ -24,6 +24,16 @@ export function resolveNavTarget(raw: unknown, basePath?: unknown): string {
   return normalizePath(base === '/' ? p : `${base}/${p}`)
 }
 
+// Where "/" leads. The home page an administrator chose wins; otherwise "/" stays
+// when a menu item owns it and opens the first page of the person's menu when none
+// does. Empty -> stay on "/".
+export function resolveHomePath(chosen: unknown, menuPaths: readonly string[]): string {
+  const target = normalizePath(chosen)
+  if (target !== '/') return target
+  const paths = menuPaths.map(normalizePath)
+  return paths.includes('/') ? '' : paths[0] ?? ''
+}
+
 // The host exposes the initial deep link through context.route.
 export function resolveInitialPath(config: unknown): string {
   const c = (config ?? {}) as { context?: { route?: unknown } }

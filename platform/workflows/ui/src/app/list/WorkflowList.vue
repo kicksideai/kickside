@@ -587,7 +587,7 @@ const { acceptDeletion } = useComponentDeletion(rows, (row: WorkflowSummary) => 
         </div>
       </div>
       <template #footer>
-        <Button severity="secondary" text @click="closeFolderModal">Cancel</Button>
+        <Button severity="secondary" outlined @click="closeFolderModal">Cancel</Button>
         <Button :disabled="!folderName.trim() || folderBusy" :loading="folderBusy" @click="saveFolderModal">
           <span>{{ folderEditId ? 'Save changes' : 'Create folder' }}</span>
         </Button>
@@ -641,7 +641,7 @@ const { acceptDeletion } = useComponentDeletion(rows, (row: WorkflowSummary) => 
         </p>
       </div>
       <template #footer>
-        <Button severity="secondary" text @click="closeCreate">Cancel</Button>
+        <Button severity="secondary" outlined @click="closeCreate">Cancel</Button>
         <Button :disabled="!canCreate" :loading="submitting" @click="submitCreate">
           <Icon v-if="!submitting" icon="tabler:check" aria-hidden="true" />
           <span>Create</span>
@@ -676,7 +676,7 @@ const { acceptDeletion } = useComponentDeletion(rows, (row: WorkflowSummary) => 
         <p class="wf-del-note">Delete <strong>{{ deleteTarget?.title }}</strong>?</p>
       </div>
       <template #footer>
-        <Button severity="secondary" text @click="cancelDelete">Cancel</Button>
+        <Button severity="secondary" outlined @click="cancelDelete">Cancel</Button>
         <Button severity="danger" :disabled="deleteBusy" :loading="deleteBusy" @click="confirmDelete">
           <Icon v-if="!deleteBusy" icon="tabler:trash" aria-hidden="true" />
           <span>Delete</span>

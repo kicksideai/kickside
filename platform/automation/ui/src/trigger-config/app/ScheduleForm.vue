@@ -47,7 +47,7 @@ function onEdit() {
         @input="onEdit"
       />
       <select v-model="form.periodicUnit"
-        class="kx-tc-select kx-tc-unit"
+        class="kx-nativeselect kx-tc-select kx-tc-unit"
         data-test="tc-periodic-unit"
         aria-label="Interval unit"
         :disabled="disabled || form.specificTimes"
@@ -61,7 +61,7 @@ function onEdit() {
     </label>
     <div v-if="form.specificTimes" class="kx-tc-specific">
       <select v-model="form.cronPreset"
-        class="kx-tc-select"
+        class="kx-nativeselect kx-tc-select"
         data-test="tc-cron-preset"
         aria-label="Cadence"
         :disabled="disabled"
@@ -71,7 +71,7 @@ function onEdit() {
       <template v-if="form.cronPreset !== 'custom'">
         <select v-if="form.cronPreset === 'weekly'"
           v-model="form.cronWeekday"
-          class="kx-tc-select"
+          class="kx-nativeselect kx-tc-select"
           data-test="tc-cron-weekday"
           aria-label="Day of week"
           :disabled="disabled"

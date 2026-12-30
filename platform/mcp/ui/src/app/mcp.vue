@@ -243,7 +243,7 @@ useHostVisibilityRefresh(async () => {
           <div class="kx-field-row">
             <label class="kx-field">
               <span class="kx-field-lbl">Label</span>
-              <input v-model="form.label" class="kx-input" type="text" placeholder="research-agent" />
+              <input v-model="form.label" class="kx-input" type="text" placeholder="research-agent" autofocus />
             </label>
             <label class="kx-field">
               <span class="kx-field-lbl">Expires <span class="kx-field-hint-inline">— days</span></span>

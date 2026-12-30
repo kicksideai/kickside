@@ -132,12 +132,12 @@ wippy-loading, wippy-error { height: 100%; }
   border-bottom: 1px solid var(--p-content-border-color); display: flex; align-items: center; gap: 12px;
 }
 .kx-modal-x {
-  margin-left: auto; width: 30px; height: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  margin: 0 -8px 0 auto; width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center;
   border: none; border-radius: 8px; background: transparent; color: var(--p-text-muted-color); cursor: pointer;
   transition: background .12s, color .12s;
 }
 .kx-modal-x:hover { background: color-mix(in srgb, var(--p-text-color) 9%, transparent); color: var(--p-text-color); }
-.kx-modal-x svg { width: 18px; height: 18px; }
+.kx-modal-x svg { width: 16px; height: 16px; }
 .kx-modal-foot {
   display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px;
   border-top: 1px solid var(--p-content-border-color);

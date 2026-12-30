@@ -145,7 +145,7 @@ wippy-loading, wippy-error { height: 100%; }
 }
 
 /* Scope browser loading and empty rows. */
-.kx-tool-empty { color: var(--p-text-muted-color); font-size: 13px; padding: 4px; }
+.kx-tool-empty { display: flex; align-items: center; gap: 6px; color: var(--p-text-muted-color); font-size: 13px; padding: 8px 10px; }
 
 /* The minted-token reveal + the client-config snippet. */
 .kx-token, .kx-snip {

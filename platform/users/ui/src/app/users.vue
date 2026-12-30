@@ -377,7 +377,7 @@ useHostVisibilityRefresh(async () => {
           <template v-if="showCreate">
             <div v-if="!isBotForm" class="ku-field">
               <label class="ku-label" for="account-email">Email</label>
-              <input id="account-email" v-model="createForm.email" type="email" class="ku-input" placeholder="user@example.com" />
+              <input id="account-email" v-model="createForm.email" type="email" class="ku-input" placeholder="user@example.com" autofocus />
             </div>
             <div class="ku-field">
               <label class="ku-label" for="account-name">Full name</label>
@@ -416,7 +416,7 @@ useHostVisibilityRefresh(async () => {
             </div>
             <div class="ku-field">
               <label class="ku-label">Status</label>
-              <select v-model="editForm.status" class="ku-input" aria-label="Status">
+              <select v-model="editForm.status" class="kx-nativeselect" aria-label="Status">
                 <option v-for="status in STATUS_OPTIONS" :key="status.value" :value="status.value">{{ status.label }}</option>
               </select>
             </div>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, it, expect } from 'vitest'
-import { normalizePath, resolveInitialPath } from './path'
+import { normalizePath, resolveHomePath, resolveInitialPath } from './path'
 
 describe('normalizePath', () => {
   it('empty / missing → /', () => {
@@ -37,5 +37,21 @@ describe('resolveInitialPath (deep links)', () => {
     expect(resolveInitialPath({})).toBe('/')
     expect(resolveInitialPath(undefined)).toBe('/')
     expect(resolveInitialPath({ context: {} })).toBe('/')
+  })
+})
+
+describe('resolveHomePath', () => {
+  it('opens the home page an administrator chose', () => {
+    expect(resolveHomePath('/work', ['/', '/agents'])).toBe('/work')
+  })
+  it('stays on / when a menu item owns it', () => {
+    expect(resolveHomePath('', ['/agents', '/'])).toBe('')
+  })
+  it('opens the first page of the menu when nothing owns /', () => {
+    expect(resolveHomePath('', ['/sessions', '/agents'])).toBe('/sessions')
+    expect(resolveHomePath('/', ['/sessions', '/agents'])).toBe('/sessions')
+  })
+  it('stays on / while the menu is empty', () => {
+    expect(resolveHomePath('', [])).toBe('')
   })
 })
