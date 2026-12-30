@@ -94,11 +94,15 @@ local function handle(request_dto: any): any
                 message = "Insufficient access to grant on this subtree (ADMIN required)"})
         end
 
-        if has_deny_mask or site_admin or preserve_access_mask then
-            return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
-                { deny_mask = deny_mask :: integer, site_admin = site_admin, preserve_access_mask = preserve_access_mask })
-        end
-        return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type)
+        local preserve_deny_mask = not has_deny_mask
+        return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
+            {
+                deny_mask = deny_mask :: integer,
+                site_admin = site_admin,
+                preserve_access_mask = preserve_access_mask,
+                preserve_deny_mask = preserve_deny_mask,
+                actor_id = user_id,
+            })
     end)
     if err then return envelope.from_error(err) end
 

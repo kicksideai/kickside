@@ -41,29 +41,43 @@ local function payload_subject(payload: any): (Subject?, error?)
 end
 
 -- GRANT_ACCESS payload: { component_id, subject_id, subject_type, access_mask?,
--- deny_mask?, preserve_access_mask? }. Upserts the direct grant/deny row of that
--- typed subject on the component. When preserve_access_mask is true, an existing
--- row keeps its stored access_mask and only deny_mask is updated.
+-- deny_mask?, deny_by_admin?, preserve_access_mask?, preserve_deny_mask? }.
+-- Upserts the direct grant/deny row of that typed subject on the component.
+-- When preserve_access_mask is true, an existing row keeps its stored access_mask
+-- and only deny_mask/deny_by_admin are updated. When preserve_deny_mask is true,
+-- an existing row keeps its stored deny_mask/deny_by_admin and only access_mask
+-- is updated.
 local function grant_access(tx: Executor, _db: Executor, command: component_types.Command): (component_types.CommandResult?, error?)
     local payload = command.payload or {}
     if not payload.component_id then return nil, invalid("component ID is required") end
     local subject, subject_err = payload_subject(payload)
     if subject_err or not subject then return nil, subject_err end
+    local preserve_access = payload.preserve_access_mask == true
+    local preserve_deny = payload.preserve_deny_mask == true
     local deny_mask, deny_err = access_policy.normalize_deny_mask(payload.deny_mask, 0)
     if deny_err then return nil, deny_err end
-    local preserve_access = payload.preserve_access_mask == true
     local default_access = (preserve_access or (deny_mask :: integer) > 0) and 0 or nil
     local access_mask, mask_err = access_policy.normalize_access_mask(payload.access_mask, default_access)
     if mask_err then return nil, mask_err end
+    local deny_by_admin = (payload.deny_by_admin == true or tonumber(payload.deny_by_admin) == 1) and 1 or 0
 
-    local conflict_clause = preserve_access
-        and ("ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
-            .. " DO UPDATE SET deny_mask = excluded.deny_mask"
-            .. " WHERE " .. component_types.TABLES.ACCESS .. ".deny_mask IS DISTINCT FROM excluded.deny_mask")
-        or ("ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
-            .. " DO UPDATE SET access_mask = excluded.access_mask, deny_mask = excluded.deny_mask"
+    local conflict_clause: string
+    if preserve_access then
+        conflict_clause = "ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
+            .. " DO UPDATE SET deny_mask = excluded.deny_mask, deny_by_admin = excluded.deny_by_admin"
+            .. " WHERE " .. component_types.TABLES.ACCESS .. ".deny_mask IS DISTINCT FROM excluded.deny_mask"
+            .. " OR " .. component_types.TABLES.ACCESS .. ".deny_by_admin IS DISTINCT FROM excluded.deny_by_admin"
+    elseif preserve_deny then
+        conflict_clause = "ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
+            .. " DO UPDATE SET access_mask = excluded.access_mask"
             .. " WHERE " .. component_types.TABLES.ACCESS .. ".access_mask IS DISTINCT FROM excluded.access_mask"
-            .. " OR " .. component_types.TABLES.ACCESS .. ".deny_mask IS DISTINCT FROM excluded.deny_mask")
+    else
+        conflict_clause = "ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
+            .. " DO UPDATE SET access_mask = excluded.access_mask, deny_mask = excluded.deny_mask, deny_by_admin = excluded.deny_by_admin"
+            .. " WHERE " .. component_types.TABLES.ACCESS .. ".access_mask IS DISTINCT FROM excluded.access_mask"
+            .. " OR " .. component_types.TABLES.ACCESS .. ".deny_mask IS DISTINCT FROM excluded.deny_mask"
+            .. " OR " .. component_types.TABLES.ACCESS .. ".deny_by_admin IS DISTINCT FROM excluded.deny_by_admin"
+    end
 
     local _, err = sql.builder.insert(component_types.TABLES.ACCESS)
         :set_map({
@@ -74,6 +88,7 @@ local function grant_access(tx: Executor, _db: Executor, command: component_type
             source_component_id = payload.component_id,
             access_mask = access_mask,
             deny_mask = deny_mask,
+            deny_by_admin = deny_by_admin,
             inherited = 0,
             created_at = time.now():utc():format_rfc3339(),
         })
@@ -87,6 +102,7 @@ local function grant_access(tx: Executor, _db: Executor, command: component_type
         subject_type = subject.subject_type,
         access_mask = access_mask,
         deny_mask = deny_mask,
+        deny_by_admin = deny_by_admin == 1,
         changes_made = true,
     }, nil
 end
@@ -195,33 +211,72 @@ local function subtree_size(tx: Executor, root_id: string): (integer?, error?)
     return math.floor(tonumber(rows and rows[1] and rows[1].n) or 1), nil
 end
 
--- Reject an operation that would remove the last admin of a component: the
--- direct active ADMIN grants on the component, excluding framework system grants.
-local function check_last_admin(tx: Executor, component_id: string, subject: Subject): error?
+local function is_truthy(value: any): boolean
+    return value == true or tonumber(value) == 1
+end
+
+-- Reject an operation that would remove or disable the last admin of a component:
+-- checks whether subject holds a direct ADMIN grant (regardless of deny_mask, so a
+-- site-admin-denied sole admin row still cannot be deleted), and verifies at least
+-- one OTHER direct non-maintenance admin remains effectively active (not denied
+-- ADMIN on this component or on any strict ancestor).
+local function check_last_admin(tx: Executor, component_id: string, subject: Subject, also_excluded: Subject?): error?
     local ADMIN = component_types.ACCESS.ADMIN
-    local rows, err = sql.builder.select("subject_type", "subject_id")
-        :from(component_types.TABLES.ACCESS)
-        :where("component_id = ?", component_id)
-        :where("source_component_id = ?", component_id)
-        :where("(access_mask & ?) = ?", ADMIN, ADMIN)
-        :where("(deny_mask & ?) = 0", ADMIN)
-        :run_with(tx):query()
+    local rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.deny_mask,"
+        .. " EXISTS (SELECT 1 FROM " .. component_types.TABLES.ANCESTOR .. " a"
+        .. " JOIN " .. component_types.TABLES.ACCESS .. " ag ON ag.component_id = a.ancestor_id"
+        .. " WHERE a.component_id = g.component_id AND a.depth > 0"
+        .. " AND ag.subject_type = g.subject_type AND ag.subject_id = g.subject_id"
+        .. " AND (ag.deny_mask & $1) <> 0) AS ancestor_admin_denied"
+        .. " FROM " .. component_types.TABLES.ACCESS .. " g"
+        .. " WHERE g.component_id = $2 AND g.source_component_id = $3"
+        .. " AND (g.access_mask & $4) = $5",
+        { ADMIN, component_id, component_id, ADMIN, ADMIN })
     if err then return internal("last-admin check", err) end
 
-    local admin_count, target_is_admin = 0, false
+    local target_has_admin = false
+    local other_active_admins = 0
     for _, g in ipairs((rows or {}) :: { any }) do
         local sid = (g :: any).subject_id
+        local stype = (g :: any).subject_type
         if type(sid) == "string" and not execution_identity.is_maintenance_key(sid) then
-            admin_count = admin_count + 1
-            if sid == subject.subject_id and (g :: any).subject_type == subject.subject_type then
-                target_is_admin = true
+            if sid == subject.subject_id and stype == subject.subject_type then
+                target_has_admin = true
+            elseif also_excluded and sid == also_excluded.subject_id and stype == also_excluded.subject_type then
+                -- Excluded because this same operation is denying ADMIN on it.
+            else
+                local dmask = math.floor(tonumber((g :: any).deny_mask) or 0) :: integer
+                local direct_denied = access_policy.has_all(dmask, ADMIN)
+                local anc_denied = is_truthy((g :: any).ancestor_admin_denied)
+                if not direct_denied and not anc_denied then
+                    other_active_admins = other_active_admins + 1
+                end
             end
         end
     end
-    if target_is_admin and admin_count <= 1 then
+    if target_has_admin and other_active_admins == 0 then
         return invalid("at least one admin is required")
     end
     return nil
+end
+
+local function read_direct_row_tx(tx: Executor, component_id: string, subject: Subject): ({ access_mask: integer, deny_mask: integer, deny_by_admin: integer }?, error?)
+    local rows, err = sql.builder.select("access_mask", "deny_mask", "deny_by_admin")
+        :from(component_types.TABLES.ACCESS)
+        :where("component_id = ?", component_id)
+        :where("source_component_id = ?", component_id)
+        :where("subject_type = ?", subject.subject_type)
+        :where("subject_id = ?", subject.subject_id)
+        :limit(1)
+        :run_with(tx):query()
+    if err then return nil, internal("failed to read existing component grant", err) end
+    if not rows or not rows[1] then return nil, nil end
+    local r = rows[1] :: any
+    return {
+        access_mask = math.floor(tonumber(r.access_mask) or 0) :: integer,
+        deny_mask = math.floor(tonumber(r.deny_mask) or 0) :: integer,
+        deny_by_admin = math.floor(tonumber(r.deny_by_admin) or 0) :: integer,
+    }, nil
 end
 
 local function component_owner_tx(tx: Executor, component_id: string): (string?, error?)
@@ -240,19 +295,23 @@ end
 
 -- Grant (or deny, or revoke) a typed subject on a subtree: one direct row on
 -- the root, which every descendant inherits through the ancestor relation.
-local function apply_subtree_access(tx: Executor, db: Executor, root_component_id: string, subject_id: string, access_mask: integer, revoke: boolean, subject_type: string?, opts: { deny_mask: integer?, site_admin: boolean?, preserve_access_mask: boolean? }?): (component_types.SubtreeResult?, error?)
+local function apply_subtree_access(tx: Executor, db: Executor, root_component_id: string, subject_id: string, access_mask: integer, revoke: boolean, subject_type: string?, opts: { deny_mask: integer?, site_admin: boolean?, preserve_access_mask: boolean?, preserve_deny_mask: boolean?, actor_id: string? }?): (component_types.SubtreeResult?, error?)
     local subject, subject_err = payload_subject({ subject_id = subject_id, subject_type = subject_type })
     if subject_err or not subject then return nil, subject_err end
 
     local deny_mask = 0
     local site_admin = false
     local preserve_access = false
+    local preserve_deny = false
+    local actor_id: string? = nil
     if type(opts) == "table" then
         local normalized_deny, deny_err = access_policy.normalize_deny_mask(opts.deny_mask, 0)
         if deny_err then return nil, deny_err end
         deny_mask = normalized_deny :: integer
         site_admin = opts.site_admin == true
         preserve_access = opts.preserve_access_mask == true
+        preserve_deny = opts.preserve_deny_mask == true
+        actor_id = opts.actor_id
     end
 
     -- Last-admin guard: a revoke or a downgrade/deny that removes the ADMIN bit
@@ -266,16 +325,43 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
         loses_admin = true
     elseif preserve_access then
         loses_admin = access_policy.has_all(deny_mask, component_types.ACCESS.ADMIN)
+    elseif preserve_deny then
+        loses_admin = not access_policy.has_all(access_mask, component_types.ACCESS.ADMIN)
     else
         local effective_grant = access_policy.subtract(access_mask, deny_mask)
         loses_admin = not access_policy.has_all(effective_grant, component_types.ACCESS.ADMIN)
     end
     local site_admin_explicit_deny = site_admin and not revoke
+        and not preserve_deny
         and access_policy.has_all(deny_mask, component_types.ACCESS.ADMIN)
         and (preserve_access or access_policy.has_all(access_mask, component_types.ACCESS.ADMIN))
     if loses_admin and not site_admin_explicit_deny then
         local guard_err = check_last_admin(tx, root_component_id, subject)
         if guard_err then return nil, guard_err end
+    end
+
+    -- Group-level self-lockout guard: a non-site-admin caller denying ADMIN on a
+    -- group they belong to must not lock out the sole active direct admin.
+    if not revoke and not site_admin and not preserve_deny
+        and subject.subject_type == component_types.SUBJECT_TYPES.GROUP
+        and access_policy.has_all(deny_mask, component_types.ACCESS.ADMIN)
+        and type(actor_id) == "string" and actor_id ~= "" then
+        local caller_subjects, subj_err = access_subjects.resolve(actor_id)
+        if subj_err then return nil, subj_err end
+        local in_target_group = false
+        for _, s in ipairs(caller_subjects) do
+            if s.subject_type == component_types.SUBJECT_TYPES.GROUP and s.subject_id == subject.subject_id then
+                in_target_group = true
+                break
+            end
+        end
+        if in_target_group then
+            local self_guard_err = check_last_admin(tx, root_component_id, {
+                subject_type = component_types.SUBJECT_TYPES.USER,
+                subject_id = actor_id,
+            }, subject)
+            if self_guard_err then return nil, self_guard_err end
+        end
     end
 
     -- Domain-layer owner protection: ordinary component admins can never mutate,
@@ -298,6 +384,29 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
         end
     end
 
+    -- Site-admin deny protection: an ordinary component admin cannot revoke a
+    -- row carrying a site-admin explicit deny, nor reduce/clear any denied bit
+    -- set by a site admin (nor strip deny_by_admin).
+    local existing_row, exist_err = read_direct_row_tx(tx, root_component_id, subject)
+    if exist_err then return nil, exist_err end
+    local has_site_admin_deny = existing_row ~= nil
+        and (existing_row :: any).deny_by_admin == 1
+        and (existing_row :: any).deny_mask > 0
+    if not site_admin and has_site_admin_deny then
+        if revoke then
+            return nil, (errors.new({
+                message = "cannot revoke a site-administrator explicit deny",
+                kind = errors.PERMISSION_DENIED,
+            }) :: error)
+        end
+        if not preserve_deny and not access_policy.has_all(deny_mask, (existing_row :: any).deny_mask) then
+            return nil, (errors.new({
+                message = "cannot clear or weaken a site-administrator explicit deny",
+                kind = errors.PERMISSION_DENIED,
+            }) :: error)
+        end
+    end
+
     local root, rerr = placement.read_node(tx, root_component_id)
     if rerr then return nil, rerr end
     if not root then
@@ -315,6 +424,14 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
         cmd_payload.access_mask = access_mask
         cmd_payload.deny_mask = deny_mask
         cmd_payload.preserve_access_mask = preserve_access
+        cmd_payload.preserve_deny_mask = preserve_deny
+        if not preserve_deny then
+            if site_admin then
+                cmd_payload.deny_by_admin = deny_mask > 0
+            else
+                cmd_payload.deny_by_admin = has_site_admin_deny
+            end
+        end
     end
     local handler = revoke and revoke_access or grant_access
     local res, herr = handler(tx, db, { type = cmd_type, payload = cmd_payload })
@@ -326,7 +443,7 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
     local affected: integer
     if revoke then
         affected = (before :: integer) - (after :: integer)
-    elseif deny_mask > 0 and (preserve_access or access_mask == 0) then
+    elseif not preserve_deny and deny_mask > 0 and (preserve_access or access_mask == 0) then
         local total, size_err = subtree_size(tx, root_component_id)
         if size_err then return nil, size_err end
         affected = total :: integer
@@ -354,6 +471,7 @@ local function grant_rows(rows: { any }?): ({ any }?, error?)
                 subject_type = r.subject_type,
                 access_mask = tonumber(r.access_mask) or 0,
                 deny_mask = tonumber(r.deny_mask) or 0,
+                deny_by_admin = tonumber(r.deny_by_admin) == 1,
                 component_id = r.component_id,
             }
         end
@@ -383,7 +501,7 @@ local function list_access(component_id: string?): (any, error?)
         return nil, invalid("component_id is required")
     end
     return with_db(function(db: sql.DB): (any, error?)
-        local rows, err = sql.builder.select("subject_id", "subject_type", "access_mask", "deny_mask", "component_id")
+        local rows, err = sql.builder.select("subject_id", "subject_type", "access_mask", "deny_mask", "deny_by_admin", "component_id")
             :from(component_types.TABLES.ACCESS)
             :where("component_id = ?", component_id)
             :where("source_component_id = ?", component_id)
@@ -404,9 +522,9 @@ local function reaching_grants(component_id: string?): (any, error?)
         return nil, invalid("component_id is required")
     end
     return with_db(function(db: sql.DB): (any, error?)
-        local rows, err = db:query("SELECT g.subject_id, g.subject_type, g.access_mask, g.deny_mask, g.component_id FROM "
+        local rows, err = db:query("SELECT g.subject_id, g.subject_type, g.access_mask, g.deny_mask, g.deny_by_admin, g.component_id FROM "
             .. component_types.TABLES.ACCESS .. " g WHERE g.component_id = $1"
-            .. " UNION ALL SELECT g.subject_id, g.subject_type, g.access_mask, g.deny_mask, g.component_id FROM "
+            .. " UNION ALL SELECT g.subject_id, g.subject_type, g.access_mask, g.deny_mask, g.deny_by_admin, g.component_id FROM "
             .. component_types.TABLES.ANCESTOR .. " a JOIN " .. component_types.TABLES.ACCESS
             .. " g ON g.component_id = a.ancestor_id WHERE a.component_id = $2 AND a.depth > 0",
             { component_id, component_id })
@@ -474,12 +592,22 @@ local function canonicalize_email_grants(tx: Executor, resolve_subject: any): (b
     -- 22_explicit_deny adds deny_mask. SELECT * carries non-null deny_mask iff
     -- the column exists in the table (NOT NULL DEFAULT 0 in DDL).
     local has_deny_mask = rows[1].deny_mask ~= nil
+    local has_deny_by_admin = rows[1].deny_by_admin ~= nil
     for _, row in ipairs(rows) do
         local canonical_id, resolve_err = resolve_subject(row.subject_id)
         if resolve_err then return nil, resolve_err end
         if canonical_id and canonical_id ~= row.subject_id then
             local upsert_err: error?
-            if has_deny_mask then
+            if has_deny_mask and has_deny_by_admin then
+                _, upsert_err = tx:execute("INSERT INTO " .. component_types.TABLES.ACCESS
+                    .. " (access_id, subject_type, subject_id, component_id, source_component_id, access_mask, deny_mask, deny_by_admin, inherited, created_at)"
+                    .. " VALUES ($1, 'user', $2, $3, $4, $5, $6, $7, $8, $9)"
+                    .. " ON CONFLICT (subject_type, subject_id, component_id, source_component_id)"
+                    .. " DO UPDATE SET access_mask = " .. component_types.TABLES.ACCESS .. ".access_mask | excluded.access_mask,"
+                    .. " deny_mask = " .. component_types.TABLES.ACCESS .. ".deny_mask | excluded.deny_mask,"
+                    .. " deny_by_admin = " .. component_types.TABLES.ACCESS .. ".deny_by_admin | excluded.deny_by_admin",
+                    { uuid.v7(), canonical_id, row.component_id, row.source_component_id, row.access_mask, tonumber(row.deny_mask) or 0, tonumber(row.deny_by_admin) or 0, row.inherited, row.created_at })
+            elseif has_deny_mask then
                 _, upsert_err = tx:execute("INSERT INTO " .. component_types.TABLES.ACCESS
                     .. " (access_id, subject_type, subject_id, component_id, source_component_id, access_mask, deny_mask, inherited, created_at)"
                     .. " VALUES ($1, 'user', $2, $3, $4, $5, $6, $7, $8)"

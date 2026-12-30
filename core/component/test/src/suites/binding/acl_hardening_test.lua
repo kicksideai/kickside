@@ -601,7 +601,8 @@ local function define_tests()
             test.eq(captured.body.result.access_mask, ACCESS.FULL)
             test.is_true(open_service(owner):get({ component_id = cid }).success == true)
 
-            -- Close again, then reopen via grant_subtree with { access_mask = 15 } (deny_mask OMITTED!).
+            -- Close again, then verify omitted deny_mask preserves existing deny_mask & deny_by_admin
+            -- (explicit deny_mask = 0 is required to clear a deny, preventing accidental un-deny).
             test.is_true(dual_svc:grant_subtree({
                 root_component_id = cid,
                 subject = { subject_id = owner, subject_type = "user" },
@@ -609,22 +610,21 @@ local function define_tests()
             }).success)
             test.is_false(open_service(owner):get({ component_id = cid }).success == true)
 
-            local reopened_omitted = dual_svc:grant_subtree({
+            local preserved_omitted = dual_svc:grant_subtree({
                 root_component_id = cid,
                 subject = { subject_id = owner, subject_type = "user" },
                 access_mask = ACCESS.FULL,
             })
-            test.is_true(reopened_omitted.success == true, tostring(reopened_omitted.error))
-            test.is_true(open_service(owner):get({ component_id = cid }).success == true)
-
-            -- Close again, then reopen via HTTP share_component with { access_mask = 15 } (deny_mask OMITTED!).
-            test.is_true(dual_svc:grant_subtree({
-                root_component_id = cid,
-                subject = { subject_id = owner, subject_type = "user" },
-                deny_mask = ACCESS.FULL,
-            }).success)
+            test.is_true(preserved_omitted.success == true, tostring(preserved_omitted.error))
             test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+            local listed_kept = dual_svc:list_access({ component_id = cid })
+            local owner_kept = find_row(listed_kept.access, owner, "user")
+            test.not_nil(owner_kept)
+            test.eq(owner_kept.deny_mask, ACCESS.FULL)
+            test.is_true(owner_kept.deny_by_admin == true)
 
+            -- HTTP share_component with { access_mask = 15 } (deny_mask omitted) also preserves the deny,
+            -- while explicit { access_mask = 15, deny_mask = 0 } clears it cleanly.
             local captured2: { status: integer?, body: any } = {}
             local encoded_body2 = assert(json.encode({
                 subject_id = owner,
@@ -660,7 +660,229 @@ local function define_tests()
             }).handler()
             test.eq(captured2.status, 200)
             test.is_true(captured2.body.success)
+            test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+
+            -- Explicit deny_mask = 0 reopens cleanly and clears deny_by_admin.
+            local reopened_explicit = dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(reopened_explicit.success == true, tostring(reopened_explicit.error))
             test.is_true(open_service(owner):get({ component_id = cid }).success == true)
+            local listed_open = dual_svc:list_access({ component_id = cid })
+            local owner_open = find_row(listed_open.access, owner, "user")
+            test.not_nil(owner_open)
+            test.eq(owner_open.deny_mask, ACCESS.NONE)
+            test.is_false(owner_open.deny_by_admin == true)
+        end)
+
+        test.it("site_admin cannot revoke a site-admin-denied sole non-owner admin (last-admin guard)", function()
+            local sole = "r4-sole-" .. suffix
+            local sa = "r4-sa-sole-" .. suffix
+            local cid = register_as(sole, nil, "r4-sole-item")
+
+            -- Make cid have no recorded owner so sole is a sole non-owner direct admin.
+            local db = assert(sql.get("app:db"))
+            local _, del_err = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { cid })
+            db:release()
+            test.is_nil(del_err)
+
+            local sa_svc = open_service(sa, {}, site_admin_scope())
+            -- Site admin explicitly denies sole (preserving access_mask = 15) -> allowed.
+            local denied = sa_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = sole, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(denied.success == true, tostring(denied.error))
+            test.is_false(open_service(sole):get({ component_id = cid }).success == true)
+
+            -- Now site admin tries to revoke_subtree(cid, sole) -> MUST be rejected with LAST_ADMIN!
+            local revoked = sa_svc:revoke_subtree({
+                root_component_id = cid,
+                subject = { subject_id = sole, subject_type = "user" },
+            })
+            test.is_false(revoked.success == true)
+            test.eq(revoked.kind, errors.INVALID)
+            test.contains(tostring(revoked.error or ""), "admin")
+
+            -- Verify the grant row was preserved so site admin can reopen it cleanly.
+            local listed = sa_svc:list_access({ component_id = cid })
+            local row = find_row(listed.access, sole, "user")
+            test.not_nil(row)
+            test.eq(row.access_mask, ACCESS.FULL)
+            test.eq(row.deny_mask, ACCESS.FULL)
+            test.is_true(row.deny_by_admin == true)
+        end)
+
+        test.it("ordinary component co-admin cannot clear, weaken, or revoke a site-admin explicit deny", function()
+            local owner = "r4-own-" .. suffix
+            local carol = "r4-carol-" .. suffix
+            local bob = "r4-bob-" .. suffix
+            local sa = "r4-sa-" .. suffix
+            local cid = register_as(owner, nil, "r4-deny-protect")
+
+            local owner_svc = open_service(owner)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = carol, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+
+            local sa_svc = open_service(sa, {}, site_admin_scope())
+            local carol_svc = open_service(carol)
+
+            -- Site admin denies bob with deny_mask = 15 (sets deny_by_admin = 1).
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(bob):get({ component_id = cid }).success == true)
+
+            -- Co-admin carol calling grant_subtree with omitted deny_mask preserves deny_mask = 15 & deny_by_admin = true.
+            local carol_omitted = carol_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            })
+            test.is_true(carol_omitted.success == true, tostring(carol_omitted.error))
+            test.is_false(open_service(bob):get({ component_id = cid }).success == true)
+            local row_after_omitted = find_row(carol_svc:list_access({ component_id = cid }).access, bob, "user")
+            test.not_nil(row_after_omitted)
+            test.eq(row_after_omitted.deny_mask, ACCESS.FULL)
+            test.is_true(row_after_omitted.deny_by_admin == true)
+
+            -- Co-admin carol attempting explicit deny_mask = 0 -> rejected with PERMISSION_DENIED.
+            local carol_clear = carol_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_false(carol_clear.success == true)
+            test.eq(carol_clear.kind, errors.PERMISSION_DENIED)
+
+            -- Co-admin carol attempting to weaken deny_mask from 15 to 2 -> rejected with PERMISSION_DENIED.
+            local carol_weaken = carol_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                deny_mask = ACCESS.WRITE,
+            })
+            test.is_false(carol_weaken.success == true)
+            test.eq(carol_weaken.kind, errors.PERMISSION_DENIED)
+
+            -- Co-admin carol attempting revoke_subtree(cid, bob) -> rejected with PERMISSION_DENIED.
+            local carol_revoke = carol_svc:revoke_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+            })
+            test.is_false(carol_revoke.success == true)
+            test.eq(carol_revoke.kind, errors.PERMISSION_DENIED)
+            test.is_false(open_service(bob):get({ component_id = cid }).success == true)
+
+            -- Site admin clearing deny_mask = 0 succeeds, resets deny_by_admin = false, and bob regains access.
+            local sa_clear = sa_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(sa_clear.success == true, tostring(sa_clear.error))
+            test.is_true(open_service(bob):get({ component_id = cid }).success == true)
+            local row_cleared = find_row(sa_svc:list_access({ component_id = cid }).access, bob, "user")
+            test.not_nil(row_cleared)
+            test.eq(row_cleared.deny_mask, ACCESS.NONE)
+            test.is_false(row_cleared.deny_by_admin == true)
+
+            -- Non-site-admin co-admin denying bob (deny_by_admin = false) CAN be cleared by co-admin with explicit deny_mask = 0.
+            test.is_true(carol_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(bob):get({ component_id = cid }).success == true)
+            local row_coadmin_deny = find_row(carol_svc:list_access({ component_id = cid }).access, bob, "user")
+            test.not_nil(row_coadmin_deny)
+            test.is_false(row_coadmin_deny.deny_by_admin == true)
+            test.is_true(carol_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = bob, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            }).success)
+            test.is_true(open_service(bob):get({ component_id = cid }).success == true)
+        end)
+
+        test.it("check_last_admin accounts for ancestor-level denies and group-level self-lockout", function()
+            local admin1 = "r4-anc-a1-" .. suffix
+            local admin2 = "r4-anc-a2-" .. suffix
+            local parent = register_as(admin1, nil, "r4-anc-parent")
+            local child = register_as(admin1, parent, "r4-anc-child")
+
+            -- Make child have no owner so admin1 can attempt self-revoke/downgrade.
+            local db = assert(sql.get("app:db"))
+            local _, del_err = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { child })
+            db:release()
+            test.is_nil(del_err)
+
+            local a1_svc = open_service(admin1)
+            -- Give admin2 direct FULL on child, then deny admin2 ADMIN on parent!
+            test.is_true(a1_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = admin2, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            test.is_true(a1_svc:grant_subtree({
+                root_component_id = parent,
+                subject = { subject_id = admin2, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            -- admin2 is effectively denied ADMIN on child via parent -> admin1 CANNOT revoke or downgrade self!
+            local rev_self = a1_svc:revoke_subtree({
+                root_component_id = child,
+                subject = { subject_id = admin1, subject_type = "user" },
+            })
+            test.is_false(rev_self.success == true)
+            test.eq(rev_self.kind, errors.INVALID)
+            test.contains(tostring(rev_self.error or ""), "admin")
+
+            local down_self = a1_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = admin1, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_false(down_self.success == true)
+            test.eq(down_self.kind, errors.INVALID)
+            test.contains(tostring(down_self.error or ""), "admin")
+
+            -- Group-level self-lockout: sole admin belongs to grp; denying ADMIN on grp must be rejected.
+            local grp = "r4-self-grp-" .. suffix
+            local solo_owner = "r4-solo-grp-owner-" .. suffix
+            local solo_cid = register_as(solo_owner, nil, "r4-solo-grp-item")
+            local solo_svc = open_service(solo_owner, { grp })
+            -- Also test when grp itself holds a direct ADMIN grant (must not count grp as another active admin!).
+            test.is_true(solo_svc:grant_subtree({
+                root_component_id = solo_cid,
+                subject = { subject_id = grp, subject_type = "group" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local grp_self_lock = solo_svc:grant_subtree({
+                root_component_id = solo_cid,
+                subject = { subject_id = grp, subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(grp_self_lock.success == true)
+            test.eq(grp_self_lock.kind, errors.INVALID)
+            test.contains(tostring(grp_self_lock.error or ""), "admin")
+            test.is_true(solo_svc:get({ component_id = solo_cid }).success == true)
         end)
 
         test.it("partial deny with omitted access_mask preserves existing direct access_mask instead of zeroing it", function()
@@ -1185,6 +1407,87 @@ local function define_tests()
                 test.is_false(denied.success == true)
                 test.eq(denied.kind, errors.PERMISSION_DENIED, subj.subject_id)
             end
+        end)
+
+        test.it("HTTP share_component revoke resolves deleted user email alias without failing on exists == false", function()
+            local owner = "delrev-owner-" .. suffix
+            local cid = register_as(owner, nil, "delrev-item")
+            local owner_svc = open_service(owner)
+
+            -- Seed a stale grant for "deleted-northwind-id" (whose directory:exists returns false,
+            -- while directory:resolve maps "deleted@northwind.example" -> "deleted-northwind-id").
+            local db = assert(sql.get("app:db"))
+            local _, ins_err = db:execute(
+                "INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, deny_mask, deny_by_admin, inherited)"
+                .. " VALUES ($1, 'deleted-northwind-id', 'user', $2, $3, 1, 0, 0, 0)",
+                { uuid.v7(), cid, cid })
+            db:release()
+            test.is_nil(ins_err)
+            test.not_nil(find_row(owner_svc:list_access({ component_id = cid }).access, "deleted-northwind-id", "user"))
+
+            local function call_http(body_table: any): any
+                local captured: { status: integer?, body: any } = {}
+                local encoded_body = assert(json.encode(body_table))
+                local runtime = {
+                    CONTENT = http.CONTENT,
+                    STATUS = http.STATUS,
+                    request = function()
+                        return {
+                            param = function(_, key) return key == "id" and cid or nil end,
+                            body = function() return encoded_body, nil end,
+                        }
+                    end,
+                    response = function()
+                        return {
+                            set_content_type = function() end,
+                            set_status = function(_, s) captured.status = s end,
+                            write_json = function(_, v) captured.body = v end,
+                        }
+                    end,
+                }
+                local comp_dep = {
+                    ACCESS = ACCESS,
+                    validate_access = function(target_id, req_mask)
+                        local res = owner_svc:get_access_context({ component_id = target_id, access_mask = req_mask })
+                        if res and res.success then return res.access_level, nil end
+                        return 0, errors.new({ kind = errors.PERMISSION_DENIED, message = tostring(res and res.error) })
+                    end,
+                    list_access = function(target_id)
+                        local res = owner_svc:list_access({ component_id = target_id })
+                        return res.access, res.owner, nil, res.inherited_grants
+                    end,
+                    get_service = function() return owner_svc, nil end,
+                }
+                share_api.new({
+                    http = runtime,
+                    component = comp_dep,
+                    security = {
+                        actor = function() return { id = function() return owner end, meta = function() return {} end } end,
+                        can = function() return false end,
+                    },
+                }).handler()
+                return captured
+            end
+
+            -- Grant to deleted user email still fails with 400 (does not exist).
+            local grant_deleted = call_http({
+                subject_id = "deleted@northwind.example",
+                subject_type = "user",
+                access_mask = ACCESS.READ,
+            })
+            test.eq(grant_deleted.status, 400)
+            test.is_false(grant_deleted.body.success)
+
+            -- Revoke via deleted user email succeeds (200) and removes the stale grant row!
+            local revoke_deleted = call_http({
+                subject_id = "deleted@northwind.example",
+                subject_type = "user",
+                action = "revoke",
+            })
+            test.eq(revoke_deleted.status, 200)
+            test.is_true(revoke_deleted.body.success)
+            test.eq(revoke_deleted.body.result.subject_id, "deleted-northwind-id")
+            test.is_nil(find_row(owner_svc:list_access({ component_id = cid }).access, "deleted-northwind-id", "user"))
         end)
     end)
 end

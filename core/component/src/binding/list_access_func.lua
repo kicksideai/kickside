@@ -105,6 +105,7 @@ local function handle(request_dto)
                 subject_type = row.subject_type,
                 access_mask = row.access_mask,
                 deny_mask = row.deny_mask or 0,
+                deny_by_admin = row.deny_by_admin == true,
                 inherited = true,
             }
             if is_site_admin or readable_ancestors[row.component_id] then

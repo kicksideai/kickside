@@ -253,6 +253,7 @@ type AccessGrant = {
     subject_type: string?,
     access_mask: integer,
     deny_mask: integer?,
+    deny_by_admin: boolean?,
     owner: boolean?,
 }
 
@@ -262,6 +263,7 @@ type InheritedGrant = {
     subject_type: string,
     access_mask: integer,
     deny_mask: integer,
+    deny_by_admin: boolean?,
     inherited: boolean?,
 }
 

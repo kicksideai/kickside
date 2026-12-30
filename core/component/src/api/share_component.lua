@@ -157,7 +157,13 @@ local function new(dependencies: any?): any
 
         -- Canonicalize email user aliases AFTER caller authorization and BEFORE
         -- owner comparison so an email alias can never bypass owner protection.
-        local canonical_subject_id, resolve_err = share_subject.resolve(subject_id, subject.subject_type)
+        -- On revoke, allow resolving deleted users without failing on exists == false.
+        local canonical_subject_id, resolve_err
+        if revoke then
+            canonical_subject_id, resolve_err = share_subject.resolve_for_revoke(subject_id, subject.subject_type)
+        else
+            canonical_subject_id, resolve_err = share_subject.resolve(subject_id, subject.subject_type)
+        end
         if resolve_err or not canonical_subject_id then
             local err_obj = resolve_err or errors.new({ message = "share subject does not exist", kind = errors.INVALID })
             local status = http_errors.classify(err_obj)

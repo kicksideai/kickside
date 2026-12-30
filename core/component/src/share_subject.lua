@@ -36,6 +36,32 @@ function M.resolve(subject_id: string, subject_type: string): (string?, error?)
     return id, nil
 end
 
+-- Resolve an email alias for a revoke operation without failing on deleted
+-- users (exists == false): maps the email via directory:resolve if present,
+-- falling back to the raw/resolved identifier so stale grants can be revoked.
+function M.resolve_for_revoke(subject_id: string, subject_type: string): (string?, error?)
+    if subject_type ~= "user" or not subject_id:find("@", 1, true) then return subject_id, nil end
+    local def, get_err = contract.get("kickside.contract:directory")
+    if get_err then
+        if errors.is(get_err, errors.NOT_FOUND) then return subject_id, nil end
+        return nil, directory_failure("principal directory is unavailable", get_err)
+    end
+    if not def then return subject_id, nil end
+    local directory, open_err = def:open()
+    if open_err then
+        if errors.is(open_err, errors.NOT_FOUND) then return subject_id, nil end
+        return nil, directory_failure("principal directory does not open", open_err)
+    end
+    if not directory then return subject_id, nil end
+    local result, resolve_err = directory:resolve({ refs = { { type = "user", id = subject_id } } })
+    if resolve_err then return nil, directory_failure("principal directory resolution fails", resolve_err) end
+    local principal = type(result) == "table" and type(result.principals) == "table" and result.principals[1] or nil
+    if type(principal) == "table" and principal.type == "user" and type(principal.id) == "string" and principal.id ~= "" then
+        return principal.id, nil
+    end
+    return subject_id, nil
+end
+
 -- Verify that a user or group subject exists in the principal directory when
 -- the directory contract is bound. Prevents grants/denies to phantom principals
 -- without breaking standalone component deployments that ship no user directory.

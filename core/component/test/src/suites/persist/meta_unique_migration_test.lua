@@ -169,14 +169,15 @@ local function define_tests()
 
             -- Upgrade: apply 22_explicit_deny on top of pre-22 table.
             test.eq(migrate("22_explicit_deny").failed, 0)
-            local existing, read_err = db:query("SELECT access_mask, deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
+            local existing, read_err = db:query("SELECT access_mask, deny_mask, deny_by_admin FROM kickside_component_access WHERE component_id = $1", { cid })
             test.is_nil(read_err)
             test.eq(#existing, 1)
             test.eq(tonumber(existing[1].access_mask), 3)
             test.eq(tonumber(existing[1].deny_mask), 0)
+            test.eq(tonumber(existing[1].deny_by_admin), 0)
 
-            -- Post-22 canonicalization preserves and bitwise-ORs both access_mask and deny_mask.
-            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,deny_mask,inherited,subject_type) VALUES ($1,'alice-alias@example.com',$2,$3,4,2,0,'user')",
+            -- Post-22 canonicalization preserves and bitwise-ORs access_mask, deny_mask, and deny_by_admin.
+            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,deny_mask,deny_by_admin,inherited,subject_type) VALUES ($1,'alice-alias@example.com',$2,$3,4,2,1,0,'user')",
                 { uuid.v7(), cid, tostring(cid) })
             local ok_post, err_post = access_ops.canonicalize_email_grants(db, function(sid)
                 if sid == "alice-alias@example.com" then return "alice-canonical-id", nil end
@@ -184,26 +185,50 @@ local function define_tests()
             end)
             test.is_nil(err_post, tostring(err_post))
             test.is_true(ok_post)
-            local merged, merge_qerr = db:query("SELECT subject_id, access_mask, deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
+            local merged, merge_qerr = db:query("SELECT subject_id, access_mask, deny_mask, deny_by_admin FROM kickside_component_access WHERE component_id = $1", { cid })
             test.is_nil(merge_qerr)
             test.eq(#merged, 1)
             test.eq(merged[1].subject_id, "alice-canonical-id")
             test.eq(tonumber(merged[1].access_mask), 7)
             test.eq(tonumber(merged[1].deny_mask), 2)
+            test.eq(tonumber(merged[1].deny_by_admin), 1)
 
-            -- CHECK (deny_mask >= 0 AND deny_mask <= 15) rejects out-of-range values on both engines.
+            -- CHECK constraints reject out-of-range deny_mask and deny_by_admin on both engines.
             local _, neg_err = db:execute("UPDATE kickside_component_access SET deny_mask = -1 WHERE component_id = $1", { cid })
             test.not_nil(neg_err)
             local _, high_err = db:execute("UPDATE kickside_component_access SET deny_mask = 16 WHERE component_id = $1", { cid })
             test.not_nil(high_err)
+            local _, dba_neg_err = db:execute("UPDATE kickside_component_access SET deny_by_admin = -1 WHERE component_id = $1", { cid })
+            test.not_nil(dba_neg_err)
+            local _, dba_two_err = db:execute("UPDATE kickside_component_access SET deny_by_admin = 2 WHERE component_id = $1", { cid })
+            test.not_nil(dba_two_err)
 
-            -- Valid deny_mask persists across idempotent re-run of 22_explicit_deny.
-            execute(db, "UPDATE kickside_component_access SET deny_mask = 15 WHERE component_id = $1", { cid })
+            -- Valid deny_mask & deny_by_admin persist across idempotent re-run of 22_explicit_deny.
+            execute(db, "UPDATE kickside_component_access SET deny_mask = 15, deny_by_admin = 1 WHERE component_id = $1", { cid })
             execute(db, "DELETE FROM _migrations WHERE id = $1", { "22_explicit_deny" })
             test.eq(migrate("22_explicit_deny").failed, 0)
-            local after, after_err = db:query("SELECT deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
+            local after, after_err = db:query("SELECT deny_mask, deny_by_admin FROM kickside_component_access WHERE component_id = $1", { cid })
             test.is_nil(after_err)
             test.eq(tonumber(after[1].deny_mask), 15)
+            test.eq(tonumber(after[1].deny_by_admin), 1)
+
+            -- down() cleanly drops both columns and preserves existing grant rows; re-up() restores them cleanly.
+            test.eq(migrate("22_explicit_deny", "down").failed, 0)
+            local after_down, down_qerr = db:query("SELECT * FROM kickside_component_access WHERE component_id = $1", { cid })
+            test.is_nil(down_qerr)
+            test.eq(#after_down, 1)
+            test.eq(after_down[1].subject_id, "alice-canonical-id")
+            test.eq(tonumber(after_down[1].access_mask), 7)
+            test.is_nil(after_down[1].deny_mask)
+            test.is_nil(after_down[1].deny_by_admin)
+
+            test.eq(migrate("22_explicit_deny", "up").failed, 0)
+            local after_reup, reup_qerr = db:query("SELECT access_mask, deny_mask, deny_by_admin FROM kickside_component_access WHERE component_id = $1", { cid })
+            test.is_nil(reup_qerr)
+            test.eq(#after_reup, 1)
+            test.eq(tonumber(after_reup[1].access_mask), 7)
+            test.eq(tonumber(after_reup[1].deny_mask), 0)
+            test.eq(tonumber(after_reup[1].deny_by_admin), 0)
 
             execute(db, "DELETE FROM kickside_component_access WHERE component_id = $1", { cid })
             execute(db, "DELETE FROM kickside_components WHERE component_id = $1", { cid })
