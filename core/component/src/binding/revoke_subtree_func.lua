@@ -6,6 +6,12 @@ local component_command = require("component_command")
 local envelope = require("envelope")
 local share_subject = require("share_subject")
 
+local function is_stale_check_conflict(err: error?): boolean
+    if not err or not errors.is(err, errors.CONFLICT) then return false end
+    local details = err:details()
+    return type(details) == "table" and (details :: any).code == "component_access_check_stale"
+end
+
 local function handle(request_dto)
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
@@ -38,10 +44,10 @@ local function handle(request_dto)
         return envelope.from_error(site_admin_err, "Failed to check site admin access")
     end
 
-    -- External email alias resolution runs OUTSIDE any transaction or tree lock,
-    -- gated by a lightweight pre-tx authorization check.
-    local needs_directory_rpc = subject_type == "user" and raw_subject_id:find("@", 1, true) ~= nil
-    if needs_directory_rpc and not site_admin then
+    -- External email alias resolution and pre-tx group/admin snapshots run
+    -- OUTSIDE any transaction or tree lock, gated by a lightweight pre-tx
+    -- authorization check so unauthorized callers cannot probe principals.
+    if not site_admin then
         local pre_allowed, pre_err = ops.has_admin_access(user_id, root_id)
         if pre_err then
             return envelope.from_error(pre_err, "Failed to check subtree access")
@@ -57,21 +63,47 @@ local function handle(request_dto)
         return envelope.fail("subject identity is required", errors.INVALID)
     end
 
-    local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
-        local lock_err = ops.lock_tree(tx)
-        if lock_err then return nil, lock_err end
+    local result: any = nil
+    local err: error? = nil
+    for attempt = 1, 3 do
+        local snapshot, prep_err = ops.prepare_subtree_access_check(
+            root_id,
+            subject_id :: string,
+            subject_type,
+            0,
+            0,
+            true,
+            {
+                site_admin = site_admin,
+                actor_id = user_id,
+            }
+        )
+        if prep_err then return envelope.from_error(prep_err) end
 
-        local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
-        if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
-        if not has_access and not site_admin then
-            return nil, errors.new({kind = errors.PERMISSION_DENIED,
-                message = "Insufficient access to revoke on this subtree (ADMIN required)"})
+        result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
+            local lock_err = ops.lock_tree(tx)
+            if lock_err then return nil, lock_err end
+
+            local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
+            if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
+            if not has_access and not site_admin then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED,
+                    message = "Insufficient access to revoke on this subtree (ADMIN required)"})
+            end
+            return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, 0, true, subject_type, {
+                site_admin = site_admin,
+                actor_id = user_id,
+                checked_groups = snapshot and snapshot.checked_groups or nil,
+                checked_admins = snapshot and snapshot.checked_admins or nil,
+                checked_owners = snapshot and snapshot.checked_owners or nil,
+                admin_denied_users = snapshot and snapshot.admin_denied_users or nil,
+                target_group_users = snapshot and snapshot.target_group_users or nil,
+            })
+        end)
+        if not err or not is_stale_check_conflict(err) or attempt == 3 then
+            break
         end
-        if site_admin then
-            return ops.apply_subtree_access(tx, db, root_id, subject_id, 0, true, subject_type, { site_admin = true })
-        end
-        return ops.apply_subtree_access(tx, db, root_id, subject_id, 0, true, subject_type)
-    end)
+    end
     if err then return envelope.from_error(err) end
 
     return {

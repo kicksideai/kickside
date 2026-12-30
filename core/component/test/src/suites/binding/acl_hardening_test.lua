@@ -1721,6 +1721,227 @@ local function define_tests()
                 test.eq(#(listed.inherited_grants or {}), 0)
             end
         end)
+
+        test.it("check_last_admin accounts for existing direct and ancestor group ADMIN denies and stale snapshots", function()
+            local sa = "r6-sa-" .. suffix
+            local sa_svc = open_service(sa, {}, site_admin_scope())
+
+            -- (a1) Direct group ADMIN deny on C disables admin A (in grp-alpha); B cannot be revoked or downgraded.
+            local admin_a = "r6-a-grp-alpha-" .. suffix
+            local admin_b = "r6-b-plain-" .. suffix
+            local c1 = register_as(admin_a, nil, "r6-direct-grp-deny")
+            test.is_true(open_service(admin_a):grant_subtree({
+                root_component_id = c1,
+                subject = { subject_id = admin_b, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local db = assert(sql.get("app:db"))
+            local _, del_err = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { c1 })
+            db:release()
+            test.is_nil(del_err)
+
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = c1,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            local rev_b = sa_svc:revoke_subtree({
+                root_component_id = c1,
+                subject = { subject_id = admin_b, subject_type = "user" },
+            })
+            test.is_false(rev_b.success == true)
+            test.eq(rev_b.kind, errors.INVALID)
+            test.contains(tostring(rev_b.error or ""), "admin")
+
+            local down_b = sa_svc:grant_subtree({
+                root_component_id = c1,
+                subject = { subject_id = admin_b, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_false(down_b.success == true)
+            test.eq(down_b.kind, errors.INVALID)
+            test.contains(tostring(down_b.error or ""), "admin")
+
+            -- (a2) Ancestor group ADMIN deny on P disables admin A on child C2; B cannot be revoked or downgraded.
+            local p = register_as(admin_b, nil, "r6-anc-p")
+            local c2 = register_as(admin_b, p, "r6-anc-c")
+            test.is_true(open_service(admin_b):grant_subtree({
+                root_component_id = c2,
+                subject = { subject_id = admin_a, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local db2 = assert(sql.get("app:db"))
+            local _, del_err2 = db2:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { c2 })
+            db2:release()
+            test.is_nil(del_err2)
+
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = p,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            local rev_b2 = open_service(admin_b):revoke_subtree({
+                root_component_id = c2,
+                subject = { subject_id = admin_b, subject_type = "user" },
+            })
+            test.is_false(rev_b2.success == true)
+            test.eq(rev_b2.kind, errors.INVALID)
+            test.contains(tostring(rev_b2.error or ""), "admin")
+
+            local down_b2 = open_service(admin_b):grant_subtree({
+                root_component_id = c2,
+                subject = { subject_id = admin_b, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_false(down_b2.success == true)
+            test.eq(down_b2.kind, errors.INVALID)
+            test.contains(tostring(down_b2.error or ""), "admin")
+
+            -- (b) A (in grp-alpha, already denied ADMIN) + B (in grp-beta): denying ADMIN to grp-beta is refused with LAST_ADMIN!
+            local admin_b_beta = "r6-b-grp-beta-" .. suffix
+            local c3 = register_as(admin_b_beta, nil, "r6-two-groups")
+            test.is_true(open_service(admin_b_beta):grant_subtree({
+                root_component_id = c3,
+                subject = { subject_id = admin_a, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local db3 = assert(sql.get("app:db"))
+            local _, del_err3 = db3:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { c3 })
+            db3:release()
+            test.is_nil(del_err3)
+
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = c3,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+            local deny_beta = open_service(admin_b_beta, { "grp-beta" }):grant_subtree({
+                root_component_id = c3,
+                subject = { subject_id = "grp-beta", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(deny_beta.success == true)
+            test.eq(deny_beta.kind, errors.INVALID)
+            test.contains(tostring(deny_beta.error or ""), "admin")
+
+            -- (c) Stale checked_admins snapshot returns retryable CONFLICT with component_access_check_stale.
+            local db4 = assert(sql.get("app:db"))
+            local tx4 = assert(db4:begin())
+            local _, stale_err = ops.apply_subtree_access(tx4, db4, c3, admin_b_beta, 0, true, "user", {
+                checked_groups = { ["grp-alpha"] = true },
+                checked_admins = { [admin_b_beta] = true }, -- intentionally omits admin_a!
+                admin_denied_users = { [admin_a] = true },
+            })
+            tx4:rollback()
+            db4:release()
+            test.not_nil(stale_err)
+            test.is_true(errors.is(stale_err, errors.CONFLICT))
+            test.is_true(stale_err:retryable() == true)
+            test.eq(stale_err:details().code, "component_access_check_stale")
+        end)
+
+        test.it("non-site-admin direct user deny protects descendant component owners symmetrically", function()
+            local folder_owner = "r6-folder-own-" .. suffix
+            local child_owner = "r6-child-own-" .. suffix
+            local sa = "r6-desc-sa-" .. suffix
+
+            local folder = register_as(folder_owner, nil, "r6-folder")
+            -- Grant child_owner WRITE on folder so child_owner can own child C under folder.
+            test.is_true(open_service(folder_owner):grant_subtree({
+                root_component_id = folder,
+                subject = { subject_id = child_owner, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+            local child = register_as(child_owner, folder, "r6-child-owned-by-o")
+
+            -- Folder owner A attempting direct user deny on child owner O at folder -> PERMISSION_DENIED!
+            local deny_desc_owner = open_service(folder_owner):grant_subtree({
+                root_component_id = folder,
+                subject = { subject_id = child_owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_false(deny_desc_owner.success == true)
+            test.eq(deny_desc_owner.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(deny_desc_owner.error or ""), "owner")
+
+            -- Folder owner A CAN still revoke O's folder share without losing O's child ownership!
+            local revoke_folder_share = open_service(folder_owner):revoke_subtree({
+                root_component_id = folder,
+                subject = { subject_id = child_owner, subject_type = "user" },
+            })
+            test.is_true(revoke_folder_share.success == true, tostring(revoke_folder_share.error))
+            test.is_true(open_service(child_owner):get({ component_id = child }).success == true)
+
+            -- Site admin CAN place an explicit deny on child_owner at folder!
+            local sa_deny = open_service(sa, {}, site_admin_scope()):grant_subtree({
+                root_component_id = folder,
+                subject = { subject_id = child_owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(sa_deny.success == true, tostring(sa_deny.error))
+            test.is_false(open_service(child_owner):get({ component_id = child }).success == true)
+        end)
+
+        test.it("grant_access returns actual preserved access_mask on deny clear and propagates db_type errors", function()
+            local owner = "r6-ga-own-" .. suffix
+            local target = "r6-ga-tgt-" .. suffix
+            local cid = register_as(owner, nil, "r6-ga-item")
+
+            local owner_svc = open_service(owner)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.WRITE,
+            }).success)
+
+            -- Clearing deny_mask = 0 with preserve_access_mask = true returns actual preserved access_mask = 15!
+            local db = assert(sql.get("app:db"))
+            local tx = assert(db:begin())
+            local res, gerr = ops.dispatch(tx, db, {
+                type = ops.COMMAND_TYPES.GRANT_ACCESS,
+                payload = {
+                    component_id = cid,
+                    subject_id = target,
+                    subject_type = "user",
+                    preserve_access_mask = true,
+                    deny_mask = 0,
+                },
+            })
+            test.is_nil(gerr, tostring(gerr))
+            test.not_nil(res)
+            test.eq(res.access_mask, ACCESS.FULL)
+            test.eq(res.deny_mask, 0)
+            test.is_true(res.changes_made == true)
+            tx:commit()
+            db:release()
+
+            -- Propagate db_type() errors instead of silently falling back to SQLite dialect.
+            local fault = errors.new({ kind = errors.UNAVAILABLE, message = "dialect probe failed", retryable = true })
+            local fake_tx: any = {
+                db_type = function() return nil, fault end,
+                query = function() error("must not execute SQL after dialect error") end,
+                execute = function() error("must not execute SQL after dialect error") end,
+            }
+            local bad_res, bad_err = ops.dispatch(fake_tx, fake_tx, {
+                type = ops.COMMAND_TYPES.GRANT_ACCESS,
+                payload = {
+                    component_id = cid,
+                    subject_id = target,
+                    subject_type = "user",
+                    access_mask = ACCESS.READ,
+                },
+            })
+            test.is_nil(bad_res)
+            test.not_nil(bad_err)
+            test.is_true(errors.is(bad_err, errors.UNAVAILABLE))
+        end)
     end)
 end
 

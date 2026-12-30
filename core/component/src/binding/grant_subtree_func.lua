@@ -7,6 +7,12 @@ local envelope = require("envelope")
 local access_policy = require("access_policy")
 local share_subject = require("share_subject")
 
+local function is_stale_check_conflict(err: error?): boolean
+    if not err or not errors.is(err, errors.CONFLICT) then return false end
+    local details = err:details()
+    return type(details) == "table" and (details :: any).code == "component_access_check_stale"
+end
+
 local function handle(request_dto: any): any
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
@@ -64,14 +70,11 @@ local function handle(request_dto: any): any
 
     local preserve_deny_mask = not has_deny_mask
 
-    -- External directory resolution/existence check runs OUTSIDE any transaction
-    -- or tree lock, but AFTER a lightweight pre-tx authorization check so
-    -- unauthorized callers cannot probe whether arbitrary principals exist.
-    local needs_group_deny_check = subject_type == "group" and not site_admin and not preserve_deny_mask and (deny_mask :: integer) > 0
-    local needs_directory_rpc = (subject_type == "user" and raw_subject_id:find("@", 1, true) ~= nil)
-        or (not is_maintenance and (subject_type == "user" or subject_type == "group"))
-        or needs_group_deny_check
-    if needs_directory_rpc and not site_admin then
+    -- External directory resolution/existence check and pre-tx group/admin
+    -- snapshots run OUTSIDE any transaction or tree lock, gated by a
+    -- lightweight pre-tx authorization check so unauthorized callers cannot
+    -- probe principal existence or group memberships.
+    if not site_admin then
         local pre_allowed, pre_err = ops.has_admin_access(user_id, root_id)
         if pre_err then
             return envelope.from_error(pre_err, "Failed to check subtree access")
@@ -87,35 +90,54 @@ local function handle(request_dto: any): any
         return envelope.fail("subject identity is required", errors.INVALID)
     end
 
-    local group_check: { denied_group_users: { [string]: boolean }, checked_owners: { [string]: boolean } }? = nil
-    if needs_group_deny_check then
-        local pre_group_check, group_err = ops.prepare_group_deny_check(root_id, subject_id :: string, deny_mask :: integer, user_id)
-        if group_err then return envelope.from_error(group_err) end
-        group_check = pre_group_check
-    end
-
-    local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
-        local lock_err = ops.lock_tree(tx)
-        if lock_err then return nil, lock_err end
-
-        local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
-        if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
-        if not has_access and not site_admin then
-            return nil, errors.new({kind = errors.PERMISSION_DENIED,
-                message = "Insufficient access to grant on this subtree (ADMIN required)"})
-        end
-
-        return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
+    local result: any = nil
+    local err: error? = nil
+    for attempt = 1, 3 do
+        local snapshot, prep_err = ops.prepare_subtree_access_check(
+            root_id,
+            subject_id :: string,
+            subject_type,
+            access_mask,
+            deny_mask :: integer,
+            false,
             {
-                deny_mask = deny_mask :: integer,
                 site_admin = site_admin,
                 preserve_access_mask = preserve_access_mask,
                 preserve_deny_mask = preserve_deny_mask,
                 actor_id = user_id,
-                denied_group_users = group_check and group_check.denied_group_users or nil,
-                checked_owners = group_check and group_check.checked_owners or nil,
-            })
-    end)
+            }
+        )
+        if prep_err then return envelope.from_error(prep_err) end
+
+        result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
+            local lock_err = ops.lock_tree(tx)
+            if lock_err then return nil, lock_err end
+
+            local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
+            if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
+            if not has_access and not site_admin then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED,
+                    message = "Insufficient access to grant on this subtree (ADMIN required)"})
+            end
+
+            return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
+                {
+                    deny_mask = deny_mask :: integer,
+                    site_admin = site_admin,
+                    preserve_access_mask = preserve_access_mask,
+                    preserve_deny_mask = preserve_deny_mask,
+                    actor_id = user_id,
+                    checked_groups = snapshot and snapshot.checked_groups or nil,
+                    checked_admins = snapshot and snapshot.checked_admins or nil,
+                    checked_owners = snapshot and snapshot.checked_owners or nil,
+                    admin_denied_users = snapshot and snapshot.admin_denied_users or nil,
+                    target_group_users = snapshot and snapshot.target_group_users or nil,
+                })
+        end)
+        if not err or not is_stale_check_conflict(err) or attempt == 3 then
+            break
+        end
+    end
     if err then return envelope.from_error(err) end
 
     return {
