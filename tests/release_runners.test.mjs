@@ -103,3 +103,17 @@ test('external fork pull requests never run on self-hosted k3s runners', () => {
     }
   }
 })
+
+test('time limits on cluster jobs cover the work and leave the wait for a machine out', () => {
+  let checked = 0
+  for (const file of ['ci.yml', 'release.yml']) {
+    const workflow = load(fs.readFileSync(path.join(path.dirname(WORKFLOW), file), 'utf8'))
+    for (const [name, job] of Object.entries(workflow.jobs)) {
+      if (!String(job['runs-on'] ?? '').includes('kickside-k3s')) continue
+      checked += 1
+      assert.equal(job['timeout-minutes'], undefined, `${file} ${name}`)
+      assert.ok(job.steps.some(step => step['timeout-minutes'] > 0), `${file} ${name} limits its working steps`)
+    }
+  }
+  assert.ok(checked > 0)
+})
