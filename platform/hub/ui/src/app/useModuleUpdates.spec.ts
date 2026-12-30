@@ -272,6 +272,36 @@ describe('KickSide updates across the Keeper safety floor', () => {
     expect(f.hub.securityProjectionStatus).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['one module', 'all modules'] as const)('goes on after a Keeper step that needs a restart and says so, updating %s', async (which) => {
+    const f = appFixture('0.5.115', which === 'all modules')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.events.push('apply-keeper')
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    })
+    if (which === 'one module') await f.updates.updateInstalledDependency(f.app)
+    else await f.updates.updateAllAvailable()
+    expect(f.events.at(-1)).toBe('apply-app')
+    expect(f.updates.updateScan.value['kickside/kickside'].status).toBe('updated')
+    expect(f.updates.updateScan.value['keeper/keeper'].status).toBe('updated')
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message: restart })
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
+  })
+
+  it('names the restart when the App update fails after a Keeper step that needs one', async () => {
+    const f = appFixture('0.5.115')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    }).mockRejectedValueOnce(new Error('publish failed'))
+    await f.updates.updateInstalledDependency(f.app)
+    expect(f.updates.updateScan.value['kickside/kickside']).toMatchObject({
+      status: 'failed', message: `Keeper was updated. ${restart} publish failed`,
+    })
+  })
+
   it('preflights all roots and discards the old batch after staging Keeper', async () => {
     const f = appFixture('0.5.114', true)
     await f.updates.updateAllAvailable()

@@ -14,7 +14,8 @@ const hub = vi.hoisted(() => ({
   listVersions: vi.fn(), getReadme: vi.fn(), listDependencies: vi.fn(), planInstall: vi.fn(), install: vi.fn(), scan: vi.fn(),
 }))
 const proxyOn = vi.hoisted(() => vi.fn((_topic: string, _cb: (msg: unknown) => void) => () => {}))
-vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: {}, on: proxyOn, loadByTagName: async () => {} }))
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('@wippy-fe/proxy', () => ({ api: {}, host: { toast }, on: proxyOn, loadByTagName: async () => {} }))
 vi.mock('../keeper-hub.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../keeper-hub.ts')>(), keeperHub: () => hub,
 }))
@@ -418,6 +419,35 @@ describe('install dialog submits the plan Keeper made', () => {
     const payload = await install(dialog)
     expect(payload.requirement_bindings).toEqual([])
     expect(dialog.result.value).toEqual({ success: true })
+    wrapper.unmount()
+  })
+
+  it.each(['install', 'update'] as const)('shows the result of an %s that needs a restart with a warning until it is closed', async mode => {
+    mockHub(keeperPlanner([]))
+    const restart = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    hub.install.mockRejectedValueOnce(new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true }))
+    const onChanged = vi.fn()
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode, component: ROOT, version: '0.0.1', onChanged },
+      global: { stubs: {
+        NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+        PickerSelect: true,
+        Icon: true,
+      } },
+    })
+    const button = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)
+    await vi.waitFor(() => expect(button('Review scan choice')!.attributes('disabled')).toBeUndefined())
+    await button('Review scan choice')!.trigger('click')
+    await button('Skip scan')!.trigger('click')
+    await button(mode === 'update' ? 'Update' : 'Install')!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.km-msg-warn[role="alert"]').text()).toContain(restart))
+    expect(wrapper.find('.km-panel-ok').text()).toContain('Changes applied successfully.')
+    expect(wrapper.find('.km-msg-err').exists()).toBe(false)
+    expect(toast).not.toHaveBeenCalled()
+    expect(button(mode === 'update' ? 'Update' : 'Install')).toBeUndefined()
+    expect(onChanged).not.toHaveBeenCalled()
+    await button('Close')!.trigger('click')
+    expect(onChanged).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 
