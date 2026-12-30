@@ -130,6 +130,30 @@ M.run = test.run_cases(function()
                 test.eq(grant_count(other), 1)
             end)
         end
+        test.it("a deleted role loses every page of its grants in one call", function()
+            local id, group, other = uuid.v7(), "scopes:" .. uuid.v7(), "scopes:" .. uuid.v7()
+            local db = assert(sql.get("app:db"))
+            local path = db:type() == sql.type.POSTGRES and id:gsub("-", "") or "/" .. id .. "/"
+            local tx = assert(db:begin())
+            assert(tx:execute([[INSERT INTO kickside_components (component_id,impl_id,private_context,position,path)
+                VALUES ($1,'app:fixture','{}','n',$2)]], {id, path}))
+            for index = 1, 53 do
+                assert(tx:execute([[INSERT INTO kickside_component_access
+                    (access_id,subject_type,subject_id,component_id,source_component_id)
+                    VALUES ($1,$2,$3,$4,$5)]], {uuid.v7(), index == 53 and "user" or "group",
+                        index == 52 and other or group, id, tostring(index)}))
+            end
+            assert(tx:commit())
+            assert(db:release())
+            local result, err = funcs.call("kickside.component.system:remove_group_access", {group_id = group})
+            test.is_nil(err)
+            test.eq(result.deleted, 51)
+            test.eq(grant_count(group), 1)
+            test.eq(grant_count(other), 1)
+            db = assert(sql.get("app:db"))
+            assert(db:execute("DELETE FROM kickside_components WHERE component_id = $1", {id}))
+            assert(db:release())
+        end)
         test.it("invalid principal stops before database access", function()
             fixture.reset("", nil); local result = cleanup.run({})
             test.is_false(result.success); test.is_true(errors.is(result.error, errors.INVALID)); test.eq(fixture.opens, 0)
