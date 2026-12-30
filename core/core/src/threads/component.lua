@@ -183,6 +183,37 @@ function component.has_access(component_id: string, required_mask: integer): (bo
     return true, nil
 end
 
+-- filter_accessible answers which of component_ids grant the current actor every bit
+-- of required_mask. One service query covers ACCESS_BATCH ids.
+local ACCESS_BATCH = 100
+
+function component.filter_accessible(component_ids: { string }, required_mask: integer): ({ [string]: boolean }?, error?)
+    local allowed: { [string]: boolean } = {}
+    if #component_ids == 0 then return allowed, nil end
+    local svc, svc_err = open()
+    if svc_err then return nil, svc_err end
+    for start = 1, #component_ids, ACCESS_BATCH do
+        local batch: { string } = {}
+        for i = start, math.min(#component_ids, start + ACCESS_BATCH - 1) do
+            batch[#batch + 1] = component_ids[i]
+        end
+        local result, call_err = svc:query({
+            component_ids = batch, access_mask = required_mask, include = { meta = false }, limit = #batch,
+        })
+        if call_err then return nil, call_err end
+        local access_err = component_envelope.error_of(result, "thread component access")
+        if access_err then return nil, access_err end
+        local rows: any = result.components
+        if type(rows) ~= "table" then
+            return nil, errors.new({kind = errors.INTERNAL, retryable = false,
+                message = "thread component access returns no components",
+                details = {code = "thread_component_listing_response", field = "components"}})
+        end
+        for _, row in ipairs(rows) do allowed[tostring(row.component_id)] = true end
+    end
+    return allowed, nil
+end
+
 -- The display fields a thread component carries in its public meta: the human
 -- title and icon a picker renders. A thread row stores neither (its title lives on
 -- the component, not in the thread attrs), so listing surfaces them alongside ids.

@@ -1,5 +1,5 @@
--- GET /threads/{id}/children — the threads parented to {id} via an active parent
--- edge, gated on READ of the parent. Query: ?limit. Response: { success, children }.
+-- GET /threads/{id}/children — the READ-accessible threads parented to {id} via
+-- an active parent edge, gated on READ of the parent. Query: ?limit. Response: { success, children }.
 
 local http = require("http")
 local http_errors = require("http_errors")

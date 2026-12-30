@@ -240,6 +240,59 @@ function M.new()
             return nil
         end
 
+        local function grant_component_read(granter_id, component_id, subject_id)
+            local actor = security.new_actor(granter_id, { security_groups = {} })
+            local svc, cerr = contract.get("kickside.component:component_service")
+            if cerr or not svc then error("component service unavailable: " .. tostring(cerr)) end
+            local inst, oerr = svc:with_actor(actor):with_scope(test_scope()):open()
+            if oerr or not inst then error("open component service failed: " .. tostring(oerr)) end
+            local res, gerr = inst:grant_subtree({
+                root_component_id = component_id,
+                subject = { subject_id = subject_id, subject_type = "user" },
+                access_mask = 1,
+            })
+            if gerr or type(res) ~= "table" or res.success == false then
+                error("grant_subtree failed: " .. tostring(gerr or (type(res) == "table" and res.error)))
+            end
+        end
+
+        local function reparent_component_to_root(actor_id, component_id)
+            local actor = security.new_actor(actor_id, { security_groups = {} })
+            local svc, cerr = contract.get("kickside.component:component_service")
+            if cerr or not svc then error("component service unavailable: " .. tostring(cerr)) end
+            local inst, oerr = svc:with_actor(actor):with_scope(test_scope()):open()
+            if oerr or not inst then error("open component service failed: " .. tostring(oerr)) end
+            local res, perr = inst:set_placement({
+                component_id = component_id,
+                parent_id = false,
+            })
+            if perr or type(res) ~= "table" or res.success == false then
+                error("set_placement failed: " .. tostring(perr or (type(res) == "table" and res.error)))
+            end
+        end
+
+        local function insert_thread_edge(from_thread_id, to_thread_id, edge_type, attrs_tbl)
+            local d, e = sql.get(DB)
+            if e then error(tostring(e)) end
+            local edge_id = uuid.v4()
+            local attrs_json, enc_err = json.encode(attrs_tbl or {})
+            if enc_err or not attrs_json then d:release(); error(tostring(enc_err)) end
+            local dbtype, terr = d:type()
+            if terr then d:release(); error(tostring(terr)) end
+            local ins_sql: string
+            if dbtype == sql.type.POSTGRES then
+                ins_sql = "INSERT INTO kickside_thread_edge (id, from_thread_id, to_thread_id, edge_type, attrs, active) "
+                    .. "VALUES (CAST($1 AS UUID), CAST($2 AS UUID), CAST($3 AS UUID), $4, CAST($5 AS JSONB), TRUE)"
+            else
+                ins_sql = "INSERT INTO kickside_thread_edge (id, from_thread_id, to_thread_id, edge_type, attrs, active) "
+                    .. "VALUES ($1, $2, $3, $4, $5, 1)"
+            end
+            local _, ierr = d:execute(ins_sql, { edge_id, from_thread_id, to_thread_id, edge_type, attrs_json })
+            d:release()
+            if ierr then error("insert_thread_edge failed: " .. tostring(ierr)) end
+            return edge_id
+        end
+
         return { suffix = suffix, owner = owner, stranger = stranger,
             test_scope = test_scope,
             run_as = run_as,
@@ -258,6 +311,9 @@ function M.new()
             delete_thread_only = delete_thread_only,
             thread_ids = thread_ids,
             index_of = index_of,
+            grant_component_read = grant_component_read,
+            reparent_component_to_root = reparent_component_to_root,
+            insert_thread_edge = insert_thread_edge,
         }
 end
 
