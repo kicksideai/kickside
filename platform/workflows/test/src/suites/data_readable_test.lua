@@ -437,6 +437,116 @@ local function define_tests()
             test.is_true(fq.success, tostring(fq.error and fq.error.message))
             test.eq((fq.rows :: { Map })[1].total_v, 35)
         end)
+
+        test.it("lists every page, reads the latest runs of a page in one query, and reports store errors", function()
+            -- One run lookup per page, one output read per workflow with a completed run.
+            local list_calls = 0
+            local sql_queries = 0
+            local output_reads = 0
+            local paged_readable = readable.new({
+                security_actor = function() return { id = function() return "u-perf" end } end,
+                workflow_repo = {
+                    ACCESS = { READ = 1 },
+                    require_access = function() return nil end,
+                    list = function(opts: Map)
+                        list_calls = list_calls + 1
+                        test.eq(opts.include_runs, false)
+                        local rows: { Map } = {}
+                        for i = 1, 5 do
+                            local wid = string.format("wf-p%d-%d", list_calls, i)
+                            rows[i] = {
+                                id = wid,
+                                title = "Untyped " .. wid,
+                                published_interface = { output_schema = { type = "object" } },
+                            }
+                        end
+                        local offset = tonumber(opts.offset) or 0
+                        return rows, nil, offset < 200 and offset + 100 or nil
+                    end,
+                },
+                store = {
+                    open_db = function()
+                        return {
+                            query = function(_self: any, sql_text: string)
+                                sql_queries = sql_queries + 1
+                                test.not_nil((sql_text:find("ROW_NUMBER()", 1, true)))
+                                return {
+                                    { run_id = "r1", workflow_id = "wf-p1-1", version = 1, dataflow_id = "df-1", status = "completed" },
+                                    { run_id = "r2", workflow_id = "wf-p1-2", version = 1, dataflow_id = "df-2", status = "completed" },
+                                    { run_id = "r3", workflow_id = "wf-p1-3", version = 1, dataflow_id = "df-3", status = "completed" },
+                                }, nil
+                            end,
+                            release = function() end,
+                        }, nil
+                    end,
+                },
+                data_reader = {
+                    with_dataflow = function(df_id: string)
+                        output_reads = output_reads + 1
+                        local chain: Map = {}
+                        function chain:with_data_types() return self end
+                        function chain:fetch_options() return self end
+                        function chain:order_by() return self end
+                        function chain:all()
+                            return { { key = "result", content = { metrics = { { k = df_id, v = 1 } } } } }, nil
+                        end
+                        return chain, nil
+                    end,
+                },
+            })
+
+            local res = paged_readable.list({})
+            test.is_true(res.success)
+            test.eq(list_calls, 3)
+            test.eq(sql_queries, 3)
+            test.eq(output_reads, 3)
+
+            -- A failed run lookup is the answer of the listing.
+            local db_fail_readable = readable.new({
+                security_actor = function() return { id = function() return "u-err" end } end,
+                workflow_repo = {
+                    ACCESS = { READ = 1 },
+                    list = function()
+                        return { { id = "wf-untyped", title = "Untyped", published_interface = {} } }, nil, nil
+                    end,
+                },
+                store = {
+                    open_db = function() return nil, "db connection pool exhausted" end,
+                },
+            })
+            local db_err_res = db_fail_readable.list({})
+            test.is_false(db_err_res.success)
+            test.eq(db_err_res.error.code, "provider_unavailable")
+            test.contains(db_err_res.error.message, "db connection pool exhausted")
+
+            -- A failed output read is the answer of the listing.
+            local df_fail_readable = readable.new({
+                security_actor = function() return { id = function() return "u-err2" end } end,
+                workflow_repo = {
+                    ACCESS = { READ = 1 },
+                    list = function()
+                        return { { id = "wf-untyped", title = "Untyped", published_interface = {} } }, nil, nil
+                    end,
+                },
+                store = {
+                    open_db = function()
+                        return {
+                            query = function()
+                                return { { run_id = "r1", workflow_id = "wf-untyped", version = 1, dataflow_id = "df-broken", status = "completed" } }, nil
+                            end,
+                            release = function() end,
+                        }, nil
+                    end,
+                },
+                data_reader = {
+                    with_dataflow = function() return nil, "dataflow store unavailable" end,
+                },
+            })
+            local df_err_res = df_fail_readable.list({})
+            test.is_false(df_err_res.success)
+            test.eq(df_err_res.error.code, "provider_unavailable")
+            test.contains(df_err_res.error.message, "dataflow store unavailable")
+        end)
     end)
 end
 

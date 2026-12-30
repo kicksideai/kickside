@@ -469,16 +469,55 @@ function reader.find_event_by_external(
     return event.id and event_payload(event) or nil, nil
 end
 
+-- Rows read per step while a listing looks for the rows the caller may read.
+local ACCESS_PAGE = 200
+
+-- readable_rows pages through fetch until max_rows rows whose component grants the
+-- caller READ are found or the rows end. own_component_id is already authorized.
+local function readable_rows(
+    fetch: (integer, integer) -> (table[]?, error?),
+    component_field: string,
+    own_component_id: string,
+    max_rows: integer
+): (table[]?, error?)
+    local allowed: { [string]: boolean } = { [own_component_id] = true }
+    local checked: { [string]: boolean } = { [own_component_id] = true }
+    local out: table[] = {}
+    local offset = 0
+    while true do
+        local rows, read_err = fetch(ACCESS_PAGE, offset)
+        if read_err or not rows then return nil, read_err end
+        local pending: { string } = {}
+        for _, row in ipairs(rows) do
+            local component_id = trim(row[component_field])
+            if component_id ~= "" and not checked[component_id] then
+                checked[component_id] = true
+                pending[#pending + 1] = component_id
+            end
+        end
+        local granted, access_err = component.filter_accessible(pending, (masks.ACCESS.READ :: integer))
+        if access_err or not granted then return nil, access_err end
+        for component_id in pairs(granted) do allowed[component_id] = true end
+        for _, row in ipairs(rows) do
+            if allowed[trim(row[component_field])] then
+                out[#out + 1] = row
+                if #out == max_rows then return out, nil end
+            end
+        end
+        if #rows < ACCESS_PAGE then return out, nil end
+        offset = offset + ACCESS_PAGE
+    end
+end
+
 -- list_children returns the threads parented to thread_id via an active parent
--- edge, after a READ access check on the parent. Child rows are returned as-is;
--- the caller filters further if needed.
+-- edge that the caller may READ, after a READ access check on the parent.
 function reader.list_children(db_or_tx: Executor, thread_id: string, limit: integer?): (table[]?, error?)
     local id = trim(thread_id)
     if id == "" then
         return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
     end
-    local _, gate_err = gate_read(db_or_tx, id, (masks.ACCESS.READ :: integer))
-    if gate_err then
+    local parent, gate_err = gate_read(db_or_tx, id, (masks.ACCESS.READ :: integer))
+    if gate_err or not parent then
         return nil, gate_err
     end
 
@@ -487,54 +526,61 @@ function reader.list_children(db_or_tx: Executor, thread_id: string, limit: inte
     if type(dbtype) ~= "string" or dbtype == "" then return nil, response_error("database.type") end
     local active = dbtype == sql.type.SQLITE and "e.active = 1" or "e.active = TRUE"
 
-    local rows, err = sql.builder.select(
-        "t.id", "t.thread_class", "t.attrs", "t.state", "t.event_count",
-        "t.component_id",
-        "t.last_event_ts", "t.created_at", "t.updated_at"
-    )
-        :from("kickside_thread t")
-        :inner_join("kickside_thread_edge e ON e.from_thread_id = t.id AND e.edge_type = 'parent' AND " .. active)
-        :where("e.to_thread_id = ?", id)
-        :order_by("t.created_at DESC")
-        :limit(clamp(limit, 1, 1000, 200))
-        :run_with(db_or_tx)
-        :query()
-    local read_err = rows_error(rows, err, "failed to list children", "children.rows")
-    if read_err then return nil, read_err end
-    return rows, nil
+    return readable_rows(function(page: integer, offset: integer): (table[]?, error?)
+        local rows, err = sql.builder.select(
+            "t.id", "t.thread_class", "t.attrs", "t.state", "t.event_count",
+            "t.component_id",
+            "t.last_event_ts", "t.created_at", "t.updated_at"
+        )
+            :from("kickside_thread t")
+            :inner_join("kickside_thread_edge e ON e.from_thread_id = t.id AND e.edge_type = 'parent' AND " .. active)
+            :where("e.to_thread_id = ?", id)
+            :order_by("t.created_at DESC", "t.id DESC")
+            :limit(page)
+            :offset(offset)
+            :run_with(db_or_tx)
+            :query()
+        local read_err = rows_error(rows, err, "failed to list children", "children.rows")
+        if read_err then return nil, read_err end
+        return rows, nil
+    end, "component_id", trim(parent.component_id), clamp(limit, 1, 1000, 200))
 end
 
--- list_edges returns the active graph edges touching a thread (either endpoint),
--- after a READ access check. Used by the graph endpoint.
+-- list_edges returns the active graph edges touching a thread (either endpoint)
+-- whose other end the caller may READ, after a READ access check on the thread.
 function reader.list_edges(db_or_tx: Executor, thread_id: string, limit: integer?): (table[]?, error?)
     local id = trim(thread_id)
     if id == "" then
         return nil, (errors.new({ message = "thread_id is required", kind = errors.INVALID }) :: error)
     end
-    local _, gate_err = gate_read(db_or_tx, id, (masks.ACCESS.READ :: integer))
-    if gate_err then
+    local origin, gate_err = gate_read(db_or_tx, id, (masks.ACCESS.READ :: integer))
+    if gate_err or not origin then
         return nil, gate_err
     end
 
     local dbtype, type_err = (db_or_tx :: sql.DB):type()
     if type_err then return nil, errors.wrap(type_err, "failed to resolve db type") end
     if type(dbtype) ~= "string" or dbtype == "" then return nil, response_error("database.type") end
-    local active = dbtype == sql.type.SQLITE and "active = 1" or "active = TRUE"
+    local active = dbtype == sql.type.SQLITE and "e.active = 1" or "e.active = TRUE"
+    local columns = "e.id, e.from_thread_id, e.to_thread_id, e.edge_type, e.attrs, e.source_event_id, "
+        .. "e.active, e.created_at, e.updated_at, peer.component_id AS peer_component_id"
+    local statement = "SELECT * FROM (SELECT " .. columns
+        .. " FROM kickside_thread_edge e INNER JOIN kickside_thread peer ON peer.id = e.to_thread_id"
+        .. " WHERE e.from_thread_id = $1 AND " .. active
+        .. " UNION ALL SELECT " .. columns
+        .. " FROM kickside_thread_edge e INNER JOIN kickside_thread peer ON peer.id = e.from_thread_id"
+        .. " WHERE e.to_thread_id = $2 AND e.from_thread_id <> $3 AND " .. active
+        .. ") edges ORDER BY updated_at DESC, id DESC LIMIT $4 OFFSET $5"
 
-    local rows, err = sql.builder.select(
-        "id", "from_thread_id", "to_thread_id", "edge_type", "attrs",
-        "source_event_id", "active", "created_at", "updated_at"
-    )
-        :from("kickside_thread_edge")
-        :where("(from_thread_id = ? OR to_thread_id = ?)", id, id)
-        :where(sql.builder.expr(active))
-        :order_by("updated_at DESC")
-        :limit(clamp(limit, 1, 1000, 200))
-        :run_with(db_or_tx)
-        :query()
-    local read_err = rows_error(rows, err, "failed to list thread edges", "edges.rows")
-    if read_err then return nil, read_err end
-    return rows, nil
+    local edges, list_err = readable_rows(function(page: integer, offset: integer): (table[]?, error?)
+        local rows, err = (db_or_tx :: sql.DB):query(statement, { id, id, id, page, offset })
+        local read_err = rows_error(rows, err, "failed to list thread edges", "edges.rows")
+        if read_err then return nil, read_err end
+        return rows, nil
+    end, "peer_component_id", trim(origin.component_id), clamp(limit, 1, 1000, 200))
+    if list_err or not edges then return nil, list_err end
+    for _, edge in ipairs(edges) do edge.peer_component_id = nil end
+    return edges, nil
 end
 
 return reader

@@ -390,6 +390,59 @@ local function define_tests()
             test.not_nil(denied)
         end)
 
+        test.it("list_children and list_edges return only what the reader may read", function()
+            local user_b = "thread-viewer-" .. suffix
+            local parent = assert(as_owner(CREATE, { title = "Shared Parent" }))
+            local shared_child = assert(as_owner(CREATE, {
+                title = "Shared Child",
+                parent_id = parent.thread_id,
+                attrs = { visibility = "shared" },
+            }))
+            local private_child = assert(as_owner(CREATE, {
+                title = "Private Child",
+                parent_id = parent.thread_id,
+                attrs = { secret = "top-secret-child-attrs" },
+            }))
+            -- Move private_child's component out of parent's component subtree before granting READ on parent,
+            -- while keeping its active kickside_thread_edge parent edge in the thread graph.
+            context.reparent_component_to_root(owner, private_child.component_id)
+
+            local shared_peer = assert(as_owner(CREATE, { title = "Shared Peer" }))
+            local private_peer = assert(as_owner(CREATE, {
+                title = "Private Peer",
+                attrs = { secret = "top-secret-peer" },
+            }))
+            context.insert_thread_edge(parent.thread_id, shared_peer.thread_id, "reference", { label = "public-out" })
+            context.insert_thread_edge(parent.thread_id, private_peer.thread_id, "reference", { secret_edge = "hidden-out" })
+            context.insert_thread_edge(private_peer.thread_id, parent.thread_id, "mention", { secret_edge = "hidden-in" })
+            context.insert_thread_edge(parent.thread_id, parent.thread_id, "self_loop", { self = true })
+
+            context.grant_component_read(owner, parent.component_id, user_b)
+            context.grant_component_read(owner, shared_peer.component_id, user_b)
+
+            -- Owner sees both children and all 6 edges (2 parent + 3 peer + 1 self-loop without UNION ALL duplication).
+            local owner_kids = assert(as_owner(LIST_CHILDREN, { thread_id = parent.thread_id }))
+            test.eq(#owner_kids.children, 2)
+            local owner_edges = assert(as_owner(LIST_EDGES, { thread_id = parent.thread_id }))
+            test.eq(#owner_edges.edges, 6)
+
+            -- userB holds READ on parent, shared_child (via parent subtree), and shared_peer,
+            -- but NOT on private_child or private_peer.
+            local viewer_kids, vk_err = run_as(user_b, LIST_CHILDREN, { thread_id = parent.thread_id, limit = 1 })
+            test.is_nil(vk_err)
+            test.eq(#viewer_kids.children, 1)
+            test.eq(viewer_kids.children[1].id, shared_child.thread_id)
+
+            local viewer_edges, ve_err = run_as(user_b, LIST_EDGES, { thread_id = parent.thread_id })
+            test.is_nil(ve_err)
+            test.eq(#viewer_edges.edges, 3)
+            for _, edge in ipairs(viewer_edges.edges) do
+                test.is_nil(edge.peer_component_id)
+                test.is_true(edge.from_thread_id ~= private_child.thread_id and edge.to_thread_id ~= private_child.thread_id)
+                test.is_true(edge.from_thread_id ~= private_peer.thread_id and edge.to_thread_id ~= private_peer.thread_id)
+            end
+        end)
+
         test.it("create registers a thread component owned by the actor", function()
             local res, err = as_owner(CREATE, { thread_class = "ct_create_" .. suffix, title = "Hello" })
             test.is_nil(err)
@@ -482,6 +535,7 @@ local function define_tests()
             test.eq(component_id_of(id), id)
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error("retention db unavailable: " .. tostring(db_err)) end
             local policy, policy_err = retention_repo.find_by_thread(db, id)
             test.is_nil(policy_err)
             test.is_nil(policy)
@@ -507,6 +561,7 @@ local function define_tests()
                 "app:threads_empty_source_kind", { title = "Pinned empty source" })
             local db, db_err = sql.get("app:db")
             test.is_nil(db_err)
+            if not db then error("retention db unavailable: " .. tostring(db_err)) end
             local receipt, pin_err = pin.pin_lower(db, { thread_id = id,
                 consumer_key = "empty-source-reader", command_id = "subscribe", command_generation = 1,
                 target_cursor = 0 })
