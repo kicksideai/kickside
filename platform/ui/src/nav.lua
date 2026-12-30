@@ -2,9 +2,10 @@
 --
 -- Nav items reach this library from the registry scan for declared ui.nav_item
 -- entries, which comes first, and from kickside.ui:nav_provider implementations,
--- through which a module contributes surfaces it knows only at runtime. On top of the collected items the admin's system controls
--- (kickside.ui settings: layout, overrides, categories, custom_items) reshape the
--- navigation — reorder, hide, recategorize, add custom categories and pages.
+-- through which a module contributes surfaces it knows only at runtime. On top of
+-- the collected items the admin's system controls (kickside.ui settings: layout,
+-- overrides, categories, custom_items) reshape the navigation — reorder, hide,
+-- recategorize, add custom categories and pages.
 -- effective() returns the merged, grouped, ordered result the UI renders.
 
 local ui_types = require("ui_types")

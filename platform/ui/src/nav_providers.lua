@@ -45,8 +45,7 @@ local function take_items(out: { nav.Item }, raw_items: any, binding_id: string)
         if taken >= cap then
             dropped = dropped + 1
         else
-            local source = binding_id == REGISTRY_BINDING
-                and "declared" or "provider"
+            local source = binding_id == REGISTRY_BINDING and "declared" or "provider"
             local item = nav.normalize_provided(raw, binding_id, source)
             if item then
                 out[#out + 1] = item
@@ -223,8 +222,8 @@ end
 
 -- port.declared() reads the declared entries; its failure is the answer. They
 -- come first, so they win route/path de-duplication over every provider.
--- Provider calls run together beneath one bounded request-path deadline; timeout_ms is
--- also passed to each provider as its cooperative budget. A provider that fails
+-- Provider calls run together beneath one bounded request-path deadline; timeout_ms
+-- is also passed to each provider as its cooperative budget. A provider that fails
 -- or misses the deadline contributes nothing and is named in `diagnostics`; the
 -- other providers' entries stay.
 function M.collect(port: any, args: any): (Collected?, any?)

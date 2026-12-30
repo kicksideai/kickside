@@ -299,7 +299,7 @@ entries:
         A source of navigation. list() returns the nav items (and the categories that
         name their groups) this source contributes for the calling user. Providers run
         under the caller's actor and scope, so a provider may filter by what that user
-        may see. The declared entries always come first; the
+        may see. The declared entries always come first; the remaining
         bindings follow meta.priority (desc), so a declared surface wins the first-wins
         dedupe over a dynamic item claiming the same path or route_name.
     methods:
