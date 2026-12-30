@@ -7,11 +7,14 @@ local security = require("security")
 local json = require("json")
 local time = require("time")
 local component = require("component")
+local logger = require("logger")
 
 local inbox_types = require("inbox_types")
 local item_types = require("inbox_item_types")
 local files = require("inbox_files")
 local object_fields = require("object_fields")
+
+local log = logger:named("kickside.inbox.events")
 
 local M = {}
 
@@ -358,6 +361,18 @@ function M.await_projection(token: string, deadline: string): (boolean, any?)
     return (coverage :: any).covered == true, nil
 end
 
+-- Bounded wait for the actor's inbox projection to cover an append receipt, so
+-- the actor's next read includes the write. The write is durable either way.
+local function await_write(receipt: any): ()
+    local token = type(receipt) == "table" and receipt.token or nil
+    if type(token) ~= "string" or token == "" then return end
+    local deadline = time.now():add(2 * time.SECOND):utc():format(time.RFC3339NANO)
+    local covered, wait_err = M.await_projection(token, deadline)
+    if wait_err or not covered then
+        log:warn("inbox projection does not cover the write yet", { error = wait_err and tostring(wait_err) or nil })
+    end
+end
+
 -- Private terminal commit seam used only by inbox_resolve after declaration
 -- validation and callbacks succeed. Keeping this off the writer facade prevents
 -- module callers from bypassing the canonical resolution orchestration.
@@ -521,12 +536,7 @@ function M.update_state(id: string, patch: any): (any?, any?)
         },
     })
     if err then return nil, err end
-    local write_token = type(res) == "table" and type((res :: any).token) == "string"
-        and (res :: any).token ~= "" and (res :: any).token or nil
-    if write_token then
-        local deadline = time.now():add(2 * time.SECOND):utc():format(time.RFC3339NANO)
-        local _ = M.await_projection(write_token, deadline)
-    end
+    await_write(res)
     local updated: { [string]: any } = {}
     for k, v in pairs(item :: { [string]: any }) do updated[k] = v end
     if has_read then updated.read_at = patch.read and now or nil end
@@ -554,8 +564,30 @@ function M.delete(id: string, idempotency_key: string?): (boolean, any?)
         origin = item
     end
     local external_id = key ~= "" and ("delivery:" .. key) or ("delete:" .. id)
-    local _, err = append(EV.DELETED, { id = id }, external_id, copy_trace_context(origin.trace_context))
+    local thread_id = M.current_component_id()
+    if not thread_id then
+        return false, errors.new({ message = "inbox thread id is unavailable", kind = errors.INTERNAL })
+    end
+    local threads, open_err = open_threads()
+    if open_err or not threads then
+        return false, open_err or errors.new({ message = "threads contract unavailable", kind = errors.UNAVAILABLE, retryable = true })
+    end
+    local res, err = threads:append_event({
+        thread_id = thread_id,
+        event = {
+            type = EV.DELETED,
+            role = "user",
+            body = { id = id },
+            trace_context = copy_trace_context(origin.trace_context),
+            external = {
+                external_source = M.EXTERNAL_SOURCE,
+                external_id = external_id,
+                external_version = "1",
+            },
+        },
+    })
     if err then return false, err end
+    await_write(res)
     return true, nil
 end
 
