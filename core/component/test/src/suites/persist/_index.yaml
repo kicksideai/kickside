@@ -279,6 +279,7 @@ entries:
     modules: [sql, funcs, uuid, json]
     imports:
       test: wippy.test:test
+      access_ops: kickside.component.persist:access_ops
 
   - name: owned_meta_floor
     kind: registry.entry

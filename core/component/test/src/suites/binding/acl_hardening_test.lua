@@ -417,22 +417,45 @@ local function define_tests()
             }).success)
             test.is_false(open_service(bystander):get({ component_id = child }).success == true)
 
-            -- Site admin can close the component even from its own owner via explicit deny.
-            local closed = sa_svc:grant_subtree({
+            -- Even a site admin CANNOT revoke the owner's grant row or downgrade the owner's access_mask.
+            local bad_revoke = sa_svc:revoke_subtree({
+                root_component_id = child,
+                subject = { subject_id = owner, subject_type = "user" },
+            })
+            test.is_false(bad_revoke.success == true)
+            local bad_downgrade = sa_svc:grant_subtree({
                 root_component_id = child,
                 subject = { subject_id = owner, subject_type = "user" },
                 access_mask = ACCESS.NONE,
                 deny_mask = ACCESS.FULL,
             })
+            test.is_false(bad_downgrade.success == true)
+            local bad_downgrade2 = sa_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = owner, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_false(bad_downgrade2.success == true)
+
+            -- Site admin CAN close the component for its owner via deny_mask (omitting access_mask preserves FULL 15).
+            local closed = sa_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
             test.is_true(closed.success == true, tostring(closed.error))
             test.is_false(open_service(owner):get({ component_id = child }).success == true)
             test.is_false(open_service(owner):list_access({ component_id = child }).success == true)
+            local while_closed = sa_svc:list_access({ component_id = child })
+            local owner_closed_row = find_row(while_closed.access, owner, "user")
+            test.not_nil(owner_closed_row)
+            test.eq(owner_closed_row.access_mask, ACCESS.FULL)
+            test.eq(owner_closed_row.deny_mask, ACCESS.FULL)
 
-            -- Site admin still retains full governance and can reopen it for the owner.
+            -- Site admin clears deny_mask (omitting access_mask) -> owner immediately regains preserved FULL access!
             local reopened = sa_svc:grant_subtree({
                 root_component_id = child,
                 subject = { subject_id = owner, subject_type = "user" },
-                access_mask = ACCESS.FULL,
                 deny_mask = ACCESS.NONE,
             })
             test.is_true(reopened.success == true, tostring(reopened.error))
@@ -441,31 +464,207 @@ local function define_tests()
             test.eq(restored.access_level, ACCESS.FULL)
         end)
 
-        test.it("confined identity (access_filter) and maintenance actor cannot exercise component.access.admin override", function()
+        test.it("partial deny with omitted access_mask preserves existing direct access_mask instead of zeroing it", function()
+            local owner = "pres-owner-" .. suffix
+            local target = "pres-target-" .. suffix
+            local cid = register_as(owner, nil, "pres-item")
+            local owner_svc = open_service(owner)
+
+            -- Direct FULL (15) grant on target.
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            -- Apply partial deny (WRITE = 2) with access_mask OMITTED -> preserves direct access_mask = 15!
+            local res = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.WRITE,
+            })
+            test.is_true(res.success == true, tostring(res.error))
+
+            local target_svc = open_service(target)
+            local read_ctx = target_svc:get_access_context({ component_id = cid, access_mask = ACCESS.READ })
+            test.is_true(read_ctx.success == true)
+            -- 15 & ~2 = 13 (READ + DELETE + ADMIN; WRITE denied) — NOT 0!
+            test.eq(read_ctx.access_level, ACCESS.FULL - ACCESS.WRITE)
+            test.is_false(target_svc:get_access_context({ component_id = cid, access_mask = ACCESS.WRITE }).success == true)
+
+            -- Verify stored row kept access_mask = 15, deny_mask = 2.
+            local listed = owner_svc:list_access({ component_id = cid })
+            local row = find_row(listed.access, target, "user")
+            test.not_nil(row)
+            test.eq(row.access_mask, ACCESS.FULL)
+            test.eq(row.deny_mask, ACCESS.WRITE)
+
+            -- Clear deny_mask = 0 (omitting access_mask) -> restores FULL (15)!
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            }).success)
+            local restored = target_svc:get_access_context({ component_id = cid, access_mask = ACCESS.READ })
+            test.is_true(restored.success == true)
+            test.eq(restored.access_level, ACCESS.FULL)
+        end)
+
+        test.it("owner email alias cannot bypass owner protection on HTTP share_component or direct service bindings", function()
+            -- In share_directory_stub.lua, "member@northwind.example" resolves to "northwind-member-id".
+            local owner_canonical = "northwind-member-id"
+            local co_admin = "alias-coadmin-" .. suffix
+            local cid = register_as(owner_canonical, nil, "alias-item")
+
+            test.is_true(open_service(owner_canonical):grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = co_admin, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            local co_svc = open_service(co_admin)
+            -- Direct service bindings reject email alias targeting owner.
+            local direct_deny = co_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "member@northwind.example", subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_false(direct_deny.success == true)
+            local direct_revoke = co_svc:revoke_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "member@northwind.example", subject_type = "user" },
+            })
+            test.is_false(direct_revoke.success == true)
+
+            -- HTTP share_component also rejects email alias targeting owner (400).
+            local captured: { status: integer?, body: any } = {}
+            local encoded_body = assert(json.encode({
+                subject_id = "member@northwind.example",
+                subject_type = "user",
+                action = "deny",
+            }))
+            local runtime = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function()
+                    return {
+                        param = function(_, key) return key == "id" and cid or nil end,
+                        body = function() return encoded_body, nil end,
+                    }
+                end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, s) captured.status = s end,
+                        write_json = function(_, v) captured.body = v end,
+                    }
+                end,
+            }
+            local comp_dep = {
+                ACCESS = ACCESS,
+                validate_access = function(target_id, req_mask)
+                    local res = co_svc:get_access_context({ component_id = target_id, access_mask = req_mask })
+                    if res and res.success then return res.access_level, nil end
+                    return 0, errors.new({ kind = errors.PERMISSION_DENIED, message = tostring(res and res.error) })
+                end,
+                list_access = function(target_id)
+                    local res = co_svc:list_access({ component_id = target_id })
+                    return res.access, res.owner, nil, res.inherited_grants
+                end,
+                get_service = function() return co_svc, nil end,
+            }
+            share_api.new({
+                http = runtime,
+                component = comp_dep,
+                security = {
+                    actor = function() return { id = function() return co_admin end, meta = function() return {} end } end,
+                    can = function() return false end,
+                },
+            }).handler()
+            test.eq(captured.status, 400)
+            test.is_false(captured.body.success)
+            test.contains(tostring(captured.body.error or ""), "owner")
+        end)
+
+        test.it("child-only admin does not receive hidden ancestor source_component_id in inherited_grants", function()
+            local owner = "anc-owner-" .. suffix
+            local child_admin = "anc-child-admin-" .. suffix
+            local grp = "anc-grp-" .. suffix
+            local parent = register_as(owner, nil, "anc-parent")
+            local child = register_as(owner, parent, "anc-child")
+
+            local owner_svc = open_service(owner)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = parent,
+                subject = { subject_id = grp, subject_type = "group" },
+                access_mask = ACCESS.READ,
+            }).success)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = child_admin, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            -- child_admin has ZERO access on parent -> inherited_grants omits source_component_id!
+            local listed = open_service(child_admin):list_access({ component_id = child })
+            test.is_true(listed.success == true, tostring(listed.error))
+            local inh = find_row(listed.inherited_grants, grp, "group")
+            test.not_nil(inh)
+            test.is_true(inh.inherited == true)
+            test.is_nil(inh.source_component_id)
+
+            -- Once child_admin gains READ on parent, source_component_id is revealed.
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = parent,
+                subject = { subject_id = child_admin, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            }).success)
+            local listed2 = open_service(child_admin):list_access({ component_id = child })
+            local inh2 = find_row(listed2.inherited_grants, grp, "group")
+            test.not_nil(inh2)
+            test.eq(inh2.source_component_id, parent)
+        end)
+
+        test.it("confined, delegated, group, service, and maintenance actors cannot exercise component.access.admin override", function()
             local owner = "conf-owner-" .. suffix
             local cid = register_as(owner, nil, "conf-item")
 
-            local confined_svc = open_service("conf-operator-" .. suffix, {}, site_admin_scope(), {
-                access_filter = { prefixes = { "/nonexistent/" } },
-            })
-            test.is_false(confined_svc:list_access({ component_id = cid }).success == true)
-            test.is_false(confined_svc:grant_subtree({
-                root_component_id = cid,
-                subject = { subject_id = "conf-other-" .. suffix, subject_type = "user" },
-                access_mask = ACCESS.READ,
-            }).success == true)
-            test.is_false(confined_svc:revoke_subtree({
-                root_component_id = cid,
-                subject = { subject_id = owner, subject_type = "user" },
-            }).success == true)
+            local confined_metas: { any } = {
+                { "table access_filter", { access_filter = { prefixes = { "/nonexistent/" } } } },
+                { "non-table access_filter", { access_filter = true } },
+                { "credential_id", { credential_id = "cred-1" } },
+                { "link_id", { link_id = "link-1" } },
+                { "component_id", { component_id = cid } },
+                { "execution_identity", { execution_identity = "v2" } },
+            }
+            for _, entry in ipairs(confined_metas) do
+                local svc = open_service("conf-op-" .. suffix, {}, site_admin_scope(), entry[2])
+                test.is_false(svc:list_access({ component_id = cid }).success == true, entry[1] .. " list_access")
+                test.is_false(svc:grant_subtree({
+                    root_component_id = cid,
+                    subject = { subject_id = "conf-other-" .. suffix, subject_type = "user" },
+                    access_mask = ACCESS.READ,
+                }).success == true, entry[1] .. " grant_subtree")
+                test.is_false(svc:revoke_subtree({
+                    root_component_id = cid,
+                    subject = { subject_id = owner, subject_type = "user" },
+                }).success == true, entry[1] .. " revoke_subtree")
+            end
 
-            local maint_svc = open_service("system:test.maintenance", {}, site_admin_scope())
-            test.is_false(maint_svc:list_access({ component_id = cid }).success == true)
-            test.is_false(maint_svc:grant_subtree({
-                root_component_id = cid,
-                subject = { subject_id = "conf-other-" .. suffix, subject_type = "user" },
-                access_mask = ACCESS.READ,
-            }).success == true)
+            for _, non_user in ipairs({
+                "system:lifecycle",
+                "system:test.maintenance",
+                "principal:group:grp-" .. suffix,
+                "principal:service:svc-" .. suffix,
+            }) do
+                local svc = open_service(non_user, {}, site_admin_scope())
+                test.is_false(svc:list_access({ component_id = cid }).success == true, non_user .. " list_access")
+                test.is_false(svc:grant_subtree({
+                    root_component_id = cid,
+                    subject = { subject_id = "conf-other-" .. suffix, subject_type = "user" },
+                    access_mask = ACCESS.READ,
+                }).success == true, non_user .. " grant_subtree")
+            end
         end)
 
         -- ─── Bug #4: Share-Bypass via Move (set_placement) ───────────────
@@ -770,6 +969,23 @@ local function define_tests()
                 subject = { subject_id = "phantom-user-" .. suffix, subject_type = "user" },
             })
             test.is_true(rev_phantom.success == true, tostring(rev_phantom.error))
+
+            -- Unauthorized caller gets identical PERMISSION_DENIED for real, phantom, and unknown-email subjects
+            -- (caller authorization runs BEFORE directory existence probes).
+            local stranger_svc = open_service("phantom-stranger-" .. suffix)
+            for _, subj in ipairs({
+                { subject_id = "real-user-" .. suffix, subject_type = "user" },
+                { subject_id = "phantom-user-" .. suffix, subject_type = "user" },
+                { subject_id = "unknown@northwind.example", subject_type = "user" },
+            }) do
+                local denied = stranger_svc:grant_subtree({
+                    root_component_id = cid,
+                    subject = subj,
+                    access_mask = ACCESS.READ,
+                })
+                test.is_false(denied.success == true)
+                test.eq(denied.kind, errors.PERMISSION_DENIED, subj.subject_id)
+            end
         end)
     end)
 end

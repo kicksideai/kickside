@@ -72,16 +72,43 @@ local function handle(request_dto)
     if reaching_err then
         return envelope.from_error(reaching_err)
     end
+    local ancestor_seen: { [string]: boolean } = {}
+    local ancestor_ids: { string } = {}
+    for _, row in ipairs(reaching or {}) do
+        if row.component_id ~= request_dto.component_id and not ancestor_seen[row.component_id] then
+            ancestor_seen[row.component_id] = true
+            ancestor_ids[#ancestor_ids + 1] = row.component_id
+        end
+    end
+    local readable_ancestors: { [string]: boolean } = {}
+    if not is_site_admin and #ancestor_ids > 0 then
+        local visible, visible_err = component_reader.new()
+            :with_user(user_id)
+            :with_components(ancestor_ids)
+            :with_access_mask(ops.ACCESS.READ)
+            :include_options({ meta = false, private_context = false })
+            :all()
+        if visible_err then
+            return envelope.from_error(visible_err)
+        end
+        for _, comp in ipairs(visible or {}) do
+            readable_ancestors[comp.component_id] = true
+        end
+    end
     local inherited_grants = {}
     for _, row in ipairs(reaching or {}) do
         if row.component_id ~= request_dto.component_id then
-            inherited_grants[#inherited_grants + 1] = {
-                source_component_id = row.component_id,
+            local entry: { [string]: any } = {
                 subject_id = row.subject_id,
                 subject_type = row.subject_type,
                 access_mask = row.access_mask,
                 deny_mask = row.deny_mask or 0,
+                inherited = true,
             }
+            if is_site_admin or readable_ancestors[row.component_id] then
+                entry.source_component_id = row.component_id
+            end
+            inherited_grants[#inherited_grants + 1] = entry
         end
     end
 

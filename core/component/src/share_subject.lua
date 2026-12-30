@@ -69,7 +69,7 @@ function M.verify_exists(subject_id: string, subject_type: string): error?
     return nil
 end
 
-function M.normalize(subject)
+function M.validate_shape(subject: any): (string?, string?, error?)
     if type(subject) ~= "table" then
         return nil, nil, errors.new({message = "subject must be a table with subject_id", kind = errors.INVALID, retryable = false,
             details = {code = "component_share_subject_invalid", field = "subject"}})
@@ -83,6 +83,25 @@ function M.normalize(subject)
     if type_err then
         return nil, nil, type_err
     end
+    return subject_id, subject_type, nil
+end
+
+-- Resolve an email user alias (which already checks existence once) or verify
+-- non-email user/group existence once when verify_existence is true.
+function M.resolve_subject(subject_id: string, subject_type: string, verify_existence: boolean?): (string?, error?)
+    if subject_type == "user" and subject_id:find("@", 1, true) then
+        return M.resolve(subject_id, subject_type)
+    end
+    if verify_existence == true then
+        local exists_err = M.verify_exists(subject_id, subject_type)
+        if exists_err then return nil, exists_err end
+    end
+    return subject_id, nil
+end
+
+function M.normalize(subject)
+    local subject_id, subject_type, shape_err = M.validate_shape(subject)
+    if shape_err or not subject_id or not subject_type then return nil, nil, shape_err end
     local canonical_id, resolve_err = M.resolve(subject_id, subject_type)
     if resolve_err or not canonical_id then return nil, nil, resolve_err end
     return canonical_id, subject_type, nil

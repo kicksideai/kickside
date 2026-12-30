@@ -16,8 +16,8 @@ local function handle(request_dto)
         return envelope.fail("root_component_id is required and must be a non-empty string", errors.INVALID)
     end
 
-    local subject_id, subject_type, subject_err = share_subject.normalize(request_dto.subject)
-    if subject_err or not subject_id then
+    local raw_subject_id, subject_type, subject_err = share_subject.validate_shape(request_dto.subject)
+    if subject_err or not raw_subject_id or not subject_type then
         if subject_err ~= nil then return envelope.from_error(subject_err) end
         return envelope.fail("subject identity is required", errors.INVALID)
     end
@@ -43,6 +43,13 @@ local function handle(request_dto)
         if not has_access and not site_admin then
             return nil, errors.new({kind = errors.PERMISSION_DENIED,
                 message = "Insufficient access to revoke on this subtree (ADMIN required)"})
+        end
+        local subject_id, resolve_err = share_subject.resolve_subject(raw_subject_id, subject_type, false)
+        if resolve_err or not subject_id then
+            return nil, resolve_err or errors.new({kind = errors.INVALID, message = "subject identity is required"})
+        end
+        if site_admin then
+            return ops.apply_subtree_access(tx, db, root_id, subject_id, 0, true, subject_type, { site_admin = true })
         end
         return ops.apply_subtree_access(tx, db, root_id, subject_id, 0, true, subject_type)
     end)

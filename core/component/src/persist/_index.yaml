@@ -101,6 +101,7 @@ entries:
     imports:
       component_types: kickside.component:types
       execution_identity: kickside.execution:execution_identity
+      access_policy: kickside.component:access_policy
 
   - name: component_reader
     kind: library.lua

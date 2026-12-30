@@ -257,11 +257,12 @@ type AccessGrant = {
 }
 
 type InheritedGrant = {
-    source_component_id: string,
+    source_component_id: string?,
     subject_id: string,
     subject_type: string,
     access_mask: integer,
     deny_mask: integer,
+    inherited: boolean?,
 }
 
 type UpdateOptions = {

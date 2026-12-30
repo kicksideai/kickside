@@ -17,21 +17,32 @@ local function handle(request_dto: any): any
         return envelope.fail("root_component_id is required and must be a non-empty string", errors.INVALID)
     end
 
-    local subject_id, subject_type, subject_err = share_subject.normalize(request_dto.subject)
-    if subject_err or not subject_id then
+    local raw_subject_id, subject_type, subject_err = share_subject.validate_shape(request_dto.subject)
+    if subject_err or not raw_subject_id or not subject_type then
         if subject_err ~= nil then return envelope.from_error(subject_err) end
         return envelope.fail("subject identity is required", errors.INVALID)
     end
 
+    local has_access_mask = request_dto.access_mask ~= nil
+    local has_deny_mask = request_dto.deny_mask ~= nil
     local deny_mask, deny_err = access_policy.normalize_deny_mask(request_dto.deny_mask, 0)
     if deny_err then
         return envelope.from_error(deny_err)
     end
 
-    local default_access = ((deny_mask :: integer) > 0) and 0 or nil
-    local access_mask, mask_err = access_policy.normalize_access_mask(request_dto.access_mask, default_access)
-    if mask_err then
-        return envelope.from_error(mask_err)
+    local preserve_access_mask = (not has_access_mask) and has_deny_mask
+    local access_mask: integer = 0
+    if has_access_mask then
+        local normalized_mask, mask_err = access_policy.normalize_access_mask(request_dto.access_mask)
+        if mask_err then
+            return envelope.from_error(mask_err)
+        end
+        access_mask = normalized_mask :: integer
+    elseif not has_deny_mask then
+        local _, mask_err = access_policy.normalize_access_mask(nil)
+        if mask_err then
+            return envelope.from_error(mask_err)
+        end
     end
 
     local actor = security.actor()
@@ -43,21 +54,13 @@ local function handle(request_dto: any): any
         return envelope.fail("Invalid actor ID", errors.PERMISSION_DENIED)
     end
 
-    -- Verify subject existence for non-maintenance callers (system boot provisioning
-    -- runs under declared framework maintenance actors before user/group tables exist).
     local is_maintenance = ops.is_maintenance_key and ops.is_maintenance_key(user_id) == true
-    if not is_maintenance then
-        local exists_err = share_subject.verify_exists(subject_id :: string, subject_type :: string)
-        if exists_err then
-            return envelope.from_error(exists_err)
-        end
-    end
 
     local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
         local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
         if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
         local site_admin = false
-        if (not has_access or (deny_mask :: integer) > 0) and ops.is_access_admin then
+        if (not has_access or (deny_mask :: integer) > 0 or preserve_access_mask) and ops.is_access_admin then
             local site_admin_err: error?
             site_admin, site_admin_err = ops.is_access_admin(user_id)
             if site_admin_err then return nil, errors.wrap(site_admin_err, "Failed to check site admin access") end
@@ -66,11 +69,19 @@ local function handle(request_dto: any): any
             return nil, errors.new({kind = errors.PERMISSION_DENIED,
                 message = "Insufficient access to grant on this subtree (ADMIN required)"})
         end
-        if (deny_mask :: integer) > 0 or site_admin then
-            return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask :: integer, false, subject_type,
-                { deny_mask = deny_mask :: integer, site_admin = site_admin })
+
+        -- Authorize caller BEFORE resolving/verifying subjects in the directory
+        -- so unauthorized callers cannot probe whether arbitrary principals exist.
+        local subject_id, resolve_err = share_subject.resolve_subject(raw_subject_id, subject_type, not is_maintenance)
+        if resolve_err or not subject_id then
+            return nil, resolve_err or errors.new({kind = errors.INVALID, message = "subject identity is required"})
         end
-        return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask :: integer, false, subject_type)
+
+        if (deny_mask :: integer) > 0 or site_admin or preserve_access_mask then
+            return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
+                { deny_mask = deny_mask :: integer, site_admin = site_admin, preserve_access_mask = preserve_access_mask })
+        end
+        return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type)
     end)
     if err then return envelope.from_error(err) end
 

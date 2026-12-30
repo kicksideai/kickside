@@ -1,4 +1,5 @@
 local component_types = require("component_types")
+local execution_identity = require("execution_identity")
 
 local M = {}
 
@@ -132,9 +133,10 @@ function M.subtract(allow: integer?, deny: integer?): integer
     return result
 end
 
--- Whether an authenticated HTTP/service actor is an unconfined user principal
--- holding the instance-wide component.access.admin capability.
-function M.is_site_admin_actor(security_mod: any, actor: any): (boolean, error?)
+-- Whether an authenticated actor is an unconfined, direct user principal
+-- holding the instance-wide component.access.admin capability. Matches the
+-- custody_inventory.authorize confinement invariants identically.
+function M.is_site_admin_actor(security_mod: any, actor: any, expected_actor_id: string?): (boolean, error?)
     if type(security_mod) ~= "table" or type(security_mod.can) ~= "function" then
         return false, nil
     end
@@ -149,16 +151,28 @@ function M.is_site_admin_actor(security_mod: any, actor: any): (boolean, error?)
     if type(actor_id) ~= "string" or actor_id == "" then
         return false, nil
     end
-    if actor_id:sub(1, 7) == "system:" or actor_id:sub(1, 16) == "principal:group:"
-        or actor_id:sub(1, 18) == "principal:service:" then
+    if expected_actor_id ~= nil and actor_id ~= expected_actor_id then
         return false, nil
     end
-    if type(actor.meta) == "function" then
-        local meta, meta_err = actor:meta()
-        if meta_err then return false, meta_err end
-        if type(meta) == "table" and type(meta.access_filter) == "table" then
-            return false, nil
-        end
+    if execution_identity.is_maintenance_key(actor_id) then
+        return false, nil
+    end
+    local principal, key_err = execution_identity.principal_of_key(actor_id)
+    if key_err or not principal or (principal :: any).kind ~= execution_identity.KIND.USER then
+        return false, nil
+    end
+    if type(actor.meta) ~= "function" then
+        return false, nil
+    end
+    local meta, meta_err = actor:meta()
+    if meta_err then return false, meta_err end
+    if type(meta) ~= "table"
+        or (meta :: any).access_filter ~= nil
+        or (meta :: any).credential_id ~= nil
+        or (meta :: any).link_id ~= nil
+        or (meta :: any).component_id ~= nil
+        or (meta :: any).execution_identity ~= nil then
+        return false, nil
     end
     local allowed, can_err = security_mod.can(component_types.ACCESS_ADMIN_ACTION, component_types.AUTHZ.COMPONENTS_RESOURCE)
     if can_err then return false, can_err end

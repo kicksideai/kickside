@@ -29,6 +29,7 @@
 local security = require("security")
 local component_types = require("component_types")
 local execution_identity = require("execution_identity")
+local access_policy = require("access_policy")
 local contract = require("contract")
 
 local M = {}
@@ -290,35 +291,26 @@ function M.access_filter(user_id: any, resolved_actor: any?): ({ string }?, erro
     return prefixes, nil
 end
 
--- Whether actor_id is an unconfined user principal whose frame holds the
--- instance-wide component.access.admin capability on AUTHZ.COMPONENTS_RESOURCE.
+-- Whether actor_id is an unconfined, direct user principal whose frame holds
+-- the instance-wide component.access.admin capability on AUTHZ.COMPONENTS_RESOURCE.
 function M.is_access_admin(actor_id: any, resolved_actor: any?): (boolean, error?)
     if type(actor_id) ~= "string" or actor_id == "" then
         return false, nil
     end
-    if execution_identity.is_maintenance_key(actor_id) then
-        return false, nil
-    end
-    local principal, key_err = execution_identity.principal_of_key(actor_id)
-    if key_err or not principal or (principal :: any).kind ~= execution_identity.KIND.USER then
-        return false, nil
-    end
-    local filter, filter_err = M.access_filter(actor_id, resolved_actor)
-    if filter_err then
-        return false, filter_err
-    end
-    if filter ~= nil then
-        return false, nil
-    end
     local sec = security_module()
-    if type(sec) ~= "table" or type(sec.can) ~= "function" then
+    if type(sec) ~= "table" then
         return false, nil
     end
-    local allowed, can_err = sec.can(component_types.ACCESS_ADMIN_ACTION, component_types.AUTHZ.COMPONENTS_RESOURCE)
-    if can_err then
-        return false, can_err
+    local actor = resolved_actor
+    if actor == nil then
+        local actor_err: error?
+        actor, actor_err = sec.actor()
+        if actor_err then return false, snapshot_failure(actor_err) end
     end
-    return allowed == true, nil
+    if actor == nil then
+        return false, nil
+    end
+    return access_policy.is_site_admin_actor(sec, actor, actor_id)
 end
 
 -- Build a parameterized "?,?,..." placeholder string for a subject list.

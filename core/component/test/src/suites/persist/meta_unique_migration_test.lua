@@ -3,6 +3,7 @@ local sql = require("sql")
 local funcs = require("funcs")
 local uuid = require("uuid")
 local json = require("json")
+local access_ops = require("access_ops")
 
 local DATABASE = "app:metadata_migration_db"
 local PREFIX = "kickside.component.migrations:"
@@ -143,35 +144,64 @@ local function define_tests()
             db:release()
         end)
 
-        test.it("adds explicit deny_mask on upgrade from pre-22 access table with default 0, check constraint, and idempotency", function()
+        test.it("canonicalize_email_grants works both before and after 22_explicit_deny adds deny_mask", function()
             test.eq(migrate("01_create_components_table").failed, 0)
             test.eq(migrate("03_create_component_access_table").failed, 0)
             local db = assert(sql.get(DATABASE))
             local cid = uuid.v7()
-            local aid = uuid.v7()
-            execute(db, "INSERT INTO kickside_components(component_id,impl_id,position) VALUES ($1,'test:deny_mig','n')", { cid })
-            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,inherited,subject_type) VALUES ($1,'existing-user',$2,$3,3,0,'user')",
-                { aid, cid, tostring(cid) })
+            local email_aid = uuid.v7()
+            execute(db, "INSERT INTO kickside_components(component_id,impl_id,position) VALUES ($1,'test:email_mig','n')", { cid })
+            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,inherited,subject_type) VALUES ($1,'alice@example.com',$2,$3,3,0,'user')",
+                { email_aid, cid, tostring(cid) })
+
+            -- Pre-22 migration replay (e.g. users:10_canonical_email_grants running before 22_explicit_deny).
+            local ok_pre, err_pre = access_ops.canonicalize_email_grants(db, function(sid)
+                if sid == "alice@example.com" then return "alice-canonical-id", nil end
+                return nil, nil
+            end)
+            test.is_nil(err_pre, tostring(err_pre))
+            test.is_true(ok_pre)
+            local pre_rows, pre_qerr = db:query("SELECT subject_id, access_mask FROM kickside_component_access WHERE component_id = $1", { cid })
+            test.is_nil(pre_qerr)
+            test.eq(#pre_rows, 1)
+            test.eq(pre_rows[1].subject_id, "alice-canonical-id")
+            test.eq(tonumber(pre_rows[1].access_mask), 3)
 
             -- Upgrade: apply 22_explicit_deny on top of pre-22 table.
             test.eq(migrate("22_explicit_deny").failed, 0)
-            local existing, read_err = db:query("SELECT access_mask, deny_mask FROM kickside_component_access WHERE access_id = $1", { aid })
+            local existing, read_err = db:query("SELECT access_mask, deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
             test.is_nil(read_err)
             test.eq(#existing, 1)
             test.eq(tonumber(existing[1].access_mask), 3)
             test.eq(tonumber(existing[1].deny_mask), 0)
 
+            -- Post-22 canonicalization preserves and bitwise-ORs both access_mask and deny_mask.
+            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,deny_mask,inherited,subject_type) VALUES ($1,'alice-alias@example.com',$2,$3,4,2,0,'user')",
+                { uuid.v7(), cid, tostring(cid) })
+            local ok_post, err_post = access_ops.canonicalize_email_grants(db, function(sid)
+                if sid == "alice-alias@example.com" then return "alice-canonical-id", nil end
+                return nil, nil
+            end)
+            test.is_nil(err_post, tostring(err_post))
+            test.is_true(ok_post)
+            local merged, merge_qerr = db:query("SELECT subject_id, access_mask, deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
+            test.is_nil(merge_qerr)
+            test.eq(#merged, 1)
+            test.eq(merged[1].subject_id, "alice-canonical-id")
+            test.eq(tonumber(merged[1].access_mask), 7)
+            test.eq(tonumber(merged[1].deny_mask), 2)
+
             -- CHECK (deny_mask >= 0 AND deny_mask <= 15) rejects out-of-range values on both engines.
-            local _, neg_err = db:execute("UPDATE kickside_component_access SET deny_mask = -1 WHERE access_id = $1", { aid })
+            local _, neg_err = db:execute("UPDATE kickside_component_access SET deny_mask = -1 WHERE component_id = $1", { cid })
             test.not_nil(neg_err)
-            local _, high_err = db:execute("UPDATE kickside_component_access SET deny_mask = 16 WHERE access_id = $1", { aid })
+            local _, high_err = db:execute("UPDATE kickside_component_access SET deny_mask = 16 WHERE component_id = $1", { cid })
             test.not_nil(high_err)
 
             -- Valid deny_mask persists across idempotent re-run of 22_explicit_deny.
-            execute(db, "UPDATE kickside_component_access SET deny_mask = 15 WHERE access_id = $1", { aid })
+            execute(db, "UPDATE kickside_component_access SET deny_mask = 15 WHERE component_id = $1", { cid })
             execute(db, "DELETE FROM _migrations WHERE id = $1", { "22_explicit_deny" })
             test.eq(migrate("22_explicit_deny").failed, 0)
-            local after, after_err = db:query("SELECT deny_mask FROM kickside_component_access WHERE access_id = $1", { aid })
+            local after, after_err = db:query("SELECT deny_mask FROM kickside_component_access WHERE component_id = $1", { cid })
             test.is_nil(after_err)
             test.eq(tonumber(after[1].deny_mask), 15)
 

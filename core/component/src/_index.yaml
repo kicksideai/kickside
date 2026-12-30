@@ -281,6 +281,7 @@ entries:
     source: file://access_policy.lua
     imports:
       component_types: kickside.component:types
+      execution_identity: kickside.execution:execution_identity
 
   - name: envelope
     kind: library.lua

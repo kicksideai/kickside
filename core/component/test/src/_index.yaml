@@ -2427,6 +2427,7 @@ entries:
       contract: app:access_subject_native_fixture
       component_types: kickside.component:types
       execution_identity: kickside.execution:execution_identity
+      access_policy: kickside.component:access_policy
 
   - name: access_subject_native_test
     kind: function.lua

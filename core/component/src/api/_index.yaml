@@ -60,6 +60,7 @@ entries:
       http_errors: kickside.contract:http_errors
       component: kickside.component:component
       access_policy: kickside.component:access_policy
+      share_subject: kickside.component:share_subject
       http_context: kickside.component.api:http_context
     method: handler
 
