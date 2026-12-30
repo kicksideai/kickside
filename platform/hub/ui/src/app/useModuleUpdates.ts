@@ -1,6 +1,6 @@
 import { computed, getCurrentInstance, onUnmounted, ref, type Ref } from 'vue'
 import { on } from '@wippy-fe/proxy'
-import { keeperHub, KeeperHubError, type HubInstallBatchPlan, type HubInstallPlan } from '../keeper-hub.ts'
+import { keeperHub, KeeperHubError, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
 import {
@@ -305,15 +305,10 @@ async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyK
 }
 
 // Keeper answers `installed` when the new versions are in force and a restart completes them.
-async function applyUpdate(plan: HubInstallPlan | HubInstallBatchPlan): Promise<string | null> {
-  try {
-    await installPlanned(hub, plan)
-    return null
-  } catch (e: unknown) {
-    const details = e instanceof KeeperHubError ? e.details as { installed?: boolean } | undefined : undefined
-    if (details?.installed !== true) throw e
-    return errorMessage(e, 'update installed')
-  }
+function restartMessage(e: unknown): string {
+  const details = e instanceof KeeperHubError ? e.details as { installed?: boolean } | undefined : undefined
+  if (details?.installed !== true) throw e
+  return errorMessage(e, 'Restart the application to complete the update.')
 }
 
 function reportUpdated(message: string, restart: string | null) {
@@ -382,7 +377,12 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: [dep.component],
     })
-    const restart = await applyUpdate(planned)
+    let restart: string | null = null
+    try {
+      await installPlanned(hub, planned)
+    } catch (e: unknown) {
+      restart = restartMessage(e)
+    }
     moduleUpdated = true
     setUpdateInfo(dep.component, {
       status: 'updated',
@@ -514,7 +514,12 @@ async function updateAllAvailable() {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: pending.map(dep => dep.component),
     })
-    const restart = await applyUpdate(plan)
+    let restart: string | null = null
+    try {
+      await installPlanned(hub!, plan)
+    } catch (e: unknown) {
+      restart = restartMessage(e)
+    }
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
     reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, restart)
