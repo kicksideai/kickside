@@ -1,5 +1,5 @@
 import { u as dr, a as xr, W as ur, P as vr } from "./wc-runtime-Bo5yC9Bh.js";
-import { defineComponent as gr, computed as J, ref as l, useId as mr, watch as Q, onMounted as hr, openBlock as t, createBlock as B, unref as m, withKeys as br, withModifiers as X, withCtx as Y, createElementVNode as i, createVNode as z, normalizeClass as E, createTextVNode as M, createElementBlock as n, Fragment as P, renderList as L, createCommentVNode as d, toDisplayString as x, nextTick as fr } from "vue";
+import { defineComponent as gr, computed as J, ref as l, useId as mr, watch as Q, onMounted as hr, openBlock as t, createBlock as B, unref as m, withKeys as br, withModifiers as X, withCtx as Y, createElementVNode as i, createVNode as z, normalizeClass as E, createTextVNode as M, createElementBlock as n, Fragment as N, renderList as L, createCommentVNode as d, toDisplayString as x, nextTick as fr } from "vue";
 import { Icon as k } from "@iconify/vue";
 import { api as V, host as K, define as kr } from "@wippy-fe/proxy";
 import { s as wr, e as yr } from "./errMsg-_IkyNJO0.js";
@@ -7,7 +7,7 @@ import { _ as _r, r as zr } from "./PrincipalPicker.vue_vue_type_script_setup_tr
 const Cr = {
   class: "kxs-head-ico",
   "aria-hidden": "true"
-}, jr = { class: "kxs-head-text" }, Sr = { class: "kxs-title" }, Er = ["title"], Mr = { class: "kxs" }, $r = { class: "kxs-add" }, Nr = { class: "kxs-pick" }, Pr = ["disabled"], Ir = {
+}, jr = { class: "kxs-head-text" }, Sr = { class: "kxs-title" }, Er = ["title"], Mr = { class: "kxs" }, Pr = { class: "kxs-add" }, $r = { class: "kxs-pick" }, Nr = ["disabled"], Ir = {
   key: 0,
   class: "kxs-caps-new",
   role: "group",
@@ -68,7 +68,7 @@ const Cr = {
     function er(r) {
       return h(r.access_mask, I.value) ? b.value.filter((a) => h(a.access_mask, I.value)).length <= 1 : !1;
     }
-    const $ = l(!1), y = l(""), b = l([]);
+    const P = l(!1), y = l(""), b = l([]);
     function tr(r) {
       return r.includes(":") && !r.includes("@");
     }
@@ -98,7 +98,7 @@ const Cr = {
         b.value = [];
         return;
       }
-      $.value = !0, y.value = "";
+      P.value = !0, y.value = "";
       try {
         const { data: a } = await V.get(r), o = a?.success ? a.access || [] : [], p = a?.owner, s = o.map((e) => {
           const g = e.subject_id || e.user_id || e.id, c = e.subject_type || (tr(g) ? "group" : "user");
@@ -120,10 +120,10 @@ const Cr = {
       } catch (a) {
         b.value = [], y.value = A(a, "could not load access");
       } finally {
-        $.value = !1;
+        P.value = !1;
       }
     }
-    const j = l(!0), N = l(!1);
+    const j = l(!0), $ = l(!1);
     Q(j, (r) => {
       r || O("close", void 0);
     });
@@ -173,18 +173,19 @@ const Cr = {
       const { share_url: a, resource_id: o, title: p } = u.value;
       if (r.owner || !a) return;
       const s = p?.trim() || o, f = s ? `“${s}”` : "this resource";
-      N.value = !0;
+      $.value = !0;
       try {
         await fr(), await K.confirm({
           header: "Remove access",
           message: `Remove ${r.label}’s access to ${f}?`,
           acceptLabel: "Remove access",
           rejectLabel: "Cancel",
-          acceptClass: "p-button-danger kxs-revoke-accept",
+          acceptProps: { severity: "danger" },
+          rejectProps: { severity: "secondary", outlined: !0 },
           defaultFocus: "reject"
         }) && j.value && u.value.share_url === a && await U(r.id, r.type, 0, !0);
       } finally {
-        N.value = !1;
+        $.value = !1;
       }
     }
     return (r, a) => (t(), B(m(wr), {
@@ -193,8 +194,8 @@ const Cr = {
       modal: "",
       "dismissable-mask": !0,
       "close-on-escape": !1,
-      "append-to": N.value ? "self" : "body",
-      "auto-z-index": !N.value,
+      "append-to": $.value ? "self" : "body",
+      "auto-z-index": !$.value,
       style: { width: "560px", maxWidth: "calc(100vw - 32px)" },
       pt: { header: { class: "kxs-dialog-head" }, content: { class: "kxs-dialog-content" } },
       "aria-label": "Share",
@@ -211,7 +212,7 @@ const Cr = {
         i("div", jr, [
           i("div", Sr, [
             a[3] || (a[3] = M("Share", -1)),
-            u.value.title ? (t(), n(P, { key: 0 }, [
+            u.value.title ? (t(), n(N, { key: 0 }, [
               a[2] || (a[2] = i("span", {
                 class: "kxs-title-sep",
                 "aria-hidden": "true"
@@ -232,8 +233,8 @@ const Cr = {
             onClick: a[0] || (a[0] = X(() => {
             }, ["stop"]))
           }, [
-            i("div", $r, [
-              i("div", Nr, [
+            i("div", Pr, [
+              i("div", $r, [
                 (t(), B(_r, {
                   key: q.value,
                   kinds: "user,group",
@@ -252,10 +253,10 @@ const Cr = {
                   "aria-hidden": "true"
                 }, null, 8, ["icon", "class"]),
                 a[5] || (a[5] = M(" Share ", -1))
-              ], 8, Pr)
+              ], 8, Nr)
             ]),
             w.value.length ? (t(), n("div", Ir, [
-              (t(!0), n(P, null, L(w.value, (o) => (t(), n("button", {
+              (t(!0), n(N, null, L(w.value, (o) => (t(), n("button", {
                 key: o.key,
                 type: "button",
                 class: E(["kxs-cap kxs-cap-card", h(v.value, o.bit) && "kxs-cap-on"]),
@@ -290,9 +291,9 @@ const Cr = {
           i("div", Or, [
             i("div", Tr, [
               a[6] || (a[6] = i("div", { class: "kxs-list-head" }, "People with access", -1)),
-              !$.value && b.value.length ? (t(), n("span", Dr, x(b.value.length), 1)) : d("", !0)
+              !P.value && b.value.length ? (t(), n("span", Dr, x(b.value.length), 1)) : d("", !0)
             ]),
-            $.value ? (t(), n("div", Fr, [
+            P.value ? (t(), n("div", Fr, [
               z(m(k), {
                 icon: "tabler:loader-2",
                 class: "spin",
@@ -300,7 +301,7 @@ const Cr = {
               }),
               a[7] || (a[7] = M(" Loading…", -1))
             ])) : b.value.length ? (t(), n("div", qr, [
-              (t(!0), n(P, null, L(b.value, (o) => (t(), n("div", {
+              (t(!0), n(N, null, L(b.value, (o) => (t(), n("div", {
                 key: o.type + ":" + o.id,
                 class: E(["kxs-row", o.owner && "kxs-row-owner"])
               }, [
@@ -330,7 +331,7 @@ const Cr = {
                   }, x(o.sublabel), 9, Yr)) : d("", !0)
                 ]),
                 i("div", Zr, [
-                  (t(!0), n(P, null, L(w.value, (p) => (t(), n("button", {
+                  (t(!0), n(N, null, L(w.value, (p) => (t(), n("button", {
                     key: p.key,
                     type: "button",
                     class: E(["kxs-cap kxs-cap-sm", [h(o.access_mask, p.bit) && "kxs-cap-on", o.owner && "kxs-cap-locked"]]),

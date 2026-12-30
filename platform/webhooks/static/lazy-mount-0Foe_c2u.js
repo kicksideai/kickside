@@ -1,5 +1,5 @@
-import { B as ne, s as _e, a as oe, L as Ie, b as R, v as V, c as Oe, U as Be, I as de, d as Te, e as Pe, r as xe, f as Re, g as Fe, R as He, h as Ve, i as Ue, C as Ne, j as We, S as Ke, _ as Ze, x as X, k as Ye, m as Xe, P as Ge } from "./wc-runtime-BQHcLGi8.js";
-import { openBlock as v, createElementBlock as k, mergeProps as $, createElementVNode as s, defineComponent as we, computed as N, withModifiers as G, Fragment as T, createTextVNode as O, toDisplayString as x, createCommentVNode as w, createVNode as g, unref as h, watch as qe, onBeforeUnmount as Je, resolveComponent as ue, resolveDirective as Qe, createBlock as F, withCtx as D, Transition as et, withDirectives as Y, renderSlot as B, normalizeClass as j, resolveDynamicComponent as ce, ref as A, vModelText as q, renderList as tt, createSlots as nt } from "vue";
+import { B as ne, s as _e, a as oe, L as Ie, b as R, v as V, c as Oe, U as Pe, I as de, d as Be, e as Te, r as xe, f as Re, g as Fe, R as He, h as Ve, i as Ue, C as Ne, j as We, S as Ke, _ as Ze, x as X, k as Ye, m as Xe, P as Ge } from "./wc-runtime-BQHcLGi8.js";
+import { openBlock as v, createElementBlock as k, mergeProps as $, createElementVNode as s, defineComponent as we, computed as N, withModifiers as G, Fragment as B, createTextVNode as O, toDisplayString as x, createCommentVNode as w, createVNode as g, unref as h, watch as qe, onBeforeUnmount as Je, resolveComponent as ue, resolveDirective as Qe, createBlock as F, withCtx as D, Transition as et, withDirectives as Y, renderSlot as P, normalizeClass as j, resolveDynamicComponent as ce, ref as A, vModelText as q, renderList as tt, createSlots as nt } from "vue";
 import { s as z, _ as ot } from "./WebhookCreate.vue_vue_type_script_setup_true_lang-R-emZFX0.js";
 import { on as it, host as I } from "@wippy-fe/proxy";
 import { Icon as S } from "@iconify/vue";
@@ -157,7 +157,7 @@ const vt = { key: 0 }, yt = /* @__PURE__ */ we({
       onKeydown: a[2] || (a[2] = G(() => {
       }, ["stop"]))
     }, [
-      n.value ? (v(), k(T, { key: 0 }, [
+      n.value ? (v(), k(B, { key: 0 }, [
         s("span", null, [
           a[3] || (a[3] = O("Deletion failed", -1)),
           e.state.deletion_job?.last_error ? (v(), k("span", vt, ": " + x(e.state.deletion_job.last_error), 1)) : w("", !0)
@@ -169,7 +169,7 @@ const vt = { key: 0 }, yt = /* @__PURE__ */ we({
           outlined: "",
           onClick: a[0] || (a[0] = G((i) => o.$emit("retry"), ["stop"]))
         })
-      ], 64)) : (v(), k(T, { key: 1 }, [
+      ], 64)) : (v(), k(B, { key: 1 }, [
         g(h(Se), {
           class: "component-deletion-spinner",
           "aria-label": "Deletion in progress"
@@ -218,10 +218,10 @@ function _t(e, t, n, o) {
     const C = {
       deleting_at: u?.state.deleting_at || b?.deleting_at || (/* @__PURE__ */ new Date()).toISOString(),
       deletion_job_id: p
-    }, P = new Set(u?.superseded);
+    }, T = new Set(u?.superseded);
     for (const L of [u?.state.deletion_job_id, b?.deletion_job_id])
-      L && L !== p && P.add(L);
-    i.set(f, { state: C, superseded: P }), b && (Object.assign(b, C), b.deletion_job = void 0);
+      L && L !== p && T.add(L);
+    i.set(f, { state: C, superseded: T }), b && (Object.assign(b, C), b.deletion_job = void 0);
   }
   const l = qe(() => e.value, (f, m = []) => {
     const b = f.filter((u) => !a.has(t(u)));
@@ -342,20 +342,20 @@ var De = {
   extends: oe
 };
 function Ot(e) {
-  return Rt(e) || Pt(e) || Tt(e) || Bt();
+  return Rt(e) || Tt(e) || Bt(e) || Pt();
 }
-function Bt() {
+function Pt() {
   throw new TypeError(`Invalid attempt to spread non-iterable instance.
 In order to be iterable, non-array objects must have a [Symbol.iterator]() method.`);
 }
-function Tt(e, t) {
+function Bt(e, t) {
   if (e) {
     if (typeof e == "string") return ee(e, t);
     var n = {}.toString.call(e).slice(8, -1);
     return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? ee(e, t) : void 0;
   }
 }
-function Pt(e) {
+function Tt(e) {
   if (typeof Symbol < "u" && e[Symbol.iterator] != null || e["@@iterator"] != null) return Array.from(e);
 }
 function Rt(e) {
@@ -455,7 +455,7 @@ var Kt = Vt.extend("focustrap", {
           if (y.type === "childList" && !t.contains(document.activeElement)) {
             var f = function(b) {
               var u = de(b) ? de(b, o.getComputedSelector(t.$_pfocustrap_focusableselector)) ? b : V(t, o.getComputedSelector(t.$_pfocustrap_focusableselector)) : V(b);
-              return Te(u) ? u : b.nextSibling && f(b.nextSibling);
+              return Be(u) ? u : b.nextSibling && f(b.nextSibling);
             };
             R(f(y.nextSibling));
           }
@@ -492,7 +492,7 @@ var Kt = Vt.extend("focustrap", {
     },
     createHiddenFocusableElements: function(t, n) {
       var o = this, a = n.value || {}, i = a.tabIndex, _ = i === void 0 ? 0 : i, l = a.firstFocusableSelector, y = l === void 0 ? "" : l, f = a.lastFocusableSelector, m = f === void 0 ? "" : f, b = function(C) {
-        return Be("span", {
+        return Pe("span", {
           class: "p-hidden-accessible p-hidden-focusable",
           tabIndex: _,
           role: "presentation",
@@ -512,7 +512,7 @@ function ve() {
   });
 }
 function ye() {
-  Pe({
+  Te({
     variableName: xe("scrollbar.width").name
   });
 }
@@ -1080,14 +1080,14 @@ function sn(e, t, n, o, a, i) {
             "aria-labelledby": i.ariaLabelledById,
             "aria-modal": e.modal,
             "data-p": i.dataP
-          }, e.ptmi("root")), [e.$slots.container ? B(e.$slots, "container", {
+          }, e.ptmi("root")), [e.$slots.container ? P(e.$slots, "container", {
             key: 0,
             closeCallback: i.close,
             maximizeCallback: function(m) {
               return i.maximize(m);
             },
             initDragCallback: i.initDrag
-          }) : (v(), k(T, {
+          }) : (v(), k(B, {
             key: 1
           }, [e.showHeader ? (v(), k("div", $({
             key: 0,
@@ -1096,7 +1096,7 @@ function sn(e, t, n, o, a, i) {
             onMousedown: t[0] || (t[0] = function() {
               return i.initDrag && i.initDrag.apply(i, arguments);
             })
-          }, e.ptm("header")), [B(e.$slots, "header", {
+          }, e.ptm("header")), [P(e.$slots, "header", {
             class: j(e.cx("title"))
           }, function() {
             return [e.header ? (v(), k("span", $({
@@ -1106,7 +1106,7 @@ function sn(e, t, n, o, a, i) {
             }, e.ptm("title")), x(e.header), 17, on)) : w("", !0)];
           }), s("div", $({
             class: e.cx("headerActions")
-          }, e.ptm("headerActions")), [e.maximizable ? B(e.$slots, "maximizebutton", {
+          }, e.ptm("headerActions")), [e.maximizable ? P(e.$slots, "maximizebutton", {
             key: 0,
             maximized: a.maximized,
             maximizeCallback: function(m) {
@@ -1125,7 +1125,7 @@ function sn(e, t, n, o, a, i) {
               "data-pc-group-section": "headericon"
             }), {
               icon: D(function(f) {
-                return [B(e.$slots, "maximizeicon", {
+                return [P(e.$slots, "maximizeicon", {
                   maximized: a.maximized
                 }, function() {
                   return [(v(), F(ce(i.maximizeIconComponent), $({
@@ -1135,7 +1135,7 @@ function sn(e, t, n, o, a, i) {
               }),
               _: 3
             }, 16, ["autofocus", "class", "onClick", "tabindex", "unstyled", "pt"])];
-          }) : w("", !0), e.closable ? B(e.$slots, "closebutton", {
+          }) : w("", !0), e.closable ? P(e.$slots, "closebutton", {
             key: 1,
             closeCallback: i.close
           }, function() {
@@ -1151,7 +1151,7 @@ function sn(e, t, n, o, a, i) {
               "data-pc-group-section": "headericon"
             }), {
               icon: D(function(f) {
-                return [B(e.$slots, "closeicon", {}, function() {
+                return [P(e.$slots, "closeicon", {}, function() {
                   return [(v(), F(ce(e.closeIcon ? "span" : "TimesIcon"), $({
                     class: [e.closeIcon, f.class]
                   }, e.ptm("pcCloseButton").icon), null, 16, ["class"]))];
@@ -1164,11 +1164,11 @@ function sn(e, t, n, o, a, i) {
             class: [e.cx("content"), e.contentClass],
             style: e.contentStyle,
             "data-p": i.dataP
-          }, ke(ke({}, e.contentProps), e.ptm("content"))), [B(e.$slots, "default")], 16, an), e.footer || e.$slots.footer ? (v(), k("div", $({
+          }, ke(ke({}, e.contentProps), e.ptm("content"))), [P(e.$slots, "default")], 16, an), e.footer || e.$slots.footer ? (v(), k("div", $({
             key: 1,
             ref: i.footerContainerRef,
             class: e.cx("footer")
-          }, e.ptm("footer")), [B(e.$slots, "footer", {}, function() {
+          }, e.ptm("footer")), [P(e.$slots, "footer", {}, function() {
             return [O(x(e.footer), 1)];
           })], 16)) : w("", !0)], 64))], 16, nn)), [[y, {
             disabled: !e.modal
@@ -1235,7 +1235,7 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
 }, Cn = { class: "kx-empty-ico" }, _n = { class: "kx-empty-sub" }, xn = { class: "kx-empty-actions" }, wn = {
   key: 3,
   class: "kx-grid"
-}, Sn = { class: "kx-card-head" }, $n = { class: "kx-ficon" }, Ln = { class: "kx-card-id" }, Dn = ["title", "aria-label", "disabled", "onClick"], En = { class: "kx-card-meta" }, jn = ["title"], zn = { class: "kx-card-actions" }, Mn = ["title"], An = { class: "kx-modal-head-icon" }, In = { class: "kx-modal-body" }, On = { class: "kx-modal-head-icon" }, Bn = { class: "kx-modal-head-text" }, Tn = { class: "kx-modal-head-title" }, Pn = { class: "kx-modal-head-sub" }, Rn = {
+}, Sn = { class: "kx-card-head" }, $n = { class: "kx-ficon" }, Ln = { class: "kx-card-id" }, Dn = ["title", "aria-label", "disabled", "onClick"], En = { class: "kx-card-meta" }, jn = ["title"], zn = { class: "kx-card-actions" }, Mn = ["title"], An = { class: "kx-modal-head-icon" }, In = { class: "kx-modal-body" }, On = { class: "kx-modal-head-icon" }, Pn = { class: "kx-modal-head-text" }, Bn = { class: "kx-modal-head-title" }, Tn = { class: "kx-modal-head-sub" }, Rn = {
   key: 0,
   class: "kx-modal-body"
 }, Fn = { class: "kx-field" }, Hn = { class: "wh-token" }, Vn = { class: "kx-field" }, Un = { class: "wh-token" }, Nn = { key: 0 }, Wn = { class: "wh-note" }, Kn = { class: "wh-facts" }, Zn = { class: "kx-field" }, Yn = ["disabled"], Xn = { class: "kx-field wh-schema" }, Gn = { class: "wh-schema-edit" }, qn = ["disabled"], Jn = {
@@ -1264,7 +1264,7 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
         c() && (o.value = !1);
       }
     }
-    function P(c) {
+    function T(c) {
       return "POST /api/public/hooks/" + c;
     }
     function L(c) {
@@ -1322,7 +1322,8 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
         icon: "tabler:ban",
         acceptLabel: "Revoke",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))
         try {
           await lt(c.webhook_id), I.toast({ severity: "success", summary: "Revoked", detail: c.label || c.webhook_id }), l.value?.webhook_id === c.webhook_id && H(), await C();
@@ -1345,7 +1346,8 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
         icon: "tabler:trash",
         acceptLabel: "Remove",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))
         try {
           await dt(c.webhook_id), Ae(c.webhook_id), I.toast({ severity: "success", summary: "Deletion accepted", detail: c.label || c.webhook_id }), l.value?.webhook_id === c.webhook_id && H(), await C();
@@ -1401,7 +1403,7 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
           }),
           r[9] || (r[9] = O(" Loading webhooks… ", -1))
         ])) : n.value.length ? u.value.length ? (v(), k("div", wn, [
-          (v(!0), k(T, null, tt(u.value, (d) => (v(), k("div", {
+          (v(!0), k(B, null, tt(u.value, (d) => (v(), k("div", {
             key: d.webhook_id,
             class: j(["kx-card", d.status === "revoked" && "is-revoked"])
           }, [
@@ -1505,8 +1507,8 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
             ]),
             s("div", {
               class: "kx-card-desc",
-              title: P(d.webhook_id)
-            }, x(P(d.webhook_id)), 9, Mn)
+              title: T(d.webhook_id)
+            }, x(T(d.webhook_id)), 9, Mn)
           ], 2))), 128))
         ])) : (v(), k("div", kn, [
           s("div", Cn, [
@@ -1641,15 +1643,15 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
               ])
             ]),
             s("dl", Kn, [
-              l.value.created_at ? (v(), k(T, { key: 0 }, [
+              l.value.created_at ? (v(), k(B, { key: 0 }, [
                 r[17] || (r[17] = s("dt", null, "Created", -1)),
                 s("dd", null, x(h(Ce)(l.value.created_at)), 1)
               ], 64)) : w("", !0),
-              l.value.last_used_at ? (v(), k(T, { key: 1 }, [
+              l.value.last_used_at ? (v(), k(B, { key: 1 }, [
                 r[18] || (r[18] = s("dt", null, "Last received", -1)),
                 s("dd", null, x(h(Ce)(l.value.last_used_at)), 1)
               ], 64)) : w("", !0),
-              L(l.value) > 0 ? (v(), k(T, { key: 2 }, [
+              L(l.value) > 0 ? (v(), k(B, { key: 2 }, [
                 r[19] || (r[19] = s("dt", null, "Used by", -1)),
                 s("dd", null, x(L(l.value)) + " automation" + x(L(l.value) === 1 ? "" : "s"), 1)
               ], 64)) : w("", !0)
@@ -1714,9 +1716,9 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
                 "aria-hidden": "true"
               })
             ]),
-            s("span", Bn, [
-              s("span", Tn, x(l.value.label || "Webhook"), 1),
-              s("span", Pn, x(P(l.value.webhook_id)), 1)
+            s("span", Pn, [
+              s("span", Bn, x(l.value.label || "Webhook"), 1),
+              s("span", Tn, x(T(l.value.webhook_id)), 1)
             ]),
             s("span", {
               class: j(["kx-chip kx-tag-sm", l.value.status === "active" ? "is-active" : "is-revoked"])
@@ -1783,4 +1785,4 @@ const dn = { class: "kx" }, un = { class: "kx-bar" }, cn = { class: "kx-count" }
 export {
   so as mountConfig
 };
-//# sourceMappingURL=lazy-mount-rIrmPOid.js.map
+//# sourceMappingURL=lazy-mount-0Foe_c2u.js.map

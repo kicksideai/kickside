@@ -46,7 +46,7 @@
   position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: flex-end;
   /* Keep the translated panel inside this viewport, including transformed hosts. */
   overflow: clip;
-  background: color-mix(in srgb, var(--p-text-color) 32%, transparent); backdrop-filter: blur(2px);
+  background: var(--p-mask-background); backdrop-filter: blur(2px);
 }
 .kx-drawer {
   width: min(560px, 100%); min-width: 0; box-sizing: border-box;
@@ -70,7 +70,7 @@
 /* Centered confirm modal. */
 .kx-modal-mask {
   position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 20px;
-  background: color-mix(in srgb, var(--p-text-color) 45%, transparent);
+  background: var(--p-mask-background);
 }
 .kx-modal {
   width: min(460px, 100%); background: var(--p-content-background); border: 1px solid var(--p-content-border-color);

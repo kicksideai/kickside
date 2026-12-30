@@ -13,7 +13,7 @@ class r extends o {
   }
   static get vueConfig() {
     return {
-      ...e(() => import("./lazy-mount-Ci0KeAFM.js").then((a) => a.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Uploads. Reload the page to try again.", timeout: 3e4 })
+      ...e(() => import("./lazy-mount-Dq0jJoA5.js").then((a) => a.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Uploads. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

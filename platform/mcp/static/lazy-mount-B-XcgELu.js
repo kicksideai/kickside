@@ -2446,7 +2446,8 @@ const eo = { class: "kx" }, oo = { class: "kx-head" }, ro = { class: "kx-head-ic
         icon: "tabler:trash",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))
         try {
           await Xe(y.credential_id), V.toast({ severity: "success", summary: "Deleted", detail: y.label || y.token_prefix }), await yt();
@@ -3109,4 +3110,4 @@ const eo = { class: "kx" }, oo = { class: "kx-head" }, ro = { class: "kx-head-ic
 export {
   $r as mountConfig
 };
-//# sourceMappingURL=lazy-mount-krFp6xQT.js.map
+//# sourceMappingURL=lazy-mount-B-XcgELu.js.map

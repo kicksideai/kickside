@@ -4354,7 +4354,8 @@ const ji = () => jn(), Ui = () => Un(), zi = { class: "kx" }, Vi = { class: "kx-
         icon: "tabler:trash",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }) && await In(m);
     }
     async function In(m) {
@@ -4741,4 +4742,4 @@ const ji = () => jn(), Ui = () => Un(), zi = { class: "kx" }, Vi = { class: "kx-
 export {
   Co as mountConfig
 };
-//# sourceMappingURL=lazy-mount-Ci0KeAFM.js.map
+//# sourceMappingURL=lazy-mount-Dq0jJoA5.js.map

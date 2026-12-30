@@ -285,7 +285,8 @@ async function askRemove(u: Upload) {
     icon: 'tabler:trash',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   await doRemove(u)

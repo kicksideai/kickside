@@ -1233,7 +1233,8 @@ const Jt = { class: "kx" }, Gt = { class: "kx-head" }, Qt = { class: "kx-head-ic
         icon: "tabler:trash",
         acceptLabel: "Delete",
         rejectLabel: "Cancel",
-        acceptClass: "p-button-danger"
+        acceptProps: { severity: "danger" },
+        rejectProps: { severity: "secondary", outlined: !0 }
       }))) {
         l(""), z.value = "";
         try {
@@ -1761,4 +1762,4 @@ const Jt = { class: "kx" }, Gt = { class: "kx-head" }, Qt = { class: "kx-head-ic
 export {
   Un as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DwKVIgkI.js.map
+//# sourceMappingURL=lazy-mount-CUkbL0Pq.js.map

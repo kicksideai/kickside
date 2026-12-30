@@ -12,7 +12,7 @@ class e extends t {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./lazy-mount-rIrmPOid.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Webhooks page. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./lazy-mount-0Foe_c2u.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the Webhooks page. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

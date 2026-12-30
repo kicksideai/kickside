@@ -21160,6 +21160,7 @@ const l4 = {
         header: "Restore as new draft",
         message: o4(a.value),
         rejectLabel: "Cancel",
+        rejectProps: { severity: "secondary", outlined: !0 },
         acceptLabel: "Create new draft",
         accept: () => {
           T();
@@ -26174,6 +26175,8 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
           header: "Delete step?",
           message: `Delete “${tt(oe.title, oe.ref)}” and its connections? You can undo this change.`,
           rejectLabel: "Cancel",
+          acceptProps: { severity: "danger" },
+          rejectProps: { severity: "secondary", outlined: !0 },
           acceptLabel: "Delete step",
           accept: fe
         });
@@ -26184,6 +26187,8 @@ const l6 = "What should flow here?", Gf = "e.g. use the first search result’s 
           header: `Delete ${oe.length} steps?`,
           message: `Delete ${oe.length} selected steps and their connections? You can undo this change.`,
           rejectLabel: "Cancel",
+          acceptProps: { severity: "danger" },
+          rejectProps: { severity: "secondary", outlined: !0 },
           acceptLabel: `Delete ${oe.length} steps`,
           accept: fe
         });
