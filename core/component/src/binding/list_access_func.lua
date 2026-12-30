@@ -35,6 +35,7 @@ local function handle(request_dto)
         return envelope.from_error(admin_err)
     end
 
+    local canonical_id = request_dto.component_id
     if is_site_admin then
         local comp, read_err = component_reader.new()
             :with_components(request_dto.component_id)
@@ -46,6 +47,7 @@ local function handle(request_dto)
         if not comp then
             return envelope.fail("component not found", errors.NOT_FOUND)
         end
+        canonical_id = comp.component_id or canonical_id
     else
         -- Resolve the actor's effective access on the component and require ADMIN. An
         -- absent component and a refused one answer alike, so existence stays hidden.
@@ -63,22 +65,25 @@ local function handle(request_dto)
         if not access_policy.has_all(comp.access_level or 0, ADMIN) then
             return envelope.fail("admin access required", errors.PERMISSION_DENIED)
         end
+        canonical_id = comp.component_id or canonical_id
     end
 
-    local access, err = ops.list_access(request_dto.component_id)
+    local access, err = ops.list_access(canonical_id)
     if err then
         return envelope.from_error(err)
     end
 
-    local reaching, reaching_err = ops.reaching_grants(request_dto.component_id)
+    local reaching, reaching_err = ops.reaching_grants(canonical_id)
     if reaching_err then
         return envelope.from_error(reaching_err)
     end
+    local target_id_lower = string.lower(tostring(canonical_id))
     local ancestor_seen: { [string]: boolean } = {}
     local ancestor_ids: { string } = {}
     for _, row in ipairs(reaching or {}) do
-        if row.component_id ~= request_dto.component_id and not ancestor_seen[row.component_id] then
-            ancestor_seen[row.component_id] = true
+        local row_cid_lower = string.lower(tostring(row.component_id))
+        if row_cid_lower ~= target_id_lower and not ancestor_seen[row_cid_lower] then
+            ancestor_seen[row_cid_lower] = true
             ancestor_ids[#ancestor_ids + 1] = row.component_id
         end
     end
@@ -94,12 +99,13 @@ local function handle(request_dto)
             return envelope.from_error(visible_err)
         end
         for _, comp in ipairs(visible or {}) do
-            readable_ancestors[comp.component_id] = true
+            readable_ancestors[string.lower(tostring(comp.component_id))] = true
         end
     end
     local inherited_grants = {}
     for _, row in ipairs(reaching or {}) do
-        if row.component_id ~= request_dto.component_id then
+        local row_cid_lower = string.lower(tostring(row.component_id))
+        if row_cid_lower ~= target_id_lower then
             local entry: { [string]: any } = {
                 subject_id = row.subject_id,
                 subject_type = row.subject_type,
@@ -108,7 +114,7 @@ local function handle(request_dto)
                 deny_by_admin = row.deny_by_admin == true,
                 inherited = true,
             }
-            if is_site_admin or readable_ancestors[row.component_id] then
+            if is_site_admin or readable_ancestors[row_cid_lower] then
                 entry.source_component_id = row.component_id
             end
             inherited_grants[#inherited_grants + 1] = entry
@@ -116,7 +122,7 @@ local function handle(request_dto)
     end
 
     -- Mark the owner so the UI can protect them. Match typed user subjects only.
-    local owner, owner_err = ops.component_owner(request_dto.component_id)
+    local owner, owner_err = ops.component_owner(canonical_id)
     if owner_err then
         return envelope.from_error(owner_err)
     end

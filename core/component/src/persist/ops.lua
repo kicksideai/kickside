@@ -148,6 +148,7 @@ return {
     dispatch = dispatch,
     check_user_access = access_ops.check_user_access,
     has_admin_access = access_ops.has_admin_access,
+    prepare_group_deny_check = access_ops.prepare_group_deny_check,
     is_access_admin = access_ops.is_access_admin,
     is_maintenance_key = access_ops.is_maintenance_key,
     effective_mask_query = access_ops.effective_mask_query,

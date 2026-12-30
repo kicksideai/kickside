@@ -161,6 +161,41 @@ local function directory_groups(user_id: string): ({ string }?, error?)
     return ((answer :: any).groups or {}) :: { string }, nil
 end
 
+-- directory_user_groups(user_id) -> live directory groups for a user, failing
+-- closed on directory faults while treating an unbound directory (NOT_FOUND)
+-- as an empty group list so standalone deployments without a users module work.
+function M.directory_user_groups(user_id: string): ({ string }?, error?)
+    if type(user_id) ~= "string" or user_id == "" then return {}, nil end
+    local def, def_err = contract.get(DIRECTORY_CONTRACT)
+    if def_err then
+        if errors.is(def_err, errors.NOT_FOUND) then return {}, nil end
+        return nil, errors.wrap(def_err, "principal directory unavailable")
+    end
+    if not def then return {}, nil end
+    local directory, open_err = (def :: any):open()
+    if open_err then
+        if errors.is(open_err, errors.NOT_FOUND) then return {}, nil end
+        return nil, errors.wrap(open_err, "principal directory open failed")
+    end
+    if not directory then return {}, nil end
+    local answer, call_err = (directory :: any):groups({ id = user_id })
+    if call_err then return nil, call_err end
+    if type(answer) ~= "table" then
+        return nil, (errors.new({ message = "principal directory groups response is invalid", kind = errors.UNAVAILABLE, retryable = true }) :: error)
+    end
+    if (answer :: any).active ~= true then return {}, nil end
+    local out: { string } = {}
+    local raw = (answer :: any).groups
+    if type(raw) == "table" then
+        for _, g in ipairs(raw) do
+            if type(g) == "string" and g ~= "" then
+                out[#out + 1] = g
+            end
+        end
+    end
+    return out, nil
+end
+
 -- Typed principal checks use live Users directory memberships, independently
 -- of the transport actor. Ordinary session ACLs use resolve's minted snapshot.
 function M.principal_subjects(principal: any): ({ Subject }, error?)

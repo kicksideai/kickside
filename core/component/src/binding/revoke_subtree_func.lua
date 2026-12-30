@@ -51,7 +51,7 @@ local function handle(request_dto)
         end
     end
 
-    local subject_id, resolve_err = share_subject.resolve_subject(raw_subject_id, subject_type, false)
+    local subject_id, resolve_err = share_subject.resolve_for_revoke(raw_subject_id, subject_type)
     if resolve_err or not subject_id then
         if resolve_err ~= nil then return envelope.from_error(resolve_err) end
         return envelope.fail("subject identity is required", errors.INVALID)

@@ -62,11 +62,15 @@ local function handle(request_dto: any): any
         return envelope.from_error(site_admin_err, "Failed to check site admin access")
     end
 
+    local preserve_deny_mask = not has_deny_mask
+
     -- External directory resolution/existence check runs OUTSIDE any transaction
     -- or tree lock, but AFTER a lightweight pre-tx authorization check so
     -- unauthorized callers cannot probe whether arbitrary principals exist.
+    local needs_group_deny_check = subject_type == "group" and not site_admin and not preserve_deny_mask and (deny_mask :: integer) > 0
     local needs_directory_rpc = (subject_type == "user" and raw_subject_id:find("@", 1, true) ~= nil)
         or (not is_maintenance and (subject_type == "user" or subject_type == "group"))
+        or needs_group_deny_check
     if needs_directory_rpc and not site_admin then
         local pre_allowed, pre_err = ops.has_admin_access(user_id, root_id)
         if pre_err then
@@ -83,6 +87,13 @@ local function handle(request_dto: any): any
         return envelope.fail("subject identity is required", errors.INVALID)
     end
 
+    local group_check: { denied_group_users: { [string]: boolean }, checked_owners: { [string]: boolean } }? = nil
+    if needs_group_deny_check then
+        local pre_group_check, group_err = ops.prepare_group_deny_check(root_id, subject_id :: string, deny_mask :: integer, user_id)
+        if group_err then return envelope.from_error(group_err) end
+        group_check = pre_group_check
+    end
+
     local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
         local lock_err = ops.lock_tree(tx)
         if lock_err then return nil, lock_err end
@@ -94,7 +105,6 @@ local function handle(request_dto: any): any
                 message = "Insufficient access to grant on this subtree (ADMIN required)"})
         end
 
-        local preserve_deny_mask = not has_deny_mask
         return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
             {
                 deny_mask = deny_mask :: integer,
@@ -102,6 +112,8 @@ local function handle(request_dto: any): any
                 preserve_access_mask = preserve_access_mask,
                 preserve_deny_mask = preserve_deny_mask,
                 actor_id = user_id,
+                denied_group_users = group_check and group_check.denied_group_users or nil,
+                checked_owners = group_check and group_check.checked_owners or nil,
             })
     end)
     if err then return envelope.from_error(err) end

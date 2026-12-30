@@ -37,29 +37,35 @@ function M.resolve(subject_id: string, subject_type: string): (string?, error?)
 end
 
 -- Resolve an email alias for a revoke operation without failing on deleted
--- users (exists == false): maps the email via directory:resolve if present,
--- falling back to the raw/resolved identifier so stale grants can be revoked.
+-- users (exists == false): when directory:resolve maps the email to a canonical
+-- user ID (principal.id ~= subject_id), return that canonical ID directly
+-- without requiring exists == true. When the directory echoes the raw email
+-- unchanged (unknown email), fall through to exists so unknown emails still
+-- return INVALID ("share subject does not exist").
 function M.resolve_for_revoke(subject_id: string, subject_type: string): (string?, error?)
     if subject_type ~= "user" or not subject_id:find("@", 1, true) then return subject_id, nil end
     local def, get_err = contract.get("kickside.contract:directory")
-    if get_err then
-        if errors.is(get_err, errors.NOT_FOUND) then return subject_id, nil end
-        return nil, directory_failure("principal directory is unavailable", get_err)
-    end
-    if not def then return subject_id, nil end
+    if get_err or not def then return nil, directory_failure("principal directory is unavailable", get_err) end
     local directory, open_err = def:open()
-    if open_err then
-        if errors.is(open_err, errors.NOT_FOUND) then return subject_id, nil end
-        return nil, directory_failure("principal directory does not open", open_err)
-    end
-    if not directory then return subject_id, nil end
+    if open_err or not directory then return nil, directory_failure("principal directory does not open", open_err) end
     local result, resolve_err = directory:resolve({ refs = { { type = "user", id = subject_id } } })
     if resolve_err then return nil, directory_failure("principal directory resolution fails", resolve_err) end
     local principal = type(result) == "table" and type(result.principals) == "table" and result.principals[1] or nil
-    if type(principal) == "table" and principal.type == "user" and type(principal.id) == "string" and principal.id ~= "" then
+    if type(principal) ~= "table" or principal.type ~= "user" or type(principal.id) ~= "string" or principal.id == "" then
+        return nil, directory_failure("principal directory returns no user identity", nil)
+    end
+    if principal.id ~= subject_id then
         return principal.id, nil
     end
-    return subject_id, nil
+    local exists, exists_err = directory:exists({ type = "user", id = principal.id })
+    if exists_err then return nil, directory_failure("principal directory existence check fails", exists_err) end
+    if type(exists) ~= "table" or type(exists.exists) ~= "boolean" then
+        return nil, directory_failure("principal directory returns no existence result", nil)
+    end
+    if not exists.exists then
+        return nil, errors.new({ message = "share subject does not exist", kind = errors.INVALID })
+    end
+    return principal.id, nil
 end
 
 -- Verify that a user or group subject exists in the principal directory when

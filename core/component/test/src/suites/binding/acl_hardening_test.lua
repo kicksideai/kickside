@@ -863,11 +863,15 @@ local function define_tests()
             test.eq(down_self.kind, errors.INVALID)
             test.contains(tostring(down_self.error or ""), "admin")
 
-            -- Group-level self-lockout: sole admin belongs to grp; denying ADMIN on grp must be rejected.
+            -- Group-level self-lockout: sole non-owner direct admin belongs to grp; denying ADMIN on grp must be rejected.
             local grp = "r4-self-grp-" .. suffix
-            local solo_owner = "r4-solo-grp-owner-" .. suffix
-            local solo_cid = register_as(solo_owner, nil, "r4-solo-grp-item")
-            local solo_svc = open_service(solo_owner, { grp })
+            local solo_admin = "r4-solo-grp-admin-" .. suffix
+            local solo_cid = register_as(solo_admin, nil, "r4-solo-grp-item")
+            local db2 = assert(sql.get("app:db"))
+            local _, solo_del_err = db2:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { solo_cid })
+            db2:release()
+            test.is_nil(solo_del_err)
+            local solo_svc = open_service(solo_admin, { grp })
             -- Also test when grp itself holds a direct ADMIN grant (must not count grp as another active admin!).
             test.is_true(solo_svc:grant_subtree({
                 root_component_id = solo_cid,
@@ -1488,6 +1492,234 @@ local function define_tests()
             test.is_true(revoke_deleted.body.success)
             test.eq(revoke_deleted.body.result.subject_id, "deleted-northwind-id")
             test.is_nil(find_row(owner_svc:list_access({ component_id = cid }).access, "deleted-northwind-id", "user"))
+
+            -- Direct component_service:revoke_subtree has full parity for deleted user email aliases!
+            local db2 = assert(sql.get("app:db"))
+            local _, ins_err2 = db2:execute(
+                "INSERT INTO kickside_component_access (access_id, subject_id, subject_type, component_id, source_component_id, access_mask, deny_mask, deny_by_admin, inherited)"
+                .. " VALUES ($1, 'deleted-northwind-id', 'user', $2, $3, 1, 0, 0, 0)",
+                { uuid.v7(), cid, cid })
+            db2:release()
+            test.is_nil(ins_err2)
+            local direct_rev = owner_svc:revoke_subtree({
+                root_component_id = cid,
+                subject = { subject_id = "deleted@northwind.example", subject_type = "user" },
+            })
+            test.is_true(direct_rev.success == true, tostring(direct_rev.error))
+            test.is_true(direct_rev.changes_made == true)
+            test.is_nil(find_row(owner_svc:list_access({ component_id = cid }).access, "deleted-northwind-id", "user"))
+        end)
+
+        test.it("clearing deny_mask = 0 never inserts a phantom (0, 0, 0) row and deletes pure deny-only rows", function()
+            local owner = "r5-phantom-own-" .. suffix
+            local target = "r5-phantom-tgt-" .. suffix
+            local sa = "r5-phantom-sa-" .. suffix
+            local cid = register_as(owner, nil, "r5-phantom-item")
+            local owner_svc = open_service(owner)
+
+            -- (a) Clearing a nonexistent deny inserts NO row and reports changes_made = false.
+            local noop = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(noop.success == true, tostring(noop.error))
+            test.is_false(noop.changes_made == true)
+            test.is_nil(find_row(owner_svc:list_access({ component_id = cid }).access, target, "user"))
+
+            -- Also verify an orphan component stays adoptable after a site-admin no-op deny clear.
+            local orphan = register_as(owner, nil, "r5-orphan-item")
+            local db = assert(sql.get("app:db"))
+            local _, del_grant_err = db:execute("DELETE FROM kickside_component_access WHERE component_id = $1", { orphan })
+            db:release()
+            test.is_nil(del_grant_err)
+            local sa_svc = open_service(sa, {}, site_admin_scope())
+            local orphan_noop = sa_svc:grant_subtree({
+                root_component_id = orphan,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(orphan_noop.success == true, tostring(orphan_noop.error))
+            test.is_false(orphan_noop.changes_made == true)
+            local orphan_rows = sa_svc:list_access({ component_id = orphan })
+            test.eq(#orphan_rows.access, 0)
+
+            -- (b) Creating a pure deny-only row (access_mask = 0, deny_mask = 15) then clearing deny_mask = 0
+            -- DELETES the row cleanly rather than leaving a dead (0, 0, 0) row behind!
+            local denied = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(denied.success == true, tostring(denied.error))
+            test.is_true(denied.changes_made == true)
+            local stored = find_row(owner_svc:list_access({ component_id = cid }).access, target, "user")
+            test.not_nil(stored)
+            test.eq(stored.access_mask, 0)
+            test.eq(stored.deny_mask, ACCESS.FULL)
+
+            local cleared = owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(cleared.success == true, tostring(cleared.error))
+            test.is_true(cleared.changes_made == true)
+            test.is_nil(find_row(owner_svc:list_access({ component_id = cid }).access, target, "user"))
+
+            -- Verify zero rows exist in DB for (cid, user, target).
+            local db2 = assert(sql.get("app:db"))
+            local db_rows, qerr = db2:query(
+                "SELECT access_mask, deny_mask, deny_by_admin FROM kickside_component_access WHERE component_id = $1 AND subject_type = 'user' AND subject_id = $2",
+                { cid, target })
+            db2:release()
+            test.is_nil(qerr)
+            test.eq(#db_rows, 0)
+        end)
+
+        test.it("non-site-admin group deny protects subtree owners and blocks inherited-only and multi-admin group lockouts", function()
+            -- (a) Sole admin A inheriting ADMIN ONLY via group G on ancestor P (zero direct rows on C)
+            -- CANNOT lock themselves out by calling grant_subtree(C, { group, G }, { deny_mask = ADMIN }).
+            local setup = "r5-inh-setup-" .. suffix
+            local inherited_admin = "r5-inh-admin-" .. suffix
+            local inh_grp = "r5-inh-grp-" .. suffix
+            local parent = register_as(setup, nil, "r5-inh-parent")
+            local child = register_as(setup, parent, "r5-inh-child")
+            test.is_true(open_service(setup):grant_subtree({
+                root_component_id = parent,
+                subject = { subject_id = inh_grp, subject_type = "group" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            -- Remove setup's direct grant & owner meta on child so child has zero direct rows.
+            local db = assert(sql.get("app:db"))
+            local _, err1 = db:execute("DELETE FROM kickside_component_access WHERE component_id = $1", { child })
+            local _, err2 = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { child })
+            db:release()
+            test.is_nil(err1)
+            test.is_nil(err2)
+
+            local inh_svc = open_service(inherited_admin, { inh_grp })
+            test.is_true(inh_svc:get({ component_id = child }).success == true)
+            local inh_lockout = inh_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = inh_grp, subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(inh_lockout.success == true)
+            test.eq(inh_lockout.kind, errors.INVALID)
+            test.contains(tostring(inh_lockout.error or ""), "admin")
+            test.is_true(inh_svc:get({ component_id = child }).success == true)
+
+            -- (b) Ordinary co-admin CANNOT deny group "grp-alpha" containing component owner (PERMISSION_DENIED),
+            -- while site_admin CAN deny "grp-alpha"!
+            local alpha_owner = "r5-own-grp-alpha-" .. suffix
+            local co_admin = "r5-coadmin-" .. suffix
+            local sa = "r5-sa-" .. suffix
+            local owned_cid = register_as(alpha_owner, nil, "r5-alpha-owned")
+            test.is_true(open_service(alpha_owner):grant_subtree({
+                root_component_id = owned_cid,
+                subject = { subject_id = co_admin, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            local co_deny_owner_grp = open_service(co_admin):grant_subtree({
+                root_component_id = owned_cid,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.READ,
+            })
+            test.is_false(co_deny_owner_grp.success == true)
+            test.eq(co_deny_owner_grp.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(co_deny_owner_grp.error or ""), "owner")
+
+            local sa_deny_owner_grp = open_service(sa, {}, site_admin_scope()):grant_subtree({
+                root_component_id = owned_cid,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(sa_deny_owner_grp.success == true, tostring(sa_deny_owner_grp.error))
+
+            -- (c) Ordinary co-admin A (in grp-alpha) CANNOT deny ADMIN to grp-alpha when the only
+            -- other direct admin B also belongs to grp-alpha (LAST_ADMIN), while adding a third
+            -- direct admin D outside grp-alpha allows it.
+            local admin_a = "r5-a-grp-alpha-" .. suffix
+            local admin_b = "r5-b-grp-alpha-" .. suffix
+            local admin_d = "r5-d-outside-" .. suffix
+            local multi_cid = register_as(admin_a, nil, "r5-alpha-multi")
+            test.is_true(open_service(admin_a):grant_subtree({
+                root_component_id = multi_cid,
+                subject = { subject_id = admin_b, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            -- Clear recorded owner so owner-protection does not short-circuit before LAST_ADMIN.
+            local db2 = assert(sql.get("app:db"))
+            local _, err3 = db2:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { multi_cid })
+            db2:release()
+            test.is_nil(err3)
+
+            local multi_lockout = open_service(admin_a, { "grp-alpha" }):grant_subtree({
+                root_component_id = multi_cid,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(multi_lockout.success == true)
+            test.eq(multi_lockout.kind, errors.INVALID)
+            test.contains(tostring(multi_lockout.error or ""), "admin")
+
+            -- Adding direct admin D (outside grp-alpha) provides a surviving active admin -> allowed!
+            test.is_true(open_service(admin_a, { "grp-alpha" }):grant_subtree({
+                root_component_id = multi_cid,
+                subject = { subject_id = admin_d, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local allowed_now = open_service(admin_a, { "grp-alpha" }):grant_subtree({
+                root_component_id = multi_cid,
+                subject = { subject_id = "grp-alpha", subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_true(allowed_now.success == true, tostring(allowed_now.error))
+        end)
+
+        test.it("HTTP list_component_access propagates actor_err and list_access handles uppercase UUIDs cleanly", function()
+            -- actor_err propagation in list_component_access -> 503 UNAVAILABLE (not 401).
+            local captured: { status: integer?, body: any } = {}
+            local runtime = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function() return { param = function(_, key) return key == "id" and uuid.v7() or nil end } end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, s) captured.status = s end,
+                        write_json = function(_, v) captured.body = v end,
+                    }
+                end,
+            }
+            list_api.new({
+                http = runtime,
+                security = {
+                    actor = function()
+                        return nil, errors.new({ kind = errors.UNAVAILABLE, message = "actor store unavailable", retryable = true })
+                    end,
+                },
+                component = {
+                    list_access = function() error("must not call list_access when actor fails") end,
+                },
+            }).handler()
+            test.eq(captured.status, 503)
+            test.is_false(captured.body.success)
+
+            -- Uppercase UUID input to list_access must never misclassify direct rows as inherited_grants on PostgreSQL.
+            local owner = "r5-uuid-own-" .. suffix
+            local cid = register_as(owner, nil, "r5-uuid-item")
+            local db = assert(sql.get("app:db"))
+            local dialect = db:type()
+            db:release()
+            if dialect == sql.type.POSTGRES then
+                local listed = open_service(owner):list_access({ component_id = string.upper(cid) })
+                test.is_true(listed.success == true, tostring(listed.error))
+                test.not_nil(find_row(listed.access, owner, "user"))
+                test.eq(#(listed.inherited_grants or {}), 0)
+            end
         end)
     end)
 end

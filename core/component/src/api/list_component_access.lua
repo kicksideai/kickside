@@ -21,7 +21,15 @@ local function new(dependencies: any?): any
         if context_err then return nil, context_err end
         res:set_content_type(http.CONTENT.JSON)
 
-        local actor = security.actor()
+        local actor, actor_err = security.actor()
+        if actor_err then
+            local status = http_errors.classify(actor_err)
+            local payload = http_errors.response(actor_err)
+            if status < 500 then payload.error = tostring(actor_err) end
+            res:set_status(status)
+            res:write_json(payload)
+            return
+        end
         if not actor then
             res:set_status(http.STATUS.UNAUTHORIZED)
             res:write_json({ success = false, error = "authentication required" })

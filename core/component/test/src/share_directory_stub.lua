@@ -16,6 +16,13 @@ return { resolve = function(input: any): (any?, error?)
         details = {code = "directory_dependency", field = "refs"}}) end
     if ref.id == "missing@northwind.example" then return { principals = {} }, nil end
     return { principals = { { type = "user", id = "northwind-member-id", label = "Northwind Member" } } }, nil
-end, groups = function(): any
+end, groups = function(input: any): any
+    local uid = type(input) == "table" and type(input.id) == "string" and input.id or ""
+    if uid:find("grp%-alpha", 1) then
+        return { active = true, groups = { "directory-members", "grp-alpha" } }, nil
+    end
+    if uid:find("grp%-beta", 1) then
+        return { active = true, groups = { "directory-members", "grp-beta" } }, nil
+    end
     return { active = true, groups = { "directory-members" } }, nil
 end }
