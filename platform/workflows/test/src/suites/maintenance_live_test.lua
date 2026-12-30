@@ -75,6 +75,21 @@ local function reserve(workflow_id: string, version: any): (any, any)
     return reserved.row, { commands = commands, options = options }
 end
 
+-- Earlier suites run without the resident maintenance service and leave their
+-- ended runs unpublished. The service publishes the oldest first, so they are
+-- published before this case waits for its own run.
+local function publish_earlier_runs(): ()
+    local remaining: any = nil
+    repeat
+        local _, tick_err = funcs.call("kickside.workflows.runs:maintenance_tick_worker", { recover = false })
+        test.is_nil(tick_err, tostring(tick_err))
+        local rows, read_err = db_query("SELECT COUNT(*) AS n FROM workflow_runs WHERE terminal_event_pending"
+            .. " AND terminal_event_check_at <= $1", { admission.now() })
+        test.is_nil(read_err, tostring(read_err))
+        remaining = tonumber(rows[1].n)
+    until remaining == 0
+end
+
 local function define_tests()
     test.describe("workflow maintenance live service", function()
         local service_pid: string? = nil
@@ -87,6 +102,7 @@ local function define_tests()
         end)
 
         test.it("reconciles a real terminal flow after its completion hook is lost", function()
+            publish_earlier_runs()
             local workflow_id, version = published_workflow()
             local row, payload = reserve(workflow_id, version)
             local cli, client_err = client.new()
