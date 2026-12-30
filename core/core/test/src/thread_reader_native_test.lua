@@ -169,6 +169,37 @@ local function sdk()
         test.eq(type(result), "table")
         test.is_nil(result.attrs)
     end)
+    test.it("list_children finds a readable child behind a full page of unreadable ones", function()
+        fixture.reset({stage = ""}, nil)
+        fixture.unreadable = {hidden = true}
+        local offsets: { any } = {}
+        fixture.pages = function(offset: integer): any
+            offsets[#offsets + 1] = offset
+            if offset > 0 then return {{id = "visible", component_id = "peer"}} end
+            local page: { any } = {}
+            for i = 1, 200 do page[i] = {id = "hidden-" .. i, component_id = "hidden"} end
+            return page
+        end
+        local children, err = reader.list_children(fixture.database(), "thread", 5)
+        test.is_nil(err)
+        test.eq(#children, 1)
+        test.eq(children[1].id, "visible")
+        test.eq(#offsets, 2)
+    end)
+    test.it("list_children and list_edges propagate batch component access errors on peers", function()
+        local refusal = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = "component service unavailable"})
+        fixture.reset({stage = "batch_access"}, refusal)
+        local db: any = {
+            type = function() return sql.type.SQLITE, nil end,
+            query = function()
+                return {{id = "edge-1", from_thread_id = "thread", to_thread_id = "peer", peer_component_id = "peer-comp"}}, nil
+            end,
+        }
+        local edges, eerr = reader.list_edges(db, "thread", 5)
+        test.is_nil(edges)
+        test.is_true(errors.is(eerr, errors.UNAVAILABLE))
+        test.is_true(eerr:retryable())
+    end)
 end
 local function group(label: string, define: any): any
     return test.run_cases(function() test.describe(label, define) end)

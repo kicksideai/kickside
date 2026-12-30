@@ -72,6 +72,70 @@ local function construct(dependencies: any?): Map
         return rows[1] :: Map, nil
     end
 
+    local function latest_completed_runs_batch(workflow_ids: { string }): ({ [string]: Map }?, any?)
+        local out: { [string]: Map } = {}
+        if #workflow_ids == 0 then return out, nil end
+        local db, db_err = selected_store.open_db()
+        if db_err or not db then return nil, db_err or "workflows database unavailable" end
+        local CHUNK = 250
+        for start = 1, #workflow_ids, CHUNK do
+            local params: { any } = {}
+            local placeholders: { string } = {}
+            for i = start, math.min(#workflow_ids, start + CHUNK - 1) do
+                params[#params + 1] = workflow_ids[i]
+                placeholders[#placeholders + 1] = "$" .. tostring(#params)
+            end
+            params[#params + 1] = types.RUN_STATUS.COMPLETED
+            local status_param = "$" .. tostring(#params)
+            local rows, qerr = db:query(
+                "SELECT run_id, workflow_id, version, dataflow_id, status, started_at, finished_at FROM ("
+                .. "SELECT run_id, workflow_id, version, dataflow_id, status, started_at, finished_at, "
+                .. "ROW_NUMBER() OVER (PARTITION BY workflow_id ORDER BY COALESCE(finished_at, started_at) DESC, started_at DESC, run_id DESC) AS rn "
+                .. "FROM " .. types.TABLES.RUNS
+                .. " WHERE workflow_id IN (" .. table.concat(placeholders, ",") .. ") AND version > 0 AND status = " .. status_param
+                .. ") ranked WHERE rn = 1",
+                params
+            )
+            if qerr then db:release(); return nil, qerr end
+            for _, row in ipairs(type(rows) == "table" and (rows :: { any }) or {}) do
+                if type(row) == "table" then
+                    local r = row :: Map
+                    local wid = tostring(r.workflow_id or "")
+                    if wid ~= "" then out[wid] = r end
+                end
+            end
+        end
+        db:release()
+        return out, nil
+    end
+
+    local function needs_runtime_sub_targets(output_schema: any): boolean
+        if type(output_schema) ~= "table" then return true end
+        local s = output_schema :: Map
+        if type(s.properties) == "table" and next(s.properties :: Map) ~= nil then
+            return false
+        end
+        if s.additionalProperties == false then
+            return false
+        end
+        local raw_type = s.type
+        if type(raw_type) == "string" then
+            return raw_type == "object"
+        elseif type(raw_type) == "table" then
+            local has_object = false
+            local has_other = false
+            for _, entry in ipairs(raw_type :: { any }) do
+                if entry == "object" then
+                    has_object = true
+                elseif entry ~= "null" and type(entry) == "string" then
+                    has_other = true
+                end
+            end
+            return has_object or not has_other
+        end
+        return s.items == nil
+    end
+
     local function workflow_description(workflow_id: string): (string, any?)
         local db, db_err = selected_store.open_db()
         if db_err or not db then return "", db_err or "workflows database unavailable" end
@@ -296,63 +360,84 @@ local function construct(dependencies: any?): Map
                 include_interface = false,
                 include_published_interface = true,
                 include_preview = false,
-                include_runs = true,
+                include_runs = false,
             })
             if err then
                 return infra_error(err)
             end
+            local page_wfs: { Map } = {}
+            local untyped_ids: { string } = {}
+            local untyped_seen: { [string]: boolean } = {}
             for _, raw_wf in ipairs(type(rows) == "table" and (rows :: { any }) or {}) do
-                local wf = raw_wf :: Map
-                local wid = tostring(wf.id or "")
-                local wf_title = type(wf.title) == "string" and wf.title ~= "" and (wf.title :: string) or "Untitled workflow"
-                local wf_desc = type(wf.description) == "string" and wf.description ~= "" and (wf.description :: string) or nil
-                if wid ~= "" and wf.deleting_at == nil then
-                    local root_id = schema_extract.target_id(wid, nil)
-                    if matches_query(root_id, wf_title, q) then
-                        local entry: Map = {
-                            id = root_id,
-                            title = wf_title,
-                            loadable = false,
-                        }
-                        if wf_desc then entry.description = wf_desc end
-                        targets[#targets + 1] = entry
-                    end
-
-                    local pub_iface = type(wf.published_interface) == "table" and (wf.published_interface :: Map) or {}
-                    local output_schema = pub_iface.output_schema
-                    local payload: any = nil
-                    -- Only read the latest completed run payload during list when the Finish
-                    -- output schema has no declared properties, so multi-table untyped workflows
-                    -- still advertise their sub-targets without unnecessary reads on typed ones.
-                    local has_declared_props = type(output_schema) == "table"
-                        and type((output_schema :: Map).properties) == "table"
-                        and next((output_schema :: Map).properties :: Map) ~= nil
-                    if not has_declared_props and wf.last_run ~= nil then
-                        local run = select(1, latest_completed_run(wid))
-                        if run then
-                            payload = select(1, read_run_output(run))
-                        end
-                    end
-                    for _, sub in ipairs(schema_extract.sub_targets(output_schema, payload)) do
-                        local sub_id = schema_extract.target_id(wid, sub.field :: string)
-                        local suffix = type(sub.title_label) == "string" and sub.title_label ~= ""
-                            and (sub.title_label :: string) or (sub.field :: string)
-                        local sub_title = wf_title .. " — " .. suffix
-                        local sub_desc = (type(sub.description) == "string" and sub.description ~= "")
-                            and (sub.description :: string) or wf_desc
-                        if matches_query(sub_id, sub_title, q) then
-                            local entry: Map = {
-                                id = sub_id,
-                                title = sub_title,
-                                loadable = false,
-                            }
-                            if sub_desc then entry.description = sub_desc end
-                            targets[#targets + 1] = entry
+                if type(raw_wf) == "table" then
+                    local wf = raw_wf :: Map
+                    local wid = tostring(wf.id or "")
+                    if wid ~= "" and wf.deleting_at == nil then
+                        page_wfs[#page_wfs + 1] = wf
+                        local pub_iface = type(wf.published_interface) == "table" and (wf.published_interface :: Map) or {}
+                        if needs_runtime_sub_targets(pub_iface.output_schema) and not untyped_seen[wid] then
+                            untyped_seen[wid] = true
+                            untyped_ids[#untyped_ids + 1] = wid
                         end
                     end
                 end
             end
-            if not next_offset then break end
+
+            local latest_runs: { [string]: Map } = {}
+            if #untyped_ids > 0 then
+                local batched_runs, runs_err = latest_completed_runs_batch(untyped_ids)
+                if runs_err then
+                    return infra_error(runs_err)
+                end
+                latest_runs = batched_runs or {}
+            end
+
+            for _, wf in ipairs(page_wfs) do
+                local wid = tostring(wf.id or "")
+                local wf_title = type(wf.title) == "string" and wf.title ~= "" and (wf.title :: string) or "Untitled workflow"
+                local wf_desc = type(wf.description) == "string" and wf.description ~= "" and (wf.description :: string) or nil
+                local root_id = schema_extract.target_id(wid, nil)
+                if matches_query(root_id, wf_title, q) then
+                    local entry: Map = {
+                        id = root_id,
+                        title = wf_title,
+                        loadable = false,
+                    }
+                    if wf_desc then entry.description = wf_desc end
+                    targets[#targets + 1] = entry
+                end
+
+                local pub_iface = type(wf.published_interface) == "table" and (wf.published_interface :: Map) or {}
+                local output_schema = pub_iface.output_schema
+                local payload: any = nil
+                -- The latest completed run supplies the fields a Finish output schema leaves open.
+                local latest_run = latest_runs[wid]
+                if latest_run then
+                    local out_payload, out_err = read_run_output(latest_run)
+                    if out_err then
+                        return infra_error(out_err)
+                    end
+                    payload = out_payload
+                end
+                for _, sub in ipairs(schema_extract.sub_targets(output_schema, payload)) do
+                    local sub_id = schema_extract.target_id(wid, sub.field :: string)
+                    local suffix = type(sub.title_label) == "string" and sub.title_label ~= ""
+                        and (sub.title_label :: string) or (sub.field :: string)
+                    local sub_title = wf_title .. " — " .. suffix
+                    local sub_desc = (type(sub.description) == "string" and sub.description ~= "")
+                        and (sub.description :: string) or wf_desc
+                    if matches_query(sub_id, sub_title, q) then
+                        local entry: Map = {
+                            id = sub_id,
+                            title = sub_title,
+                            loadable = false,
+                        }
+                        if sub_desc then entry.description = sub_desc end
+                        targets[#targets + 1] = entry
+                    end
+                end
+            end
+            if type(next_offset) ~= "number" or next_offset <= offset then break end
             offset = next_offset
         end
 

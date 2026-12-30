@@ -4,7 +4,9 @@ local M: any = {}
 function M.reset(route: any, source: any)
     M.stage, M.fail_at, M.source = route.stage, route.fail_at or 1, source
     M.queries, M.missing, M.proof, M.last_statement = 0, false, nil, nil
-    M.row = {id = "thread", component_id = "component", thread_class = "reader", attrs = "{}",
+    M.pages, M.offset, M.unreadable = nil, nil, {}
+    M.row = {id = "thread", component_id = "component", peer_component_id = "component",
+        thread_class = "reader", attrs = "{}",
         component_impl_id = "kickside.core:thread",
         component_incarnation = "test-component", thread_incarnation = "test-thread", payload_allowed = 1,
         max_pruned_seq = 0, event_count = 1, seq = 1, subject_version = 1}
@@ -21,6 +23,7 @@ function M.select(...: any): any
     local wrapper: any = {}
     setmetatable(wrapper, {__index = function(_self: any, method: string): any
         return function(_query: any, ...: any): any
+            if method == "offset" then M.offset = select(1, ...) end
             native = native[method](native, ...)
             return wrapper
         end
@@ -34,6 +37,7 @@ function M.select(...: any): any
             M.queries = M.queries + 1
             M.last_statement = native:to_sql()
             if M.queries == M.fail_at then return M.outcome("query", {M.row}) end
+            if M.pages and M.offset then return M.pages(M.offset), nil end
             return {M.row}, nil
         end}
     end
@@ -55,6 +59,13 @@ function M.decode(raw: any): (any, error?)
     return json.decode(raw)
 end
 function M.has_access(...: any): (any, error?) return M.outcome("access", true) end
+function M.filter_accessible(ids: any): (any, error?)
+    local allowed: { [string]: boolean } = {}
+    for _, id in ipairs(type(ids) == "table" and ids or {}) do
+        if not M.unreadable[id] then allowed[tostring(id)] = true end
+    end
+    return M.outcome("batch_access", allowed)
+end
 function M.list_thread_components(...: any): (any, error?, any)
     local ids, err = M.outcome("scope", {"component"})
     return ids, err, {}

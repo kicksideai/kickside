@@ -11,7 +11,7 @@ local open_db = common.open_db
 
 local M = {}
 
--- list_children returns the threads parented to thread_id (active parent edge).
+-- list_children returns the caller-readable threads parented to thread_id (active parent edge).
 function M.list_children(args: any): (any?, error?)
     args = type(args) == "table" and args or {}
     if not is_str(args.thread_id) then

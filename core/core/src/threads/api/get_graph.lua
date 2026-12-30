@@ -1,6 +1,6 @@
--- GET /threads/{id}/graph — the active graph edges touching {id} (either
--- endpoint), gated on READ of the thread. Query: ?limit. Response:
--- { success, thread_id, edges }.
+-- GET /threads/{id}/graph — the active graph edges touching {id} whose
+-- counterpart thread is READ-accessible, gated on READ of {id}. Query: ?limit.
+-- Response: { success, thread_id, edges }.
 
 local http = require("http")
 local http_errors = require("http_errors")
