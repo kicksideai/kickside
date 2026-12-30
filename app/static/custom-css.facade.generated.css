@@ -210,11 +210,13 @@ body { font-family: 'Inter', system-ui, sans-serif; }
   border-top: 1px solid var(--p-dialog-footer-border-color);
 }
 
+.p-dialog.p-dialog > .p-dialog-header > .p-dialog-header-actions {
+  margin-right: -8px;
+}
 .p-dialog.p-dialog > .p-dialog-header .p-dialog-close-button {
   flex: none;
   width: 32px;
   height: 32px;
-  margin-right: -8px;
   padding: 0;
 }
 .p-dialog.p-dialog > .p-dialog-header .p-dialog-close-button svg {
