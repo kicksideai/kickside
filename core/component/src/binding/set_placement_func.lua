@@ -45,24 +45,19 @@ local function handle(request_dto: any): any
     local _, transaction_err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
         -- Acquire the structural tree lock BEFORE checking access so concurrent
         -- reparents or denies under READ COMMITTED cannot race this gate.
-        if ops.lock_tree then
-            local lock_err = ops.lock_tree(tx)
-            if lock_err then return nil, lock_err end
-        end
+        local lock_err = ops.lock_tree(tx)
+        if lock_err then return nil, lock_err end
 
         -- Reordering within the same parent requires WRITE; reparenting to a
         -- different parent changes the component's ancestor ACL chain and
         -- requires ADMIN on the moved component as well as WRITE.
-        local required_access = ops.ACCESS.WRITE
-        if has_parent_arg and ops.ACCESS.ADMIN then
-            required_access = ops.ACCESS.WRITE + ops.ACCESS.ADMIN
-        end
+        local required_access = has_parent_arg and (ops.ACCESS.WRITE + ops.ACCESS.ADMIN) or ops.ACCESS.WRITE
         local has_access, access_err = ops.check_user_access(tx, user_id, request_dto.component_id, required_access)
         if access_err then
             return nil, errors.wrap(access_err, "Failed to check component access")
         end
         if not has_access then
-            if not has_parent_arg or not ops.ACCESS.ADMIN then
+            if not has_parent_arg then
                 return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
             end
             local has_write, write_err = ops.check_user_access(tx, user_id, request_dto.component_id, ops.ACCESS.WRITE)

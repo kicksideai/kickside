@@ -41,6 +41,7 @@ function M.check_user_access(...)
     return M.result(M.access_calls == 1 and "access" or "parent_access", not M.denied)
 end
 function M.lock_component_tx(...) return M.stage == "lock" and M.source or nil end
+function M.lock_tree(...) return nil end
 function M.component_summary_tx(...)
     M.summary_calls = M.summary_calls + 1
     local stage = M.summary_calls == 1 and "summary" or M.summary_calls == 2 and "parent_summary" or "previous_summary"

@@ -26,7 +26,7 @@ entries:
     meta:
       private: true
       internal: true
-      comment: A webhook actor may never mutate the registry, administer security/access (component.adopt), create actors, hit private-IP HTTP targets, or read/broadcast across tenants, regardless of scope breadth.
+      comment: A webhook actor may never mutate the registry, administer security/access (component.adopt/component.access.admin), create actors, hit private-IP HTTP targets, or read/broadcast across tenants, regardless of scope breadth.
     groups:
       - kickside.webhooks.security:session
     policy:

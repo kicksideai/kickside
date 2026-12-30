@@ -62,7 +62,7 @@ entries:
     meta:
       private: true
       internal: true
-      comment: An MCP principal may never mutate the registry, administer security/access (component.adopt), or read/broadcast across tenants (list_all/view_all/realtime.broadcast), regardless of its surfaced tools.
+      comment: An MCP principal may never mutate the registry, administer security/access (component.adopt/component.access.admin), or read/broadcast across tenants (list_all/view_all/realtime.broadcast), regardless of its surfaced tools.
     groups:
       - kickside.mcp.security:session
     policy:

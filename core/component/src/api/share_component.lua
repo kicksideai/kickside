@@ -205,7 +205,7 @@ local function new(dependencies: any?): any
         else
             local grant_req: { [string]: any } = { root_component_id = component_id, subject = subtree_subject }
             if not preserve_access_mask then grant_req.access_mask = mask end
-            if deny_mask > 0 or preserve_access_mask then grant_req.deny_mask = deny_mask end
+            if has_deny_mask or preserve_access_mask then grant_req.deny_mask = deny_mask end
             result, apply_err = service:grant_subtree(grant_req)
         end
         if not apply_err then
@@ -228,7 +228,7 @@ local function new(dependencies: any?): any
             subject_type = subject.subject_type,
             action = response_action,
         }
-        if not revoke and (deny_mask > 0 or preserve_access_mask) then
+        if not revoke and (has_deny_mask or preserve_access_mask) then
             if mask ~= nil then response_result.access_mask = mask end
             response_result.deny_mask = deny_mask
         end

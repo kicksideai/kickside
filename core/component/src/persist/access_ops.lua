@@ -268,7 +268,9 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
         local effective_grant = access_policy.subtract(access_mask, deny_mask)
         loses_admin = not access_policy.has_all(effective_grant, component_types.ACCESS.ADMIN)
     end
-    local site_admin_explicit_deny = site_admin and not revoke and deny_mask > 0
+    local site_admin_explicit_deny = site_admin and not revoke
+        and access_policy.has_all(deny_mask, component_types.ACCESS.ADMIN)
+        and (preserve_access or access_policy.has_all(access_mask, component_types.ACCESS.ADMIN))
     if loses_admin and not site_admin_explicit_deny then
         local guard_err = check_last_admin(tx, root_component_id, subject)
         if guard_err then return nil, guard_err end

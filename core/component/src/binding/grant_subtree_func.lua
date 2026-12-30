@@ -54,13 +54,16 @@ local function handle(request_dto: any): any
         return envelope.fail("Invalid actor ID", errors.PERMISSION_DENIED)
     end
 
-    local is_maintenance = ops.is_maintenance_key and ops.is_maintenance_key(user_id) == true
+    local is_maintenance = ops.is_maintenance_key(user_id) == true
 
     local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
+        local lock_err = ops.lock_tree(tx)
+        if lock_err then return nil, lock_err end
+
         local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
         if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
         local site_admin = false
-        if (not has_access or (deny_mask :: integer) > 0 or preserve_access_mask) and ops.is_access_admin then
+        if not has_access or has_deny_mask then
             local site_admin_err: error?
             site_admin, site_admin_err = ops.is_access_admin(user_id)
             if site_admin_err then return nil, errors.wrap(site_admin_err, "Failed to check site admin access") end
@@ -77,7 +80,7 @@ local function handle(request_dto: any): any
             return nil, resolve_err or errors.new({kind = errors.INVALID, message = "subject identity is required"})
         end
 
-        if (deny_mask :: integer) > 0 or site_admin or preserve_access_mask then
+        if has_deny_mask or site_admin or preserve_access_mask then
             return ops.apply_subtree_access(tx, db, root_id, subject_id :: string, access_mask, false, subject_type,
                 { deny_mask = deny_mask :: integer, site_admin = site_admin, preserve_access_mask = preserve_access_mask })
         end

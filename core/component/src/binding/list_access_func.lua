@@ -24,13 +24,9 @@ local function handle(request_dto)
         return envelope.fail("invalid actor", errors.PERMISSION_DENIED)
     end
 
-    local is_site_admin = false
-    if ops.is_access_admin then
-        local admin_err: error?
-        is_site_admin, admin_err = ops.is_access_admin(user_id)
-        if admin_err then
-            return envelope.from_error(admin_err)
-        end
+    local is_site_admin, admin_err = ops.is_access_admin(user_id)
+    if admin_err then
+        return envelope.from_error(admin_err)
     end
 
     if is_site_admin then

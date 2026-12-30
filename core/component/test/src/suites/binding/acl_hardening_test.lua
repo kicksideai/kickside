@@ -464,6 +464,144 @@ local function define_tests()
             test.eq(restored.access_level, ACCESS.FULL)
         end)
 
+        test.it("site admin cannot bypass last-admin guard by wiping a sole non-owner admin's access_mask while setting partial deny_mask", function()
+            local owner = "la-sa-owner-" .. suffix
+            local sole_non_owner = "la-sa-admin-" .. suffix
+            local site_admin = "la-sa-op-" .. suffix
+            local cid = register_as(owner, nil, "la-sa-item")
+
+            -- Make sole_non_owner the sole direct admin (delete owner's access row in DB to model an adopted/transferred non-owner sole admin).
+            local owner_svc = open_service(owner)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = sole_non_owner, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local db = assert(sql.get("app:db"))
+            local _, del_err = sql.builder.delete("kickside_component_access")
+                :where("component_id = ?", cid)
+                :where("subject_type = ?", "user")
+                :where("subject_id = ?", owner)
+                :run_with(db):exec()
+            db:release()
+            test.is_nil(del_err)
+
+            local sa_svc = open_service(site_admin, {}, site_admin_scope())
+            -- Wiping sole non-owner admin's access_mask to 0 with deny_mask = 1 MUST be rejected by check_last_admin!
+            local wipe_attempt = sa_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = sole_non_owner, subject_type = "user" },
+                access_mask = ACCESS.NONE,
+                deny_mask = ACCESS.READ,
+            })
+            test.is_false(wipe_attempt.success == true)
+            test.eq(wipe_attempt.kind, errors.INVALID)
+            test.contains(tostring(wipe_attempt.error or ""), "admin")
+
+            -- Preserving access_mask while setting deny_mask = FULL (15) succeeds cleanly!
+            local proper_deny = sa_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = sole_non_owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            })
+            test.is_true(proper_deny.success == true, tostring(proper_deny.error))
+            test.is_false(open_service(sole_non_owner):get({ component_id = cid }).success == true)
+        end)
+
+        test.it("site admin who also holds direct ADMIN can reopen a closed owner via explicit access_mask=15, deny_mask=0 on service and HTTP", function()
+            local owner = "dual-owner-" .. suffix
+            local dual_sa = "dual-sa-" .. suffix
+            local cid = register_as(owner, nil, "dual-item")
+
+            -- Grant dual_sa direct FULL (ADMIN) access on cid as well as site_admin_scope.
+            test.is_true(open_service(owner):grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = dual_sa, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+
+            local dual_svc = open_service(dual_sa, {}, site_admin_scope())
+
+            -- Close cid for owner via deny_mask = FULL.
+            test.is_true(dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+
+            -- Reopen via direct grant_subtree with EXPLICIT { access_mask = 15, deny_mask = 0 } (dual_sa holds direct ADMIN).
+            local reopened = dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+                deny_mask = ACCESS.NONE,
+            })
+            test.is_true(reopened.success == true, tostring(reopened.error))
+            test.is_true(open_service(owner):get({ component_id = cid }).success == true)
+
+            -- Close again, then reopen via HTTP share_component with EXPLICIT { access_mask = 15, deny_mask = 0 }.
+            test.is_true(dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+
+            local captured: { status: integer?, body: any } = {}
+            local encoded_body = assert(json.encode({
+                subject_id = owner,
+                subject_type = "user",
+                access_mask = ACCESS.FULL,
+                deny_mask = ACCESS.NONE,
+            }))
+            local runtime = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function()
+                    return {
+                        param = function(_, key) return key == "id" and cid or nil end,
+                        body = function() return encoded_body, nil end,
+                    }
+                end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, s) captured.status = s end,
+                        write_json = function(_, v) captured.body = v end,
+                    }
+                end,
+            }
+            local comp_dep = {
+                ACCESS = ACCESS,
+                validate_access = function(target_id, req_mask)
+                    local res = dual_svc:get_access_context({ component_id = target_id, access_mask = req_mask })
+                    if res and res.success then return res.access_level, nil end
+                    return 0, errors.new({ kind = errors.PERMISSION_DENIED, message = tostring(res and res.error) })
+                end,
+                list_access = function(target_id)
+                    local res = dual_svc:list_access({ component_id = target_id })
+                    return res.access, res.owner, nil, res.inherited_grants
+                end,
+                get_service = function() return dual_svc, nil end,
+            }
+            share_api.new({
+                http = runtime,
+                component = comp_dep,
+                security = {
+                    actor = function() return { id = function() return dual_sa end, meta = function() return {} end } end,
+                    can = function(action, resource)
+                        return action == "component.access.admin" and resource == "kickside.component:components"
+                    end,
+                },
+            }).handler()
+            test.eq(captured.status, 200)
+            test.is_true(captured.body.success)
+            test.eq(captured.body.result.deny_mask, 0)
+            test.eq(captured.body.result.access_mask, ACCESS.FULL)
+            test.is_true(open_service(owner):get({ component_id = cid }).success == true)
+        end)
+
         test.it("partial deny with omitted access_mask preserves existing direct access_mask instead of zeroing it", function()
             local owner = "pres-owner-" .. suffix
             local target = "pres-target-" .. suffix
