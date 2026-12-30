@@ -2216,7 +2216,6 @@ local LOAD_MEMORY = 4 * 1024 * 1024 * 1024
 -- job. Deadlines and wake leases stand still at the validity of an observation
 -- token; freshness_broker_test moves them on a fixture clock.
 local LOAD_HOLD_NS = "900000000000"
-local LOAD_BARRIER = "load-barrier"
 
 local function hold(data: table, bound: string, held: string): ()
     local start, finish = data.source:find(bound, 1, true)
@@ -2421,6 +2420,13 @@ local function load_events(cursor_id: string, topics: LoadTopics, channels: {[st
         end
     end
 
+    -- Returns once the broker has handled every notice sent before this call.
+    function seen.settle(name: string): ()
+        local barrier = "load-barrier-" .. name
+        assert(process.send(seen.last.pid, "cursor_waiter.commit", {cursor_id = barrier}))
+        seen.follow(function(): boolean return seen.last.hint == barrier end)
+    end
+
     function seen.follow(done: () -> boolean): ()
         while not done() do
             local selected = channel.select(cases)
@@ -2602,7 +2608,8 @@ M.run_load = test.run_cases(function()
                         test.eq(seen.last.covered, slot * LOAD_COHORT)
                         test.eq(seen.last.waiters, LOAD_CALLERS - slot * LOAD_COHORT)
                         per_fold[slot], reads = seen.last.reads - reads, seen.last.reads
-                        seen.follow(function(): boolean return seen.hints == slot end)
+                        seen.settle("fold-" .. slot)
+                        test.eq(seen.hints, slot, "a fold's notice reaches the broker")
                     end
                 end
 
@@ -2617,10 +2624,8 @@ M.run_load = test.run_cases(function()
                 -- The callers are gone, so what they and the broker sent precedes these barriers.
                 assert(process.send(tostring(process.pid()), topics.wake, "barrier"))
                 assert(process.send(tostring(process.pid()), topics.caller, {kind = "barrier"}))
-                assert(process.send(seen.last.pid, "cursor_waiter.commit", {cursor_id = LOAD_BARRIER}))
-                seen.follow(function(): boolean
-                    return seen.wake_barrier == true and seen.caller_barrier == true and seen.last.hint == LOAD_BARRIER
-                end)
+                seen.follow(function(): boolean return seen.wake_barrier == true and seen.caller_barrier == true end)
+                seen.settle("end")
                 local after = seen.last
                 -- A caller that sees its broker exit before it reads its answer asks the successor as well.
                 test.is_true(after.registered >= LOAD_CALLERS - (restart and LOAD_COHORT or 0)
