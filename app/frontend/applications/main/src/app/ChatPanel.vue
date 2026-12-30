@@ -150,19 +150,25 @@ function syncEmptyState() {
   }
 }
 
+function attachEmptyState(chat: HTMLElement) {
+  if (element !== chat) return
+  const constructor = customElements.get(emptyStateTag) as (CustomElementConstructor & {
+    wippyConfig?: { propsSchema?: { properties?: Record<string, unknown> } }
+  }) | undefined
+  // The released Sessions module can still supply the older drawer-only element.
+  if (!constructor?.wippyConfig?.propsSchema?.properties?.surface) return
+  configurableEmptyState.value = true
+  syncEmptyState()
+}
+
 function attachEmptyStateWhenReady(chat: HTMLElement) {
   emptyStatePending.value = true
-  void waitForCustomElement(emptyStateTag, 5000).then(() => {
-    if (element !== chat) return
-    const constructor = customElements.get(emptyStateTag) as (CustomElementConstructor & {
-      wippyConfig?: { propsSchema?: { properties?: Record<string, unknown> } }
-    }) | undefined
-    // The released Sessions module can still supply the older drawer-only element.
-    if (!constructor?.wippyConfig?.propsSchema?.properties?.surface) return
-    configurableEmptyState.value = true
-    syncEmptyState()
-  }).catch(() => {
-    // An older Sessions module can still use the Host's original inline start.
+  void waitForCustomElement(emptyStateTag, 5000).then(() => attachEmptyState(chat), () => {
+    // The inline start serves the page meanwhile. A configured screen that loads
+    // later takes its place, except over a message the person is already writing.
+    void customElements.whenDefined(emptyStateTag).then(() => {
+      if (!initialMessage.value) attachEmptyState(chat)
+    })
   }).finally(() => {
     if (element === chat) emptyStatePending.value = false
   })
