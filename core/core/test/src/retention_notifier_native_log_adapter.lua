@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local fixture = require("fixture")
 local log = {}
 function log:named(_name: string): any return self end
