@@ -1,5 +1,5 @@
 import { W as o, l as i, P as n } from "./wc-runtime-C0kPKjnf.js";
-import { s as r } from "./styles-CS8hCDYc.js";
+import { s as r } from "./styles-BCGUsudx.js";
 import { define as s } from "@wippy-fe/proxy";
 const p = { type: "object", properties: { config: { type: "object" } } };
 class e extends o {
@@ -11,7 +11,7 @@ class e extends o {
     };
   }
   static get vueConfig() {
-    return i(() => import("./provider-6ioV9DUk.js").then((t) => ({ rootComponent: t.default, plugins: [n] })), { surface: "compact", loading: "Loading provider settings…", failed: "Could not load the provider settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
+    return i(() => import("./provider-B1ZqmgZ_.js").then((t) => ({ rootComponent: t.default, plugins: [n] })), { surface: "compact", loading: "Loading provider settings…", failed: "Could not load the provider settings. Reload the page to try again.", delay: 200, timeout: 3e4 });
   }
 }
 async function u() {

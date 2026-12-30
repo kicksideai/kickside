@@ -332,7 +332,8 @@ async function askRemove(s: Skill) {
     icon: 'tabler:trash',
     acceptLabel: 'Delete',
     rejectLabel: 'Cancel',
-    acceptClass: 'p-button-danger',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   try {

@@ -109,7 +109,9 @@ async function askDelete(c: Credential) {
   const ok = await host.confirm({
     message: `Delete “${c.label || c.token_prefix}”? This permanently removes the credential and its token. This can't be undone.`,
     header: 'Delete credential', icon: 'tabler:trash',
-    acceptLabel: 'Delete', rejectLabel: 'Cancel', acceptClass: 'p-button-danger',
+    acceptLabel: 'Delete', rejectLabel: 'Cancel',
+    acceptProps: { severity: 'danger' },
+    rejectProps: { severity: 'secondary', outlined: true },
   })
   if (!ok) return
   try {

@@ -30,7 +30,7 @@ function yt(e, t) {
   for (var n = 0, o = Array(t); n < t; n++) o[n] = e[n];
   return o;
 }
-function Te(e, t, n, o, r, i) {
+function Pe(e, t, n, o, r, i) {
   return h(), m("svg", c({
     width: "14",
     height: "14",
@@ -42,8 +42,8 @@ function Te(e, t, n, o, r, i) {
     fill: "currentColor"
   }, null, -1)])), 16);
 }
-ft.render = Te;
-var Pe = `
+ft.render = Pe;
+var Te = `
     .p-badge {
         display: inline-flex;
         border-radius: dt('badge.border.radius');
@@ -137,7 +137,7 @@ var Pe = `
   }
 }, Ve = R.extend({
   name: "badge",
-  style: Pe,
+  style: Te,
   classes: Ae
 }), Be = {
   name: "BaseBadge",
@@ -172,7 +172,7 @@ function it(e) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
   }, it(e);
 }
-function Tt(e, t, n) {
+function Pt(e, t, n) {
   return (t = Me(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
 function Me(e) {
@@ -195,7 +195,7 @@ var Nt = {
   inheritAttrs: !1,
   computed: {
     dataP: function() {
-      return j(Tt(Tt({
+      return j(Pt(Pt({
         circle: this.value != null && String(this.value).length === 1,
         empty: this.value == null && !this.$slots.default
       }, this.severity, this.severity), this.size, this.size));
@@ -1012,7 +1012,7 @@ function lt(e) {
     return t && typeof Symbol == "function" && t.constructor === Symbol && t !== Symbol.prototype ? "symbol" : typeof t;
   }, lt(e);
 }
-function T(e, t, n) {
+function P(e, t, n) {
   return (t = We(t)) in e ? Object.defineProperty(e, t, { value: n, enumerable: !0, configurable: !0, writable: !0 }) : e[t] = n, e;
 }
 function We(e) {
@@ -1079,13 +1079,13 @@ var Ze = {
       return Et(this.fluid) ? !!this.$pcFluid : this.fluid;
     },
     dataP: function() {
-      return j(T(T(T(T(T(T(T(T(T(T({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
+      return j(P(P(P(P(P(P(P(P(P(P({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge), "loading", this.loading), "fluid", this.hasFluid), "rounded", this.rounded), "raised", this.raised), "outlined", this.outlined || this.variant === "outlined"), "text", this.text || this.variant === "text"), "link", this.link || this.variant === "link"), "vertical", (this.iconPos === "top" || this.iconPos === "bottom") && this.label));
     },
     dataIconP: function() {
-      return j(T(T({}, this.iconPos, this.iconPos), this.size, this.size));
+      return j(P(P({}, this.iconPos, this.iconPos), this.size, this.size));
     },
     dataLabelP: function() {
-      return j(T(T({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
+      return j(P(P({}, this.size, this.size), "icon-only", this.hasIcon && !this.label && !this.badge));
     }
   },
   components: {
@@ -1410,14 +1410,14 @@ var zn = `
     }
 `, Fn = {
   root: "p-iconfield"
-}, Tn = R.extend({
+}, Pn = R.extend({
   name: "iconfield",
   style: zn,
   classes: Fn
-}), Pn = {
+}), Tn = {
   name: "BaseIconField",
   extends: _,
-  style: Tn,
+  style: Pn,
   provide: function() {
     return {
       $pcIconField: this,
@@ -1426,7 +1426,7 @@ var zn = `
   }
 }, Zt = {
   name: "IconField",
-  extends: Pn,
+  extends: Tn,
   inheritAttrs: !1
 };
 function An(e, t, n, o, r, i) {
@@ -1887,7 +1887,7 @@ var qn = `
     inset-block-start: 0;
     inset-inline-start: 0;
 }
-`, Pt = R.extend({
+`, Tt = R.extend({
   name: "virtualscroller",
   css: Zn,
   style: qn
@@ -1976,7 +1976,7 @@ var qn = `
       default: !1
     }
   },
-  style: Pt,
+  style: Tt,
   provide: function() {
     return {
       $pcVirtualScroller: this,
@@ -1985,7 +1985,7 @@ var qn = `
   },
   beforeMount: function() {
     var t;
-    Pt.loadCSS({
+    Tt.loadCSS({
       nonce: (t = this.$primevueConfig) === null || t === void 0 || (t = t.csp) === null || t === void 0 ? void 0 : t.nonce
     });
   }
@@ -2151,15 +2151,15 @@ var te = {
       }) : t > -1;
       if (l) {
         var d = this.first, a = this.element, s = a.scrollTop, u = s === void 0 ? 0 : s, g = a.scrollLeft, w = g === void 0 ? 0 : g, x = this.calculateNumItems(), I = x.numToleratedItems, O = this.getContentPosition(), y = this.itemSize, L = function() {
-          var b = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, P = arguments.length > 1 ? arguments[1] : void 0;
-          return b <= P ? 0 : b;
-        }, F = function(b, P, M) {
-          return b * P + M;
+          var b = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, T = arguments.length > 1 ? arguments[1] : void 0;
+          return b <= T ? 0 : b;
+        }, F = function(b, T, M) {
+          return b * T + M;
         }, z = function() {
-          var b = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, P = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var b = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, T = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
             left: b,
-            top: P,
+            top: T,
             behavior: o
           });
         }, v = r ? {
@@ -2391,8 +2391,8 @@ var te = {
       } else {
         var S = i ? x : w, f = this.lastScrollPos <= S;
         if (!this.appendOnly || this.appendOnly && f) {
-          var b = a(S, this.itemSize), P = s(b, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, f);
-          I = u(b, P, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, f), O = g(b, I, this.last, this.numItemsInViewport, this.d_numToleratedItems), y = I !== this.first || O !== this.last || this.isRangeChanged, L = S;
+          var b = a(S, this.itemSize), T = s(b, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, f);
+          I = u(b, T, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, f), O = g(b, I, this.last, this.numItemsInViewport, this.d_numToleratedItems), y = I !== this.first || O !== this.last || this.isRangeChanged, L = S;
         }
       }
       return {
@@ -4371,7 +4371,7 @@ var ko = `
     }
   }
 }, $o = ["data-p-checked", "data-p-disabled", "data-p"], Lo = ["id", "checked", "tabindex", "disabled", "readonly", "aria-checked", "aria-labelledby", "aria-label", "aria-invalid"], zo = ["data-p"], Fo = ["data-p"];
-function To(e, t, n, o, r, i) {
+function Po(e, t, n, o, r, i) {
   return h(), m("div", c({
     class: e.cx("root"),
     style: e.sx("root")
@@ -4414,8 +4414,8 @@ function To(e, t, n, o, r, i) {
     checked: i.checked
   })], 16, Fo)], 16, zo)], 16, $o);
 }
-xo.render = To;
-const Po = { class: "kx-wcmount" }, Ao = {
+xo.render = Po;
+const To = { class: "kx-wcmount" }, Ao = {
   key: 0,
   class: "kx-wcmount-fail",
   role: "alert"
@@ -4478,8 +4478,8 @@ const Po = { class: "kx-wcmount" }, Ao = {
         (!(f in S) || S[f] == null) && (l.removeAttribute(f), a.delete(f));
       for (const [f, b] of Object.entries(S)) {
         if (b == null) continue;
-        const P = typeof b == "object" ? O(b) : String(b);
-        P !== null && (l.setAttribute(f, P), a.add(f));
+        const T = typeof b == "object" ? O(b) : String(b);
+        T !== null && (l.setAttribute(f, T), a.add(f));
       }
     }
     function L(p = l) {
@@ -4508,7 +4508,7 @@ const Po = { class: "kx-wcmount" }, Ao = {
     }
     return Ie(z), zt(() => n.tag, z), zt(() => [n.config, n.schema, n.meta, n.provider, n.label, n.attrs], y, { deep: !0 }), Oe(() => {
       d += 1, L();
-    }), (p, S) => (h(), m("div", Po, [
+    }), (p, S) => (h(), m("div", To, [
       i.value ? (h(), m("div", Ao, [
         S[0] || (S[0] = C("span", null, "This setup panel couldn’t load.", -1)),
         C("button", {
@@ -4572,7 +4572,8 @@ async function Ro(e, t, n, o) {
       icon: "tabler:alert-triangle",
       acceptLabel: o,
       rejectLabel: "Cancel",
-      acceptClass: "p-button-danger"
+      acceptProps: { severity: "danger" },
+      rejectProps: { severity: "secondary", outlined: !0 }
     });
   }
   const r = (a) => {
@@ -4588,7 +4589,8 @@ async function Ro(e, t, n, o) {
     icon: "tabler:alert-triangle",
     acceptLabel: o,
     rejectLabel: "Cancel",
-    acceptClass: "p-button-danger"
+    acceptProps: { severity: "danger" },
+    rejectProps: { severity: "secondary", outlined: !0 }
   });
 }
 export {
@@ -4598,4 +4600,4 @@ export {
   Ro as c,
   xo as s
 };
-//# sourceMappingURL=setting-change-BR50rVOK.js.map
+//# sourceMappingURL=setting-change-CFpjbBx-.js.map

@@ -5419,7 +5419,7 @@ function Sr({ hub: e, selected: t, selectedInstalledDep: n, installedIsRoot: s, 
   const O = T(!1), C = T(null), $ = T("block"), _ = T(!1), g = T(!1), M = T(null), F = T(null), L = T([]), D = T(null), R = T(null), d = T([]), { phase: V, elapsedSec: p } = Cr(_, wr), w = U(() => {
     const y = n.value;
     return !t.value?.installed || !y || s(y) ? "" : i(y);
-  }), X = U(() => C.value ? _.value ? "Uninstall is running." : g.value ? "Waiting for uninstall preview to finish." : d.value.length > 0 ? `Still required by: ${d.value.join(", ")}. Uninstall those root modules first.` : F.value ? ni(F.value) : R.value && !M.value ? R.value : M.value ? "" : "Run Preview first so Keeper can show what will be removed." : ""), ie = U(() => C.value ? f?.value ? "Another module update or scan is in progress." : _.value ? "Uninstall is running." : g.value ? "Waiting for uninstall preview to finish." : d.value.length > 0 ? `Still required by: ${d.value.join(", ")}. Uninstall those root modules first.` : F.value ? ni(F.value) : "" : "No module selected.");
+  }), X = U(() => !C.value || _.value ? "" : g.value ? "Waiting for uninstall preview to finish." : d.value.length > 0 ? `Still required by: ${d.value.join(", ")}. Uninstall those root modules first.` : F.value ? ni(F.value) : R.value && !M.value ? R.value : M.value ? "" : "Run Preview first so Keeper can show what will be removed."), ie = U(() => C.value ? f?.value ? "Another module update or scan is in progress." : _.value ? "Uninstall is running." : g.value ? "Waiting for uninstall preview to finish." : d.value.length > 0 ? `Still required by: ${d.value.join(", ")}. Uninstall those root modules first.` : F.value ? ni(F.value) : "" : "No module selected.");
   async function re(y) {
     !l(y) || f?.value || (C.value = y, $.value = "block", D.value = null, R.value = null, d.value = [], M.value = null, F.value = null, L.value = [], O.value = !0, ue());
   }
@@ -10644,16 +10644,14 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
         visible: o(et),
         "onUpdate:visible": j[9] || (j[9] = (P) => Bt(et) ? et.value = P : null),
         modal: "",
+        header: "Uninstall module",
         closable: !o(we),
         "dismissable-mask": !o(we),
         "close-on-escape": !o(we),
         class: "km-dialog",
-        pt: { header: { class: "km-modal-head" }, content: { class: "km-dialog-content" }, footer: { class: "km-modal-foot" } },
+        pt: { content: { class: "km-dialog-content" }, footer: { class: "km-modal-foot" } },
         style: { width: "min(560px, calc(100vw - 40px))" }
       }, {
-        header: te(() => [...j[21] || (j[21] = [
-          u("span", null, "Uninstall module", -1)
-        ])]),
         footer: te(() => [
           b(o(pe), {
             size: "small",
@@ -10662,7 +10660,7 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
             disabled: o(we),
             onClick: j[8] || (j[8] = (P) => et.value = !1)
           }, {
-            default: te(() => [...j[34] || (j[34] = [
+            default: te(() => [...j[33] || (j[33] = [
               z("Cancel", -1)
             ])]),
             _: 1
@@ -10680,7 +10678,7 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                 class: ne(["km-i", o(st) && "spin"]),
                 "aria-hidden": "true"
               }, null, 8, ["icon", "class"]),
-              j[35] || (j[35] = z(" Preview ", -1))
+              j[34] || (j[34] = z(" Preview ", -1))
             ]),
             _: 1
           }, 8, ["disabled", "onClick"]),
@@ -10697,7 +10695,7 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                 class: ne(["km-i", o(we) && "spin"]),
                 "aria-hidden": "true"
               }, null, 8, ["icon", "class"]),
-              j[36] || (j[36] = z(" Uninstall ", -1))
+              j[35] || (j[35] = z(" Uninstall ", -1))
             ]),
             _: 1
           }, 8, ["disabled", "title", "onClick"])
@@ -10705,12 +10703,12 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
         default: te(() => [
           u("div", nh, [
             u("p", oh, [
-              j[22] || (j[22] = z(" Uninstall ", -1)),
+              j[21] || (j[21] = z(" Uninstall ", -1)),
               u("code", ih, c(o(ht)?.component), 1),
               u("span", sh, "(" + c(o(ht)?.id) + ")", 1)
             ]),
             u("div", null, [
-              j[23] || (j[23] = u("label", { class: "km-label" }, "Migration policy", -1)),
+              j[22] || (j[22] = u("label", { class: "km-label" }, "Migration policy", -1)),
               b(o(Un), {
                 modelValue: o(De),
                 "onUpdate:modelValue": j[7] || (j[7] = (P) => Bt(De) ? De.value = P : null),
@@ -10720,7 +10718,7 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                 "option-value": "value",
                 "aria-label": "Uninstall migration policy"
               }, null, 8, ["modelValue", "options"]),
-              j[24] || (j[24] = u("p", { class: "km-req-desc" }, [
+              j[23] || (j[23] = u("p", { class: "km-req-desc" }, [
                 z("Default "),
                 u("code", { class: "km-mono" }, "block"),
                 z(". Choose "),
@@ -10734,7 +10732,7 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
               o(Jt).length ? (a(), r("div", rh, "required by: " + c(o(Jt).join(", ")), 1)) : m("", !0)
             ])) : m("", !0),
             o(at) ? (a(), r("div", uh, [
-              j[25] || (j[25] = u("strong", null, "Uninstall blocked:", -1)),
+              j[24] || (j[24] = u("strong", null, "Uninstall blocked:", -1)),
               z(" " + c(o(at)), 1)
             ])) : m("", !0),
             o(st) ? (a(), r("div", dh, [
@@ -10743,13 +10741,13 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                 class: "km-i spin km-accent",
                 "aria-hidden": "true"
               }),
-              j[26] || (j[26] = u("span", { class: "km-grow km-running-label" }, "Previewing uninstall", -1))
+              j[25] || (j[25] = u("span", { class: "km-grow km-running-label" }, "Previewing uninstall", -1))
             ])) : o(Ee) ? (a(), r("div", ch, [
               o(Ee).warnings?.length ? (a(), r("div", ph, [
                 (a(!0), r(Y, null, ve(o(Ee).warnings, (P) => (a(), r("div", { key: P }, c(P), 1))), 128))
               ])) : m("", !0),
               o(Ee).removed?.length ? (a(), r("div", fh, [
-                j[28] || (j[28] = u("div", { class: "km-preview-title" }, "Removed", -1)),
+                j[27] || (j[27] = u("div", { class: "km-preview-title" }, "Removed", -1)),
                 (a(!0), r(Y, null, ve(o(Ee).removed, (P) => (a(), r("div", {
                   key: P.name || P.component,
                   class: "km-preview-row"
@@ -10760,12 +10758,12 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                     "aria-hidden": "true"
                   }),
                   u("span", mh, c(P.name || P.component), 1),
-                  j[27] || (j[27] = u("span", { class: "km-grow" }, null, -1)),
+                  j[26] || (j[26] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", vh, c(P.version), 1)
                 ]))), 128))
               ])) : m("", !0),
               o(Ee).kept?.length ? (a(), r("div", hh, [
-                j[30] || (j[30] = u("div", { class: "km-preview-title" }, "Kept, still needed", -1)),
+                j[29] || (j[29] = u("div", { class: "km-preview-title" }, "Kept, still needed", -1)),
                 (a(!0), r(Y, null, ve(o(Ee).kept, (P) => (a(), r("div", {
                   key: P.name || P.component,
                   class: "km-preview-row"
@@ -10776,12 +10774,12 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                     "aria-hidden": "true"
                   }),
                   u("span", bh, c(P.name || P.component), 1),
-                  j[29] || (j[29] = u("span", { class: "km-grow" }, null, -1)),
+                  j[28] || (j[28] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", gh, c(P.version), 1)
                 ]))), 128))
               ])) : m("", !0),
               o(Ee).kept_under_uncertainty?.length ? (a(), r("div", yh, [
-                j[32] || (j[32] = u("div", { class: "km-preview-title" }, "Kept because usage is unclear", -1)),
+                j[31] || (j[31] = u("div", { class: "km-preview-title" }, "Kept because usage is unclear", -1)),
                 (a(!0), r(Y, null, ve(o(Ee).kept_under_uncertainty, (P) => (a(), r("div", {
                   key: P.name || P.component,
                   class: "km-preview-row"
@@ -10792,13 +10790,13 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
                     "aria-hidden": "true"
                   }),
                   u("span", kh, c(P.name || P.component), 1),
-                  j[31] || (j[31] = u("span", { class: "km-grow" }, null, -1)),
+                  j[30] || (j[30] = u("span", { class: "km-grow" }, null, -1)),
                   u("span", wh, c(P.reason || P.version), 1)
                 ]))), 128))
               ])) : m("", !0)
             ])) : m("", !0),
             o(Oe).length ? (a(), r("div", Ch, [
-              j[33] || (j[33] = u("div", { class: "km-panel-title" }, "Uninstall steps", -1)),
+              j[32] || (j[32] = u("div", { class: "km-panel-title" }, "Uninstall steps", -1)),
               (a(!0), r(Y, null, ve(o(Oe), (P, Me) => (a(), r("div", {
                 key: `${P.step}-${Me}`,
                 class: ne(["km-ledger-row", P.status === "failed" || P.status === "rollback_failed" ? "km-ledger-bad" : P.status === "rolled_back" ? "km-ledger-warn" : "km-ledger-ok"])
@@ -10831,4 +10829,4 @@ const _u = { class: "km-2p-head-icon" }, Iu = { class: "km-2p-head-text" }, $u =
 export {
   Vh as mountConfig
 };
-//# sourceMappingURL=lazy-mount-DL4mFWdg.js.map
+//# sourceMappingURL=lazy-mount-CVkb38yK.js.map

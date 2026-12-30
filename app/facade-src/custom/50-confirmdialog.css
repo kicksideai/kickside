@@ -1,7 +1,32 @@
-.p-confirmdialog .p-confirmdialog-message { font-size: 13px; color: var(--p-text-color); line-height: 1.5; }
-.p-confirmdialog .p-confirmdialog-icon { color: var(--p-warn-500); }
-
-.p-confirmdialog:has(.kxs-revoke-accept) {
-  max-inline-size: calc(100% - 32px);
+/* Confirm windows: one compact width, no dividers, the icon beside the text. The Web Host
+   draws the message as a column with a direct `div`; PrimeVue's own markup has two spans. */
+.p-dialog.p-confirmdialog {
+  --p-dialog-header-border-color: transparent;
+  --p-dialog-footer-border-color: transparent;
+  --p-dialog-content-padding: 0 18px 4px;
+  width: min(440px, calc(100vw - 32px));
   overflow-wrap: anywhere;
+}
+
+.p-dialog.p-confirmdialog > .p-dialog-content {
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--p-dialog-content-padding);
+  color: var(--p-text-color);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.p-dialog.p-confirmdialog > .p-dialog-content > div {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.p-dialog.p-confirmdialog > .p-dialog-content :is(svg, .p-confirmdialog-icon) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--p-text-muted-color);
+  font-size: 20px;
 }

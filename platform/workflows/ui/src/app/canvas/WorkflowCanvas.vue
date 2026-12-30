@@ -231,6 +231,8 @@ const {
       header: 'Delete step?',
       message: `Delete “${humanTitle(node.title, node.ref)}” and its connections? You can undo this change.`,
       rejectLabel: 'Cancel',
+      acceptProps: { severity: 'danger' },
+      rejectProps: { severity: 'secondary', outlined: true },
       acceptLabel: 'Delete step',
       accept,
     })
@@ -241,6 +243,8 @@ const {
       header: `Delete ${nodes.length} steps?`,
       message: `Delete ${nodes.length} selected steps and their connections? You can undo this change.`,
       rejectLabel: 'Cancel',
+      acceptProps: { severity: 'danger' },
+      rejectProps: { severity: 'secondary', outlined: true },
       acceptLabel: `Delete ${nodes.length} steps`,
       accept,
     })

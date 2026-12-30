@@ -79,8 +79,7 @@ const selectedUninstallBlockedReason = computed(() => {
   return installedUninstallDisabledReason(dep)
 })
 const uninstallBlockedReason = computed(() => {
-  if (!uninstallDep.value) return ''
-  if (uninstallRunning.value) return 'Uninstall is running.'
+  if (!uninstallDep.value || uninstallRunning.value) return ''
   if (uninstallPreviewLoading.value) return 'Waiting for uninstall preview to finish.'
   if (uninstallRequiredBy.value.length > 0) {
     return `Still required by: ${uninstallRequiredBy.value.join(', ')}. Uninstall those root modules first.`

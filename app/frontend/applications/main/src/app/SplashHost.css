@@ -51,7 +51,7 @@
   color: var(--p-text-color); font-family: var(--kx-font-body);
   box-shadow: var(--p-dialog-shadow);
 }
-.sp-dialog::backdrop { background: color-mix(in srgb, var(--p-text-color) 12%, transparent); }
+.sp-dialog::backdrop { background: var(--p-mask-background); }
 .sp-dialog .sp-main { display: block; padding: 0; overflow: visible; }
 .sp-dialog .sp-h { padding-right: 32px; font-size: 24px; }
 .sp-dialog .sp-step-host { margin-top: 16px; }
