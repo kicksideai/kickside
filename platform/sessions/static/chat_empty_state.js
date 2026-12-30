@@ -1,6 +1,6 @@
 import { W as s, n as o } from "./wc-runtime-BBSBE2tV.js";
 import { r } from "./hostIcons-CevQQneV.js";
-import { s as i } from "./styles-Br3qUgMq.js";
+import { s as i } from "./styles-C5Mqktvz.js";
 import { define as n } from "@wippy-fe/proxy";
 r();
 class e extends s {
