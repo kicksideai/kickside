@@ -448,7 +448,18 @@ entries:
       comment: Lets component sharing and reparenting open the bound principal directory and security scopes implementations.
     policy:
       resources: '*'
-      actions: [contract.open, contract.security]
+      actions: contract.open
+      effect: allow
+
+  - name: share_directory_security
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting bind caller actor and scope onto the security scopes catalog.
+    policy:
+      resources: security
+      actions: contract.security
       effect: allow
 
   - name: share_directory_methods

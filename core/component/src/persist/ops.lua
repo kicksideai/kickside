@@ -152,6 +152,8 @@ return {
     prepare_subtree_access_check = access_ops.prepare_subtree_access_check,
     prepare_reparent_check = access_ops.prepare_reparent_check,
     check_reparent_access_tx = access_ops.check_reparent_access_tx,
+    component_parent = access_ops.component_parent,
+    component_parent_tx = access_ops.component_parent_tx,
     is_access_admin = access_ops.is_access_admin,
     is_maintenance_key = access_ops.is_maintenance_key,
     effective_mask_query = access_ops.effective_mask_query,

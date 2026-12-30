@@ -45,6 +45,8 @@ function M.lock_tree(...) return nil end
 function M.is_access_admin(...) return false, nil end
 function M.has_admin_access(...) return true, nil end
 function M.has_write_access(...) return true, nil end
+function M.component_parent(...) return "previous-parent", nil end
+function M.component_parent_tx(...) return "previous-parent", nil end
 function M.prepare_reparent_check(...)
     M.reparent_prepares = (M.reparent_prepares or 0) + 1
     return nil, nil

@@ -12,6 +12,11 @@ local function is_stale_check_conflict(err: error?): boolean
     return type(details) == "table" and (details :: any).code == "component_access_check_stale"
 end
 
+local function norm_parent(id: any): string?
+    if type(id) ~= "string" or id == "" then return nil end
+    return string.lower(id)
+end
+
 local function handle(request_dto: any): any
     if not request_dto or type(request_dto) ~= "table" then
         return envelope.fail("Invalid request: must be a table", errors.INVALID)
@@ -52,12 +57,14 @@ local function handle(request_dto: any): any
         return envelope.from_error(site_admin_err, "Failed to check site admin access")
     end
 
+    local target_parent_norm = norm_parent(parent_id)
     local result: any = nil
     local transaction_err: error? = nil
     for attempt = 1, 3 do
         -- Prepare any group-deny / owner / admin snapshot OUTSIDE lock_tree(tx),
-        -- gated by lightweight pre-tx authorization so unauthorized callers
-        -- cannot probe target parent denies or principal group memberships.
+        -- gated by lightweight pre-tx authorization and skipping no-op
+        -- same-parent reorders so unauthorized callers cannot probe target
+        -- parent denies and sibling reorders do zero extra work.
         local reparent_snapshot: any = nil
         if has_parent_arg then
             local pre_admin, pre_admin_err = ops.has_admin_access(user_id, request_dto.component_id)
@@ -73,9 +80,15 @@ local function handle(request_dto: any): any
                 pre_parent_ok = has_pwrite
             end
             if pre_admin and pre_parent_ok then
-                local snap, prep_err = ops.prepare_reparent_check(request_dto.component_id, parent_id :: string?, site_admin)
-                if prep_err then return envelope.from_error(prep_err) end
-                reparent_snapshot = snap
+                local pre_cur_parent, pre_cur_err = ops.component_parent(request_dto.component_id)
+                if pre_cur_err then
+                    return envelope.from_error(pre_cur_err, "Failed to read component parent")
+                end
+                if norm_parent(pre_cur_parent) ~= target_parent_norm then
+                    local snap, prep_err = ops.prepare_reparent_check(request_dto.component_id, parent_id :: string?, site_admin)
+                    if prep_err then return envelope.from_error(prep_err) end
+                    reparent_snapshot = snap
+                end
             end
         end
 
@@ -93,29 +106,29 @@ local function handle(request_dto: any): any
             if access_err then
                 return nil, errors.wrap(access_err, "Failed to check component access")
             end
-            local current_checked = false
+
             local same_parent = false
-            if not has_access then
-                if not has_parent_arg then
-                    return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
+            if has_parent_arg then
+                if not has_access then
+                    local has_write, write_err = ops.check_user_access(tx, user_id, request_dto.component_id, ops.ACCESS.WRITE)
+                    if write_err then
+                        return nil, errors.wrap(write_err, "Failed to check component access")
+                    end
+                    if not has_write then
+                        return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
+                    end
                 end
-                local has_write, write_err = ops.check_user_access(tx, user_id, request_dto.component_id, ops.ACCESS.WRITE)
-                if write_err then
-                    return nil, errors.wrap(write_err, "Failed to check component access")
+                local cur_parent, cur_err = ops.component_parent_tx(tx, request_dto.component_id)
+                if cur_err then
+                    return nil, errors.wrap(cur_err, "Failed to read component parent")
                 end
-                if not has_write then
-                    return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
-                end
-                local current, current_err = ops.component_summary_tx(tx, request_dto.component_id)
-                if current_err then
-                    return nil, errors.wrap(current_err, "Failed to read component summary")
-                end
-                if not current or (current :: any).parent_id ~= parent_id then
+                same_parent = norm_parent(cur_parent) == target_parent_norm
+                if not has_access and not same_parent then
                     return nil, errors.new({kind = errors.PERMISSION_DENIED,
                         message = "Reparenting a component requires ADMIN access on the moved component"})
                 end
-                current_checked = true
-                same_parent = true
+            elseif not has_access then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
             end
 
             -- Moving a component into a parent mutates that parent's child set. Require
@@ -130,13 +143,13 @@ local function handle(request_dto: any): any
                 end
             end
 
-            -- Enforce owner-deny & post-move effective-admin invariants whenever
-            -- reparenting changes the component's parent.
+            -- Enforce site-admin deny preservation, owner-deny protection, and
+            -- post-move subtree effective-admin preservation on every actual
+            -- parent change (including moves to nil/root), skipping no-op
+            -- same-parent reorders for both admin and writer callers.
             if has_parent_arg and not same_parent then
-                if not current_checked then
-                    local reparent_err = ops.check_reparent_access_tx(tx, request_dto.component_id, parent_id :: string?, site_admin, reparent_snapshot)
-                    if reparent_err then return nil, reparent_err end
-                end
+                local reparent_err = ops.check_reparent_access_tx(tx, request_dto.component_id, parent_id :: string?, site_admin, reparent_snapshot)
+                if reparent_err then return nil, reparent_err end
             end
 
             local err

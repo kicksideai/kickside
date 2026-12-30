@@ -52,6 +52,12 @@ entries:
   - name: share_component
     kind: function.lua
     meta: { comment: "POST /component-access/share/{id} — grant/revoke (ADMIN, last-admin guarded)." }
+    security:
+      policies:
+        - kickside.component:share_directory_contracts
+        - kickside.component:share_directory_implementations
+        - kickside.component:share_directory_security
+        - kickside.component:share_directory_methods
     source: file://share_component.lua
     modules: [http, json, security]
     imports:

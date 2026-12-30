@@ -15,6 +15,7 @@ local json = require("json")
 local http = require("http")
 local contract = require("contract")
 local security = require("security")
+local registry = require("registry")
 local component = require("component")
 local ops = require("component_ops")
 local access_subjects = require("access_subjects")
@@ -2143,6 +2144,284 @@ local function define_tests()
                 deny_mask = ACCESS.FULL,
             })
             test.is_true(sa_deny.success == true, tostring(sa_deny.error))
+
+            -- Least-privilege contract.security: share_directory_security grants only "security", never "*".
+            local sec_pol = assert(security.policy("kickside.component:share_directory_security"))
+            test.eq(sec_pol:evaluate(owner_actor, "contract.security", "security"), "allow")
+            test.eq(sec_pol:evaluate(owner_actor, "contract.security", "other_resource"), "undefined")
+
+            -- HTTP share_component and all three service bindings carry the 4 least-privilege share_directory_* policies.
+            local required_policies = {
+                ["kickside.component:share_directory_contracts"] = true,
+                ["kickside.component:share_directory_implementations"] = true,
+                ["kickside.component:share_directory_security"] = true,
+                ["kickside.component:share_directory_methods"] = true,
+            }
+            for _, entry_id in ipairs({
+                "kickside.component.api:share_component",
+                "kickside.component.binding:grant_subtree_func",
+                "kickside.component.binding:revoke_subtree_func",
+                "kickside.component.binding:set_placement_func",
+            }) do
+                local entry, entry_err = registry.get(entry_id)
+                test.is_nil(entry_err, entry_id)
+                test.not_nil(entry, entry_id)
+                local found: { [string]: boolean } = {}
+                local sec_cfg = entry.data and entry.data.security or nil
+                for _, pid in ipairs((sec_cfg and sec_cfg.policies) or {}) do
+                    found[pid] = true
+                end
+                for pid in pairs(required_policies) do
+                    test.is_true(found[pid] == true, entry_id .. " missing " .. pid)
+                end
+            end
+
+            -- HTTP share_component with an email alias succeeds under no_directory_caller_policy
+            -- combined with share_component's own declared function policies.
+            local captured_http: { status: integer?, body: any } = {}
+            local encoded_email_share = assert(json.encode({
+                subject_id = "member@northwind.example",
+                subject_type = "user",
+                access_mask = ACCESS.READ,
+            }))
+            local http_runtime = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function()
+                    return {
+                        param = function(_, key) return key == "id" and cid or nil end,
+                        body = function() return encoded_email_share, nil end,
+                    }
+                end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, s) captured_http.status = s end,
+                        write_json = function(_, v) captured_http.body = v end,
+                    }
+                end,
+            }
+            local share_entry = assert(registry.get("kickside.component.api:share_component"))
+            local http_policies: { security.Policy } = { no_dir_pol }
+            for _, pid in ipairs(share_entry.data.security.policies) do
+                http_policies[#http_policies + 1] = assert(security.policy(pid))
+            end
+            local http_scope = security.new_scope(http_policies)
+            local dir_def = assert(contract.get("kickside.contract:directory"))
+            local dir_inst = assert((dir_def :: any):with_actor(owner_actor):with_scope(http_scope):open())
+            local resolved_check, resolved_err = dir_inst:resolve({ refs = { { type = "user", id = "member@northwind.example" } } })
+            test.is_nil(resolved_err, tostring(resolved_err))
+            test.eq(resolved_check.principals[1].id, "northwind-member-id")
+
+            share_api.new({
+                http = http_runtime,
+                security = {
+                    actor = function() return owner_actor end,
+                    can = function() return false end,
+                },
+                component = {
+                    ACCESS = ACCESS,
+                    validate_access = function(target_id, req_mask)
+                        local res = restricted_owner:get({ component_id = target_id })
+                        if res and res.success then return ACCESS.FULL, nil end
+                        return 0, errors.new({ kind = errors.PERMISSION_DENIED, message = "denied" })
+                    end,
+                    list_access = function(target_id)
+                        local res = restricted_owner:list_access({ component_id = target_id })
+                        return res.access, res.owner, nil, res.inherited_grants
+                    end,
+                    get_service = function() return restricted_owner, nil end,
+                },
+            }).handler()
+            test.eq(captured_http.status, 200)
+            test.is_true(captured_http.body.success)
+            test.eq(captured_http.body.result.subject_id, "northwind-member-id")
+        end)
+
+        test.it("set_placement blocks non-site-admin from stripping ancestor site-admin denies and allows same-parent reorders", function()
+            local owner = "r8-sadeny-own-" .. suffix
+            local target = "r8-sadeny-tgt-" .. suffix
+            local writer = "r8-sadeny-wrt-" .. suffix
+            local sa = "r8-sadeny-sa-" .. suffix
+
+            local p1 = register_as(owner, nil, "r8-p1")
+            local p1_sub = register_as(owner, p1, "r8-p1-sub")
+            local p2 = register_as(owner, nil, "r8-p2")
+            local child = register_as(owner, p1, "r8-child")
+
+            local owner_svc = open_service(owner)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = p1,
+                subject = { subject_id = target, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            }).success)
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = p1,
+                subject = { subject_id = writer, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+
+            -- Site admin places an explicit deny (deny_by_admin = 1) on P1 for target.
+            local sa_svc = open_service(sa, {}, site_admin_scope())
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = p1,
+                subject = { subject_id = target, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(target):get({ component_id = child }).success == true)
+
+            -- Non-site-admin owner CANNOT move child to root (parent_id = false) -> PERMISSION_DENIED!
+            local to_root = owner_svc:set_placement({ component_id = child, parent_id = false })
+            test.is_false(to_root.success == true)
+            test.eq(to_root.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(to_root.error or ""), "site-admin deny")
+
+            -- Non-site-admin owner CANNOT move child to P2 (outside P1's deny) -> PERMISSION_DENIED!
+            local to_p2 = owner_svc:set_placement({ component_id = child, parent_id = p2 })
+            test.is_false(to_p2.success == true)
+            test.eq(to_p2.kind, errors.PERMISSION_DENIED)
+            test.contains(tostring(to_p2.error or ""), "site-admin deny")
+
+            -- Target remains denied on child!
+            test.is_false(open_service(target):get({ component_id = child }).success == true)
+
+            -- No-op same-parent reorder with explicit parent_id = P1 succeeds for BOTH ADMIN (owner) and WRITE (writer)!
+            local admin_reorder = owner_svc:set_placement({ component_id = child, parent_id = p1, position = "a" })
+            test.is_true(admin_reorder.success == true, tostring(admin_reorder.error))
+            test.eq(admin_reorder.position, "a")
+            local writer_reorder = open_service(writer):set_placement({ component_id = child, parent_id = p1, position = "b" })
+            test.is_true(writer_reorder.success == true, tostring(writer_reorder.error))
+            test.eq(writer_reorder.position, "b")
+
+            -- Moving child into P1_sub (still under P1, so deny_by_admin = 1 still covers child) succeeds!
+            local to_sub = owner_svc:set_placement({ component_id = child, parent_id = p1_sub })
+            test.is_true(to_sub.success == true, tostring(to_sub.error))
+            test.eq(to_sub.parent_id, p1_sub)
+
+            -- Site admin holding ADMIN on child CAN move child out to root!
+            test.is_true(owner_svc:grant_subtree({
+                root_component_id = child,
+                subject = { subject_id = sa, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            local sa_move = sa_svc:set_placement({ component_id = child, parent_id = false })
+            test.is_true(sa_move.success == true, tostring(sa_move.error))
+            test.is_nil(sa_move.parent_id)
+        end)
+
+        test.it("set_placement evaluates post-move effective admins across every node in the moved subtree including root moves", function()
+            local dave = "r8-sub-dave-" .. suffix
+            local carol = "r8-sub-carol-" .. suffix
+
+            -- P1 owned by Dave (Dave has ADMIN on P1).
+            local p1 = register_as(dave, nil, "r8-sub-p1")
+            local p2 = register_as(carol, nil, "r8-sub-p2")
+            test.is_true(open_service(dave):grant_subtree({
+                root_component_id = p1,
+                subject = { subject_id = carol, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+
+            -- Folder F under P1 owned by Carol (Carol has ADMIN on F; Dave inherits ADMIN from P1).
+            local folder_f = register_as(carol, p1, "r8-sub-f")
+            -- Descendant D under F: remove direct owner/grants on D and put direct deny_mask = ADMIN on Carol!
+            -- So D's ONLY active admin is Dave (inherited from P1).
+            local desc_d = register_as(dave, folder_f, "r8-sub-d")
+            local db = assert(sql.get("app:db"))
+            local _, err1 = db:execute("DELETE FROM kickside_component_access WHERE component_id = $1", { desc_d })
+            local _, err2 = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { desc_d })
+            db:release()
+            test.is_nil(err1)
+            test.is_nil(err2)
+
+            test.is_true(open_service(dave):grant_subtree({
+                root_component_id = desc_d,
+                subject = { subject_id = carol, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            -- Moving F to root (parent_id = false): F keeps Carol (1 admin), but descendant D loses Dave and denies Carol (0 admins) -> INVALID!
+            local to_root = open_service(carol):set_placement({ component_id = folder_f, parent_id = false })
+            test.is_false(to_root.success == true)
+            test.eq(to_root.kind, errors.INVALID)
+            test.contains(tostring(to_root.error or ""), "admin")
+
+            -- Moving F to P2 (Carol is admin on P2, Dave is not): D still drops to 0 effective admins -> INVALID!
+            local to_p2 = open_service(carol):set_placement({ component_id = folder_f, parent_id = p2 })
+            test.is_false(to_p2.success == true)
+            test.eq(to_p2.kind, errors.INVALID)
+            test.contains(tostring(to_p2.error or ""), "admin")
+        end)
+
+        test.it("group-granted sole admin cannot be locked out by overlapping group or self ADMIN denies", function()
+            local setup = "r8-grp-setup-" .. suffix
+            local member_a = "r8-grp-a-" .. suffix
+            local g_admins = "r8-g-admins-" .. suffix
+            local g_all = "r8-g-all-" .. suffix
+
+            local cid = register_as(setup, nil, "r8-grp-sole")
+            test.is_true(open_service(setup):grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = g_admins, subject_type = "group" },
+                access_mask = ACCESS.FULL,
+            }).success)
+            -- Remove setup's direct row and owner so (group, g_admins) is the ONLY admin on cid.
+            local db = assert(sql.get("app:db"))
+            local _, e1 = db:execute("DELETE FROM kickside_component_access WHERE component_id = $1 AND subject_type = 'user'", { cid })
+            local _, e2 = db:execute("DELETE FROM kickside_component_meta WHERE component_id = $1 AND key = 'owner'", { cid })
+            db:release()
+            test.is_nil(e1)
+            test.is_nil(e2)
+
+            local member_svc = open_service(member_a, { g_admins, g_all })
+
+            -- (a) Denying ADMIN to overlapping group g_all must NOT count (group, g_admins) as a surviving admin -> INVALID!
+            local overlap_deny = member_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = g_all, subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(overlap_deny.success == true)
+            test.eq(overlap_deny.kind, errors.INVALID)
+            test.contains(tostring(overlap_deny.error or ""), "admin")
+
+            -- (b) Group-only admin A placing a direct ADMIN deny on themselves must NOT count (group, g_admins) -> INVALID!
+            local self_deny = member_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = member_a, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            })
+            test.is_false(self_deny.success == true)
+            test.eq(self_deny.kind, errors.INVALID)
+            test.contains(tostring(self_deny.error or ""), "admin")
+
+            -- (c) Moving cid under a folder carrying (group, g_all) ADMIN deny (and no un-denied direct user admin) -> INVALID!
+            local holder = "r8-grp-holder-" .. suffix
+            local target_folder = register_as(holder, nil, "r8-grp-deny-folder")
+            test.is_true(open_service(holder):grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = member_a, subject_type = "user" },
+                access_mask = ACCESS.READ_WRITE,
+            }).success)
+            test.is_true(open_service(holder):grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = g_all, subject_type = "group" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+            local sa_svc = open_service("r8-grp-sa-" .. suffix, {}, site_admin_scope())
+            test.is_true(sa_svc:grant_subtree({
+                root_component_id = target_folder,
+                subject = { subject_id = holder, subject_type = "user" },
+                deny_mask = ACCESS.ADMIN,
+            }).success)
+
+            local move_into_overlap = member_svc:set_placement({
+                component_id = cid,
+                parent_id = target_folder,
+            })
+            test.is_false(move_into_overlap.success == true)
+            test.eq(move_into_overlap.kind, errors.INVALID)
+            test.contains(tostring(move_into_overlap.error or ""), "admin")
         end)
     end)
 end

@@ -228,7 +228,7 @@ entries:
       comment: Explicit deny, site-admin override, inherited grants, move share-bypass guard, typed owner checks, query error propagation, and phantom subject validation.
     source: file://acl_hardening_test.lua
     method: run
-    modules: [sql, uuid, json, http, contract, security]
+    modules: [sql, uuid, json, http, contract, security, registry]
     imports:
       test: wippy.test:test
       component: kickside.component:component
