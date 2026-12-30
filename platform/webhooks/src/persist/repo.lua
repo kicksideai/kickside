@@ -314,11 +314,15 @@ function M.list(options: any?): ({ Map }?, error?, string?)
     local identity = "CAST(c.component_id AS TEXT)"
     local join = consts.TABLES.WEBHOOKS .. " w ON w.webhook_id = " .. identity
     local available = "(w.webhook_id IS NOT NULL OR c.deleting_at IS NOT NULL)"
-    local query = component_query.filtered_query(reader, {
+    local query, query_err = component_query.filtered_query(reader, {
         identity .. " AS webhook_id", "w.secret_prefix", "w.label", "w.status", "w.schema_json",
         created .. " AS created_at", "w.updated_at", "w.last_used_at",
-    }):left_join(join):where(available)
-    local candidates = component_query.implementation_candidates(reader):left_join(join):where(available)
+    })
+    if query_err then db:release(); return nil, query_err end
+    query = query:left_join(join):where(available)
+    local candidates, cand_err = component_query.implementation_candidates(reader)
+    if cand_err then db:release(); return nil, cand_err end
+    candidates = candidates:left_join(join):where(available)
     local narrowed, narrow_err = implementation_access.narrow(db, query, candidates)
     if narrow_err then db:release(); return nil, narrow_err end
     query = narrowed

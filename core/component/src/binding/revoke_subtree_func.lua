@@ -34,7 +34,13 @@ local function handle(request_dto)
     local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
         local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
         if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
-        if not has_access then
+        local site_admin = false
+        if not has_access and ops.is_access_admin then
+            local site_admin_err: error?
+            site_admin, site_admin_err = ops.is_access_admin(user_id)
+            if site_admin_err then return nil, errors.wrap(site_admin_err, "Failed to check site admin access") end
+        end
+        if not has_access and not site_admin then
             return nil, errors.new({kind = errors.PERMISSION_DENIED,
                 message = "Insufficient access to revoke on this subtree (ADMIN required)"})
         end

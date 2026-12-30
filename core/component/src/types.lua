@@ -40,6 +40,11 @@ M.MAINTENANCE_OWN_ACTION = "component.own.maintenance"
 -- frame must hold this action on AUTHZ.COMPONENTS_RESOURCE.
 M.ADOPT_ACTION = "component.adopt"
 
+-- An instance operator manages sharing and explicit denies on any component,
+-- even without holding a direct ADMIN grant on that component: the frame must
+-- hold this action on AUTHZ.COMPONENTS_RESOURCE and must not be confined.
+M.ACCESS_ADMIN_ACTION = "component.access.admin"
+
 -- Component meta is public render/read-model state. Private config, credentials,
 -- and deferred execution identity live in private_context or owner tables.
 M.FORBIDDEN_PUBLIC_META_KEYS = {
@@ -247,7 +252,16 @@ type AccessGrant = {
     subject_id: string,
     subject_type: string?,
     access_mask: integer,
+    deny_mask: integer?,
     owner: boolean?,
+}
+
+type InheritedGrant = {
+    source_component_id: string,
+    subject_id: string,
+    subject_type: string,
+    access_mask: integer,
+    deny_mask: integer,
 }
 
 type UpdateOptions = {
@@ -294,6 +308,7 @@ M.QueryInclude = QueryInclude
 M.QueryOrder = QueryOrder
 M.QueryFilter = QueryFilter
 M.AccessGrant = AccessGrant
+M.InheritedGrant = InheritedGrant
 M.ServiceEnvelope = ServiceEnvelope
 M.UpdateResult = UpdateResult
 M.UpdateOptions = UpdateOptions

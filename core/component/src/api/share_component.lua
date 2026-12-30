@@ -67,10 +67,33 @@ local function new(dependencies: any?): any
             return
         end
         local subject_id = subject.id
-        local revoke = body.action == "revoke"
+        local raw_action = body.action
+        if raw_action ~= nil and raw_action ~= "grant" and raw_action ~= "revoke" and raw_action ~= "deny" then
+            res:set_status(http.STATUS.BAD_REQUEST)
+            res:write_json({ success = false, error = "action must be one of grant, revoke, deny", kind = errors.INVALID })
+            return
+        end
+        local revoke = raw_action == "revoke"
+        local explicit_deny = raw_action == "deny"
         local mask = component.ACCESS.READ
+        local deny_mask = 0
         if not revoke then
-            local normalized_mask, mask_err = access_policy.normalize_access_mask(body.access_mask, 1)
+            local default_deny = explicit_deny and (component.ACCESS.FULL or 15) or 0
+            local normalized_deny, deny_err = access_policy.normalize_deny_mask(body.deny_mask, default_deny)
+            if deny_err then
+                res:set_status(http.STATUS.BAD_REQUEST)
+                res:write_json({ success = false, error = deny_err:message(), kind = deny_err:kind(),
+                    retryable = deny_err:retryable(), details = deny_err:details() })
+                return
+            end
+            deny_mask = normalized_deny
+            if explicit_deny and deny_mask == 0 then
+                res:set_status(http.STATUS.BAD_REQUEST)
+                res:write_json({ success = false, error = "deny_mask must be greater than 0 when action is deny", kind = errors.INVALID })
+                return
+            end
+            local default_mask = (explicit_deny or deny_mask > 0) and 0 or 1
+            local normalized_mask, mask_err = access_policy.normalize_access_mask(body.access_mask, default_mask)
             if mask_err then
                 res:set_status(http.STATUS.BAD_REQUEST)
                 res:write_json({ success = false, error = mask_err:message(), kind = mask_err:kind(),
@@ -80,15 +103,27 @@ local function new(dependencies: any?): any
             mask = normalized_mask
         end
 
-        -- Gate: only an admin of the component may change its sharing.
-        local _, gate_err = component.validate_access(component_id, ADMIN)
-        if gate_err then
-            local status = http_errors.classify(gate_err)
-            local payload = http_errors.response(gate_err)
-            if status < 500 then payload.error = tostring(gate_err) end
+        local is_site_admin, admin_err = access_policy.is_site_admin_actor(security, actor)
+        if admin_err then
+            local status = http_errors.classify(admin_err)
+            local payload = http_errors.response(admin_err)
+            if status < 500 then payload.error = tostring(admin_err) end
             res:set_status(status)
             res:write_json(payload)
             return
+        end
+
+        -- Gate: component ADMIN or instance-wide component.access.admin may change sharing.
+        if not is_site_admin then
+            local _, gate_err = component.validate_access(component_id, ADMIN)
+            if gate_err then
+                local status = http_errors.classify(gate_err)
+                local payload = http_errors.response(gate_err)
+                if status < 500 then payload.error = tostring(gate_err) end
+                res:set_status(status)
+                res:write_json(payload)
+                return
+            end
         end
 
         local _, owner, list_err = component.list_access(component_id)
@@ -101,12 +136,16 @@ local function new(dependencies: any?): any
             return
         end
 
-        -- The owner's access is fixed — they always retain full control of their
-        -- component. Sharing changes can never touch the owner's grant.
-        if owner and subject_id == owner then
-            res:set_status(http.STATUS.BAD_REQUEST)
-            res:write_json({ success = false, error = "the owner's access can't be changed" })
-            return
+        -- The owner's access is fixed for ordinary component admins — they always
+        -- retain full control of their component. Compare typed user subjects only.
+        -- An instance operator holding component.access.admin may apply or clear an
+        -- explicit deny on the owner, but may not delete the owner's grant row.
+        if owner and subject.subject_type == "user" and subject_id == owner then
+            if not is_site_admin or revoke then
+                res:set_status(http.STATUS.BAD_REQUEST)
+                res:write_json({ success = false, error = "the owner's access can't be changed" })
+                return
+            end
         end
 
         local service, service_err = component.get_service()
@@ -120,8 +159,8 @@ local function new(dependencies: any?): any
             return
         end
 
-        -- A grant/revoke is the source of inheritance for the whole subtree, so every
-        -- share cascades through the subtree path (a direct grant on a node always
+        -- A grant/deny/revoke is the source of inheritance for the whole subtree, so
+        -- every share cascades through the subtree path (a direct row on a node
         -- reaches its descendants).
         local subtree_subject, subtree_err = access_policy.subtree_subject(subject)
         if subtree_err then
@@ -134,7 +173,9 @@ local function new(dependencies: any?): any
         if revoke then
             result, apply_err = service:revoke_subtree({ root_component_id = component_id, subject = subtree_subject })
         else
-            result, apply_err = service:grant_subtree({ root_component_id = component_id, subject = subtree_subject, access_mask = mask })
+            local grant_req: { [string]: any } = { root_component_id = component_id, subject = subtree_subject, access_mask = mask }
+            if deny_mask > 0 then grant_req.deny_mask = deny_mask end
+            result, apply_err = service:grant_subtree(grant_req)
         end
         if not apply_err then
             result, apply_err = error_envelope.binding(result, nil, nil, "share component", "component_http_operation_response")
@@ -149,8 +190,19 @@ local function new(dependencies: any?): any
             return
         end
 
+        local response_action = revoke and "revoke" or ((explicit_deny or (deny_mask > 0 and mask == 0)) and "deny" or "grant")
+        local response_result: { [string]: any } = {
+            component_id = component_id,
+            subject_id = subject_id,
+            subject_type = subject.subject_type,
+            action = response_action,
+        }
+        if not revoke and deny_mask > 0 then
+            response_result.access_mask = mask
+            response_result.deny_mask = deny_mask
+        end
         res:set_status(http.STATUS.OK)
-        res:write_json({ success = true, result = { component_id = component_id, subject_id = subject_id, subject_type = subject.subject_type, action = revoke and "revoke" or "grant" } })
+        res:write_json({ success = true, result = response_result })
     end
 
     return { handler = handler }

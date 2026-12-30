@@ -203,24 +203,26 @@ local function list_for_subject(subject_id: string, filter: component_types.Quer
 end
 
 -- List the access grants on a component (ADMIN-gated server-side) for the share
--- UI. Returns (grants array { { subject_id, access_mask, owner } }, owner_id?).
-local function list_access(component_id: string): (component_types.AccessGrant[]?, string?, error?)
+-- UI. Returns (grants array { { subject_id, subject_type, access_mask, deny_mask, owner } },
+-- owner_id?, err?, inherited_grants?).
+local function list_access(component_id: string): (component_types.AccessGrant[]?, string?, error?, component_types.InheritedGrant[]?)
     if not component_id or component_id == "" then
-        return nil, nil, (errors.new({ message = "component ID is required", kind = errors.INVALID }) :: error)
+        return nil, nil, (errors.new({ message = "component ID is required", kind = errors.INVALID }) :: error), nil
     end
     local service, service_err = get_component_service()
     if service_err or not service then
-        return nil, nil, service_err
+        return nil, nil, service_err, nil
     end
     local result, call_err = service:list_access({ component_id = component_id })
     if call_err then
-        return nil, nil, envelope.call_error(call_err, "list_access")
+        return nil, nil, envelope.call_error(call_err, "list_access"), nil
     end
     local result_err = envelope.error_of(result :: component_types.ServiceEnvelope, "list_access")
     if result_err then
-        return nil, nil, result_err
+        return nil, nil, result_err, nil
     end
-    return (result.access or {}) :: component_types.AccessGrant[], (result.owner :: string?), nil
+    return (result.access or {}) :: component_types.AccessGrant[], (result.owner :: string?), nil,
+        (result.inherited_grants :: component_types.InheritedGrant[]?)
 end
 
 -- Adopt a component no principal holds access to, as the current operator.

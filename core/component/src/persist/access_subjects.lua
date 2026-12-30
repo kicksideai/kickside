@@ -33,14 +33,17 @@ local contract = require("contract")
 
 local M = {}
 
--- The union is the OR of per-bit MAXes over the declared capability bits: SQLite
--- has no BIT_OR aggregate, and this evaluates identically on SQLite and
--- PostgreSQL. Aggregate expression over access_mask rows; NULL when no row matches.
+-- Effective access is per-bit deny-overrides-allow across all matching rows
+-- (direct + strict ancestors, user + groups): a bit is granted iff at least one
+-- row grants it and NO matching row explicitly denies it. SQLite has no BIT_OR
+-- aggregate, and this evaluates identically on SQLite and PostgreSQL. Returns
+-- NULL when no row matches.
 local function effective_mask_expr(): string
     local parts: { string } = {}
     local bit = 1
     while bit <= component_types.ACCESS.FULL do
-        parts[#parts + 1] = "MAX(access_mask & " .. tostring(bit) .. ")"
+        local b = tostring(bit)
+        parts[#parts + 1] = "(CASE WHEN MAX(deny_mask & " .. b .. ") > 0 THEN 0 ELSE MAX(access_mask & " .. b .. ") END)"
         bit = bit * 2
     end
     return "(" .. table.concat(parts, " | ") .. ")"
@@ -200,9 +203,9 @@ function M.reach_rows(subjects: { Subject }, component_ids: { string }?): (strin
         reach_filter = " AND a.component_id IN (" .. M.placeholders(component_ids) .. ")"
         for _, id in ipairs(component_ids) do id_args[#id_args + 1] = id end
     end
-    local sql_text = "SELECT g.component_id AS component_id, g.access_mask AS access_mask FROM "
+    local sql_text = "SELECT g.component_id AS component_id, g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM "
         .. component_types.TABLES.ACCESS .. " g WHERE " .. clause .. own_filter
-        .. " UNION ALL SELECT a.component_id AS component_id, g.access_mask AS access_mask FROM "
+        .. " UNION ALL SELECT a.component_id AS component_id, g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM "
         .. component_types.TABLES.ACCESS .. " g JOIN " .. component_types.TABLES.ANCESTOR
         .. " a ON a.ancestor_id = g.component_id AND a.depth > 0 WHERE " .. clause .. reach_filter
     local args: { any } = {}
@@ -219,9 +222,9 @@ end
 function M.effective_mask_query(subjects: { Subject }, component_id: string): (string, { any })
     local clause, clause_args = M.subject_clause(subjects, "g")
     local text = "SELECT " .. M.EFFECTIVE_MASK .. " AS access_mask FROM ("
-        .. "SELECT g.access_mask AS access_mask FROM " .. component_types.TABLES.ACCESS .. " g"
+        .. "SELECT g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM " .. component_types.TABLES.ACCESS .. " g"
         .. " WHERE g.component_id = ? AND " .. clause
-        .. " UNION ALL SELECT g.access_mask AS access_mask FROM " .. component_types.TABLES.ANCESTOR .. " a"
+        .. " UNION ALL SELECT g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM " .. component_types.TABLES.ANCESTOR .. " a"
         .. " JOIN " .. component_types.TABLES.ACCESS .. " g ON g.component_id = a.ancestor_id"
         .. " WHERE a.component_id = ? AND a.depth > 0 AND " .. clause .. ") x"
     local args: { any } = { component_id }
@@ -285,6 +288,37 @@ function M.access_filter(user_id: any, resolved_actor: any?): ({ string }?, erro
         end
     end
     return prefixes, nil
+end
+
+-- Whether actor_id is an unconfined user principal whose frame holds the
+-- instance-wide component.access.admin capability on AUTHZ.COMPONENTS_RESOURCE.
+function M.is_access_admin(actor_id: any, resolved_actor: any?): (boolean, error?)
+    if type(actor_id) ~= "string" or actor_id == "" then
+        return false, nil
+    end
+    if execution_identity.is_maintenance_key(actor_id) then
+        return false, nil
+    end
+    local principal, key_err = execution_identity.principal_of_key(actor_id)
+    if key_err or not principal or (principal :: any).kind ~= execution_identity.KIND.USER then
+        return false, nil
+    end
+    local filter, filter_err = M.access_filter(actor_id, resolved_actor)
+    if filter_err then
+        return false, filter_err
+    end
+    if filter ~= nil then
+        return false, nil
+    end
+    local sec = security_module()
+    if type(sec) ~= "table" or type(sec.can) ~= "function" then
+        return false, nil
+    end
+    local allowed, can_err = sec.can(component_types.ACCESS_ADMIN_ACTION, component_types.AUTHZ.COMPONENTS_RESOURCE)
+    if can_err then
+        return false, can_err
+    end
+    return allowed == true, nil
 end
 
 -- Build a parameterized "?,?,..." placeholder string for a subject list.

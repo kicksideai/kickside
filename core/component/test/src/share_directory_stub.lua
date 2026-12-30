@@ -1,5 +1,8 @@
 return { resolve = function(input: any): (any?, error?)
-    if input.id then return { exists = input.id ~= "unknown@northwind.example" }, nil end
+    if input.id then
+        local missing = input.id == "unknown@northwind.example" or tostring(input.id):sub(1, 8) == "phantom-"
+        return { exists = not missing }, nil
+    end
     local ref = input.refs[1]
     if ref.id == "unknown@northwind.example" then
         return { principals = { { type = "user", id = ref.id, label = ref.id } } }, nil

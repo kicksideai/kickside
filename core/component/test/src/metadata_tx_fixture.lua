@@ -1,4 +1,4 @@
-local M: any = {ACCESS = {WRITE = 2}}
+local M: any = {ACCESS = {WRITE = 2, ADMIN = 8}}
 function M.reset(trusted: boolean, stage: string, source: error?)
     M.trusted, M.stage, M.source = trusted, stage, source
     M.opens, M.begins, M.writes, M.events, M.commits, M.rollbacks, M.releases, M.committed_calls, M.notifications = 0, 0, 0, 0, 0, 0, 0, 0, 0

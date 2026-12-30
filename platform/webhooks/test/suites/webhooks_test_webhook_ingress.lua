@@ -634,6 +634,7 @@ local function define_tests()
             local actor = assert(security.new_actor("webhook-session-deny-test", {}))
             for _, action in ipairs({
                 "component.adopt",
+                "component.access.admin",
                 "registry.apply",
                 "registry.delete",
                 "security.admin",

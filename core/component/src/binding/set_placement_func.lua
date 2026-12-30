@@ -43,13 +43,40 @@ local function handle(request_dto: any): any
 
     local result: any = nil
     local _, transaction_err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
-        -- WRITE access on the moved component.
-        local has_access, access_err = ops.check_user_access(tx, user_id, request_dto.component_id, ops.ACCESS.WRITE)
+        -- Reordering within the same parent requires WRITE; reparenting to a
+        -- different parent changes the component's ancestor ACL chain and
+        -- requires ADMIN on the moved component as well as WRITE.
+        local required_access = ops.ACCESS.WRITE
+        if has_parent_arg and ops.ACCESS.ADMIN then
+            required_access = ops.ACCESS.WRITE + ops.ACCESS.ADMIN
+        end
+        local has_access, access_err = ops.check_user_access(tx, user_id, request_dto.component_id, required_access)
         if access_err then
             return nil, errors.wrap(access_err, "Failed to check component access")
         end
         if not has_access then
-            return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
+            if not has_parent_arg or not ops.ACCESS.ADMIN then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
+            end
+            local has_write, write_err = ops.check_user_access(tx, user_id, request_dto.component_id, ops.ACCESS.WRITE)
+            if write_err then
+                return nil, errors.wrap(write_err, "Failed to check component access")
+            end
+            if not has_write then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "Insufficient access to place this component"})
+            end
+            if ops.lock_tree then
+                local lock_err = ops.lock_tree(tx)
+                if lock_err then return nil, lock_err end
+            end
+            local current, current_err = ops.component_summary_tx(tx, request_dto.component_id)
+            if current_err then
+                return nil, errors.wrap(current_err, "Failed to read component summary")
+            end
+            if not current or (current :: any).parent_id ~= parent_id then
+                return nil, errors.new({kind = errors.PERMISSION_DENIED,
+                    message = "Reparenting a component requires ADMIN access on the moved component"})
+            end
         end
 
         -- Moving a component into a parent mutates that parent's child set. Require

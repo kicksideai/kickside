@@ -147,6 +147,8 @@ return {
     handlers = handlers,
     dispatch = dispatch,
     check_user_access = access_ops.check_user_access,
+    is_access_admin = access_ops.is_access_admin,
+    is_maintenance_key = access_ops.is_maintenance_key,
     effective_mask_query = access_ops.effective_mask_query,
     reaching_grants = access_ops.reaching_grants,
     principal_masks = access_ops.principal_masks,

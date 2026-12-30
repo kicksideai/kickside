@@ -35,7 +35,7 @@ local function new(dependencies: any?): any
             return
         end
 
-        local access, owner, err = component.list_access(component_id)
+        local access, owner, err, inherited_grants = component.list_access(component_id)
         if not err then access, err = error_envelope.binding(access, nil, nil, "list component access", "component_http_operation_response") end
         if err then
             local status = http_errors.classify(err)
@@ -46,8 +46,12 @@ local function new(dependencies: any?): any
             return
         end
 
+        local payload: { [string]: any } = { success = true, count = #access, access = access, owner = owner }
+        if inherited_grants ~= nil then
+            payload.inherited_grants = inherited_grants
+        end
         res:set_status(http.STATUS.OK)
-        res:write_json({ success = true, count = #access, access = access, owner = owner })
+        res:write_json(payload)
     end
 
     return { handler = handler }

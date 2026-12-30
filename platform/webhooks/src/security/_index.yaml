@@ -41,6 +41,7 @@ entries:
         - "view_all"
         - "realtime.broadcast"
         - "component.adopt"
+        - "component.access.admin"
         - "http_client.private_ip"
         - "security.actor.create"
       effect: deny

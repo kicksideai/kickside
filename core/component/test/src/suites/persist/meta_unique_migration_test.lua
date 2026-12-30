@@ -143,6 +143,43 @@ local function define_tests()
             db:release()
         end)
 
+        test.it("adds explicit deny_mask on upgrade from pre-22 access table with default 0, check constraint, and idempotency", function()
+            test.eq(migrate("01_create_components_table").failed, 0)
+            test.eq(migrate("03_create_component_access_table").failed, 0)
+            local db = assert(sql.get(DATABASE))
+            local cid = uuid.v7()
+            local aid = uuid.v7()
+            execute(db, "INSERT INTO kickside_components(component_id,impl_id,position) VALUES ($1,'test:deny_mig','n')", { cid })
+            execute(db, "INSERT INTO kickside_component_access(access_id,subject_id,component_id,source_component_id,access_mask,inherited,subject_type) VALUES ($1,'existing-user',$2,$3,3,0,'user')",
+                { aid, cid, tostring(cid) })
+
+            -- Upgrade: apply 22_explicit_deny on top of pre-22 table.
+            test.eq(migrate("22_explicit_deny").failed, 0)
+            local existing, read_err = db:query("SELECT access_mask, deny_mask FROM kickside_component_access WHERE access_id = $1", { aid })
+            test.is_nil(read_err)
+            test.eq(#existing, 1)
+            test.eq(tonumber(existing[1].access_mask), 3)
+            test.eq(tonumber(existing[1].deny_mask), 0)
+
+            -- CHECK (deny_mask >= 0 AND deny_mask <= 15) rejects out-of-range values on both engines.
+            local _, neg_err = db:execute("UPDATE kickside_component_access SET deny_mask = -1 WHERE access_id = $1", { aid })
+            test.not_nil(neg_err)
+            local _, high_err = db:execute("UPDATE kickside_component_access SET deny_mask = 16 WHERE access_id = $1", { aid })
+            test.not_nil(high_err)
+
+            -- Valid deny_mask persists across idempotent re-run of 22_explicit_deny.
+            execute(db, "UPDATE kickside_component_access SET deny_mask = 15 WHERE access_id = $1", { aid })
+            execute(db, "DELETE FROM _migrations WHERE id = $1", { "22_explicit_deny" })
+            test.eq(migrate("22_explicit_deny").failed, 0)
+            local after, after_err = db:query("SELECT deny_mask FROM kickside_component_access WHERE access_id = $1", { aid })
+            test.is_nil(after_err)
+            test.eq(tonumber(after[1].deny_mask), 15)
+
+            execute(db, "DELETE FROM kickside_component_access WHERE component_id = $1", { cid })
+            execute(db, "DELETE FROM kickside_components WHERE component_id = $1", { cid })
+            db:release()
+        end)
+
     end)
 end
 

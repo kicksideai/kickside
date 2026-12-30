@@ -23,7 +23,7 @@ local M = {}
 M.REQUEST_PREFIX = "adopt:"
 
 type Principal = { kind: string, id: string }
-type Grant = { subject_type: string, subject_id: string, access_mask: integer, component_id: string }
+type Grant = { subject_type: string, subject_id: string, access_mask: integer, deny_mask: integer, component_id: string }
 
 local function failure(message: string, kind: string, error_kind: string): error
     return (errors.new({ message = message, kind = kind, retryable = false,
@@ -32,9 +32,9 @@ end
 
 -- Every grant reaching the component: its own and each strict ancestor's.
 local function reaching_grants_tx(tx: any, component_id: string): ({ Grant }?, error?)
-    local rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.access_mask, g.component_id FROM "
+    local rows, err = tx:query("SELECT g.subject_type, g.subject_id, g.access_mask, g.deny_mask, g.component_id FROM "
         .. component_types.TABLES.ACCESS .. " g WHERE g.component_id = $1"
-        .. " UNION ALL SELECT g.subject_type, g.subject_id, g.access_mask, g.component_id FROM "
+        .. " UNION ALL SELECT g.subject_type, g.subject_id, g.access_mask, g.deny_mask, g.component_id FROM "
         .. component_types.TABLES.ANCESTOR .. " a JOIN " .. component_types.TABLES.ACCESS
         .. " g ON g.component_id = a.ancestor_id WHERE a.component_id = $2 AND a.depth > 0",
         { component_id, component_id })
@@ -47,6 +47,7 @@ local function reaching_grants_tx(tx: any, component_id: string): ({ Grant }?, e
             subject_type = tostring(row.subject_type),
             subject_id = tostring(row.subject_id),
             access_mask = math.floor(tonumber(row.access_mask) or 0) :: integer,
+            deny_mask = math.floor(tonumber(row.deny_mask) or 0) :: integer,
             component_id = tostring(row.component_id),
         }
     end

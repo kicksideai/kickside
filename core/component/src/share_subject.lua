@@ -36,6 +36,39 @@ function M.resolve(subject_id: string, subject_type: string): (string?, error?)
     return id, nil
 end
 
+-- Verify that a user or group subject exists in the principal directory when
+-- the directory contract is bound. Prevents grants/denies to phantom principals
+-- without breaking standalone component deployments that ship no user directory.
+function M.verify_exists(subject_id: string, subject_type: string): error?
+    if subject_type ~= "user" and subject_type ~= "group" then return nil end
+    local def, get_err = contract.get("kickside.contract:directory")
+    if get_err then
+        if errors.is(get_err, errors.NOT_FOUND) then return nil end
+        return directory_failure("principal directory is unavailable", get_err)
+    end
+    if not def then return nil end
+    local directory, open_err = def:open()
+    if open_err then
+        if errors.is(open_err, errors.NOT_FOUND) then return nil end
+        return directory_failure("principal directory does not open", open_err)
+    end
+    if not directory then return nil end
+    local exists, exists_err = directory:exists({ type = subject_type, id = subject_id })
+    if exists_err then return directory_failure("principal directory existence check fails", exists_err) end
+    if type(exists) ~= "table" or type(exists.exists) ~= "boolean" then
+        return directory_failure("principal directory returns no existence result", nil)
+    end
+    if not exists.exists then
+        return errors.new({
+            message = "share subject does not exist",
+            kind = errors.INVALID,
+            retryable = false,
+            details = { code = "component_share_subject_not_found", field = "subject.subject_id" },
+        })
+    end
+    return nil
+end
+
 function M.normalize(subject)
     if type(subject) ~= "table" then
         return nil, nil, errors.new({message = "subject must be a table with subject_id", kind = errors.INVALID, retryable = false,

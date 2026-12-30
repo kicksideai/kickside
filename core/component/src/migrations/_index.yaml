@@ -227,3 +227,17 @@ entries:
       identity_ops: kickside.component.persist:identity_ops
       audit_policy: kickside.component.persist:audit_policy
     method: migrate
+
+  - name: 22_explicit_deny
+    kind: function.lua
+    meta:
+      type: migration
+      tags: [components, kickside, access, permissions]
+      comment: Add explicit deny_mask bitmask column to kickside_component_access
+      target_db: ''
+      depends_on: [ns:wippy.migration]
+      timestamp: '2026-12-29T12:00:22Z'
+    source: file://22_explicit_deny.lua
+    imports:
+      migration: wippy.migration:migration
+    method: migrate
