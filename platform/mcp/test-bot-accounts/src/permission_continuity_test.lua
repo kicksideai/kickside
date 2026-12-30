@@ -20,7 +20,9 @@ local TOOLS = {"app:continuity_core", "app:continuity_first", "app:continuity_se
 local ALL = {first = true, second = true, endpoint = true}
 local NONE = {first = false, second = false, endpoint = false}
 
-local accounts, slugs, original, operator, member, administrator
+local accounts, slugs, original, operator
+local member: any = nil
+local administrator: any = nil
 
 local function query(statement, args)
     local db = assert(sql.get("app:db"))
