@@ -1,6 +1,6 @@
 import { computed, getCurrentInstance, onUnmounted, ref, type Ref } from 'vue'
 import { on } from '@wippy-fe/proxy'
-import { keeperHub, KeeperHubError, type HubInstallPlan } from '../keeper-hub.ts'
+import { keeperHub, KeeperHubError, type HubInstallBatchPlan, type HubInstallPlan } from '../keeper-hub.ts'
 import { errorMessage, resolvedDependencyVersion } from '../lib.ts'
 import type { InstalledRow, UpdateInfo, UpdateStatus } from './modules-page.types.ts'
 import {
@@ -304,6 +304,23 @@ async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyK
   }
 }
 
+// Keeper answers `installed` when the new versions are in force and a restart completes them.
+async function applyUpdate(plan: HubInstallPlan | HubInstallBatchPlan): Promise<string | null> {
+  try {
+    await installPlanned(hub, plan)
+    return null
+  } catch (e: unknown) {
+    const details = e instanceof KeeperHubError ? e.details as { installed?: boolean } | undefined : undefined
+    if (details?.installed !== true) throw e
+    return errorMessage(e, 'update installed')
+  }
+}
+
+function reportUpdated(message: string, restart: string | null) {
+  if (restart) updateAllError.value = { kind: 'warn', message: restart }
+  showToast(restart ? 'error' : 'ok', restart ?? message)
+}
+
 async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
   if (!hub || !dep.component || updateScanLoading.value || updateAllRunning.value || updatingRoot) return false
   updatingRoot = true
@@ -365,14 +382,14 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: [dep.component],
     })
-    await installPlanned(hub, planned)
+    const restart = await applyUpdate(planned)
     moduleUpdated = true
     setUpdateInfo(dep.component, {
       status: 'updated',
       currentVersion: targetVersion,
       latestVersion: targetVersion,
     })
-    showToast('ok', `Updated ${dep.component} to ${targetVersion}`)
+    reportUpdated(`Updated ${dep.component} to ${targetVersion}`, restart)
     return true
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
@@ -497,10 +514,10 @@ async function updateAllAvailable() {
     setProgressPhase('install', 'Applying changeset…', {
       percent: null, stepCounter: null, components: pending.map(dep => dep.component),
     })
-    await installPlanned(hub!, plan)
+    const restart = await applyUpdate(plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
-    showToast('ok', `Updated ${count} module${count === 1 ? '' : 's'}`)
+    reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, restart)
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
       for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
