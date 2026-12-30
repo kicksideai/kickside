@@ -45,16 +45,43 @@ local function handle(request_dto: any): any
         end
     end
 
-    local actor = security.actor()
+    local actor, actor_err = security.actor()
+    if actor_err then return envelope.from_error(actor_err, "Failed to resolve actor") end
     if not actor then
         return envelope.fail("No authenticated actor found", errors.PERMISSION_DENIED)
     end
-    local user_id = actor:id()
+    local user_id, actor_id_err = actor:id()
+    if actor_id_err then return envelope.from_error(actor_id_err, "Failed to resolve actor ID") end
     if not user_id or user_id == "" then
         return envelope.fail("Invalid actor ID", errors.PERMISSION_DENIED)
     end
 
     local is_maintenance = ops.is_maintenance_key(user_id) == true
+    local site_admin, site_admin_err = ops.is_access_admin(user_id)
+    if site_admin_err then
+        return envelope.from_error(site_admin_err, "Failed to check site admin access")
+    end
+
+    -- External directory resolution/existence check runs OUTSIDE any transaction
+    -- or tree lock, but AFTER a lightweight pre-tx authorization check so
+    -- unauthorized callers cannot probe whether arbitrary principals exist.
+    local needs_directory_rpc = (subject_type == "user" and raw_subject_id:find("@", 1, true) ~= nil)
+        or (not is_maintenance and (subject_type == "user" or subject_type == "group"))
+    if needs_directory_rpc and not site_admin then
+        local pre_allowed, pre_err = ops.has_admin_access(user_id, root_id)
+        if pre_err then
+            return envelope.from_error(pre_err, "Failed to check subtree access")
+        end
+        if not pre_allowed then
+            return envelope.fail("Insufficient access to grant on this subtree (ADMIN required)", errors.PERMISSION_DENIED)
+        end
+    end
+
+    local subject_id, resolve_err = share_subject.resolve_subject(raw_subject_id, subject_type, not is_maintenance)
+    if resolve_err or not subject_id then
+        if resolve_err ~= nil then return envelope.from_error(resolve_err) end
+        return envelope.fail("subject identity is required", errors.INVALID)
+    end
 
     local result, err = component_command.with_component_tx(function(tx: sql.Transaction, db: sql.DB): (any?, error?)
         local lock_err = ops.lock_tree(tx)
@@ -62,22 +89,9 @@ local function handle(request_dto: any): any
 
         local has_access, access_err = ops.check_user_access(tx, user_id, root_id, ops.ACCESS.ADMIN)
         if access_err then return nil, errors.wrap(access_err, "Failed to check subtree access") end
-        local site_admin = false
-        if not has_access or has_deny_mask then
-            local site_admin_err: error?
-            site_admin, site_admin_err = ops.is_access_admin(user_id)
-            if site_admin_err then return nil, errors.wrap(site_admin_err, "Failed to check site admin access") end
-        end
         if not has_access and not site_admin then
             return nil, errors.new({kind = errors.PERMISSION_DENIED,
                 message = "Insufficient access to grant on this subtree (ADMIN required)"})
-        end
-
-        -- Authorize caller BEFORE resolving/verifying subjects in the directory
-        -- so unauthorized callers cannot probe whether arbitrary principals exist.
-        local subject_id, resolve_err = share_subject.resolve_subject(raw_subject_id, subject_type, not is_maintenance)
-        if resolve_err or not subject_id then
-            return nil, resolve_err or errors.new({kind = errors.INVALID, message = "subject identity is required"})
         end
 
         if has_deny_mask or site_admin or preserve_access_mask then

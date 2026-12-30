@@ -39,6 +39,7 @@ function M.check_user_access()
 end
 function M.lock_tree() return nil end
 function M.is_access_admin() return false, nil end
+function M.has_admin_access() return true, nil end
 function M.work()
     M.effects = M.effects + 1
     return M.result("work", {component_id = "component", affected = 3, changes_made = true,

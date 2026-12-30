@@ -600,6 +600,67 @@ local function define_tests()
             test.eq(captured.body.result.deny_mask, 0)
             test.eq(captured.body.result.access_mask, ACCESS.FULL)
             test.is_true(open_service(owner):get({ component_id = cid }).success == true)
+
+            -- Close again, then reopen via grant_subtree with { access_mask = 15 } (deny_mask OMITTED!).
+            test.is_true(dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+
+            local reopened_omitted = dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                access_mask = ACCESS.FULL,
+            })
+            test.is_true(reopened_omitted.success == true, tostring(reopened_omitted.error))
+            test.is_true(open_service(owner):get({ component_id = cid }).success == true)
+
+            -- Close again, then reopen via HTTP share_component with { access_mask = 15 } (deny_mask OMITTED!).
+            test.is_true(dual_svc:grant_subtree({
+                root_component_id = cid,
+                subject = { subject_id = owner, subject_type = "user" },
+                deny_mask = ACCESS.FULL,
+            }).success)
+            test.is_false(open_service(owner):get({ component_id = cid }).success == true)
+
+            local captured2: { status: integer?, body: any } = {}
+            local encoded_body2 = assert(json.encode({
+                subject_id = owner,
+                subject_type = "user",
+                access_mask = ACCESS.FULL,
+            }))
+            local runtime2 = {
+                CONTENT = http.CONTENT,
+                STATUS = http.STATUS,
+                request = function()
+                    return {
+                        param = function(_, key) return key == "id" and cid or nil end,
+                        body = function() return encoded_body2, nil end,
+                    }
+                end,
+                response = function()
+                    return {
+                        set_content_type = function() end,
+                        set_status = function(_, s) captured2.status = s end,
+                        write_json = function(_, v) captured2.body = v end,
+                    }
+                end,
+            }
+            share_api.new({
+                http = runtime2,
+                component = comp_dep,
+                security = {
+                    actor = function() return { id = function() return dual_sa end, meta = function() return {} end } end,
+                    can = function(action, resource)
+                        return action == "component.access.admin" and resource == "kickside.component:components"
+                    end,
+                },
+            }).handler()
+            test.eq(captured2.status, 200)
+            test.is_true(captured2.body.success)
+            test.is_true(open_service(owner):get({ component_id = cid }).success == true)
         end)
 
         test.it("partial deny with omitted access_mask preserves existing direct access_mask instead of zeroing it", function()

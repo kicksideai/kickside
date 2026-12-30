@@ -15,11 +15,17 @@ local function handle(request_dto)
         return envelope.fail("component_id is required", errors.INVALID)
     end
 
-    local actor = security.actor()
+    local actor, actor_err = security.actor()
+    if actor_err then
+        return envelope.from_error(actor_err, "failed to resolve actor")
+    end
     if not actor then
         return envelope.fail("no authenticated actor", errors.PERMISSION_DENIED)
     end
-    local user_id = actor:id()
+    local user_id, actor_id_err = actor:id()
+    if actor_id_err then
+        return envelope.from_error(actor_id_err, "failed to resolve actor id")
+    end
     if not user_id or user_id == "" then
         return envelope.fail("invalid actor", errors.PERMISSION_DENIED)
     end

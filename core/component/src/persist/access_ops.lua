@@ -257,8 +257,10 @@ local function apply_subtree_access(tx: Executor, db: Executor, root_component_i
 
     -- Last-admin guard: a revoke or a downgrade/deny that removes the ADMIN bit
     -- on the root must not remove the sole admin. An instance operator exercising
-    -- component.access.admin may apply an explicit deny (deny_mask > 0) to close
-    -- a component even from its sole admin, while retaining governance to reopen it.
+    -- component.access.admin may apply an explicit ADMIN-covering deny
+    -- ((deny_mask & ADMIN) == ADMIN) while preserving or retaining an ADMIN-bearing
+    -- access_mask, closing access even for a sole admin while retaining governance
+    -- to reopen it cleanly without wiping the underlying admin grant.
     local loses_admin: boolean
     if revoke then
         loses_admin = true
@@ -502,11 +504,19 @@ local function canonicalize_email_grants(tx: Executor, resolve_subject: any): (b
     return true, nil
 end
 
+local function has_admin_access(user_id: string?, component_id: string?): (boolean, error?)
+    local ok, err = with_db(function(db: sql.DB): (any, error?)
+        return check_user_access(db, user_id, component_id, component_types.ACCESS.ADMIN)
+    end)
+    return ok == true, err
+end
+
 return {
     canonicalize_email_grants = canonicalize_email_grants,
     grant_access = grant_access,
     revoke_access = revoke_access,
     check_user_access = check_user_access,
+    has_admin_access = has_admin_access,
     apply_subtree_access = apply_subtree_access,
     list_access = list_access,
     reaching_grants = reaching_grants,
