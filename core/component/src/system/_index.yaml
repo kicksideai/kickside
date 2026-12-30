@@ -59,6 +59,17 @@ entries:
     modules: [security, funcs]
     imports:
       component_reader: kickside.component.persist:component_reader
+  - name: remove_group_access
+    kind: function.lua
+    meta:
+      private: true
+      comment: Removes every grant of a deleted role from the components it was shared on.
+    source: file://../persist/cleanup_principal_access.lua
+    method: run_group
+    modules: [sql]
+    imports:
+      error_envelope: kickside.contract:error_envelope
+      component_types: kickside.component:types
   - name: exists_access
     kind: security.policy
     meta: {private: true, service_only: true}
