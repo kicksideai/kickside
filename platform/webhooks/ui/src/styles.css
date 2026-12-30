@@ -93,7 +93,7 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Chips / status pills ───────────────────────────────────────────── */
 /* Sizing is .kx-tag-sm; the chip only asks not to be stretched by its row. */
 .kx-chip { flex: none; }
-.kx-chip.is-active { text-transform: uppercase; color: var(--kx-ink-primary); background: color-mix(in srgb, var(--p-primary-color) 12%, var(--kx-tint-ground)); }
+.kx-chip.is-active { text-transform: uppercase; color: var(--kx-ink-success); background: color-mix(in srgb, var(--p-success-500) 14%, transparent); }
 .kx-chip.is-revoked { text-transform: uppercase; color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 9%, transparent); }
 .kx-chip.is-count { color: var(--p-text-muted-color); background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
 

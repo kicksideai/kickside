@@ -20,6 +20,7 @@
 /* Picker */
 .wf-embed-pick { display: flex; flex-direction: column; gap: 10px; }
 .wf-embed-search { display: flex; }
+.wf-embed-search > input { flex: 1; min-width: 0; }
 .wf-embed-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
 .wf-embed-row {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;

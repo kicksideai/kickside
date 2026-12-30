@@ -152,7 +152,7 @@ watch(() => props.modelValue.flow_ref, async (reference, _previous, onCleanup) =
 <template>
   <div class="task-target">
     <label class="task-field">Target
-      <select :value="kind" aria-label="Target kind" :disabled="disabled" @change="changeKind">
+      <select :value="kind" class="kx-nativeselect" aria-label="Target kind" :disabled="disabled" @change="changeKind">
         <option value="" disabled>Choose a target…</option>
         <option v-if="kind === 'agent'" value="agent">Agent prompt</option>
         <option v-for="provider in targetOptions" :key="provider.kind" :value="provider.kind">{{ provider.title }}</option>
