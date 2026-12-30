@@ -2599,9 +2599,10 @@ M.run_load = test.run_cases(function()
                     return seen.wake_barrier and seen.caller_barrier and seen.last.hint == LOAD_BARRIER
                 end)
                 local after = seen.last
-                local expected = restart and LOAD_CALLERS - LOAD_COHORT or LOAD_CALLERS
-                test.eq(after.registered, expected, "each caller registers once with a broker")
-                test.eq(after.covered, expected)
+                -- A caller that sees its broker exit before it reads its answer asks the successor as well.
+                test.is_true(after.registered >= LOAD_CALLERS - (restart and LOAD_COHORT or 0)
+                    and after.registered <= LOAD_CALLERS, "each caller registers once with a broker")
+                test.eq(after.covered, after.registered)
                 test.eq(after.waiters, 0)
                 test.eq(after.cursors, 0)
                 test.is_true(after.empty)
