@@ -2556,7 +2556,7 @@ M.run_load = test.run_cases(function()
                         seen.closed = true
                         assert(process.monitor(broker))
                         assert(process.terminate(broker))
-                        seen.follow(function(): boolean return seen.down[broker] and seen.held end)
+                        seen.follow(function(): boolean return seen.down[broker] ~= nil and seen.held ~= nil end)
                         first_session = seen.brokers[broker]
                     end
                     seen.folding, begun[slot] = slot, time.now():unix_nano()
@@ -2596,7 +2596,7 @@ M.run_load = test.run_cases(function()
                 assert(process.send(tostring(process.pid()), topics.caller, {kind = "barrier"}))
                 assert(process.send(seen.last.pid, "cursor_waiter.commit", {cursor_id = LOAD_BARRIER}))
                 seen.follow(function(): boolean
-                    return seen.wake_barrier and seen.caller_barrier and seen.last.hint == LOAD_BARRIER
+                    return seen.wake_barrier == true and seen.caller_barrier == true and seen.last.hint == LOAD_BARRIER
                 end)
                 local after = seen.last
                 -- A caller that sees its broker exit before it reads its answer asks the successor as well.
