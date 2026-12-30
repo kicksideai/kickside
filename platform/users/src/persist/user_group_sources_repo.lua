@@ -121,7 +121,7 @@ end
 -- the existing account lock. It rejects a changed membership observation or
 -- registry revision so callers retry from preflight; no provider call runs in
 -- the transaction.
-function M.apply_membership_change_in(tx, user_id, preflight, write)
+function M.apply_membership_change_in(tx: any, user_id: any, preflight: any, write: (any) -> (any?, any?)): (any?, any?)
     local locked, lock_err = session_index.lock_accounts(tx, { user_id })
     if lock_err then return nil, lock_err end
     if not locked[1] then return nil, consts.ERROR.USER_NOT_FOUND end
