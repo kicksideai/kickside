@@ -356,3 +356,105 @@ entries:
   source: file://session_admission_fixtures.lua
   method: mint
   modules: [security]
+
+- name: permission_continuity_probe
+  kind: function.lua
+  source: file://permission_continuity_probe.lua
+  method: respond
+  modules: [http]
+- name: continuity_core.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  method: GET
+  path: /test/continuity-core
+  func: permission_continuity_probe
+- name: continuity_module.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  method: GET
+  path: /test/continuity-module
+  func: permission_continuity_probe
+- name: continuity_core
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_core}
+  source: file://echo_tool.lua
+  method: run
+- name: continuity_first
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_first}
+  source: file://echo_tool.lua
+  method: run
+- name: continuity_second
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_second}
+  source: file://echo_tool.lua
+  method: run
+- name: role_continuity_base
+  kind: registry.entry
+  meta: {type: kickside.security.role}
+  role_id: app.security:continuity_base
+- name: role_continuity_team
+  kind: registry.entry
+  meta: {type: kickside.security.role}
+  role_id: app.security:continuity_team
+- name: continuity_base_endpoints
+  kind: security.policy
+  meta:
+    comment: Endpoints of the base role used by the permission continuity suite.
+  groups: [app.security:continuity_base]
+  policy:
+    actions: access
+    resources:
+    - app:continuity_core.endpoint
+    - kickside.users.api:me.endpoint
+    - kickside.mcp.api:create_credential.endpoint
+    effect: allow
+- name: continuity_base_runtime
+  kind: security.policy
+  meta:
+    comment: Runtime access of the base role; endpoints and the module tools need their own grant.
+  groups: [app.security:continuity_base]
+  policy:
+    actions: '*'
+    resources: '*'
+    effect: allow
+    conditions:
+    - {field: action, operator: ne, value: access}
+    - field: resource
+      operator: nin
+      value: [app:continuity_first, app:continuity_second]
+- name: continuity_team_marker
+  kind: security.policy
+  groups: [app.security:continuity_team]
+  policy: {actions: access, resources: 'app:continuity_team_marker', effect: allow}
+- name: continuity_module
+  kind: security.policy
+  meta:
+    comment: Access that an installable module brings to the roles composing it.
+  policy:
+    actions: [funcs.call, access]
+    resources:
+    - app:continuity_first
+    - app:continuity_second
+    - app:continuity_module.endpoint
+    effect: allow
+- name: continuity_module_second
+  kind: security.policy
+  policy: {actions: funcs.call, resources: 'app:continuity_second', effect: allow}
+- name: permission_continuity_test
+  kind: function.lua
+  source: file://permission_continuity_test.lua
+  method: run
+  meta: {type: test, suite: mcp_bot_accounts, timeout: 600s}
+  security:
+    actor: {id: app:test_runner}
+    policies: [app:test_runtime]
+  modules: [sql, uuid, registry, http_client, json]
+  imports:
+    test: wippy.test:test
+    users: kickside.users.persist:user_repo
+    groups: kickside.users.persist:user_groups_repo
+    sources: kickside.users.persist:user_group_sources_repo
+    admin_repo: kickside.users.persist:admin_repo
+    lifecycle: kickside.users.persist:user_lifecycle_repo
+    trigger_reconcile: kickside.security:trigger_reconcile
