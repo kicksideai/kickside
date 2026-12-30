@@ -71,8 +71,10 @@ function operations.receipt(_db: sql.DB, args: table): (any, error?)
 end
 
 local function run(args: table): (any, error?)
+    local operation = operations[args.operation]
+    if not operation then error("unknown committed change: " .. tostring(args.operation)) end
     local db = assert(sql.get("app:db"))
-    local result, err = operations[args.operation](db, args)
+    local result, err = operation(db, args)
     db:release()
     return result, err
 end
