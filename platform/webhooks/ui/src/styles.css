@@ -132,7 +132,10 @@ wippy-loading, wippy-error { height: 100%; }
 /* ─── Forms ──────────────────────────────────────────────────────────── */
 .kx-form { display: flex; flex-direction: column; gap: 14px; }
 .kx-form-foot {
-  display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--p-content-border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
 }
 .kx-field { display: flex; flex-direction: column; gap: 5px; }
 .kx-field-lbl { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }

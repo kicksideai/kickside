@@ -95,7 +95,7 @@ function close() {
 
       <div v-if="error" class="kx-err inline">{{ error }}</div>
 
-      <div class="kx-form-foot" style="border:0; padding:4px 0 0;">
+      <div class="kx-form-foot">
         <Button type="button" label="Cancel" severity="secondary" outlined @click="close" />
         <Button type="submit" label="Create webhook" :loading="saving" :disabled="saving" data-test="wh-create">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:plus" :class="iconClass" aria-hidden="true" /></template>
@@ -104,33 +104,35 @@ function close() {
     </template>
 
     <!-- minted secret reveal — shown once, mirrors the MCP credential-mint panel -->
-    <section v-else class="wh-secret" aria-live="polite">
-      <div class="wh-secret-head">
-        <Icon icon="tabler:shield-check" aria-hidden="true" />
-        <div>
-          <h3>Webhook created</h3>
-          <p>Copy the secret now — it is shown once and won't be shown again.</p>
+    <template v-else>
+      <section class="wh-secret" aria-live="polite">
+        <div class="wh-secret-head">
+          <Icon icon="tabler:shield-check" aria-hidden="true" />
+          <div>
+            <h3>Webhook created</h3>
+            <p>Copy the secret now — it is shown once and won't be shown again.</p>
+          </div>
         </div>
-      </div>
-      <label class="kx-field">
-        <span class="kx-field-lbl">Endpoint URL</span>
-        <div class="wh-token">
-          <code>{{ url }}</code>
-          <button type="button" class="wh-copy" title="Copy URL" aria-label="Copy URL" @click="copy(url, 'endpoint URL')"><Icon icon="tabler:copy" aria-hidden="true" /></button>
-        </div>
-      </label>
-      <label class="kx-field">
-        <span class="kx-field-lbl">Secret <span class="kx-field-hint-inline">— shown once</span></span>
-        <div class="wh-token">
-          <code>{{ minted.secret }}</code>
-          <button type="button" class="wh-copy" title="Copy secret" aria-label="Copy secret" @click="copy(minted!.secret, 'secret')"><Icon icon="tabler:copy" aria-hidden="true" /></button>
-        </div>
-      </label>
-      <div class="kx-form-foot" style="border:0; padding:4px 0 0;">
+        <label class="kx-field">
+          <span class="kx-field-lbl">Endpoint URL</span>
+          <div class="wh-token">
+            <code>{{ url }}</code>
+            <button type="button" class="wh-copy" title="Copy URL" aria-label="Copy URL" @click="copy(url, 'endpoint URL')"><Icon icon="tabler:copy" aria-hidden="true" /></button>
+          </div>
+        </label>
+        <label class="kx-field">
+          <span class="kx-field-lbl">Secret <span class="kx-field-hint-inline">— shown once</span></span>
+          <div class="wh-token">
+            <code>{{ minted.secret }}</code>
+            <button type="button" class="wh-copy" title="Copy secret" aria-label="Copy secret" @click="copy(minted!.secret, 'secret')"><Icon icon="tabler:copy" aria-hidden="true" /></button>
+          </div>
+        </label>
+      </section>
+      <div class="kx-form-foot">
         <Button type="button" label="Done" @click="finish">
           <template #icon="{ class: iconClass }"><Icon icon="tabler:check" :class="iconClass" aria-hidden="true" /></template>
         </Button>
       </div>
-    </section>
+    </template>
   </form>
 </template>
