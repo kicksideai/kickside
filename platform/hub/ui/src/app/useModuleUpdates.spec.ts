@@ -154,7 +154,7 @@ describe('Update all status refresh', () => {
       expect(f.updates.updateScan.value[row.dependency.component].status).toBe('updated')
     }
     expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
-    expect(f.showToast).toHaveBeenCalledWith('error', message)
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
     expect(f.refreshAll).toHaveBeenCalledTimes(1)
   })
 
@@ -191,7 +191,7 @@ describe('single module update', () => {
     expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(true)
     expect(f.updates.updateScan.value['example/independent'].status).toBe('updated')
     expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
-    expect(f.showToast).toHaveBeenCalledWith('error', message)
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
     expect(f.refreshAll).toHaveBeenCalledTimes(1)
   })
 
