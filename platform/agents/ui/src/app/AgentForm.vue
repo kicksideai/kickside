@@ -4,6 +4,7 @@ import { Icon } from '@iconify/vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import ToggleSwitch from 'primevue/toggleswitch'
+import TimesIcon from '@primevue/icons/times'
 import { loadByTagName } from '@wippy-fe/proxy'
 import WcMount from '@widgets/app/WcMount.vue'
 import AgentNav from './AgentNav.vue'
@@ -228,7 +229,7 @@ const navItems = computed(() => [
           <span class="kx-modal-head-title">{{ isEdit ? 'Edit agent' : 'New agent' }}</span>
           <span v-cut-title class="kx-modal-head-sub">{{ form.title.trim() || 'Configure persona, model and capabilities.' }}</span>
         </span>
-        <button class="kx-modal-x" aria-label="Close" @click="emit('close')"><Icon icon="tabler:x" aria-hidden="true" /></button>
+        <button class="kx-modal-x" aria-label="Close" @click="emit('close')"><TimesIcon aria-hidden="true" /></button>
       </div>
 
       <div v-if="loading" class="kx-2p">

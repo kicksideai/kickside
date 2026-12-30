@@ -1,6 +1,15 @@
 .p-inputtext.p-component {
-  border-radius: var(--p-inputtext-border-radius);
   font-size: 13px;
+}
+
+/* The theme sheet hardcodes these per colour scheme instead of reading the tokens. */
+.p-inputtext.p-component,
+.p-inputtext.p-component:not(.w-theme-light *):not(.w-theme-light),
+.p-inputtext.p-component:is(.w-theme-dark, .w-theme-dark *) {
+  background: var(--p-inputtext-background);
+  border-color: var(--p-inputtext-border-color);
+  border-radius: var(--p-inputtext-border-radius);
+  box-shadow: var(--p-inputtext-shadow);
 }
 
 /* The theme's base sheet paints every placeholder one fixed grey, below 4.5:1 on a light field. */

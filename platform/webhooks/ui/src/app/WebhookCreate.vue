@@ -79,7 +79,7 @@ function close() {
     <template v-if="!minted">
       <label class="kx-field">
         <span class="kx-field-lbl">Name <span class="kx-field-hint-inline">— shown in automation trigger pickers</span></span>
-        <input v-model="label" class="kx-input" type="text" placeholder="Customer events" />
+        <input v-model="label" class="kx-input" type="text" placeholder="Customer events" autofocus />
       </label>
 
       <div class="kx-field wh-schema">

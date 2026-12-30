@@ -383,7 +383,7 @@ function isEngineMissing(msg: string): boolean {
               <span class="kx-field-lbl">Name</span>
               <div class="kx-name-row">
                 <IconField class="kx-name-icon" v-model="form.icon" :fallback="selectedEngine?.icon || 'tabler:books'" />
-                <input v-model="form.name" class="kx-input" type="text" placeholder="e.g. Product docs" />
+                <input v-model="form.name" class="kx-input" type="text" placeholder="e.g. Product docs" autofocus />
               </div>
             </div>
 

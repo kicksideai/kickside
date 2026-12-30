@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
     <div v-if="previewLoading" class="kx-loading" role="status">Loading file…</div>
     <div v-if="previewError && !preview" class="kx-err" role="alert" data-testid="uploads-link-error">
       {{ previewError }}
-      <Button label="Close preview" text severity="secondary" @click="closePreview" />
+      <Button label="Close preview" severity="secondary" outlined @click="closePreview" />
     </div>
 
     <div class="kx-body">

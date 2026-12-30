@@ -234,7 +234,7 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-2p-r-body { padding: 0 18px 18px; overflow-y: auto; flex: 1; min-height: 0; }
 .kx-2p-r-note { margin: 0; font-size: 12.5px; color: var(--p-text-muted-color); }
 .kx-type-fixed { cursor: default; }
-.kx-foot-err { margin: 0 auto 0 0; max-width: 60%; }
+.kx-foot-err { flex: 1 0 100%; margin: 0; }
 
 /* Type catalog (left pane): a vertical list of selectable engine cards. */
 .kx-cat-search {
@@ -284,7 +284,7 @@ wippy-loading, wippy-error { height: 100%; }
   .kx-2p-l { overflow: visible; border-right: none; border-bottom: 1px solid var(--p-content-border-color); }
 }
 .kx-dialog > .kx-modal-foot {
-  display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 18px;
   border-top: 1px solid var(--p-content-border-color);
   flex: none;
 }

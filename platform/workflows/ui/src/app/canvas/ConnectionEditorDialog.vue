@@ -162,7 +162,7 @@ function createConnection() {
     </div>
 
     <template #footer>
-      <Button severity="secondary" text @click="emit('close')">Close</Button>
+      <Button severity="secondary" outlined @click="emit('close')">Close</Button>
       <Button :disabled="disabled" @click="createConnection">Create connection</Button>
     </template>
   </Dialog>

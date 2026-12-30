@@ -59,7 +59,7 @@ function onVisibleChange(visible: boolean) {
     <Message v-if="errorMessage" class="wf-sim-err" severity="error" :closable="false">{{ errorMessage }}</Message>
 
     <template #footer>
-      <Button label="Cancel" severity="secondary" text @click="emit('close')" />
+      <Button label="Cancel" severity="secondary" outlined @click="emit('close')" />
       <Button :disabled="!canRun" @click="emit('run')">
         <Icon icon="tabler:player-play" aria-hidden="true" /><span>Run</span>
       </Button>
