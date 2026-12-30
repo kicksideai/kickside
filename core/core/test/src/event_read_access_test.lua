@@ -2263,7 +2263,7 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
         insert_after(data, '    local checks = index("check_at")', string.format([[
             local watch_cursor, diagnostic_topic, observer = %q, %q, %q
             local reads, wakes, registered, notices, unscheduled = 0, 0, 0, 0, 0
-            local excused, last_read = false, 0
+            local noticed, opened_at, last_read = false, nil, 0
             local function report(phase, seq, checked_at, hint)
                 process.send(observer, diagnostic_topic, {
                     phase = phase, reads = reads, wakes = wakes, waiters = #deadlines.entries,
@@ -2276,15 +2276,16 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
             end
             report("start")
         ]], cursor_id, topics.broker, observer))
-        insert_after(data, '            freshness[id] = freshness[id] or {}', '            excused = true')
-        -- A read is due for a new cursor, for a fold's notice or 250 ms after the read before it.
+        insert_after(data, '            freshness[id] = freshness[id] or {}', '            opened_at = now')
+        -- A read is due on a fold's notice, 10 ms after its cursor opens or 250 ms after the read before it.
         insert_after(data, '        local current, err = read_progress(cursor)', [[
             reads = reads + 1
-            if not excused and checked_at - last_read < 250000000 then unscheduled = unscheduled + 1 end
-            excused, last_read = false, time.now():unix_nano()
+            local due = opened_at and opened_at + 10000000 or last_read + 250000000
+            if not noticed and checked_at < due then unscheduled = unscheduled + 1 end
+            noticed, opened_at, last_read = false, nil, time.now():unix_nano()
         ]])
         insert_after(data, '                    -- Notices only schedule a read. Replies prove committed state.',
-            '                    notices = notices + 1; excused = true')
+            '                    notices = notices + 1; noticed = true')
         insert_after(data, '                        cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
             '                        wakes = wakes + 1; report("wake")')
         insert_after(data, '        add(request, now)', string.format([[
