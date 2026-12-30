@@ -44,7 +44,7 @@ function providers:open(binding_id)
     end}, nil
 end
 
-function M.get(id)
+function M.get(id: string): (any, any?)
     if id == ui_types.CONTRACT.SETTINGS then return settings, nil end
     if id == ui_types.CONTRACT.NAV_PROVIDER then return providers, nil end
     return nil, nil
