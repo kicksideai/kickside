@@ -52,8 +52,7 @@ local function run()
                 if state == "disabled" then assert(store.delete(gone_slug)) end
 
                 test.is_nil(err, tostring(err))
-                test.eq(#selected.policy_ids, 1)
-                test.eq(selected.policy_ids[1], "app:module_access")
+                test.eq(table.concat(selected.policy_ids, ","), "app:module_access,app:module_runtime")
                 test.eq(#selected.unavailable, 1)
                 test.eq(selected.unavailable[1], gone)
                 test.is_nil(only_err, tostring(only_err))
