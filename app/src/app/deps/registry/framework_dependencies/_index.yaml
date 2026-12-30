@@ -62,7 +62,7 @@ entries:
     component: wippy/security
 
   # app.deps:session
-  - version: ">=0.9.16"
+  - version: ">=0.9.17"
     name: session
     kind: ns.dependency
     meta: {}

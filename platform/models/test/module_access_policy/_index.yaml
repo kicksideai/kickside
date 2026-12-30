@@ -90,3 +90,102 @@ entries:
   modules: [time]
   imports:
     llm: wippy.llm:llm
+
+- name: provider_access_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: module_access_policy
+  source: file://provider_access_test.lua
+  method: run
+  modules: [env, funcs, json, registry, security]
+  imports:
+    http_address: wippy.test:http_address
+    test: wippy.test:test
+    models_repo: kickside.models.persist:repo
+    llm: wippy.llm:llm
+    providers: wippy.llm.discovery:providers
+- name: provider_access_probe
+  kind: function.lua
+  source: file://provider_access_test.lua
+  method: probe
+  modules: [env, funcs, json, registry, security]
+  imports:
+    http_address: wippy.test:http_address
+    test: wippy.test:test
+    models_repo: kickside.models.persist:repo
+    llm: wippy.llm:llm
+    providers: wippy.llm.discovery:providers
+
+- name: model_server_router
+  kind: http.router
+  meta:
+    server: app:gateway
+  prefix: /fixture-model
+- name: model_server
+  kind: function.lua
+  source: file://model_server.lua
+  method: handler
+  modules: [http]
+- name: model_server.endpoint
+  kind: http.endpoint
+  meta:
+    router: kickside.models.test.module_access:model_server_router
+  method: POST
+  path: /{path...}
+  func: kickside.models.test.module_access:model_server
+
+# The application's member baseline supplies these grants in an installation.
+- name: member_llm_runtime
+  kind: security.policy
+  policy:
+    resources: ['wippy.llm:*', 'wippy.llm.*']
+    actions:
+    - registry.get
+    - registry.find
+    - contract.get
+    - contract.open
+    - contract.call
+    - contract.implementations
+    - contract.security
+    - funcs.call
+    - funcs.security
+    effect: allow
+- name: member_contract_methods
+  kind: security.policy
+  policy:
+    resources: '*'
+    actions: contract.call
+    effect: allow
+- name: member_http_request
+  kind: security.policy
+  policy:
+    resources: ['https://*', 'http://*']
+    actions: [http_client.request]
+    effect: allow
+- name: member_provider_settings
+  kind: security.policy
+  policy:
+    resources:
+    - ANTHROPIC_API_VERSION
+    - ANTHROPIC_BASE_URL
+    - ANTHROPIC_TIMEOUT
+    - APP_CACHE
+    - AWS_DEFAULT_REGION
+    - AWS_REGION
+    - BEDROCK_BASE_URL
+    - BEDROCK_TIMEOUT
+    - GOOGLE_CLOUD_PROJECT
+    - OPENAI_BASE_URL
+    - OPENAI_COMPAT_BASE_URL
+    - OPENAI_COMPAT_ORGANIZATION
+    - OPENAI_COMPAT_TIMEOUT
+    - OPENAI_ORGANIZATION
+    - OPENAI_TIMEOUT
+    - wippy.llm.bedrock:*
+    - wippy.llm.claude:*
+    - wippy.llm.google.env:*
+    - wippy.llm.openai:*
+    - wippy.llm.openai_compat:*
+    actions: env.get
+    effect: allow
