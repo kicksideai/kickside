@@ -2262,13 +2262,20 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
         ]], topics.gate, observer, topics.broker))
         insert_after(data, '    local checks = index("check_at")', string.format([[
             local watch_cursor, diagnostic_topic, observer = %q, %q, %q
-            local reads, wakes, registered, notices, unscheduled = 0, 0, 0, 0, 0
+            local reads, wakes, registered, repeated, notices, unscheduled = 0, 0, 0, 0, 0, 0
+            local accepted, snapshots = {}, 0
+            local reader = require("projection_reader")
+            local production_snapshot = reader.freshness_snapshot
+            reader.freshness_snapshot = function(...)
+                snapshots = snapshots + 1
+                return production_snapshot(...)
+            end
             local noticed, opened_at, last_read = false, nil, 0
             local function report(phase, seq, checked_at, hint)
                 process.send(observer, diagnostic_topic, {
                     phase = phase, reads = reads, wakes = wakes, waiters = #deadlines.entries,
                     cursors = #checks.entries, seq = seq, pid = tostring(process.pid()), hint = hint,
-                    registered = registered, notices = notices, unscheduled = unscheduled,
+                    registered = registered, repeated = repeated, notices = notices, unscheduled = unscheduled,
                     covered = answered.covered, other = answered.other,
                     checked_at = checked_at, at = time.now():unix_nano(),
                     empty = next(waiters) == nil and next(freshness) == nil,
@@ -2279,9 +2286,9 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
         insert_after(data, '            freshness[id] = freshness[id] or {}', '            opened_at = now')
         -- A read is due on a fold's notice, 10 ms after its cursor opens or 250 ms after the read before it.
         insert_after(data, '        local current, err = read_progress(cursor)', [[
-            reads = reads + 1
             local due = opened_at and opened_at + 10000000 or last_read + 250000000
-            if not noticed and checked_at < due then unscheduled = unscheduled + 1 end
+            if snapshots ~= reads + 1 or not noticed and checked_at < due then unscheduled = unscheduled + 1 end
+            reads = snapshots
             noticed, opened_at, last_read = false, nil, time.now():unix_nano()
         ]])
         insert_after(data, '                    -- Notices only schedule a read. Replies prove committed state.',
@@ -2290,6 +2297,8 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
             '                        wakes = wakes + 1; report("wake")')
         insert_after(data, '        add(request, now)', string.format([[
             registered = registered + 1
+            if accepted[request.request_id] then repeated = repeated + 1 end
+            accepted[request.request_id] = true
             if registered %% %d == 0 then report("registered") end
         ]], LOAD_CALLERS // 100))
         insert_after(data, '                notify_freshness(data.cursor_id, data, seq, status)',
@@ -2341,16 +2350,18 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
         for index, name in ipairs(data.modules) do modules[index] = name end
         modules[#modules + 1], modules[#modules + 2] = "process", "time"
         data.modules = modules
-        local probe = string.format([[
+        local commit = '    local _, commit_err = tx:commit()\n'
+            .. '    if commit_err then return nil, errors.wrap(commit_err, "projection apply commit failed") end'
+        local first, last = data.source:find(commit, 1, true)
+        assert(first and last, "fold commit is present")
+        data.source = data.source:sub(1, first - 1)
+            .. '    local committing_at = require("time").now():unix_nano()\n' .. commit .. string.format([[
+
             if snapshot.id == %q then
-                local committed_at = require("time").now():unix_nano()
-                require("process").send(%q, %q, {seq = last, committed_at = committed_at})
+                require("process").send(%q, %q, {seq = last, committing_at = committing_at,
+                    committed_at = require("time").now():unix_nano()})
             end
-        ]], cursor_id, observer, topics.fold)
-        local check = '    if commit_err then return nil, errors.wrap(commit_err, "projection apply commit failed") end'
-        local first, last = data.source:find(check, 1, true)
-        test.not_nil(first)
-        data.source = data.source:sub(1, last) .. "\n" .. probe .. "\n" .. data.source:sub(last + 1)
+        ]], cursor_id, observer, topics.fold) .. data.source:sub(last + 1)
     end)
     assert(changes:apply())
 end
@@ -2362,11 +2373,11 @@ end
 -- Everything a load scenario waits for arrives as a message: broker reports,
 -- wakes, caller notices and process exits. The entry's timeout ends a run whose
 -- messages stop.
-local function load_events(topics: LoadTopics, channels: {[string]: any}): table
+local function load_events(cursor_id: string, topics: LoadTopics, channels: {[string]: any}): table
     local outcomes = process.events()
     local cases = {outcomes:case_receive()}
     for _, source in pairs(channels) do cases[#cases + 1] = source:case_receive() end
-    local seen = {brokers = {}, groups = {}, results = {}, down = {}, hints = 0, folding = 0,
+    local seen = {cursor_id = cursor_id, brokers = {}, groups = {}, results = {}, down = {}, hints = 0, folding = 0,
         wake_transactions = 0, wakes_finished = 0}
 
     function seen.open(pid: string): ()
@@ -2384,7 +2395,12 @@ local function load_events(topics: LoadTopics, channels: {[string]: any}): table
         if value.phase == "start" then seen.brokers[value.pid] = value end
         if not seen.brokers[value.pid] then return end
         seen.brokers[value.pid], seen.last = value, value
-        if value.phase == "hint" and value.hint ~= LOAD_BARRIER then seen.hints = seen.hints + 1 end
+        if value.hint == seen.cursor_id and value.seq == seen.folding + 1 then seen.hints = seen.hints + 1 end
+        if value.phase == "drained" then
+            test.eq(value.cursors, 0)
+            test.is_true(value.empty)
+        end
+        test.eq(value.repeated, 0, "a caller registers once with a broker")
         test.eq(value.unscheduled, 0, "waiters share the broker's scheduled reads")
         test.is_true(value.notices <= seen.folding, "a fold causes at most one read by notice")
         test.eq(value.other, 0, "callers are answered by coverage")
@@ -2501,7 +2517,7 @@ M.run_load = test.run_cases(function()
                     channels[name] = assert(process.listen(topics[name]))
                 end
                 folds = assert(process.listen(topics.fold))
-                seen = load_events(topics, channels)
+                seen = load_events(registration.cursor_id, topics, channels)
                 version = assert(registry.current_version())
                 local previous = process.registry.lookup(BROKER_NAME, process.registry.CONSISTENT)
                 instrument_load(registration.cursor_id, topics)
@@ -2551,7 +2567,7 @@ M.run_load = test.run_cases(function()
                 local memory_parked = assert(system.memory.stats()).heap_alloc
                 test.is_true(memory_parked <= LOAD_MEMORY, "parked callers fit the load's memory")
                 local first_session = {reads = 0, wakes = 0}
-                local begun, per_fold, reads = {}, {}, seen.last.reads
+                local committing, per_fold, reads = {}, {}, seen.last.reads
                 for slot = 1, LOAD_FOLDS do
                     local absent = restart and slot == 2
                     if absent then
@@ -2562,12 +2578,12 @@ M.run_load = test.run_cases(function()
                         seen.follow(function(): boolean return seen.down[broker] ~= nil and seen.held ~= nil end)
                         first_session = seen.brokers[broker]
                     end
-                    seen.folding, begun[slot] = slot, time.now():unix_nano()
+                    seen.folding = slot
                     local run = assert(funcs.call("event.read.test:freshness_load_fold", registration))
                     test.eq(run.last_seq, slot + 1)
                     local committed = folds:receive()
                     test.eq(committed.seq, slot + 1)
-                    commits[slot] = committed.committed_at
+                    committing[slot], commits[slot] = committed.committing_at, committed.committed_at
                     if absent then
                         seen.closed = false
                         seen.open(seen.held)
@@ -2590,7 +2606,7 @@ M.run_load = test.run_cases(function()
                 test.eq(#seen.results, LOAD_CALLERS)
                 local samples = {}
                 for n, result in ipairs(seen.results) do
-                    test.is_true(result.at >= begun[result.fold], "a caller returns after its own fold begins")
+                    test.is_true(result.at >= committing[result.fold], "a caller returns once its own fold commits")
                     samples[n] = math.max(0, (result.at - commits[result.fold]) / 1000000)
                 end
                 table.sort(samples)
@@ -2604,7 +2620,7 @@ M.run_load = test.run_cases(function()
                 local after = seen.last
                 -- A caller that sees its broker exit before it reads its answer asks the successor as well.
                 test.is_true(after.registered >= LOAD_CALLERS - (restart and LOAD_COHORT or 0)
-                    and after.registered <= LOAD_CALLERS, "each caller registers once with a broker")
+                    and after.registered <= LOAD_CALLERS, "every waiting caller registers")
                 test.eq(after.covered, after.registered)
                 test.eq(after.waiters, 0)
                 test.eq(after.cursors, 0)
