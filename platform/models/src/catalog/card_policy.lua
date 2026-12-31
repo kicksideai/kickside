@@ -4,12 +4,14 @@ local models_types = require("models_types")
 local policy = require("catalog_policy")
 local mapper = require("model_mapper")
 local provider_registry = require("provider_registry")
+local canonical_json = require("canonical_json")
 
 local M = {}
 
 -- Normalize per-request retry options before saving a model card.
+-- Empty options are stored as [], the form that the dispatch revision of a route covers.
 local function normalize_card_options(options: any): any
-    if type(options) ~= "table" then return {} end
+    if type(options) ~= "table" or next(options) == nil then return {} end
     if (options :: any).retry ~= nil then
         (options :: any).retry = policy.normalize_retry_config((options :: any).retry)
     end
@@ -214,8 +216,8 @@ local function public_routes(card: any): { any }
             provider_id = provider.id,
             provider_model = provider.provider_model,
             provider_profile_id = provider.provider_profile_id,
-            options = provider.options,
-            pricing = provider.pricing,
+            options = provider.options and canonical_json.object(provider.options),
+            pricing = provider.pricing and canonical_json.object(provider.pricing),
             sampling = provider.sampling,
             limits = provider.limits,
             max_tokens = provider.max_tokens,
@@ -229,14 +231,17 @@ local function public_card(card: any): any
     local provider = card.providers and card.providers[1] or {}
     local out = public_card_summary(card)
     out.description = card.description or ""
-    out.capability_ownership = card.capability_ownership
+    local ownership = card.capability_ownership
+    out.capability_ownership = ownership and {
+        inferred = ownership.inferred, overrides = canonical_json.object(ownership.overrides),
+    }
     out.max_tokens = card.max_tokens
     out.output_tokens = card.output_tokens
-    out.pricing = card.pricing or {}
+    out.pricing = canonical_json.object(card.pricing)
     out.dimensions = card.dimensions
-    out.options = policy.scrub_sensitive(provider.options or {})
+    out.options = canonical_json.object(policy.scrub_sensitive(provider.options))
     out.routes = public_routes(card)
-    out.metadata = policy.scrub_sensitive(card.metadata or {})
+    out.metadata = canonical_json.object(policy.scrub_sensitive(card.metadata))
     return out
 end
 
