@@ -156,7 +156,8 @@ local function define_tests()
                 local saved = assert(models_repo.list_card_overlays())
                 for _, card in ipairs(saved) do
                     if card.name == CARD then
-                        test.eq(json.encode(card.providers[1].options), json.encode({temperature = 1}))
+                        test.eq(card.providers[1].options.temperature, 1)
+                        test.is_nil(card.providers[1].options.thinking_display)
                         test.is_nil(card.providers[1].thinking)
                     end
                 end
