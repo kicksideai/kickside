@@ -37,7 +37,7 @@ local function caller_is_administrator(group: string): (boolean, any?)
     end
     local _, administrator, _, resolve_err = consts.resolve_scope(consts.get_config(), membership.groups, true)
     if resolve_err then return false, resolve_err end
-    return administrator, nil
+    return administrator == true, nil
 end
 
 -- describe tells the Users screen which role is the administrator role and whether
