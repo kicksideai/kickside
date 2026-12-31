@@ -144,8 +144,8 @@ modules:
       version: 0.4.3
       hash: f636859979e88b23647a78fb9aa8a553799de18750b0fb5fb085cbe21542c86c
     - name: wippy/session
-      version: 0.9.22
-      hash: a53d7d96c6b8d2dd85a442d43da87b741ae849b15a86acbd65dd447aa3d6bcee
+      version: 0.9.23
+      hash: 45793cb14ebc8fe9875b2c25a867617ef292f3f3d313a9e99b1f2f6c44b68dbb
     - name: wippy/terminal
       version: 0.4.6
       hash: aa0c92b85c0dc2c96f00119a7eaa1ced569a2ac8899514d432aef0c910e73e63
