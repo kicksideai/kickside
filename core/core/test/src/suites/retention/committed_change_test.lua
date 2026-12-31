@@ -13,7 +13,6 @@ local fixture = require("fixture")
 local service = require("service")
 local retention_repo = require("retention_repo")
 local projections = require("projections")
-local notifier = require("notifier")
 local pin = require("pin")
 local receipts = require("receipts")
 
@@ -73,15 +72,27 @@ local function commit(args: table): (any, error?)
     return caller:call("kickside.core.retention.pin_tests:committed_change_target", args)
 end
 
+-- The next notification in the mailbox, or nil. The boot provisioner declares the
+-- retention of system threads while the suites run; a policy change of a thread
+-- outside the running case is its message.
+local function next_change(mailbox: any): any
+    while true do
+        local selected = channel.select({mailbox:case_receive(), default = true})
+        if selected.default then return nil end
+        local change = selected.value
+        local own = change.kind ~= "thread_policy_changed"
+        for _, id in ipairs(fixture.isolated_ids) do own = own or change.thread_id == id end
+        if own then return change end
+    end
+end
+
 -- Runs the service process over the given threads; before_select stands at its wait.
--- A pass publishes pending identity audits, whose own notifications are discarded first:
--- everything delivered ahead of a notification sent after the pass.
+-- A pass publishes pending identity audits, whose own notifications are discarded first.
 local function serve(threads: { string }, before_select: (integer?, any) -> any): ()
     fixture.isolated_ids = threads
     fixture.with_mailbox(function(mailbox)
         fixture.before_select = function(delay: integer?): any
-            assert(notifier.notify({kind = "committed_change_drained"}))
-            repeat until fixture.receive_wake(mailbox).kind == "committed_change_drained"
+            repeat until next_change(mailbox) == nil
             return before_select(delay, mailbox)
         end
         local _, err = service.main()
@@ -90,9 +101,8 @@ local function serve(threads: { string }, before_select: (integer?, any) -> any)
 end
 
 local function assert_unnotified(mailbox: any): ()
-    local selected = channel.select({mailbox:case_receive(), default = true})
-    test.is_true(selected.default == true, "no notification reaches the service, got "
-        .. tostring(type(selected.value) == "table" and selected.value.kind or selected.value))
+    local change = next_change(mailbox)
+    test.is_nil(change, "no notification reaches the service, got " .. tostring(change and change.kind))
 end
 
 local function held(operation: string, prepare: (sql.DB, string) -> table, saved: ((table) -> ())?): (sql.DB) -> Subject
