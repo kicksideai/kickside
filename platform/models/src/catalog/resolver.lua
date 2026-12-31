@@ -7,7 +7,7 @@ local M = {}
 
 -- Fills in what discovery stored about the model's thinking through this route's provider and
 -- profile; a value the route sets itself stays. Returns the thinking the route then uses.
-local function apply_declared_thinking(provider: any, route: any, metadata: any): { mode: string, display: string }?
+local function apply_declared_thinking(provider: any, route: any, metadata: any): { mode: any, display: any }?
     if type(metadata) ~= "table" or metadata.discovery_provider ~= route.id
         or metadata.discovery_profile_id ~= route.provider_profile_id then return nil end
     local adapter = provider_registry.adapter_for(tostring(route.id))
