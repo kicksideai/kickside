@@ -12,16 +12,6 @@ local time = require("time")
 local storage = require("store")
 local security = require("security")
 
--- Source-row writes fence before mutation. Native compatibility projection
--- also retains its existing post-projection coverage fence for older consumers.
-local function source_fences(records)
-    local out = {}
-    for _, call in ipairs(records:get("calls") or {}) do
-        if call.reason == "scope authority changes" then out[#out + 1] = call end
-    end
-    return out
-end
-
 -- Exercises the DB -> security.scope projection (the event-driven reconcile the
 -- admin write endpoints trigger). DB is authoritative; reconcile creates/updates/
 -- deletes the projected registry entry to match enabled rows, idempotently.
@@ -179,7 +169,7 @@ local function define_tests()
             records:release()
         end)
 
-        test.it("canonicalizes policy sets and keeps metadata edits outside session fencing", function()
+        test.it("canonicalizes policy sets and keeps every selection edit away from the host", function()
             local slug = "canonical_policy_order"
             test.not_nil((store.upsert({slug = slug, label = "Original", policies = {"app:module_runtime", "app:module_access"}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
@@ -196,13 +186,13 @@ local function define_tests()
             test.not_nil((store.upsert({slug = slug, label = "Renamed", policies = {"app:module_access"}}, "tester")))
             result = assert(trigger_reconcile.trigger())
             test.eq(result.updated, 1)
-            test.eq(#(records:get("calls") or {}), 1)
+            test.eq(#(records:get("calls") or {}), 0)
             test.is_true((store.delete(slug)))
             test.not_nil((trigger_reconcile.trigger()))
             records:release()
         end)
 
-        test.it("keeps equivalent action and resource sets outside registry writes and session fencing", function()
+        test.it("keeps equivalent action and resource sets outside registry writes", function()
             test.not_nil((trigger_reconcile.trigger()))
             local records = assert(storage.get("app:invalidation_records"))
             records:set("calls", {})
@@ -220,7 +210,7 @@ local function define_tests()
         end)
 
         for _, field in ipairs({"actions", "resources"}) do
-            test.it("keeps existing allow " .. field .. " expansions outside session fencing", function()
+            test.it("applies an allow " .. field .. " expansion without a host call", function()
                 local slug = "allow_expansion_" .. field
                 local id = "app:allow_expansion_" .. field
                 local policy = {actions = "access", resources = "app:expansion_original", effect = "allow"}
@@ -253,7 +243,7 @@ local function define_tests()
                 records:release()
                 test.eq(retained, "allow")
                 test.eq(expanded, "allow")
-                test.eq(#calls, 0, "an existing allow expansion fences unchanged credentials")
+                test.eq(#calls, 0, "an allow expansion reaches holders through live resolution")
             end)
         end
 
@@ -289,13 +279,13 @@ local function define_tests()
                 for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
                 test.is_nil(select(2, changes:apply()))
                 records:release()
-                test.eq(#calls, 1, "a changed source selection advances the authority epoch")
+                test.eq(#calls, 0, "a changed source selection reaches holders through live resolution")
             end)
         end
 
         for _, conditional in ipairs({false, true}) do
-            test.it(conditional and "fences an allow narrowed by action conditions"
-                or "fences a divided allow with an uncovered action and resource pair", function()
+            test.it(conditional and "applies an allow narrowed by action conditions without a host call"
+                or "applies a divided allow with an uncovered action and resource pair without a host call", function()
                 local slug = conditional and "conditional_policy_reduction" or "partial_policy_reduction"
                 local before_id, first_id, second_id = "app:" .. slug .. "_before", "app:" .. slug .. "_first", "app:" .. slug .. "_second"
                 local resources = {"app:reduction_first", "app:reduction_second"}
@@ -325,13 +315,7 @@ local function define_tests()
                 for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
                 test.is_nil(select(2, changes:apply()))
                 records:release()
-                test.eq(#calls, 2)
-                test.eq(calls[1].reason, "scope authority changes")
-                test.eq(calls[2].reason, "group policy composition changes")
-                for _, call in ipairs(calls) do
-                    test.eq(#call.groups, 1)
-                    test.eq(call.groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
-                end
+                test.eq(#calls, 0)
             end)
         end
 
@@ -352,9 +336,7 @@ local function define_tests()
             local result, reconcile_err = trigger_reconcile.trigger()
             test.is_nil(reconcile_err)
             test.not_nil(result)
-            local calls = records:get("calls") or {}
-            test.eq(#calls, 1)
-            test.eq(calls[1].reason, "group policy composition changes")
+            test.eq(#(records:get("calls") or {}), 0)
             local current = assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":policy_body_change"))
             local actor = security.new_actor("member")
             test.eq(current:evaluate(actor, "access", "app:module.endpoint"), "undefined")
@@ -440,7 +422,7 @@ local function define_tests()
             test.is_nil(reconcile_err)
         end)
 
-        test.it("fences deletion of an empty group as a restrictive change", function()
+        test.it("hands a deleted role to the host membership clean-up exactly once", function()
             local records, records_err = storage.get("app:invalidation_records")
             test.is_nil(records_err)
             local slug = "deleted_empty_group"
@@ -454,17 +436,21 @@ local function define_tests()
             local deleted, delete_err = store.delete(slug)
             test.is_nil(delete_err)
             test.not_nil(deleted)
-            result, reconcile_err = trigger_reconcile.trigger()
+            result, reconcile_err = trigger_reconcile.trigger({slug = slug})
             test.is_nil(reconcile_err)
             test.not_nil(result)
-            local calls = source_fences(records)
+            local calls = records:get("calls") or {}
             test.eq(#calls, 1)
+            test.eq(calls[1].operation, "delegation_fencing")
+            test.eq(calls[1].reason, "custom scopes deleted")
+            test.eq(#calls[1].groups, 1)
             test.eq(calls[1].groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
-            test.eq(calls[1].allow_only, false)
+            test.eq(#calls[1].deleted, 1)
+            test.eq(calls[1].deleted[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
             records:release()
         end)
 
-        test.it("advances authority epochs for both expanded and reduced source selections", function()
+        test.it("applies expanded and reduced source selections without a host call", function()
             local records = assert(storage.get("app:invalidation_records"))
             local expanding, reducing = "expanding_group", "reducing_group"
             test.not_nil((store.upsert({slug = expanding, policies = {}}, "tester")))
@@ -473,7 +459,7 @@ local function define_tests()
             records:set("calls", {})
             test.not_nil((store.upsert({slug = expanding, policies = {"app:module_access"}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
-            test.eq(#(source_fences(records)), 1)
+            test.eq(#(records:get("calls") or {}), 0)
             local actor = security.new_actor("expansion_member")
             local scope = assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":" .. expanding))
             test.eq(scope:evaluate(actor, "access", "app:module.endpoint"), "allow")
@@ -483,18 +469,16 @@ local function define_tests()
             test.not_nil((store.upsert({slug = expanding, policies = {"app:module_access"}}, "tester")))
             test.not_nil((store.upsert({slug = reducing, policies = {}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
-            local calls = source_fences(records)
-            test.eq(#calls, 2)
-            test.eq(#calls[1].groups, 1)
-            test.eq(calls[1].groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. expanding)
-            test.eq(calls[2].groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. reducing)
+            test.eq(#(records:get("calls") or {}), 0)
+            local reduced = assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":" .. reducing))
+            test.eq(reduced:evaluate(actor, "access", "app:module.endpoint"), "undefined")
             test.is_true((store.delete(expanding)))
             test.is_true((store.delete(reducing)))
             test.not_nil((trigger_reconcile.trigger()))
             records:release()
         end)
 
-        test.it("advances authority epochs when a selected deny is added or removed", function()
+        test.it("applies a selected deny that is added or removed without a host call", function()
             local slug, policy_id = "deny_change", "app:projection_deny"
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = policy_id, kind = "security.policy", data = {
@@ -506,18 +490,14 @@ local function define_tests()
             records:set("calls", {})
             test.not_nil((store.upsert({slug = slug, policies = {"app:module_access", policy_id}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
-            local calls = source_fences(records)
-            test.eq(#calls, 1)
-            test.eq(#calls[1].groups, 1)
-            test.eq(calls[1].groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
-            test.eq(calls[1].allow_only, false)
+            test.eq(#(records:get("calls") or {}), 0)
             local actor = security.new_actor("deny_member")
             test.eq(assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":" .. slug))
                 :evaluate(actor, "access", "app:module.endpoint"), "deny")
             records:set("calls", {})
             test.not_nil((store.upsert({slug = slug, policies = {"app:module_access"}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
-            test.eq(#(source_fences(records)), 1)
+            test.eq(#(records:get("calls") or {}), 0)
             test.eq(assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":" .. slug))
                 :evaluate(actor, "access", "app:module.endpoint"), "allow")
             test.is_true((store.delete(slug)))
@@ -528,7 +508,7 @@ local function define_tests()
             records:release()
         end)
 
-        test.it("fences source selection changes before committing the new policy list", function()
+        test.it("commits an emptied source selection without a host call", function()
             local records, records_err = storage.get("app:invalidation_records")
             test.is_nil(records_err)
             local initial, initial_err = trigger_reconcile.trigger()
@@ -546,19 +526,10 @@ local function define_tests()
             test.is_nil(save_err)
             result, reconcile_err = trigger_reconcile.trigger()
             test.is_nil(reconcile_err)
-            local calls = records:get("calls")
-            test.eq(#calls, 2)
-            test.eq(calls[1].reason, "scope authority changes")
-            test.eq(calls[2].reason, "group policy composition changes")
-            test.eq(calls[1].groups[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
-            test.eq(calls[1].decision, "allow")
-            test.eq(calls[1].allow_only, false)
-            test.is_nil(calls[1].preserve_sessions)
-            test.eq(calls[1].operation, "delegation_fencing")
-            test.is_nil(calls[1].previous_group_rules,
-                "the pre-write source fence does not use policy-body coverage proofs")
-            test.not_nil(calls[2].previous_group_rules,
-                "the native compatibility reduction retains its coverage evidence")
+            test.eq(#(records:get("calls") or {}), 0)
+            test.eq(#assert(store.get(slug)).policies, 0)
+            test.eq(assert(source_scope.resolve(consts.CUSTOM_SCOPE_NS .. ":" .. slug))
+                :evaluate(security.new_actor("member"), "access", "app:module.endpoint"), "undefined")
             local deleted, delete_err = store.delete(slug)
             test.is_nil(delete_err)
             test.not_nil(deleted)
@@ -566,7 +537,7 @@ local function define_tests()
             test.is_nil(reconcile_err)
             records:release()
         end)
-        test.it("returns the unconfigured host delegation fencer error for a reduction", function()
+        test.it("saves a reduction and returns the unconfigured host clean-up error for a deletion", function()
             test.not_nil((trigger_reconcile.trigger()))
             local slug = "unconfigured_fencer"
             test.not_nil((store.upsert({slug = slug, policies = {"app:module_access"}}, "tester")))
@@ -579,26 +550,31 @@ local function define_tests()
             test.is_nil(select(2, changes:apply()))
             local ok, failure = pcall(function()
                 local result, err = store.upsert({slug = slug, policies = {"app:unconfigured_fencer_deny"}}, "tester")
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.UNAVAILABLE))
+                test.is_nil(err)
+                test.eq(result.policies[1], "app:unconfigured_fencer_deny")
+                test.not_nil((trigger_reconcile.trigger({slug = slug})))
+                test.is_true((store.delete(slug)))
+                local cleaned, cleanup_err = trigger_reconcile.trigger({slug = slug})
+                test.is_nil(cleaned)
+                test.is_true(errors.is(cleanup_err, errors.UNAVAILABLE), tostring(cleanup_err))
             end)
             changes = assert(registry.snapshot()):changes()
             changes:update(config)
             test.is_nil(select(2, changes:apply()))
-            test.not_nil((trigger_reconcile.trigger()))
             test.is_true((store.delete(slug)))
-            test.not_nil((trigger_reconcile.trigger()))
+            test.not_nil((trigger_reconcile.trigger({slug = slug})))
             changes = assert(registry.snapshot()):changes()
             changes:delete("app:unconfigured_fencer_deny")
             test.is_nil(select(2, changes:apply()))
             if not ok then error(failure) end
         end)
-        test.it("keeps a group set not current after its caller fence fails and completes it on the next pass", function()
+        test.it("reports a failed membership clean-up of a deleted role and completes it on the next pass", function()
             local records = assert(storage.get("app:invalidation_records"))
             local group = "app:fence_mark_group"
             local policy_id = "app:fence_mark_policy"
             local composition_id = "app:fence_mark_composition"
             local groups = {group}
+            local slug = "failed_cleanup_role"
             local ok, failure = pcall(function()
                 local changes = assert(registry.snapshot()):changes()
                 changes:create({id = composition_id, kind = "registry.entry", meta = {
@@ -611,16 +587,20 @@ local function define_tests()
 
                 records:set("calls", {})
                 records:set("fail_at", 1)
-                local _, failed_err = projection.reconcile({group})
+                local _, failed_err = projection.reconcile({slug})
                 records:set("fail_at", nil)
-                test.not_nil(failed_err, "the pass reports the failed caller fence")
-                test.is_false(assert(projection.group_set(groups)).current,
-                    "a set whose caller fence failed is not current")
+                test.not_nil(failed_err, "the pass reports the failed clean-up")
 
-                local _, retry_err = projection.reconcile({group})
+                local _, retry_err = projection.reconcile({slug})
                 test.is_nil(retry_err)
+                local calls = records:get("calls") or {}
+                test.eq(#calls, 2)
+                for _, call in ipairs(calls) do
+                    test.eq(#call.deleted, 1)
+                    test.eq(call.deleted[1], consts.CUSTOM_SCOPE_NS .. ":" .. slug)
+                end
                 test.is_true(assert(projection.group_set(groups)).current,
-                    "the next pass completes the fence and marks the set current")
+                    "the pass leaves the saved group set current")
             end)
             records:set("fail_at", nil)
             local changes = assert(registry.snapshot()):changes()
@@ -958,7 +938,7 @@ local function define_tests()
             }, "tester")
             local snapshot_calls = 0
             local ok, err = pcall(function()
-                local stats, rerr = projection.reconcile(nil, nil, function()
+                local stats, rerr = projection.reconcile(nil, function()
                     snapshot_calls = snapshot_calls + 1
                     local real_snap, serr = registry.snapshot()
                     if serr or not real_snap then return real_snap, serr end

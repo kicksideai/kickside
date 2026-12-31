@@ -356,3 +356,133 @@ entries:
   source: file://session_admission_fixtures.lua
   method: mint
   modules: [security]
+
+- name: permission_continuity_probe
+  kind: function.lua
+  source: file://permission_continuity_probe.lua
+  method: respond
+  modules: [http]
+- name: continuity_core.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  method: GET
+  path: /test/continuity-core
+  func: permission_continuity_probe
+- name: continuity_module.endpoint
+  kind: http.endpoint
+  meta: {router: app:api}
+  method: GET
+  path: /test/continuity-module
+  func: permission_continuity_probe
+- name: continuity_core
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_core}
+  source: file://echo_tool.lua
+  method: run
+- name: continuity_first
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_first}
+  source: file://echo_tool.lua
+  method: run
+- name: continuity_second
+  kind: function.lua
+  meta: {type: tool, llm_alias: continuity_second}
+  source: file://echo_tool.lua
+  method: run
+- name: role_admin
+  kind: registry.entry
+  meta: {type: kickside.security.role}
+  role_id: app.security:admin
+- name: role_continuity_team
+  kind: registry.entry
+  meta: {type: kickside.security.role}
+  role_id: app.security:continuity_team
+- name: continuity_core_access
+  kind: security.policy
+  meta:
+    comment: The endpoint and the tool every member of the permission continuity suite reaches.
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [funcs.call, registry.get, access]
+    resources:
+    - app:continuity_core
+    - app:continuity_core.endpoint
+    effect: allow
+# Host wiring the application gives every role that includes its user group, with the same resources and actions:
+# app/src/app/security/registry/compact_runtime_policies/_index.yaml (calls, context, environment) and
+# app/src/app/security/_index.yaml (data, security, identity).
+- name: continuity_host_calls
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [contract.call, process.send]
+    resources: '*'
+    effect: allow
+- name: continuity_host_context
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [contract.context, funcs.context]
+    resources: [context]
+    effect: allow
+- name: continuity_host_environment
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [env.get]
+    resources: [KICKSIDE_COMPONENT_DB_ID, KICKSIDE_CORE_JOB_DB_ID, PUBLIC_API_URL, kickside.users.env:admin_group_id, kickside.users.env:baseline_group_id, kickside.users.env:database_resource, kickside.users.env:default_group_id]
+    effect: allow
+- name: continuity_host_data
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [db.get]
+    resources: [app:db]
+    effect: allow
+- name: continuity_host_security
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [contract.security, funcs.security]
+    resources: [security]
+    effect: allow
+- name: continuity_host_identity
+  kind: security.policy
+  groups: [kickside.security.groups:members]
+  policy:
+    actions: [contract.get, contract.open, funcs.call]
+    resources: [kickside.users:scope_resolver_binding, kickside.users.binding:scope_resolver_func]
+    effect: allow
+- name: continuity_team_marker
+  kind: security.policy
+  groups: [app.security:continuity_team]
+  policy: {actions: access, resources: 'app:continuity_team_marker', effect: allow}
+- name: continuity_module
+  kind: security.policy
+  meta:
+    comment: Access that an installable module brings to the roles composing it.
+  policy:
+    actions: [funcs.call, registry.get, access]
+    resources:
+    - app:continuity_first
+    - app:continuity_second
+    - app:continuity_module.endpoint
+    effect: allow
+- name: continuity_module_second
+  kind: security.policy
+  policy: {actions: [funcs.call, registry.get], resources: 'app:continuity_second', effect: allow}
+- name: permission_continuity_test
+  kind: function.lua
+  source: file://permission_continuity_test.lua
+  method: run
+  meta: {type: test, suite: mcp_bot_accounts, timeout: 600s}
+  security:
+    actor: {id: app:test_runner}
+    policies: [app:test_runtime]
+  modules: [sql, uuid, registry, http_client, json]
+  imports:
+    test: wippy.test:test
+    users: kickside.users.persist:user_repo
+    groups: kickside.users.persist:user_groups_repo
+    lifecycle: kickside.users.persist:user_lifecycle_repo
+    trigger_reconcile: kickside.security:trigger_reconcile

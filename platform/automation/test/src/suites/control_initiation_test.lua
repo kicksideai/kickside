@@ -6,6 +6,7 @@ local canonical = require("canonical_json")
 local command = require("command")
 local controls = require("controls")
 local drive = require("drive")
+local runtime_policy = require("runtime_policy")
 local cf = require("control_fixture")
 local control_api = require("control_api")
 
@@ -153,7 +154,7 @@ local function define_tests()
                 wake_dispatcher = function() return nil end,
                 execute_pending = function() return nil, outage end}
             local product: Map = {}
-            local deps = {drive = drive, command = command, canonical_json = canonical,
+            local deps = {drive = drive, command = command, canonical_json = canonical, policy = runtime_policy,
                 component = cf.component_stub({sets = {}, access = {}}, {[id] = 15}), security = cf.actor_frame("first-operator"),
                 execution_identity = {validate = execution_identity.validate, actor_key = execution_identity.actor_key,
                     same_principal = execution_identity.same_principal,

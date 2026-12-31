@@ -52,12 +52,14 @@ expire normally. The application requires Relay 0.3.20 or newer to keep these
 per-login facts out of authority comparison while retaining other actor metadata
 and authority epochs.
 
-Custom-scope writes ask the existing Security writer to fence the affected groups,
-including composed memberships, before changing their DB selections. The writer
-calls `kickside.users.persist:delegation_fencer`; Users locks those accounts and
-advances their delegation epochs transactionally. This path uses no policy-body
-coverage proof. Saved sessions retain their bearer tokens, ownership rows and
-authentication generation while live validation reflects the current selection.
+Edits to the permissions of a role or module leave the authentication and delegation
+generations unchanged. Saved sessions and delegations keep their tokens, and live
+validation reflects the current permissions on the next request. An added role
+assignment applies the same way. Taking a role away from a person ends that person's
+sessions and advances the delegation epoch in the same transaction.
+
+Security calls `kickside.users.persist:delegation_fencer` with `deleted_group_ids`
+when a custom role is deleted; Users removes the memberships of that role.
 
 The authenticated logout handler calls `kickside.users.persist:session_revoker`
 through a private runtime policy. It takes the account identity from the
@@ -70,8 +72,7 @@ new callers use the explicit delegation operation. The published
 revocation boundary.
 
 The explicit `session_index.invalidate_groups` API retains its `allow_only`
-coverage behavior for native group invalidation. Custom-scope writes use the
-separate delegation fence and do not use that session-invalidation option.
+coverage behavior for native group invalidation. Permission edits do not call it.
 
 ## Runtime compatibility
 
@@ -84,8 +85,3 @@ Both are minimum versions, so existing locks must advance to implementations
 that provide the public resolver and preserve selected policies during run-as.
 Security retains its native named-scope and materialization APIs for older
 consumers; this Users client does not depend on its persistence or generated IDs.
-
-Native compatibility projection also retains its post-projection reduction
-fence. It closes the window in which an older native-scope consumer could
-capture the previous grants after the source pre-write fence but before the
-registry update. Authentication generations and token records remain unchanged.

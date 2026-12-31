@@ -18,8 +18,7 @@ local policy_groups = require("policy_groups")
 
 local M = {}
 
-local function fence_delegations(groups, allow_only, previous_group_rules, reason: string?, deleted_group_ids: {string}?)
-    if #groups == 0 then return true, nil end
+local function remove_memberships(groups: {string}): (boolean?, error?)
     local config, config_err = registry.get("kickside.security:composition_config")
     if config_err then return nil, config_err end
     if not config then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
@@ -27,13 +26,12 @@ local function fence_delegations(groups, allow_only, previous_group_rules, reaso
     local id = config.meta.delegation_fencer
     if type(id) ~= "string" or id == "" then return nil, (errors.new({kind = errors.UNAVAILABLE,
         retryable = true, message = "host delegation fencer is unconfigured"}) :: error) end
-    local result, err = funcs.call(id, {group_ids = groups, allow_only = allow_only == true,
-        previous_group_rules = previous_group_rules, reason = reason or "group policy composition changes",
-        deleted_group_ids = deleted_group_ids})
+    local result, err = funcs.call(id, {group_ids = groups, deleted_group_ids = groups,
+        reason = "custom scopes deleted"})
     if err then return nil, err end
     if not result or result.success ~= true then
         return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
-            message = "group delegation operation did not succeed",
+            message = "deleted role membership clean-up did not succeed",
             details = {reason = result and result.error}}) :: error)
     end
     return true, nil
@@ -79,7 +77,7 @@ end
 -- enabled DB rows and declarations, planned against one registry snapshot: every
 -- scope, composition and policy read comes from snap and the changes apply onto
 -- it. Returns { created, updated, deleted } counts and the resulting version.
-local function compute(snap: any, fence_groups: any?): (any?, error?)
+local function compute(snap: any): (any?, error?)
     local function snapshot_get(id: string): (any?, any?)
         return snap:get(id)
     end
@@ -146,8 +144,6 @@ local function compute(snap: any, fence_groups: any?): (any?, error?)
     local native, native_err = composition.native_group_policies(snap)
     if not native then return nil, native_err end
     local effective, slug_sets = {}, {}
-    local affected = {}
-    for _, group in ipairs(fence_groups or {}) do affected[group] = true end
     local completed, visiting = {}, {}
     local function include_groups(group)
         if completed[group] then return nil end
@@ -163,7 +159,6 @@ local function compute(snap: any, fence_groups: any?): (any?, error?)
         for _, source in ipairs(group_sources[group] or {}) do
             local source_err = include_groups(source)
             if source_err then return source_err end
-            if affected[source] then affected[group] = true end
             for _, sets in ipairs({effective, slug_sets}) do
                 for id, value in pairs(sets[source]) do sets[group][id] = value end
             end
@@ -245,29 +240,24 @@ local function compute(snap: any, fence_groups: any?): (any?, error?)
     for id in pairs(owned) do if not desired_ids[id] then deletes[#deletes + 1] = id end end
     for id in pairs(owned_projections) do if not desired_ids[id] then deletes[#deletes + 1] = id end end
 
-    local fences = {}
-    for group in pairs(affected) do fences[#fences + 1] = group end
-    table.sort(fences)
-
     -- Native named scopes remain a public application contract. Keep the
     -- existing projection for every composed group; the live resolver uses
     -- source IDs without creating a per-login union group.
-    local bindings, bindings_err = policy_groups.plan(group_policies, effective, snap)
+    local bindings, bindings_err = policy_groups.plan(group_policies, snap)
     if bindings_err then return nil, bindings_err end
     local created, updated, deleted = #creates, #updates, #deletes
     for _, entry in ipairs(bindings.creates) do creates[#creates + 1] = entry end
     for _, entry in ipairs(bindings.updates) do updates[#updates + 1] = entry end
     for _, id in ipairs(bindings.deletes) do deletes[#deletes + 1] = id end
     return {creates = creates, updates = updates, deletes = deletes, created = created, updated = updated,
-        deleted = deleted, bindings = bindings, set_names = set_names, fences = fences}, nil
+        deleted = deleted, set_names = set_names}, nil
 end
 
-local function project(snap: any, fence_groups: any?): (any, error?, any?)
-    local pass, pass_err = compute(snap, fence_groups)
+local function project(snap: any): (any, error?, any?)
+    local pass, pass_err = compute(snap)
     if not pass then return nil, pass_err end
     local creates, updates, deletes = pass.creates, pass.updates, pass.deletes
     local created, updated, deleted = pass.created, pass.updated, pass.deleted
-    local bindings, set_names, fences = pass.bindings, pass.set_names, pass.fences
     local applied = snap:version()
     if #creates + #updates + #deletes > 0 then
         local changes = snap:changes()
@@ -279,11 +269,7 @@ local function project(snap: any, fence_groups: any?): (any, error?, any?)
         applied = result
         logger:info("scopes reconciled", { created = created, updated = updated, deleted = deleted })
     end
-    local legacy_fenced, legacy_fence_err = fence_delegations(bindings.reduced_groups, bindings.allow_only, bindings.previous_group_rules)
-    if not legacy_fenced then return nil, legacy_fence_err, applied end
-    local fenced, fence_err = M.fence(fences)
-    if not fenced then return nil, fence_err, applied end
-    local marked, mark_err = group_sets.mark_materialized(set_names, tostring(applied:id()))
+    local marked, mark_err = group_sets.mark_materialized(pass.set_names, tostring(applied:id()))
     if not marked then return nil, mark_err, applied end
     return { created = created, updated = updated, deleted = deleted }, nil, applied
 end
@@ -304,7 +290,7 @@ local function clear_deleted_memberships(slugs: {string}?): (boolean?, error?)
         end
     end
     if #removed == 0 then return true, nil end
-    return fence_delegations(removed, false, nil, "custom scopes deleted", removed)
+    return remove_memberships(removed)
 end
 
 local RECONCILE_CONFLICT_ATTEMPTS = 3
@@ -314,7 +300,7 @@ local RECONCILE_CONFLICT_ATTEMPTS = 3
 -- commits to the shared registry between snapshot() and changes:apply(),
 -- reconcile retries up to RECONCILE_CONFLICT_ATTEMPTS times against a fresh
 -- snapshot before surfacing the conflict error.
-function M.reconcile(fence_groups: any?, scope_slugs: {string}?, snapshot_fn: (() -> (any, error?))?): (any, error?, any?)
+function M.reconcile(scope_slugs: {string}?, snapshot_fn: (() -> (any, error?))?): (any, error?, any?)
     local take_snapshot = snapshot_fn or registry.snapshot
     local stats, project_err, applied = nil, nil, nil
     for attempt = 1, RECONCILE_CONFLICT_ATTEMPTS do
@@ -322,7 +308,7 @@ function M.reconcile(fence_groups: any?, scope_slugs: {string}?, snapshot_fn: ((
         if serr then return nil, serr end
         if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "registry snapshot failed"}) :: error) end
-        stats, project_err, applied = project(snap, fence_groups)
+        stats, project_err, applied = project(snap)
         if not project_err then break end
         if not errors.is(project_err, errors.CONFLICT) or attempt == RECONCILE_CONFLICT_ATTEMPTS then
             return nil, project_err, applied
@@ -412,29 +398,19 @@ end
 
 -- plan(planned) computes the projection for a registry changeset before it is
 -- applied, so the scope operations can land in the same registry version. It
--- applies nothing. A pass that must fence reduced authority returns no
--- operations; the projection after the apply then handles it.
+-- applies nothing.
 function M.plan(planned: any): (any?, error?)
     local snap, serr = registry.snapshot()
     if serr then return nil, serr end
     if not snap then return nil, (errors.new({kind = errors.UNAVAILABLE, retryable = true,
         message = "registry snapshot failed"}) :: error) end
-    local pass, pass_err = compute(preview(snap, planned), nil)
+    local pass, pass_err = compute(preview(snap, planned))
     if not pass then return nil, pass_err end
-    if #pass.fences > 0 or #(pass.bindings.reduced_groups or {}) > 0 then
-        return {ops = {}, deferred = true}, nil
-    end
     local ops = {}
     for _, entry in ipairs(pass.creates) do ops[#ops + 1] = {kind = "entry.create", entry = entry} end
     for _, entry in ipairs(pass.updates) do ops[#ops + 1] = {kind = "entry.update", entry = entry} end
     for _, id in ipairs(pass.deletes) do ops[#ops + 1] = {kind = "entry.delete", entry = {id = id}} end
-    return {ops = ops, deferred = false}, nil
-end
-
--- fence(groups) closes the delegated authority of groups whose rules a caller
--- reduced with its own registry write.
-function M.fence(groups)
-    return fence_delegations(groups, false, nil, "scope authority changes")
+    return {ops = ops}, nil
 end
 
 local function validate_groups(groups)

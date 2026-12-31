@@ -297,7 +297,7 @@ async function stageKeeper(legacy: NonNullable<Awaited<ReturnType<typeof legacyK
   setUpdateInfo(KEEPER_COMPONENT, { currentVersion: legacy.active, status: 'planning' })
   try {
     const { version, restart } = await activateKeeperForAppUpdate(hub!, legacy, offered)
-    setUpdateInfo(KEEPER_COMPONENT, { status: 'updated', currentVersion: version, latestVersion: version })
+    setUpdateInfo(KEEPER_COMPONENT, { status: 'updated', currentVersion: version, latestVersion: version, message: restart })
     return restart
   } catch (e: unknown) {
     setUpdateInfo(KEEPER_COMPONENT, { status: 'failed', message: errorMessage(e, 'Keeper update failed') })

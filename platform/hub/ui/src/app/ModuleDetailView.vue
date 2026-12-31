@@ -13,7 +13,7 @@ const {
   selectedModule, selectedIsPrivate, selectedCanUpdate, selectedUpdateDisabledReason,
   selectedCanUninstall, selectedUninstallBlockedReason, detailUpdate, detailUninstall, detailInstall,
   closeDetail, versionMeta, detailTab, detailReadme, detailLoading, detailVersions, envVars,
-  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked, updateBusy, updateScanLoading,
+  requirements, selectedInstalledDep, installedUsedBy, entryIcon, entryName, entryDesc, detailGroups, installsLocked, installedLoading, updateBusy, updateScanLoading,
 } = props.page
 const selected = computed(() => props.page.selected.value!)
 </script>
@@ -55,7 +55,7 @@ const selected = computed(() => props.page.selected.value!)
                   <Icon icon="tabler:trash-off" class="km-i" aria-hidden="true" /> Uninstall
                 </Button>
               </template>
-              <Button v-else size="small" :disabled="installsLocked || updateBusy || updateScanLoading" :title="installsLocked ? 'Modules are still installing' : updateBusy ? 'Another update is in progress' : updateScanLoading ? 'Update scan is in progress' : undefined" @click="detailInstall">
+              <Button v-else size="small" :disabled="installedLoading || installsLocked || updateBusy || updateScanLoading" :title="installsLocked ? 'Modules are still installing' : updateBusy ? 'Another update is in progress' : updateScanLoading ? 'Update scan is in progress' : undefined" @click="detailInstall">
                 <Icon icon="tabler:download" class="km-i" aria-hidden="true" /> Install
               </Button>
               <a v-if="selectedModule?.repository" :href="String(selectedModule.repository)" target="_blank" rel="noopener" class="d-link" title="Repository" aria-label="Repository"><Icon icon="tabler:brand-github" class="km-i-sm" aria-hidden="true" /><span class="d-link-label">Repository</span></a>
