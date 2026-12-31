@@ -312,7 +312,7 @@ local function define_tests()
                 test.is_nil(first_err)
                 local name = first.models[1].name
                 test.eq(table.concat(first.models[1].capabilities, ","), "generate")
-                local _, save_err = repo.upsert_card({ name = name, capabilities = { "generate", "structured_output" } }, first.models[1])
+                local _, save_err = repo.upsert_card({ name = name, capabilities = { "generate", "structured_output" } })
                 test.is_nil(save_err)
 
                 rows = { { id = "example-model", context_length = 8192 }, { id = "example-model-2", context_length = 8192 } }
@@ -558,7 +558,7 @@ local function define_tests()
                 test.is_nil(first_err)
                 test.eq(first.count, 1)
                 local name = first.models[1].name
-                local card, save_err = repo.upsert_card({ name = name, classes = { "nano", "fast", "balanced", "premium" }, enabled = false }, first.models[1])
+                local card, save_err = repo.upsert_card({ name = name, classes = { "nano", "fast", "balanced", "premium" }, enabled = false })
                 test.is_nil(save_err)
                 local again, again_err = discovery.discover(profile.id)
                 test.is_nil(again_err)
