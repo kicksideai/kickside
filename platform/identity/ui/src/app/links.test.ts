@@ -29,7 +29,8 @@ beforeEach(() => {
 })
 
 async function render() {
-  const view = mount(Links, { attachTo: document.body })
+  // The Dialog listens for Escape once its transition has entered.
+  const view = mount(Links, { attachTo: document.body, global: { stubs: { transition: false } } })
   await flushPromises()
   return view
 }
@@ -41,12 +42,16 @@ it('fills the page without a dialog', async () => {
   expect(page.text()).toContain('Linked January 5, 2026')
 })
 
-it('shows the same in a dialog without an address and closes it for the host', async () => {
+it.each([
+  ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))],
+  ['the header button', () => document.querySelector<HTMLElement>('.p-dialog-close-button')!.click()],
+])('shows the same in a dialog without an address and tells the host once that %s closes it', async (_name, dismiss) => {
   mocks.props = { basePath: undefined }
-  const popup = await render()
+  await render()
   const dialog = document.querySelector('[role=dialog]')!
   expect(dialog.textContent).toContain('Your linked accounts')
-  await popup.findComponent({ name: 'Dialog' }).vm.$emit('update:visible', false)
+  dismiss()
+  await flushPromises()
   expect(mocks.emit).toHaveBeenCalledExactlyOnceWith('close', undefined)
 })
 
