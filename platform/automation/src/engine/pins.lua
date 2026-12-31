@@ -376,12 +376,14 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if not core then
             raise_err = core_err or automation_error("core database unavailable", errors.UNAVAILABLE)
         else
-            local _, err = (dependencies.retention_pin :: any).pin_raise(core, {
+            local _, err, notify_err = (dependencies.retention_pin :: any).pin_raise(core, {
                 thread_id = d.source_thread_id, consumer_key = "drive:" .. tostring(d.automation_id) .. ":" .. tostring(d.drive_key),
                 expected_pin_generation = d.pin_generation, new_cursor = d.pin_advance_cursor,
             })
             core:release()
-            raise_err = err
+            -- Pinned events arm no retention timer, so the intent stays until the
+            -- retention service is told of the advance.
+            raise_err = err or notify_err
         end
         local sql_null = (dependencies.sql :: any).NULL
         local next_at: any = sql_null
