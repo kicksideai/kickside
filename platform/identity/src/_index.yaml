@@ -193,10 +193,11 @@ entries:
       name: identity_view
       title: Linked accounts
       description: >-
-        Linked-accounts modal: generates a link code the user DMs to a bot as
+        Linked accounts: generates a link code the user DMs to a bot as
         "link <code>" to bind an external chat account, lists linked accounts,
-        and unlinks them. Owns its modal chrome and emits a close event for
-        the host to dismiss it.
+        and unlinks them. With base-path it fills a tab of the Profile page;
+        without it, it draws its own dialog and emits a close event for the
+        host to dismiss it.
       tag_name: kickside-identity-links
       base_path: kickside-identity
       entry_point: index.js
@@ -208,9 +209,10 @@ entries:
     kind: registry.entry
     meta:
       type: ui.account_item
-      comment: Linked accounts entry in the profile dropdown (opens the kickside/identity web component modal).
+      comment: Linked accounts tab of the Profile page; a popup of the account menu in versions without the page.
     key: linked-accounts
     label: Linked accounts
     icon: tabler:link
     order: 40
+    tab_tag: kickside-identity-links
     component_tag: kickside-identity-links
