@@ -43,6 +43,43 @@ describe('model editor', () => {
     })
   })
 
+  function connected() {
+    return mount(ModelEditor, {
+      props: {
+        model: {
+          name: 'connected', provider_id: 'first.provider', provider_model: 'connected',
+          provider_profile_id: 'first', capabilities: ['generate'],
+        },
+        profiles: [
+          { id: 'first', name: 'First', provider_id: 'first.provider' },
+          { id: 'second', name: 'Second', provider_id: 'second.provider' },
+        ] as any,
+        saving: false,
+      },
+    })
+  }
+
+  it('sends the provider of a model that has no connection', async () => {
+    const wrapper = mount(ModelEditor, {
+      props: {
+        model: { name: 'direct', provider_id: 'typed.provider', provider_model: 'direct', capabilities: ['generate'] },
+        profiles: [], saving: false,
+      },
+    })
+    await wrapper.find('form').trigger('submit')
+    expect((wrapper.emitted('save')?.[0]?.[0] as Record<string, unknown>).provider_id).toBe('typed.provider')
+  })
+
+  it('sends an empty connection when the registry default is chosen', async () => {
+    const wrapper = connected()
+    await wrapper.findComponent({ name: 'SelectField' }).vm.$emit('update:modelValue', '')
+    await wrapper.find('form').trigger('submit')
+
+    const payload = wrapper.emitted('save')?.[0]?.[0] as Record<string, unknown>
+    expect(payload.provider_profile_id).toBe('')
+    expect(payload.provider_id).toBeUndefined()
+  })
+
   it('keeps numeric thinking effort numeric', async () => {
     const wrapper = mount(ModelEditor, {
       props: {

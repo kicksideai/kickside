@@ -82,7 +82,7 @@ entries:
                   "title": { "type": "string" },
                   "description": { "type": "string" },
                   "provider_id": { "type": "string", "description": "Provider entry id" },
-                  "provider_profile_id": { "type": "string", "description": "Provider profile the card routes through" },
+                  "provider_profile_id": { "type": "string", "description": "Provider profile the card routes through; an empty string removes it" },
                   "provider_model": { "type": "string", "description": "Model name at the provider" },
                   "capabilities": { "type": "array", "items": { "type": "string" } },
                   "class": { "type": "array", "items": { "type": "string" } },

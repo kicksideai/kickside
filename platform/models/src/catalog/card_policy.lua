@@ -271,19 +271,23 @@ local function card_options(input: any, base: any?): any
     return {}
 end
 
+local function registry_card(name: string): any?
+    for _, card in ipairs(registry_models.get_all() or {}) do
+        if card.name == name then return card end
+    end
+    return nil
+end
+
+-- An empty provider_profile_id takes the card off its provider profile: a card declared in
+-- code returns to the declared provider, any other keeps calling its provider directly.
 local function clean_card_input(input: any, base: any?, inferred: any?): (any?, string?)
     if type(input) ~= "table" then return nil, "model body must be an object" end
     local name = input.name or (base and base.name)
     if type(name) ~= "string" or name == "" then return nil, "name is required" end
-    if base == nil then
-        for _, card in ipairs(registry_models.get_all() or {}) do
-            if card.name == name then
-                base = card
-                break
-            end
-        end
-    end
-    local provider_id = input.provider_id or (base and (base.providers and base.providers[1] and base.providers[1].id)) or models_types.DEFAULT_PROVIDER
+    if base == nil then base = registry_card(name) end
+    local detached = input.provider_profile_id == ""
+    local routed = detached and base and base.provider_profile_id and registry_card(name) or base
+    local provider_id = input.provider_id or (routed and (routed.providers and routed.providers[1] and routed.providers[1].id)) or models_types.DEFAULT_PROVIDER
     local provider_model = input.provider_model or (base and (base.providers and base.providers[1] and base.providers[1].provider_model)) or name
     if type(provider_id) ~= "string" or provider_id == "" then return nil, "provider_id is required" end
     if type(provider_model) ~= "string" or provider_model == "" then return nil, "provider_model is required" end
@@ -309,7 +313,7 @@ local function clean_card_input(input: any, base: any?, inferred: any?): (any?, 
         title = input.title or (base and base.title) or name,
         description = input.description or (base and base.description) or "",
         provider_id = provider_id,
-        provider_profile_id = input.provider_profile_id or (base and base.provider_profile_id),
+        provider_profile_id = not detached and (input.provider_profile_id or (base and base.provider_profile_id)) or nil,
         provider_model = provider_model,
         capabilities = capabilities,
         capability_ownership = ownership,

@@ -70,6 +70,7 @@ const providerProfileOptions = computed(() => [
 
 function submit() {
   localError.value = ''
+  const disconnected = !!props.model?.provider_profile_id && !form.provider_profile_id
   let options: Record<string, unknown> = {}
   try {
     options = JSON.parse(form.options_json || '{}')
@@ -102,8 +103,8 @@ function submit() {
     name: form.name,
     title: form.title,
     description: form.description,
-    provider_id: form.provider_id,
-    provider_profile_id: form.provider_profile_id || undefined,
+    provider_id: disconnected && form.provider_id === props.model?.provider_id ? undefined : form.provider_id,
+    provider_profile_id: form.provider_profile_id,
     provider_model: form.provider_model,
     capabilities: [...form.capabilities],
     classes: [...form.classes],
