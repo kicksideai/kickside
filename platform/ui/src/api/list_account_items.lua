@@ -3,7 +3,7 @@
 -- a module contributes one (e.g. Linked accounts) by declaring a registry.entry.
 -- `tabs` are the entries with a tab_tag, a component for a tab of the Profile page;
 -- `items` are the entries with a component_tag, a component that opens as a popup.
--- An entry with both tags is in both lists. registry.find runs as the caller, so an
+-- An entry with both tags is in both lists, and its item says `tab`. registry.find runs as the caller, so an
 -- entry the user cannot read is absent.
 local http = require("http")
 local shell = require("shell")
@@ -27,12 +27,14 @@ local function handler()
             local label = shell.as_string(e.label, e.key, 80)
             local icon = shell.is_icon(e.icon) and e.icon or "tabler:link"
             local order = tonumber(e.order) or 100
+            local has_tab = shell.is_component_tag(e.tab_tag)
             if shell.is_component_tag(e.component_tag) then
                 items[#items + 1] = {
                     key = e.key, label = label, icon = icon, order = order, component_tag = e.component_tag,
+                    tab = has_tab or nil,
                 }
             end
-            if shell.is_component_tag(e.tab_tag) then
+            if has_tab then
                 tabs[#tabs + 1] = {
                     key = e.key, label = label, icon = icon, order = order,
                     render = "component", component_tag = e.tab_tag,
