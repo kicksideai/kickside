@@ -77,14 +77,23 @@ export function useShellAccount(
     })
   }
 
-  function openProfile() {
+  // Before the first answer it is open whether there is a Profile page.
+  let firstRead: Promise<void> | undefined
+  async function openProfile() {
+    await firstRead
     return hasProfilePage.value ? navigate(PROFILE_PATH) : openComponentModal(PROFILE_TAG)
   }
 
-  async function loadAccountItems() {
+  function loadAccountItems() {
+    const read = readAccountItems()
+    firstRead ??= read
+    return read
+  }
+
+  async function readAccountItems() {
     try {
       const { data } = await api.get('/api/v1/account/items')
-      if (!data?.success) return
+      if (!data?.success) throw new Error(data?.error)
       if (Array.isArray(data.items)) popupItems.value = data.items as AccountItem[]
       accountTabs.value = Array.isArray(data.tabs) ? data.tabs as TabDef[] : []
       accountError.value = ''

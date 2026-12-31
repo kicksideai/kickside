@@ -55,8 +55,8 @@ describe('Account menu', () => {
   async function menu(answer: object) {
     const context = setup(async () => ({}))
     context.api.get.mockResolvedValue({ data: { success: true, ...answer } } as never)
-    await context.account.loadAccountItems()
-    context.account.openProfile()
+    void context.account.loadAccountItems()
+    await context.account.openProfile()
     return {
       entries: context.account.accountItems.value.map(item => item.key),
       page: context.navigate.mock.calls.length === 1 && context.navigate.mock.calls[0][0] === '/profile',
