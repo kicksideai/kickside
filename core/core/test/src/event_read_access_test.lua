@@ -2212,9 +2212,10 @@ end)
 local LOAD_CALLERS, LOAD_GROUPS, LOAD_FOLDS = 10000, 50, 4
 local LOAD_COHORT = LOAD_CALLERS // LOAD_FOLDS
 local LOAD_MEMORY = 4 * 1024 * 1024 * 1024
--- The folds decide when a caller returns and the first offered writer wakes the
--- job. Deadlines and wake leases stand still at the validity of an observation
--- token; freshness_broker_test moves them on a fixture clock.
+-- The 30 second limits of a caller and the broker and the 4 second wake lease
+-- are extended to 900 seconds, the lifetime of an observation token. Within that
+-- time only a fold ends a wait; a scenario that takes longer fails.
+-- freshness_broker_test checks the production limits on a fixture clock.
 local LOAD_HOLD_NS = "900000000000"
 
 local function hold(data: table, bound: string, held: string): ()
@@ -2380,7 +2381,7 @@ local function load_events(cursor_id: string, topics: LoadTopics, channels: {[st
     local cases = {outcomes:case_receive()}
     for _, source in pairs(channels) do cases[#cases + 1] = source:case_receive() end
     local seen = {cursor_id = cursor_id, brokers = {}, groups = {}, results = {}, down = {}, hints = 0, folding = 0,
-        wake_transactions = 0, wakes_finished = 0}
+        returned = {0, 0, 0, 0}, wake_transactions = 0, wakes_finished = 0}
 
     function seen.open(pid: string): ()
         seen.held = nil
@@ -2443,6 +2444,9 @@ local function load_events(cursor_id: string, topics: LoadTopics, channels: {[st
             elseif selected.channel == channels.caller then
                 if value.kind == "first answer" then
                     test.is_true(seen.folding > 0, "a caller returns before the first fold")
+                elseif value.kind == "fold returned" then
+                    test.is_true(value.fold <= seen.folding, "a caller returns before its own fold")
+                    seen.returned[value.fold] = seen.returned[value.fold] + 1
                 else
                     test.eq(value.kind, "barrier", "a caller waits for its answer on one database read")
                     seen.caller_barrier = true
@@ -2581,6 +2585,8 @@ M.run_load = test.run_cases(function()
                 test.is_true(memory_parked <= LOAD_MEMORY, "parked callers fit the load's memory")
                 local first_session = {reads = 0, wakes = 0}
                 local committing, per_fold, reads = {}, {}, seen.last.reads
+                -- Folds answered by a terminated broker. As many commit in its absence and send no notice.
+                local earlier = 0
                 for slot = 1, LOAD_FOLDS do
                     local absent = restart and slot == 2
                     if absent then
@@ -2590,6 +2596,8 @@ M.run_load = test.run_cases(function()
                         assert(process.terminate(broker))
                         seen.follow(function(): boolean return seen.down[broker] ~= nil and seen.held ~= nil end)
                         first_session = seen.brokers[broker]
+                        test.eq(first_session.covered, LOAD_COHORT)
+                        earlier, reads = 1, 0
                     end
                     seen.folding = slot
                     local run = assert(funcs.call("event.read.test:freshness_load_fold", registration))
@@ -2597,23 +2605,26 @@ M.run_load = test.run_cases(function()
                     local committed = folds:receive()
                     test.eq(committed.seq, slot + 1)
                     committing[slot], commits[slot] = committed.committing_at, committed.committed_at
+                    local read_from = commits[slot]
                     if absent then
                         seen.closed = false
                         seen.open(seen.held)
                         seen.follow(function(): boolean return seen.last.pid ~= first_session.pid end)
-                    elseif not restart or slot == 1 then
-                        -- The first read that starts after the commit answers exactly this fold's callers.
-                        seen.follow(function(): boolean
-                            return seen.last.checked_at ~= nil
-                                and (seen.last.seq == slot + 1 or seen.last.checked_at > commits[slot])
-                        end)
-                        test.eq(seen.last.seq, slot + 1)
-                        test.eq(seen.last.covered, slot * LOAD_COHORT)
-                        test.eq(seen.last.waiters, LOAD_CALLERS - slot * LOAD_COHORT)
-                        per_fold[slot], reads = seen.last.reads - reads, seen.last.reads
-                        seen.settle("fold-" .. slot)
-                        test.eq(seen.hints, slot, "a fold's notice reaches the broker")
+                        read_from = admitted(LOAD_CALLERS - LOAD_COHORT).at
                     end
+                    -- The first read that starts after the commit answers exactly this fold's callers. After a
+                    -- restart it is the first read that starts once every remaining caller is registered.
+                    seen.follow(function(): boolean
+                        return seen.last.checked_at ~= nil
+                            and (not absent and seen.last.seq == slot + 1 or seen.last.checked_at > read_from)
+                    end)
+                    test.eq(seen.last.seq, slot + 1)
+                    test.eq(seen.last.covered, (slot - earlier) * LOAD_COHORT, "a fold answers its own callers")
+                    test.eq(seen.last.waiters, LOAD_CALLERS - slot * LOAD_COHORT)
+                    per_fold[slot], reads = seen.last.reads - reads, seen.last.reads
+                    seen.settle("fold-" .. slot)
+                    test.eq(seen.hints, slot - earlier, "a fold's notice reaches the broker")
+                    seen.follow(function(): boolean return seen.returned[slot] == LOAD_GROUPS end)
                 end
 
                 seen.follow(function(): boolean return next(seen.groups) == nil end)
@@ -2630,9 +2641,7 @@ M.run_load = test.run_cases(function()
                 seen.follow(function(): boolean return seen.wake_barrier == true and seen.caller_barrier == true end)
                 seen.settle("end")
                 local after = seen.last
-                -- A caller that sees its broker exit before it reads its answer asks the successor as well.
-                test.is_true(after.registered >= LOAD_CALLERS - (restart and LOAD_COHORT or 0)
-                    and after.registered <= LOAD_CALLERS, "every waiting caller registers")
+                test.eq(after.registered, LOAD_CALLERS - earlier * LOAD_COHORT, "every waiting caller registers once")
                 test.eq(after.covered, after.registered)
                 test.eq(after.waiters, 0)
                 test.eq(after.cursors, 0)

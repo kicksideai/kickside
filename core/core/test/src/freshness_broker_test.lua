@@ -2,6 +2,7 @@
 local test = require("test")
 local broker = require("broker")
 local waiter = require("waiter")
+local caller = require("caller")
 local fixture = require("fixture")
 
 local function enqueue(topic: string, data: table?, clock: number?, dead: string?, seq: integer?): ()
@@ -162,6 +163,25 @@ return {run = test.run_cases(function()
             end
             test.eq(table.concat(ended, ","), "uncovered")
             test.is_nil(next(handover.waiters))
+        end)
+
+        test.it("ends a caller's wait uncovered 30 seconds after its request", function()
+            fixture.reset()
+            fixture.snapshot.id, fixture.snapshot.last_seq = "thread", 0
+            fixture.claim = {seq = 10, exp = 86400, thread_id = "thread", thread_incarnation = "thread-one",
+                component_id = "component", component_incarnation = "component-one"}
+            fixture.registry.lookup = function() return "broker", nil end
+            local deadlines = {}
+            fixture.on_send = function(_pid: string, topic: string, data: table)
+                if topic == "cursor_waiter.register" then deadlines[#deadlines + 1] = data.deadline_ns end
+            end
+            enqueue("timer", nil, 30999999999)
+            enqueue("timer", nil, 31000000000)
+            local result = assert(caller.await_projection({thread_id = "thread", kind = "load", token = "token"}))
+            test.eq(result.covered, false)
+            test.eq(#deadlines, 2)
+            test.eq(deadlines[1], 31000000000)
+            test.eq(deadlines[2], 31000000000)
         end)
 
         test.it("skips both stalled leaders in the same wake round", function()
