@@ -8721,7 +8721,7 @@ const wd = { class: "ks-body" }, kd = { class: "ks-panel" }, Sd = { class: "ks-g
       }
     }
     return ji(async () => {
-      await f(), await m();
+      i.value = "", await f(), await m();
     }), (h, y) => (k(), C("div", wd, [
       W(mr, { title: "Link an account" }, {
         default: Q(() => [
