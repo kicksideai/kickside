@@ -1,13 +1,15 @@
 local process = require("process")
 local channel = require("channel")
 local client = require("client")
+local caller_first = require("caller_first")
 local time = require("time")
 local engine_api = require("engine_api")
 local admission = require("admission")
 local store = require("store")
 
 local function main(args: any): ()
-    local cli, err = client.new()
+    local owns_run = args.stage == "terminal" or args.stage == "callback"
+    local cli, err = (owns_run and caller_first or client).new()
     if not err and args.stage ~= "insert" then
         local _, create_err = cli:create_workflow(args.payload.commands, args.payload.options)
         err = create_err

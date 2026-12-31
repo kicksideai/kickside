@@ -727,7 +727,7 @@ local function define_capacity_tests()
         test.it("native terminal proof survives retention and 25 lost callbacks admit the 26th", function()
             local id, version = published()
             local trigger = uuid.v4()
-            local cli, client_err = caller_first.new()
+            local cli, client_err = client.new()
             test.is_nil(client_err)
             local rows = {}
             for count = 1, 25 do
