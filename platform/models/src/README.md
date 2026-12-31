@@ -129,7 +129,10 @@ unedited document reproduces the source's overrides, removals included.
 
 Discovery updates cards by the same names: it keeps an imported card's
 classes, enabled state, and capability overrides, keeps its token limits where
-the provider reports none, and rewrites the other discovered fields.
+the provider reports none, and rewrites the other discovered fields. A discovered card
+moved to another profile or model uses the facts discovery stored for that profile and
+model; the values saved on the card stay. Discovering its first profile again refreshes
+only the facts stored with the card.
 
 ## Cards contract
 
