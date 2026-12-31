@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
@@ -72,14 +72,57 @@ it('unlinks an account and reads the list again', async () => {
   expect(page.text()).toContain('No accounts linked yet.')
 })
 
-it('shows an account that was linked while the person was away, and no longer the code', async () => {
+it('shows an account that was linked while the person was away', async () => {
   links = []
   const page = await render()
-  await page.get('[data-testid=identity-generate]').trigger('click')
-  await flushPromises()
   links = [linked]
   await mocks.refresh!()
   await flushPromises()
   expect(page.text()).toContain('ann')
-  expect(page.text()).not.toContain('ABCD2345')
+})
+
+describe('a code on return', () => {
+  async function comeBack(whileAway: () => void) {
+    const page = await render()
+    await page.get('[data-testid=identity-generate]').trigger('click')
+    await flushPromises()
+    whileAway()
+    await mocks.refresh!()
+    await flushPromises()
+    return page.text().includes('link ABCD2345')
+  }
+
+  it('stays while it is valid', async () => {
+    expect(await comeBack(() => vi.advanceTimersByTime(599_000))).toBe(true)
+  })
+
+  it('goes once it has run out, also when the list cannot be read', async () => {
+    expect(await comeBack(() => vi.advanceTimersByTime(600_000))).toBe(false)
+    expect(await comeBack(() => {
+      vi.advanceTimersByTime(600_000)
+      mocks.get.mockRejectedValue(new Error('offline'))
+    })).toBe(false)
+  })
+
+  it('goes once an account was linked with it', async () => {
+    expect(await comeBack(() => { links = [linked, { ...linked, external_id: '43' }] })).toBe(false)
+  })
+
+  it('goes once the same account was unlinked and linked again', async () => {
+    expect(await comeBack(() => { links = [{ ...linked, created_at: '2026-01-06T12:00:00Z' }] })).toBe(false)
+  })
+
+  it('stays when the accounts from before are listed only now', async () => {
+    const answer = mocks.get.getMockImplementation()!
+    mocks.get.mockRejectedValue(new Error('offline'))
+    expect(await comeBack(() => { mocks.get.mockImplementation(answer) })).toBe(true)
+  })
+
+  it('stays when an account was only unlinked', async () => {
+    expect(await comeBack(() => { links = [] })).toBe(true)
+  })
+
+  it('stays when the list cannot be read', async () => {
+    expect(await comeBack(() => { mocks.get.mockRejectedValue(new Error('offline')) })).toBe(true)
+  })
 })

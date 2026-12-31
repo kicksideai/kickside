@@ -34,6 +34,8 @@ const error = ref('')
 const generating = ref(false)
 const code = ref('')
 const expiresIn = ref(0)
+let codeExpiresAt = 0
+let listed: Set<string> | undefined
 const unlinking = ref('')
 const agents = ref<AgentOption[]>([])
 const selectedAgent = ref(GREETER_AGENT_ID)
@@ -44,6 +46,7 @@ const agentOptions = computed(() => [
 ])
 
 const keyOf = (l: ExternalLink) => `${l.provider}:${l.external_id}`
+const linkOf = (l: ExternalLink) => `${keyOf(l)}:${l.created_at}`
 const linkedOn = (l: ExternalLink) => formatDate(l.created_at, { year: 'numeric', month: 'long', day: 'numeric' })
 
 async function loadLinks() {
@@ -53,6 +56,8 @@ async function loadLinks() {
     const { data } = await api.get('/api/v1/identity/links')
     if (!data?.success) throw new Error(data?.error || 'failed to load linked accounts')
     links.value = (data.links || []) as ExternalLink[]
+    if (listed && links.value.some((l) => !listed?.has(linkOf(l)))) code.value = ''
+    listed = new Set(links.value.map(linkOf))
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -85,6 +90,7 @@ async function generate() {
     if (!data?.success) throw new Error(data?.error || 'failed to generate code')
     code.value = String(data.code || '')
     expiresIn.value = Number(data.expires_in_seconds || 0)
+    codeExpiresAt = Date.now() + expiresIn.value * 1000
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -108,9 +114,10 @@ async function unlink(l: ExternalLink) {
 }
 
 // An account is linked in the chat app, so the list is read again on every return.
-// A code from before is used or runs out, so it goes.
+// The code stays for the way to the chat app and back, until it has run out or the
+// list holds an account that the last read did not.
 useHostVisibilityRefresh(async () => {
-  code.value = ''
+  if (Date.now() >= codeExpiresAt) code.value = ''
   await loadLinks()
   await loadAgents()
 })
