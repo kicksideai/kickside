@@ -114,9 +114,10 @@ local function run()
             test.it("projects groups and registered group sets without the rights of a " .. state .. " role", function()
                 local function projected(expected, step)
                     test.is_nil(select(2, trigger.trigger()))
-                    for _, group in ipairs({INHERITING, set}) do
-                        test.eq(rights(assert(security.named_scope(group))), expected, group .. " " .. step)
-                    end
+                    local inheriting = rights(assert(security.named_scope(INHERITING)))
+                    local registered = rights(assert(security.named_scope(set)))
+                    test.eq("role: " .. inheriting .. "; set: " .. registered,
+                        "role: " .. expected .. "; set: " .. expected, step)
                 end
                 projected(ALL, "while the role is enabled")
                 END_ROLE[state]()

@@ -23,7 +23,7 @@ local function targets_policy_groups(path: any): boolean
     return next_char:match("[%s%+%[=]") ~= nil
 end
 
-local function inherited_groups(target_group: string, index: any?, declarations: any?): { [string]: boolean }
+local function inherited_groups(target_group: string, available: (string) -> boolean, index: any?, declarations: any?): { [string]: boolean }
     local allowed = { [target_group] = true }
     local stack = { target_group }
     while #stack > 0 do
@@ -36,7 +36,7 @@ local function inherited_groups(target_group: string, index: any?, declarations:
             for _, source in ipairs(data.groups or {}) do
                 if type(source) == "string" and source ~= "" then
                     local resolved = normalize_id(source, decl_ns)
-                    if not allowed[resolved] then
+                    if not allowed[resolved] and available(resolved) then
                         allowed[resolved] = true
                         stack[#stack + 1] = resolved
                     end
@@ -213,6 +213,19 @@ function M.native_runtime_policies(group: string): (any?, error?)
     return ids, nil
 end
 
+-- available_groups(rows) -> whether a group can give anything. A custom role
+-- stands on its enabled stored row; every other group stands on its declarations.
+function M.available_groups(rows: any): (string) -> boolean
+    local stored: { [string]: boolean } = {}
+    for _, row in ipairs(rows) do
+        if row.enabled and row.target == "" then stored[row.slug] = true end
+    end
+    return function(group: string): boolean
+        local id = registry.parse_id(group)
+        return id.ns ~= consts.CUSTOM_SCOPE_NS or stored[id.name] == true
+    end
+end
+
 -- composition_index(find) -> group -> the declarations composing it, unexpanded.
 function M.composition_index(find: (any) -> (any?, any?)): (any?, error?)
     local index = {}
@@ -255,18 +268,19 @@ function M.scope_targeted_policies(find: (any) -> (any?, any?)): ({ [string]: bo
     return targeted, nil
 end
 
--- expand_composition(declarations, find, get?, target_group?, scope_targeted?, index?) ->
--- the source groups and policies one group's declarations compose; get defaults to the live registry.
+-- expand_composition(declarations, find, available, get?, target_group?, scope_targeted?, index?) ->
+-- the available source groups and the policies one group's declarations compose; get defaults to the live registry.
 function M.expand_composition(
     declarations: any,
     find: (any) -> (any?, any?),
+    available: (string) -> boolean,
     get: ((string) -> (any?, any?))?,
     target_group: string?,
     scope_targeted: { [string]: boolean }?,
     index: any?
 ): (any?, any?, error?)
     local sources, included, policies, seen_policy = {}, {}, {}, {}
-    local allowed_groups = target_group and inherited_groups(target_group, index, declarations) or nil
+    local allowed_groups = target_group and inherited_groups(target_group, available, index, declarations) or nil
     local function append_policies(expanded: any)
         for _, id in ipairs(expanded or {}) do
             if not seen_policy[id] then
@@ -315,7 +329,7 @@ function M.expand_composition(
             end
         end
         for _, source in ipairs(data.groups or {}) do
-            if not included[source] then
+            if not included[source] and available(source) then
                 sources[#sources + 1] = source
                 included[source] = true
             end
@@ -324,7 +338,7 @@ function M.expand_composition(
     return sources, policies, nil
 end
 
-function M.group_compositions(snap)
+function M.group_compositions(snap: any, available: (string) -> boolean): (any?, error?)
     local function find(filter: any): (any?, any?) return snap:find(filter) end
     local function get(id: string): (any?, any?) return snap:get(id) end
     local index, index_err = M.composition_index(find)
@@ -333,10 +347,12 @@ function M.group_compositions(snap)
     if targeted_err then return nil, targeted_err end
     local sources, policies_by_group = {}, {}
     for group, declarations in pairs(index) do
-        local groups, policies, expand_err = M.expand_composition(
-            declarations, find, get, group, scope_targeted, index)
-        if expand_err then return nil, expand_err end
-        sources[group], policies_by_group[group] = groups, policies
+        if available(group) then
+            local groups, policies, expand_err = M.expand_composition(
+                declarations, find, available, get, group, scope_targeted, index)
+            if expand_err then return nil, expand_err end
+            sources[group], policies_by_group[group] = groups, policies
+        end
     end
     return {groups = sources, policies = policies_by_group}, nil
 end

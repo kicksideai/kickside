@@ -59,9 +59,10 @@ person's existing tokens and sign-ins on their next request, administrators
 included. Saving an account with its stored status ends nothing.
 
 Each request resolves the person's stored roles. A stored role that is deleted or
-disabled gives no rights and no sharing membership, and the person's other roles
-keep working. Assigning an unknown role is refused. The person's baseline role
-must resolve; while it is missing, the lookup answers a retryable error.
+disabled gives no rights and no sharing membership, neither itself nor through a
+former role ID, and the person's other roles keep working. Assigning an unknown
+role is refused. The person's baseline role must resolve; while it is missing, the
+lookup answers a retryable error.
 
 Security calls `kickside.users.persist:delegation_fencer` with
 `deleted_group_ids` when a custom role is deleted; Users removes the memberships
