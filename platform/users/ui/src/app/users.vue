@@ -228,9 +228,10 @@ async function saveUser() {
   error.value = ''
   try {
     const updateData: Record<string, string> = {}
+    const stored = users.value.find((user) => user.user_id === userId)
     if (!editingBot.value && editForm.value.email) updateData.email = editForm.value.email
     if (editForm.value.full_name) updateData.full_name = editForm.value.full_name
-    if (editForm.value.status) updateData.status = editForm.value.status
+    if (editForm.value.status && editForm.value.status !== stored?.status) updateData.status = editForm.value.status
     if (!editingBot.value && editForm.value.password) updateData.password = editForm.value.password
     const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${encodeURIComponent(userId)}`, { ...updateData, groups: editForm.value.groups })
     if (data.success) {

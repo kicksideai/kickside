@@ -4,7 +4,6 @@ local consts = require("user_consts")
 local user_repo = require("user_repo")
 local user_lifecycle_repo = require("user_lifecycle_repo")
 local user_group_sources_repo = require("user_group_sources_repo")
-local session_index = require("session_index")
 local bot_accounts = require("bot_accounts_repo")
 local security = require("security")
 local uuid = require("uuid")
@@ -139,25 +138,17 @@ function M.update(identifier, update_data, groups)
             return abort(db, tx, consts.new_error(consts.ERROR_CODE.DB_OPERATION_FAILED, { message = consts.ERROR.DB_OPERATION_FAILED .. ": account changed during membership classification" }))
         end
 
+        local sessions_revoked = 0
         if next(update_data) ~= nil then
-            local _, update_err = user_lifecycle_repo.update_in(tx, current.user_id, update_data)
+            local updated, update_err = user_lifecycle_repo.update_in(tx, current.user_id, update_data)
             if update_err then return abort(db, tx, update_err) end
+            sessions_revoked = updated.sessions_revoked
         end
         local group_result = nil
         if groups ~= nil then
             local replace_err
             group_result, replace_err = user_group_sources_repo.replace_in(tx, current.user_id, groups, group_preflight)
             if replace_err then return abort(db, tx, replace_err) end
-            current.sessions_revoked = group_result.sessions_revoked
-        end
-
-        if (update_data.password or update_data.status)
-            and not (group_result and group_result.membership_effect == "reduction") then
-            local invalidated, invalidate_err = session_index.invalidate_user_in(tx, current.user_id, {revoke_delegations = true})
-            if invalidate_err then return abort(db, tx, invalidate_err) end
-            current.sessions_revoked = invalidated.revoked
-        elseif group_result and group_result.membership_effect == "reduction" then
-            current.sessions_revoked = group_result.sessions_revoked
         end
 
         local ok, commit_err = finish(db, tx)
@@ -166,7 +157,7 @@ function M.update(identifier, update_data, groups)
             user_id = current.user_id,
             updated = true,
             security_groups = group_result and group_result.security_groups or nil,
-            sessions_revoked = current.sessions_revoked,
+            sessions_revoked = sessions_revoked,
         }, nil
     end)
 end

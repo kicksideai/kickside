@@ -23,7 +23,8 @@ end
 -- resolve(groups, options?) -> {groups = {}, policy_ids}. Native group policies
 -- are always inlined, so callers never expand a group through the Runtime's
 -- group index. options.without_rows_of = <group> leaves out the stored rows that
--- add permissions to that group (a role's original permissions).
+-- add permissions to that group (a role's original permissions). The NOT_FOUND
+-- details carry undefined = true for a group without declaration, stored row and policy.
 function M.resolve(groups: any, options: any?): (any?, error?)
     local input_err = list_error(groups, "groups")
     if input_err then return nil, input_err end
@@ -31,7 +32,8 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     local declarations, declaration_err = composition.composition_index(registry.find)
     if declaration_err then return nil, declaration_err end
     local scope_targeted
-    local policies, authored, granted, natives, visited, active, live = {}, {}, {}, {}, {}, {}, {}
+    -- known holds the groups that a security.scope entry or a stored row describes.
+    local policies, authored, granted, natives, visited, active, live, known = {}, {}, {}, {}, {}, {}, {}, {}
     local targets, custom_slugs = {}, {}
     local function read(id)
         local entry, err = registry.get(id)
@@ -64,6 +66,7 @@ function M.resolve(groups: any, options: any?): (any?, error?)
             end
         end
         if entry and entry.kind == consts.SCOPE_KIND and (entry.meta or {}).managed_by ~= consts.MANAGED_BY then
+            known[group] = true
             local data = entry.data or {}
             local policies_err = list_error(data.policies or {}, "authored scope policies")
             if policies_err then return policies_err end
@@ -109,6 +112,7 @@ function M.resolve(groups: any, options: any?): (any?, error?)
         if rows_err then return nil, rows_err end
         for _, row in ipairs(rows) do
             local group = row.target ~= "" and row.target or consts.CUSTOM_SCOPE_NS .. ":" .. row.slug
+            known[group] = true
             if row.enabled and visited[group] and group ~= excluded then
                 live[group] = true
                 for _, policy in ipairs(row.policies) do policies[policy] = true end
@@ -118,7 +122,7 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     for group in pairs(visited) do
         if not live[group] then
             return nil, errors.new({kind = errors.NOT_FOUND, retryable = false, message = "policy group not found",
-                details = {code = "group_not_found", group_id = group}})
+                details = {code = "group_not_found", group_id = group, undefined = not known[group] or nil}})
         end
     end
     local function ids(set)

@@ -52,11 +52,18 @@ expire normally. The application requires Relay 0.3.20 or newer to keep these
 per-login facts out of authority comparison while retaining other actor metadata
 and authority epochs.
 
-Edits to the permissions of a role or module leave the authentication and delegation
-generations unchanged. Saved sessions and delegations keep their tokens, and live
-validation reflects the current permissions on the next request. An added role
-assignment applies the same way. Taking a role away from a person ends that person's
-sessions and advances the delegation epoch in the same transaction.
+A token or sign-in ends only through revocation, expiry, logout, a password
+change, a changed account status, or disabling or deleting the person. Module
+installs, updates and removals, role edits and role assignments leave the
+authentication and delegation generations unchanged and apply to existing tokens
+and sign-ins on the next request, administrators included. Saving an account with
+its stored status ends nothing.
+
+Each request resolves the person's stored roles. A stored role whose module is
+removed gives no rights and no sharing membership, neither itself nor through a
+former role ID, and the person's other roles keep working. The baseline role must
+resolve; while it is missing, the lookup answers a retryable error. Assigning an
+unknown role is refused.
 
 Security calls `kickside.users.persist:delegation_fencer` with `deleted_group_ids`
 when a custom role is deleted; Users removes the memberships of that role.
