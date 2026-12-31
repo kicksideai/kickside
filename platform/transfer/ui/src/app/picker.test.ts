@@ -44,14 +44,16 @@ it('fills the page without a dialog and without Cancel', async () => {
   expect(emitted('close')).toEqual([])
 })
 
-it('opens a dialog without an address and closes it with Cancel', async () => {
+it.each([
+  ['Cancel', () => button('Cancel').click()],
+  ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ['the header button', () => document.querySelector<HTMLElement>('.p-dialog-close-button')!.click()],
+])('opens a dialog without an address and tells the host once that %s closes it', async (_name, dismiss) => {
   mocks.props = { basePath: undefined }
-  const popup = await render()
+  await render()
   expect(document.querySelector('[role=dialog]')).not.toBeNull()
-  button('Cancel').click()
+  dismiss()
   await flushPromises()
-  expect(popup.findComponent({ name: 'Dialog' }).props('visible')).toBe(false)
-  await popup.findComponent({ name: 'Dialog' }).vm.$emit('update:visible', false)
   expect(emitted('close')).toHaveLength(1)
 })
 

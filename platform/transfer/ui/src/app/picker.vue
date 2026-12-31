@@ -6,13 +6,13 @@ import { useComponentEvents, useComponentProps } from '../constants.ts'
 import PickerBody from './PickerBody.vue'
 
 // A host that gives the element an address shows it as a page. Without one it is a
-// popup: `open` drives the Dialog, and any dismissal (mask click, header X, Cancel or
-// Escape) ends in `close` for the host to dismiss the element.
+// popup, and any dismissal (mask click, header X, Cancel or Escape) ends in `close` for
+// the host to remove the element.
 const inPage = !!useComponentProps().value.basePath
 const emit = useComponentEvents()
 const open = ref(true)
-function onVisible(visible: boolean) { if (!visible) emit('close', undefined) }
-function onKey(e: KeyboardEvent) { if (e.key === 'Escape') open.value = false }
+function close() { open.value = false; emit('close', undefined) }
+function onKey(e: KeyboardEvent) { if (e.key === 'Escape') close() }
 
 if (!inPage) {
   onMounted(() => window.addEventListener('keydown', onKey))
@@ -24,7 +24,7 @@ if (!inPage) {
   <div v-if="inPage" class="ks-page"><PickerBody /></div>
   <Dialog
     v-else
-    v-model:visible="open"
+    :visible="open"
     modal
     header="Export / Import"
     :dismissable-mask="true"
@@ -32,8 +32,8 @@ if (!inPage) {
     :style="{ width: '560px', maxWidth: 'calc(100vw - 48px)' }"
     aria-label="Export / Import components"
     class="ks-dialog"
-    @update:visible="onVisible"
+    @update:visible="close"
   >
-    <PickerBody cancellable @cancel="open = false" />
+    <PickerBody cancellable @cancel="close" />
   </Dialog>
 </template>
