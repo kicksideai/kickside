@@ -94,6 +94,7 @@ local function read_snapshot(exec: Executor): (any?, any?, any?)
         if card_err then return nil, card_err end
         table.insert(cards, card)
     end
+    card_policy.apply_route_facts(cards)
 
     return { revision = revision, profiles = profiles, cards = cards }, nil, profiles_by_id
 end

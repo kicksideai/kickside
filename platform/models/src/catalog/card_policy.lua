@@ -104,6 +104,14 @@ local function sanitize_discovered_pricing(metadata: any): any
     return metadata
 end
 
+-- Model edits take precedence over limits advertised in discovery metadata.
+local function apply_limits(card: any)
+    local context, output, dimensions = mapper.model_limits(card.metadata.discovered)
+    card.max_tokens = card.stored_limits.max_tokens or context
+    card.output_tokens = card.stored_limits.output_tokens or output
+    card.dimensions = card.stored_limits.dimensions or dimensions
+end
+
 local function build_card(row: any, profile: any?): (any?, any?)
     local capabilities, capabilities_err = policy.decode_json(row.capabilities_json, {})
     if capabilities_err then return nil, capabilities_err end
@@ -117,17 +125,15 @@ local function build_card(row: any, profile: any?): (any?, any?)
     if metadata_err then return nil, metadata_err end
     local ownership, ownership_err = policy.decode_json(row.capability_ownership_json, nil)
     if ownership_err then return nil, ownership_err end
-    -- Model edits take precedence over limits advertised in discovery metadata.
     local stored_limits = {
         max_tokens = models_types.positive_limit(row.max_tokens),
         output_tokens = models_types.positive_limit(row.output_tokens),
         dimensions = models_types.positive_limit(row.dimensions),
     }
-    local context, output, dimensions = mapper.model_limits(metadata.discovered)
     local open_context = profile and not profile.error and policy.public_config(profile.config) or nil
     local enabled = tonumber(row.enabled) ~= 0
 
-    return {
+    local card = {
         id = row.name,
         name = row.name,
         title = row.title ~= "" and row.title or row.name,
@@ -136,8 +142,6 @@ local function build_card(row: any, profile: any?): (any?, any?)
         capability_ownership = ownership,
         class = policy.normalize_list(classes, {}),
         priority = tonumber(row.priority) or 0,
-        max_tokens = stored_limits.max_tokens or context,
-        output_tokens = stored_limits.output_tokens or output,
         stored_limits = stored_limits,
         pricing = public_pricing(pricing),
         providers = {
@@ -149,7 +153,6 @@ local function build_card(row: any, profile: any?): (any?, any?)
                 provider_profile_id = row.provider_profile_id,
             }
         },
-        dimensions = stored_limits.dimensions or dimensions,
         source = row.source or models_types.SOURCE_MANUAL,
         provider_profile_id = row.provider_profile_id,
         enabled = enabled and not (profile and (profile.error or profile.enabled == false)),
@@ -158,6 +161,33 @@ local function build_card(row: any, profile: any?): (any?, any?)
         error = profile and profile.error or nil,
         metadata = sanitize_discovered_pricing(metadata),
     }
+    apply_limits(card)
+    return card
+end
+
+-- Discovery keeps the facts of a profile's model on the card it names after both. A
+-- discovered card that calls that model under another name reads them from there.
+local function apply_route_facts(cards: { any })
+    local by_name: { [string]: any } = {}
+    for _, card in ipairs(cards) do by_name[tostring(card.name)] = card end
+    for _, card in ipairs(cards) do
+        local route = card.providers[1]
+        local profile_id = card.provider_profile_id
+        if profile_id ~= nil and card.metadata.discovery_profile_id ~= nil then
+            local source = by_name[mapper.public_name(tostring(profile_id), route.provider_model)]
+            if source and source ~= card
+                and source.provider_profile_id == profile_id
+                and source.providers[1].id == route.id
+                and source.providers[1].provider_model == route.provider_model
+                and source.metadata.discovery_provider == route.id
+                and source.metadata.discovery_profile_id == profile_id then
+                card.metadata.discovered = source.metadata.discovered
+                card.metadata.discovery_provider = source.metadata.discovery_provider
+                card.metadata.discovery_profile_id = source.metadata.discovery_profile_id
+                apply_limits(card)
+            end
+        end
+    end
 end
 
 local function public_card_summary(card: any): any
@@ -296,6 +326,7 @@ local function clean_card_input(input: any, base: any?, inferred: any?): (any?, 
 end
 
 M.build_card = build_card
+M.apply_route_facts = apply_route_facts
 M.public_card = public_card
 M.public_card_summary = public_card_summary
 M.export_card = export_card
