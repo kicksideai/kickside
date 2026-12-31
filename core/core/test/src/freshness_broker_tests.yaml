@@ -60,6 +60,55 @@ entries:
       time: app:freshness_broker_time
       channel: app:freshness_broker_channel
       process: app:freshness_broker_process
+  - name: freshness_await_token
+    kind: library.lua
+    source: |
+      local fixture = require("fixture")
+      local M = {}
+      type Claim = {
+          seq: number, exp: number, thread_id: string, thread_incarnation: string,
+          component_id: string, component_incarnation: string,
+          cursor_id: unknown?, generation: unknown?, through: unknown?,
+      }
+      M.Claim = Claim
+      function M.invalid(): error return errors.new({kind = errors.INVALID, message = "invalid projection token"}) end
+      function M.open(_db: any, _token: unknown): (Claim?, error?) return fixture.claim, nil end
+      return M
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_await_reader
+    kind: library.lua
+    source: |
+      local fixture = require("fixture")
+      local M = {}
+      type Snapshot = {
+          id: string, component_id: string, component_incarnation: string, freshness_thread_incarnation: string,
+          cursor_id: string?, generation: number?, last_seq: number?, status: string?,
+      }
+      M.Snapshot = Snapshot
+      function M.freshness_snapshot(db: any, thread_id: string, address: table, _alias: string?): (Snapshot?, error?)
+          return fixture.freshness_snapshot(db, thread_id, address)
+      end
+      return M
+    imports: {fixture: app:freshness_broker_fixture}
+  - name: freshness_await_common
+    kind: library.lua
+    source: |
+      local M = {}
+      function M.in_db<T>(operation: (any) -> (T?, error?)): (T?, error?) return operation({}) end
+      function M.thread_id(value: unknown): (string?, string?) return value :: string, nil end
+      function M.address(_args: table, _claim: table?): (table?, error?) return {}, nil end
+      function M.read_access(_component_id: string): error? return nil end
+      return M
+  - name: freshness_await_source
+    kind: library.lua
+    source: file://freshness_await_subject.lua
+    modules: [sql, funcs]
+    imports:
+      time: app:freshness_broker_time
+      freshness_token: app:freshness_await_token
+      projection_reader: app:freshness_await_reader
+      freshness_common: app:freshness_await_common
+      freshness_wait: app:freshness_wait_source
   - name: freshness_broker_test
     kind: function.lua
     source: file://freshness_broker_test.lua
@@ -68,5 +117,6 @@ entries:
     imports:
       broker: app:freshness_broker_source
       waiter: app:freshness_wait_source
+      caller: app:freshness_await_source
       fixture: app:freshness_broker_fixture
       test: wippy.test:test
