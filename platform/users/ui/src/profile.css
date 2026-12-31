@@ -1,12 +1,14 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
+@import "@kickside/ui-kit/kx-controls.css";
+@import "@kickside/ui-kit/kx-settings-group.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it PrimeVue controls keep UA defaults the theme never
    overrides. */
 @tailwind base;
-/* kickside-profile renders inside a PrimeVue Dialog (scrim, header, close button,
-   sizing); the styles below dress the module's own body content, using the same
+/* As a popup kickside-profile renders inside a PrimeVue Dialog (scrim, header, close
+   button, sizing); the styles below dress the module's own content, using the same
    --p-* theme vocabulary as kickside-share so both account dialogs read as one. */
 :host { display: block; font-family: 'Inter', system-ui, sans-serif; color: var(--p-text-color); }
 :host *, :host *::before, :host *::after { box-sizing: border-box; }
@@ -67,3 +69,28 @@
 .kxp-btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
 .kxp-btn-ghost { background: transparent; border-color: var(--p-content-border-color); color: var(--p-text-color); }
 .kxp-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--p-text-color) 8%, transparent); }
+
+/* The page: the element, the mount wrapper and the page fill the tab, and the page scrolls. */
+:host([base-path]), :host([base-path]) > div { height: 100%; min-height: 0; }
+.kxp-page {
+  height: 100%; overflow-y: auto; padding: 18px var(--kickside-system-surface-gutter, 24px) 28px;
+  font-family: var(--kx-font-body); font-size: 13px; line-height: 1.5;
+}
+.kxp-cards { display: flex; flex-direction: column; gap: 24px; max-width: var(--kx-reading-measure); }
+.kxp-line {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 4px 24px;
+  min-height: 46px; padding: 8px 16px; border-bottom: 1px solid var(--p-content-border-color);
+}
+.kxp-line > label, .kxp-key { font-weight: 600; }
+.kxp-value { min-width: 0; overflow-wrap: anywhere; }
+.kxp-value > .kxp-hint { margin: 2px 0 0; font-size: 12px; line-height: 1.45; }
+.kxp-control { max-width: 420px; }
+.kxp-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; }
+.kxp-error { flex: 1; margin: 0; font-size: 12.5px; color: var(--kx-ink-danger); }
+
+@media (max-width: 767px) {
+  .kxp-page { padding-block: 16px 24px; }
+  .kxp-line { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+  .kxp-control { max-width: none; }
+  .kxp-actions { padding-inline: 14px; }
+}
