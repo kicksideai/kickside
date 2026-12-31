@@ -1034,6 +1034,19 @@ entries:
       actions: funcs.call
       resources: kickside.security.runtime:read_groups
       effect: allow
+  - name: inherited_role_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_security}
+    source: file://inherited_role_test.lua
+    method: run
+    modules: [funcs, security, registry]
+    imports:
+      test: wippy.test:test
+      scope_writer: app:registry_fixture
+      trigger_reconcile: kickside.security:trigger_reconcile
+      scope_store: kickside.security.persist:scope_store
+      group_sets: kickside.security.persist:group_sets
+      execution_identity: kickside.execution:execution_identity
   - name: resolver_boundary_test
     kind: function.lua
     meta: {type: test, suite: kickside_security}
