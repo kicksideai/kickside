@@ -486,6 +486,23 @@ entries:
       openai_generate: wippy.llm.openai_compat:generate
       llm_transport: wippy.llm.util:transport
 
+  - name: extended_thinking_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_models}
+    source: file://extended_thinking_test.lua
+    method: run
+    modules: [json]
+    imports:
+      test: wippy.test:test
+      llm: wippy.llm:llm
+      discovery_providers: wippy.llm.discovery:providers
+      models_repo: kickside.models.persist:repo
+      driver: app:profile_driver_fixture
+      fixture: app:profile_execution_fixture
+      context: app:profile_context_fixture
+      resolver: app:profile_resolver_fixture
+      claude_generate: wippy.llm.claude:generate
+
   - name: profile_execution_fixture
     kind: library.lua
     source: file://profile_driver_fixture.lua
@@ -532,6 +549,7 @@ entries:
     source: file://fixtures/profile_resolver.lua
     imports:
       model_catalog: app:profile_catalog_fixture
+      provider_registry: kickside.models.discovery:provider_registry
       providers: wippy.llm.discovery:providers
       route_policy: wippy.llm.util:route
 

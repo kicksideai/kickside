@@ -127,8 +127,10 @@ local function call(method: string, input: any): (any?, any?)
         local dispatch
         if not call_err and result.success ~= false and profile.dispatch_seed
             and (metadata == nil or type(metadata) == "table") then
-            local encoded = canonical.encode({"kickside.models/dispatch/v1", method, card.name,
-                route.id, route.provider_model, tostring(driver.id), driver.options or {}, route.options or {}})
+            local configuration = {"kickside.models/dispatch/v1", method, card.name,
+                route.id, route.provider_model, tostring(driver.id), driver.options or {}, route.options or {}}
+            if context.declared_thinking then table.insert(configuration, context.declared_thinking) end
+            local encoded = canonical.encode(configuration)
             if encoded then
                 dispatch = redact.value({model = card.name, provider_id = route.id, provider_model = route.provider_model})
                 dispatch.revision = crypto.hmac.sha256(profile.dispatch_seed, encoded)
