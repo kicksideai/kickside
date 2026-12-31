@@ -65,7 +65,7 @@ export async function activateKeeperForAppUpdate(
   hub: Hub,
   legacy: NonNullable<Awaited<ReturnType<typeof legacyKeeperForAppUpdate>>>,
   requestedVersion?: string,
-): Promise<string> {
+): Promise<{ version: string; restart?: string }> {
   const root = legacy.root
   const version = keeperIsReady(requestedVersion) ? `>=${releaseVersion(requestedVersion)}` : KEEPER_FLOOR
   const plan = await hub.planBatchInstall({
@@ -86,17 +86,18 @@ export async function activateKeeperForAppUpdate(
     throw new Error(`The Keeper prerequisite needs a separate review. ${keeperFirstMessage}`)
   }
 
-  await installPlanned(hub, plan)
+  const { restart } = await installPlanned(hub, plan)
   for (let attempt = 0; attempt < 12; attempt++) {
     try {
       const state = await hub.listDependencies(inventoryOptions)
       const active = installedKeeper(state)
       const projection = await hub.securityProjectionStatus()
-      if (active?.version && keeperIsReady(active.version) && projection.current) return active.version
+      if (active?.version && keeperIsReady(active.version) && projection.current) return { version: active.version, restart }
     } catch {
       // The old endpoint can briefly disappear while the new Keeper takes over.
     }
     if (attempt < 11) await new Promise(resolve => setTimeout(resolve, 750))
   }
-  throw new Error('Keeper was installed but its active version could not be verified. Check the installed modules before retrying.')
+  const unverified = 'Keeper was installed but its active version could not be verified. Check the installed modules before retrying.'
+  throw new Error(restart ? `${unverified} ${restart}` : unverified)
 }

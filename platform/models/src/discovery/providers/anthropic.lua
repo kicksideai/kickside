@@ -31,6 +31,21 @@ function M.fetch(profile: any, require_list: boolean?): ({ any }?, string?, any?
     return common.model_rows(parsed)
 end
 
+local function supported(capability: any): boolean
+    return type(capability) == "table" and capability.supported == true
+end
+
+-- What the model list declares about thinking when the driver's default, a token budget,
+-- is not among the types the model accepts. Such a model returns its thinking without
+-- text unless the request names a display.
+function M.declared_thinking(provider_model: string, item: any): { mode: string, display: string }?
+    if type(item) ~= "table" or item.id ~= provider_model or type(item.capabilities) ~= "table" then return nil end
+    local thinking = item.capabilities.thinking
+    local types = type(thinking) == "table" and thinking.types or nil
+    if type(types) ~= "table" or supported(types.enabled) or not supported(types.adaptive) then return nil end
+    return { mode = "adaptive", display = "summarized" }
+end
+
 local function probe_model(rows: { any }): string
     local first = ""
     for _, item in ipairs(rows) do
