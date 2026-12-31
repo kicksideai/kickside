@@ -72,17 +72,14 @@ function isRelativeTo(candidate, base) {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
 }
 
-function targetOwner(candidatePath, repository, modules) {
+function targetPath(candidatePath, repository) {
   let target
   try {
     target = fs.realpathSync(candidatePath)
   } catch {
     target = path.resolve(candidatePath)
   }
-  if (isRelativeTo(target, repository)) {
-    return owner(toPosix(path.relative(repository, target)) + '/', modules)
-  }
-  return null
+  return isRelativeTo(target, repository) ? toPosix(path.relative(repository, target)) : null
 }
 
 export function dependencyGraph(repository, modules) {
@@ -94,6 +91,8 @@ export function dependencyGraph(repository, modules) {
   }
   const consumers = new Map(modules.map(m => [m, new Set()]))
   const harnessConsumers = new Map(modules.map(m => [m, new Set()]))
+  // Modules that read the test files of another module.
+  const testConsumers = new Map(modules.map(m => [m, new Set()]))
   const external = new Map([...modules, null].map(m => [m, new Set()]))
   const resolved = new Map([...modules, null].map(m => [m, new Set()]))
 
@@ -102,6 +101,14 @@ export function dependencyGraph(repository, modules) {
     const mod = owner(relPath, modules)
     const harness = Boolean(mod && testSource(relPath.slice(mod.length + 1)))
     const deps = new Set()
+    const read = (candidate) => {
+      const target = targetPath(candidate, repo)
+      const dep = target === null ? null : owner(target + '/', modules)
+      if (!dep) return null
+      deps.add(dep)
+      if (dep !== mod && testSource(target.slice(dep.length + 1))) testConsumers.get(dep).add(mod)
+      return dep
+    }
 
     let lstat
     try {
@@ -109,10 +116,7 @@ export function dependencyGraph(repository, modules) {
     } catch {
       continue
     }
-    if (lstat.isSymbolicLink()) {
-      const dep = targetOwner(source, repo, modules)
-      if (dep) deps.add(dep)
-    }
+    if (lstat.isSymbolicLink()) read(source)
     const baseName = path.posix.basename(relPath)
     if (baseName === 'wippy.lock') {
       const lock = load(fs.readFileSync(source, 'utf8')) || {}
@@ -132,11 +136,7 @@ export function dependencyGraph(repository, modules) {
             if (replacements && typeof replacements === 'object') {
               for (const [component, ref] of Object.entries(replacements)) {
                 if (typeof ref !== 'string') continue
-                const dep = targetOwner(path.resolve(path.dirname(source), ref), repo, modules)
-                if (dep) {
-                  deps.add(dep)
-                  resolved.get(mod).add(component)
-                }
+                if (read(path.resolve(path.dirname(source), ref))) resolved.get(mod).add(component)
               }
             }
             for (const entry of doc.entries || []) {
@@ -153,8 +153,7 @@ export function dependencyGraph(repository, modules) {
     if (mod && ['.json', '.ts', '.tsx', '.js', '.mjs', '.vue'].includes(ext) && !lstat.isDirectory()) {
       const text = fs.readFileSync(source, 'utf8')
       for (const match of text.matchAll(/["'](\.{1,2}\/[^"'\n]+)["']/g)) {
-        const dep = targetOwner(path.resolve(path.dirname(source), match[1]), repo, modules)
-        if (dep) deps.add(dep)
+        read(path.resolve(path.dirname(source), match[1]))
       }
     }
     for (const dep of deps) {
@@ -172,7 +171,7 @@ export function dependencyGraph(repository, modules) {
       for (const dep of modules) consumers.get(dep).add(mod)
     }
   }
-  return { consumers, harnessConsumers }
+  return { consumers, harnessConsumers, testConsumers }
 }
 
 export function selectMatrix(repository, eventName, event) {
@@ -195,19 +194,30 @@ export function selectMatrix(repository, eventName, event) {
     matrixModules = changedMatrixModules(repo, base, pr.head.sha)
     if (!matrixModules) return matrix
   }
-  const { consumers, harnessConsumers } = dependencyGraph(repo, modules)
-  const pending = [...selected]
+  const { consumers, harnessConsumers, testConsumers } = dependencyGraph(repo, modules)
+  // A module's own test files are read by its own gate, not by the modules that depend on it.
+  const testFile = (file) => testSource(file.slice(owner(file, modules).length + 1))
+  const pending = [...new Set(nonMatrixChanged.filter(p => !testFile(p)).map(p => owner(p, modules)))]
+  const sources = new Set(pending)
+  for (const mod of selected) {
+    if (sources.has(mod)) continue
+    for (const consumer of testConsumers.get(mod)) {
+      if (consumer === null) return matrix
+      selected.add(consumer)
+    }
+  }
   while (pending.length > 0) {
     const current = pending.pop()
     for (const consumer of consumers.get(current) || []) {
       if (consumer === null) return matrix
-      if (!selected.has(consumer)) {
-        selected.add(consumer)
+      if (!sources.has(consumer)) {
+        sources.add(consumer)
         pending.push(consumer)
       }
     }
   }
-  for (const mod of [...selected]) {
+  for (const mod of sources) selected.add(mod)
+  for (const mod of sources) {
     for (const hc of harnessConsumers.get(mod) || []) selected.add(hc)
   }
   for (const mod of matrixModules) selected.add(mod)

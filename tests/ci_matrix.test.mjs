@@ -99,6 +99,38 @@ describe('MatrixTests', () => {
     assertModules(fx.paths.slice(0, 3))
   })
 
+  it('test files of a module select only that module', () => {
+    fx.write('core/base/test/src/case_test.lua', 'return {}')
+    fx.write('core/base/ui/tests/page.test.ts', 'export {}')
+    fx.commit()
+    assertModules(['core/base'])
+  })
+
+  it('test files next to a source change keep the dependents', () => {
+    fx.write('core/base/test/src/case_test.lua', 'return {}')
+    fx.write('core/base/source.lua', 'return {}')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('a source change keeps its dependents when one of them changes its tests', () => {
+    fx.write('core/base/source.lua', 'return {}')
+    fx.write('platform/middle/test/src/case_test.lua', 'return {}')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('test files select the modules that read them', () => {
+    fx.write('core/base/test/shared/fixture.lua', 'return {}')
+    const link = path.join(fx.root, 'platform/other/test/fixture.lua')
+    fs.mkdirSync(path.dirname(link), { recursive: true })
+    fs.symlinkSync('../../../core/base/test/shared/fixture.lua', link)
+    fx.base = fx.commit()
+    fx.write('core/base/test/shared/fixture.lua', 'return {changed = true}')
+    fx.commit()
+    assertModules(['core/base', 'platform/other'])
+  })
+
   it('dependencies use manifest identity and terminate on cycles', () => {
     fx.write('platform/other/wippy.yaml', 'organization: example\nmodule: renamed\n')
     fx.dependency('platform/middle', 'renamed')
