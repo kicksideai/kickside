@@ -2371,13 +2371,14 @@ const ca = ["aria-pressed", "aria-controls", "disabled"], da = { class: "obm-off
   class: "obm-review-list"
 }, Ks = { class: "obm-review-name" }, Vs = ["disabled"], Ds = {
   key: 5,
-  class: "obm-review-note"
-}, js = {
-  key: 6,
   class: "obm-review-note is-warn",
   role: "status"
-}, qs = ["disabled"], Us = {
+}, js = {
   key: 1,
+  class: "obm-review-note",
+  role: "status"
+}, qs = ["disabled"], Us = {
+  key: 2,
   class: "obm-review-foot"
 }, Ws = /* @__PURE__ */ ke({
   __name: "OnboardReview",
@@ -2546,16 +2547,16 @@ const ca = ["aria-pressed", "aria-controls", "disabled"], da = { class: "obm-off
             Y(" " + w(e.finishingSetups ? "Running setup" : "Finish setup"), 1)
           ], 8, Vs)) : x("", !0)
         ])) : x("", !0),
-        e.checking ? (l(), u("p", Ds, [
-          I(f(P), {
-            icon: "tabler:loader-2",
-            class: "spin",
-            "aria-hidden": "true"
-          }),
-          m[9] || (m[9] = Y(" Checking the Hub catalog ", -1))
-        ])) : x("", !0),
-        e.notice ? (l(), u("p", js, w(e.notice), 1)) : x("", !0)
+        e.notice ? (l(), u("p", Ds, w(e.notice), 1)) : x("", !0)
       ]),
+      e.checking ? (l(), u("p", js, [
+        I(f(P), {
+          icon: "tabler:loader-2",
+          class: "spin",
+          "aria-hidden": "true"
+        }),
+        m[9] || (m[9] = Y(" Checking the Hub catalog ", -1))
+      ])) : x("", !0),
       c("button", {
         type: "button",
         class: "obm-review-action kx-btn kx-btn-primary",
@@ -2861,4 +2862,4 @@ const ca = ["aria-pressed", "aria-controls", "disabled"], da = { class: "obm-off
 export {
   fi as default
 };
-//# sourceMappingURL=OnboardRecommendations-XZtPuZnk.js.map
+//# sourceMappingURL=OnboardRecommendations-C3LRzFD4.js.map
