@@ -5586,33 +5586,30 @@ const Ys = () => Ho(), Lr = () => Uo(), yt = /* @__PURE__ */ Ge({
   __name: "picker",
   setup(e) {
     const t = !!Ys().value.basePath, n = Lr(), r = V(!0);
-    function o(s) {
-      s || n("close", void 0);
+    function o() {
+      r.value = !1, n("close", void 0);
     }
     function a(s) {
-      s.key === "Escape" && (r.value = !1);
+      s.key === "Escape" && o();
     }
     return t || (Nt(() => window.addEventListener("keydown", a)), Vn(() => window.removeEventListener("keydown", a))), (s, l) => t ? (_(), T("div", gl, [
       J(Dn)
     ])) : (_(), Z(ue(Er), {
       key: 1,
       visible: r.value,
-      "onUpdate:visible": [
-        l[1] || (l[1] = (i) => r.value = i),
-        o
-      ],
       modal: "",
       header: "Export / Import",
       "dismissable-mask": !0,
       "close-on-escape": !1,
       style: { width: "560px", maxWidth: "calc(100vw - 48px)" },
       "aria-label": "Export / Import components",
-      class: "ks-dialog"
+      class: "ks-dialog",
+      "onUpdate:visible": o
     }, {
       default: Q(() => [
         J(Dn, {
           cancellable: "",
-          onCancel: l[0] || (l[0] = (i) => r.value = !1)
+          onCancel: o
         })
       ]),
       _: 1
