@@ -7,6 +7,7 @@
 -- their real source files; the tests drive them with request bodies only.
 local test = require("test")
 local json = require("json")
+local sql = require("sql")
 local fake_http = require("fake_http")
 local save_handler = require("save_handler")
 local admin_handler = require("admin_handler")
@@ -434,6 +435,24 @@ local function define_tests()
                 test.is_nil(saved)
                 test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
                 test.is_nil(list_row("ckc-manual"))
+            end)
+        end)
+
+        test.it("saves a card whose profile is gone when the save names the same profile", function()
+            scenario({ "ckc-manual" }, function()
+                local db = assert(sql.get("app:db"))
+                local _, seed_err = db:execute([[
+                    INSERT INTO kickside_model_cards
+                        (name, title, provider_id, provider_profile_id, provider_model, enabled, created_at, updated_at)
+                    VALUES ('ckc-manual', 'Old', $1, 'ckc-gone', 'manual-model', 1, 1, 1)
+                ]], { PROFILE_PROVIDER })
+                db:release()
+                test.is_nil(seed_err)
+                test.is_nil(select(2, models_repo.reload()))
+                save({ name = "ckc-manual", title = "New", provider_profile_id = "ckc-gone" })
+                local row = list_row("ckc-manual")
+                test.eq(row.title, "New")
+                test.eq(row.provider_profile_id, "ckc-gone")
             end)
         end)
 

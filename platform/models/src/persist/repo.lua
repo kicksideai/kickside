@@ -539,7 +539,8 @@ function M.upsert_card(input: any, base: any?, inferred_capabilities: any?): (an
         return nil, "model save transaction failed: " .. tostring(txerr)
     end
     local err: any = nil
-    if input.provider_profile_id ~= nil and card.provider_profile_id ~= nil then
+    if input.provider_profile_id ~= nil and card.provider_profile_id ~= nil
+        and card.provider_profile_id ~= (base and base.provider_profile_id) then
         local found, find_err = tx:query("SELECT id FROM kickside_model_provider_profiles WHERE id = $1",
             { card.provider_profile_id })
         if find_err then
