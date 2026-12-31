@@ -84,7 +84,7 @@ local function system_prompt(provider: string): string
     return "You are responding via " .. provider .. " DM. Keep responses concise and direct. No emojis."
 end
 
-local LINK_PROMPT = "This account isn't linked yet. In the app, open Profile from your avatar menu -> Linked accounts -> Generate link code, then send me: link <code>, for example: link ABCD2345"
+local LINK_PROMPT = "This account isn't linked yet: open Linked accounts in your avatar menu or on your Profile page, generate a link code and send me: link <code>"
 
 function M.receive(args: any): any
     if not trusted_ingress("kickside.dm:receive") then
