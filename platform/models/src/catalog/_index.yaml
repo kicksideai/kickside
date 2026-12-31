@@ -16,6 +16,7 @@ entries:
     source: file://policy.lua
     modules: [json, registry, funcs]
     imports:
+      canonical_json: kickside.contract:canonical_json
       models_types: kickside.models:models_types
       models_secrets: kickside.models.persist:models_secrets
       llm_transport: wippy.llm.util:transport
@@ -27,6 +28,7 @@ entries:
       comment: Model card projections and input cleaning.
     source: file://card_policy.lua
     imports:
+      canonical_json: kickside.contract:canonical_json
       catalog_policy: kickside.models.catalog:policy
       models_types: kickside.models:models_types
       model_mapper: kickside.models.discovery:mapper

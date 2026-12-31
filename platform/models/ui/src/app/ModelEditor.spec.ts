@@ -128,4 +128,22 @@ describe('model editor', () => {
     const payload = wrapper.emitted('save')?.[0]?.[0] as { options?: Record<string, unknown> }
     expect(payload.options?.thinking_effort).toBe(4)
   })
+
+  it('saves the request options set on a model that has none', async () => {
+    const wrapper = mount(ModelEditor, {
+      props: {
+        model: { name: 'plain', provider_id: 'test.provider', provider_model: 'plain', capabilities: ['generate'], options: {} },
+        profiles: [], saving: false,
+      },
+    })
+    const field = (label: string) => wrapper.findAllComponents({ name: 'FormField' })
+      .find(item => item.props('label') === label)!.find('input')
+    wrapper.findAllComponents({ name: 'Toggle' })[0].vm.$emit('update:modelValue', true)
+    await field('Thinking effort').setValue('high')
+    await field('Temperature').setValue('0.5')
+    await wrapper.find('form').trigger('submit')
+
+    const body = JSON.parse(JSON.stringify(wrapper.emitted('save')![0][0]))
+    expect(body.options).toEqual({ reasoning_model_request: true, thinking_effort: 'high', temperature: 0.5 })
+  })
 })

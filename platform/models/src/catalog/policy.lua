@@ -4,6 +4,7 @@
 -- no SQL, no cache. The persistence layer composes these before it writes.
 
 local json = require("json")
+local canonical_json = require("canonical_json")
 local registry = require("registry")
 local models_types = require("models_types")
 local llm_transport = require("llm_transport")
@@ -125,9 +126,18 @@ local function sensitive_config_key(key: any): boolean
     return (SECRET_KEYS[key] == true or sensitive_key(key)) and not env_ref_key(key)
 end
 
+-- An empty table for a copy of value that encodes to the same JSON kind, object or list.
+local function empty_copy(value: any): any
+    local first = next(value)
+    if type(first) == "string" or (first == nil and json.encode(value) == "{}") then
+        return canonical_json.object({})
+    end
+    return {}
+end
+
 local function scrub_sensitive(value: any): any
     if type(value) ~= "table" then return value end
-    local out = {}
+    local out = empty_copy(value)
     for k, v in pairs(value) do
         if not sensitive_key(k) then
             out[k] = scrub_sensitive(v)
@@ -145,8 +155,8 @@ local function has_fields(value: any): boolean
 end
 
 local function split_config(config: any): (any, any)
-    local public, secret = {}, {}
-    if type(config) ~= "table" then return public, secret end
+    if type(config) ~= "table" then return {}, {} end
+    local public, secret = empty_copy(config), {}
     for k, v in pairs(config) do
         if sensitive_config_key(k) then
             secret[k] = v
@@ -255,7 +265,7 @@ local function public_profile(profile: any): any
         name = profile.name,
         provider_id = profile.provider_id,
         icon = profile.icon or "",
-        config = config,
+        config = canonical_json.object(config),
         enabled = profile.enabled ~= false,
         error = profile.error,
         status = profile.status or "unknown",
