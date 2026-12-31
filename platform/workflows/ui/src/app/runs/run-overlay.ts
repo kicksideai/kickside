@@ -72,9 +72,9 @@ export function runStateFromHeaders(doc: WfDoc, headers: RunNodeHeader[], runSta
   for (const h of headers) {
     if (!h.def_node_id || !(h.def_node_id in doc.nodes)) continue
     let nodeStatus = normalizeNodeStatus(h.status)
-    // A declared wait Block reads as "awaiting" rather than "running", but only
-    // while the run is live; a terminal run has no pause.
-    if (active && kindWaits(doc.nodes[h.def_node_id].kind, doc.nodes[h.def_node_id].ref) && (nodeStatus === 'running' || nodeStatus === 'pending')) {
+    // A declared wait Block reads as "awaiting" once the engine marks it waiting, the
+    // moment it can be answered, and only while the run is live.
+    if (active && h.status.toLowerCase() === 'waiting' && kindWaits(doc.nodes[h.def_node_id].kind, doc.nodes[h.def_node_id].ref)) {
       nodeStatus = 'awaiting'
     }
     node[h.def_node_id] = nodeStatus

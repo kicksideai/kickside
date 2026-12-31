@@ -41,13 +41,13 @@ local function route_of(arm_id: string, dataflow_id: string, signal_id: string, 
     return (route:gsub("{([%w_]+)}", ids)), nil
 end
 
--- route_for_node(node, dataflow_id[, reg]) -> app route for one waiting/running node,
+-- route_for_node(node, dataflow_id[, reg]) -> app route for one waiting node, the
+-- status the engine gives a step once its arm has opened the place it is answered at,
 -- or nil when its arm declares none, no longer exists, or lives in a namespace
 -- the viewer cannot read (matching ended_by_person). Unexpected registry errors
 -- still propagate instead of being swallowed.
 function M.route_for_node(node: Map, dataflow_id: string, reg: any?): (string?, error?)
-    local st = str(node.status)
-    if st ~= "waiting" and st ~= "running" then return nil, nil end
+    if str(node.status) ~= "waiting" then return nil, nil end
     local cfg = map(node.config)
     local arm_id = str(cfg.arm_id)
     if arm_id == "" or dataflow_id == "" then return nil, nil end

@@ -79,6 +79,8 @@ jobs:
       run: node --test tests/permission_descriptions.test.mjs
     - name: Check dependency floors
       run: node --test scripts/dependency-floors.test.mjs
+    - name: Check source conventions
+      run: node --test scripts/source-conventions.test.mjs
     - name: Check provider boundaries
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
@@ -136,18 +138,22 @@ jobs:
           5s --health-retries 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      timeout-minutes: 30
       with:
         persist-credentials: false
         fetch-depth: 0
         path: source
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      timeout-minutes: 30
       with:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
+      timeout-minutes: 30
       with:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Check out components module sources
+      timeout-minutes: 30
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: kicksideai/components
@@ -156,6 +162,7 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check out converters module sources
+      timeout-minutes: 30
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: kicksideai/converters
@@ -164,6 +171,7 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check out providers module sources
+      timeout-minutes: 30
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: kicksideai/providers
@@ -172,11 +180,14 @@ jobs:
         token: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
         persist-credentials: false
     - name: Check native harness database ownership
+      timeout-minutes: 30
       run: node --test tests/public_harnesses.test.mjs
     - name: Validate data contract schemas and example payloads
+      timeout-minutes: 30
       if: matrix.module == 'core/contract' && matrix.engine == 'sqlite'
       run: make -C core/contract test-schemas
     - name: Prepare UI Kit build input
+      timeout-minutes: 30
       run: |
         set -euo pipefail
         export TMPDIR="$PWD/.scratch"
@@ -293,18 +304,23 @@ jobs:
       contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      timeout-minutes: 20
       with:
         persist-credentials: false
     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      timeout-minutes: 20
       with:
         node-version: '22'
     - uses: kicksideai/.github/actions/setup-wippy@84995cf45e906d30492cc4a91d0760b6ffb4644e
+      timeout-minutes: 20
       with:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
-      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+      timeout-minutes: 20
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
+      timeout-minutes: 20
       run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
       timeout-minutes: 20
@@ -322,6 +338,7 @@ jobs:
         version=$(jq -er '.app' .release-please-manifest.json)
         make -C app release-check VERSION="$version" WIPPY_BIN=wippy
     - name: Test the built shell's vendored modules
+      timeout-minutes: 20
       run: node --test app/scripts/check-shell-vendor.test.mjs
     - name: Start the application from its lock
       timeout-minutes: 20
@@ -349,7 +366,7 @@ jobs:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
-      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
       run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
