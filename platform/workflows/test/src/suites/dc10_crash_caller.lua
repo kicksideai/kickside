@@ -8,8 +8,7 @@ local admission = require("admission")
 local store = require("store")
 
 local function main(args: any): ()
-    local owns_run = args.stage == "terminal" or args.stage == "callback"
-    local cli, err = (owns_run and caller_first or client).new()
+    local cli, err = (args.stage == "terminal" and caller_first or client).new()
     if not err and args.stage ~= "insert" then
         local _, create_err = cli:create_workflow(args.payload.commands, args.payload.options)
         err = create_err
