@@ -501,7 +501,8 @@ local function define_tests()
                 save('{"name":"ckc-manual","options":{}}')
                 test.eq(stored_options("ckc-manual"), "[]", "the stored form of empty options stays")
                 save('{"name":"ckc-manual","options":{"reasoning_model_request":true,"thinking_effort":"high","temperature":0.5}}')
-                local options = json.decode(stored_options("ckc-manual"))
+                local stored = stored_options("ckc-manual")
+                local options = json.decode(stored)
                 test.eq(options.reasoning_model_request, true)
                 test.eq(options.thinking_effort, "high")
                 test.eq(options.temperature, 0.5)
@@ -512,7 +513,8 @@ local function define_tests()
             scenario({ "ckc-manual" }, function()
                 local nested = '{"nested":{"list":[],"object":{}}}'
                 local answer = save('{"name":"ckc-manual","options":' .. nested .. '}')
-                for _, options in ipairs({ answer.options, json.decode(stored_options("ckc-manual")),
+                local stored = stored_options("ckc-manual")
+                for _, options in ipairs({ answer.options, json.decode(stored),
                     resolved("ckc-manual").providers[1].options }) do
                     test.eq(json.encode(options.nested.object), "{}")
                     test.eq(json.encode(options.nested.list), "[]")
