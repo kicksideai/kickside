@@ -7,6 +7,8 @@ local http_client = require("http_client")
 local json = require("json")
 local users = require("users")
 local groups = require("groups")
+local sources = require("sources")
+local admin_repo = require("admin_repo")
 local lifecycle = require("lifecycle")
 local trigger_reconcile = require("trigger_reconcile")
 
@@ -14,6 +16,7 @@ local PASSWORD = "Continuity-fixture-123!"
 local ADMIN, BASE, TEAM = "app.security:admin", "kickside.security.groups:members", "app.security:continuity_team"
 local MODULE, SECOND = "app:continuity_module", "app:continuity_module_second"
 local ACCESS = "app:continuity_module_access"
+local GONE = "app.security:continuity_module_role"
 local TOOLS = {"app:continuity_core", "app:continuity_first", "app:continuity_second"}
 local ALL = {first = true, second = true, endpoint = true}
 local NONE = {first = false, second = false, endpoint = false}
@@ -149,9 +152,15 @@ local function module_policy(resources)
         data = {policy = {actions = {"funcs.call", "registry.get", "access"}, resources = resources, effect = "allow"}}}
 end
 
-local function save_role(slug, policies)
+-- A role that exists only through the module that declares it.
+local function module_role()
+    return {id = "app:continuity_module_role_access", kind = "registry.entry",
+        meta = {type = "kickside.security.group_composition"}, data = {group_ids = {GONE}, policies = {SECOND}}}
+end
+
+local function save_role(slug, policies, enabled)
     succeed(request("POST", "/api/security/scopes", operator,
-        {slug = slug, label = "Continuity role", policies = policies}))
+        {slug = slug, label = "Continuity role", policies = policies, enabled = enabled ~= false}))
 end
 
 local function new_role(policies)
@@ -244,6 +253,118 @@ return {run = test.run_cases(function()
             test.is_true(held(member.id)[BASE])
         end)
 
+        test.it("keeps the other roles of a person when the module of one role is removed", function()
+            commit(function(changes) changes:create(module_role()) end)
+            assign(GONE)
+            both({first = false, second = true, endpoint = false}, "with the role of the module")
+            commit(function(changes) changes:delete(module_role().id) end)
+            both(NONE, "after removing the module of the role")
+            for _, who in ipairs({member, administrator}) do
+                test.is_true(held(who.id)[GONE])
+                local session = succeed(sign_in(who.id)).token
+                local credential = succeed(create_credential(session)).credential.token
+                tool_answers({name = who.name, credential = credential}, "continuity_core", true, "without the module")
+                who.rows = rows_of(who.id)
+            end
+            commit(function(changes) changes:create(module_role()) end)
+            both({first = false, second = true, endpoint = false}, "after installing the module again")
+        end)
+
+        test.it("refuses a person who holds a disabled role and serves the same token once it is enabled", function()
+            local slug, role = new_role({SECOND})
+            assign(role)
+            save_role(slug, {SECOND}, false)
+            for _, who in ipairs({member, administrator}) do
+                test.eq(request("GET", "/api/test/continuity-core", who.session).status_code, 401, who.name)
+                test.eq(call_tool(who.credential, "continuity_core").status_code, 503, who.name)
+                test.eq(sign_in(who.id).status_code, 403, who.name)
+            end
+            save_role(slug, {SECOND}, true)
+            both({first = false, second = true, endpoint = false}, "after enabling the role")
+        end)
+
+        test.it("applies roles given, replaced and taken through the repository", function()
+            local _, role = new_role({SECOND})
+            assign(role)
+            both({first = false, second = true, endpoint = false}, "after giving the role")
+            local _, wider = new_role({MODULE})
+            test.not_nil((sources.set_user_groups(member.id, {BASE, wider})))
+            test.not_nil((sources.set_user_groups(administrator.id, {ADMIN, wider})))
+            both(ALL, "after replacing the role")
+            for _, who in ipairs({member, administrator}) do
+                test.not_nil((groups.remove_user_from_group(who.id, wider)))
+            end
+            both(NONE, "after taking the role")
+        end)
+
+        test.it("applies roles given, replaced and taken through the API", function()
+            local _, role = new_role({SECOND})
+            local _, wider = new_role({MODULE})
+            local function put(path, body_of)
+                succeed(request("PUT", "/api/users/" .. member.id .. path, operator, body_of({BASE, TEAM})))
+                succeed(request("PUT", "/api/users/" .. administrator.id .. path, operator, body_of({ADMIN})))
+            end
+            local function with(extra)
+                return function(kept)
+                    if extra then kept[#kept + 1] = extra end
+                    return {groups = kept}
+                end
+            end
+            for _, path in ipairs({"/groups", ""}) do
+                put(path, with(role))
+                both({first = false, second = true, endpoint = false}, "after giving the role" .. path)
+                put(path, with(wider))
+                both(ALL, "after replacing the role" .. path)
+                put(path, with(nil))
+                both(NONE, "after taking the role" .. path)
+            end
+        end)
+
+        test.it("applies roles given, replaced and taken by a sourced sync", function()
+            local _, role = new_role({SECOND})
+            local _, wider = new_role({MODULE})
+            local function sync(add, remove)
+                for _, who in ipairs({member, administrator}) do
+                    test.not_nil((sources.write_sourced_plan(who.id, "continuity-directory", add, remove)))
+                end
+            end
+            sync({role}, {})
+            both({first = false, second = true, endpoint = false}, "after the sync gives the role")
+            sync({wider}, {role})
+            both(ALL, "after the sync replaces the role")
+            sync({}, {wider})
+            both(NONE, "after the sync takes the role")
+        end)
+
+        test.it("takes the administrator role away without ending the sign-in or the token", function()
+            local session = administrator.session
+            succeed(request("PUT", "/api/users/" .. administrator.id .. "/groups", operator, {groups = {BASE}}))
+            continues(administrator, NONE, "after losing the administrator role")
+            local listing = request("GET", "/api/users", session)
+            test.eq(listing.status_code, 403, tostring(listing.body))
+        end)
+
+        test.it("keeps the sign-in and the token when an account is saved with its stored status", function()
+            for _, save in ipairs({
+                {title = "the name through the API", apply = function(who)
+                    return succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed person"})).result
+                end},
+                {title = "the name and the status through the API", apply = function(who)
+                    return succeed(request("PUT", "/api/users/" .. who.id, operator,
+                        {full_name = "Renamed again", status = "active"})).result
+                end},
+                {title = "the account through the repository", apply = function(who)
+                    return assert(admin_repo.update(who.id, {full_name = "Renamed in the repository", status = "active"}))
+                end},
+                {title = "the account through the lifecycle", apply = function(who)
+                    return assert(lifecycle.update(who.id, {full_name = "Renamed in the lifecycle", status = "active"}))
+                end},
+            }) do
+                for _, who in ipairs({member, administrator}) do test.eq(save.apply(who).sessions_revoked, 0, save.title) end
+                both(NONE, "after saving " .. save.title)
+            end
+        end)
+
         test.it("issues a new token from a sign-in made before a role edit", function()
             local slug, role = new_role({SECOND, MODULE})
             assign(role)
@@ -252,6 +373,19 @@ return {run = test.run_cases(function()
                 local credential = succeed(create_credential(who.session)).credential.token
                 tool_answers({name = who.name, credential = credential}, "continuity_second", true, "after a role edit")
             end
+        end)
+
+        test.it("refuses to assign an unknown role and leaves the account as it is", function()
+            local unknown = "app.security:continuity_unknown"
+            for _, who in ipairs({member, administrator}) do
+                local assigned, err = groups.assign_user_to_group(who.id, unknown)
+                test.is_nil(assigned)
+                test.not_nil(err)
+                test.is_nil(held(who.id)[unknown])
+            end
+            local refused = request("PUT", "/api/users/" .. member.id .. "/groups", operator, {groups = {BASE, unknown}})
+            test.eq(refused.status_code, 400, tostring(refused.body))
+            both(NONE, "after the refusal")
         end)
 
         for _, event in ipairs({
@@ -275,5 +409,12 @@ return {run = test.run_cases(function()
                 end
             end)
         end
+
+        test.it("keeps a token ended when a changed status returns to active", function()
+            for _, status in ipairs({"inactive", "active"}) do
+                succeed(request("PUT", "/api/users/" .. member.id, operator, {status = status}))
+            end
+            ended(member, "after the account is active again")
+        end)
     end)
 end)}

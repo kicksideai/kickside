@@ -14,9 +14,16 @@ local sql = require("sql")
 local uuid = require("uuid")
 local funcs = require("funcs")
 local users = require("user_repo")
+local scope_store = require("scope_store")
+local trigger_reconcile = require("trigger_reconcile")
 
 local OLD, MEMBER, CUSTOM = "test:former_members", "test:member", "test:restricted_role"
 local BASE = "app.security:user"
+local NARROW_BASE = "app.security:run_as_membership_baseline"
+local SLUG = "membership_upgrade_role"
+local STORED = "kickside.security.scopes:" .. SLUG
+local ROLE, INHERITED = "test:module_role", "test:inherited_role"
+local EXTRA, DECLARED = "app:member_upgrade_extra", "app:member_upgrade_declaration"
 
 local function fixture(run)
     local membership = assert(registry.get("kickside.users:membership_config"))
@@ -49,13 +56,82 @@ local function fixture(run)
     changes:update(baseline)
     changes:delete("app:member_upgrade_access")
     changes:delete("app:member_upgrade_custom")
-    if registry.get("app:member_upgrade_extra") then changes:delete("app:member_upgrade_extra") end
+    for _, id in ipairs({"app:member_upgrade_extra", "app:member_upgrade_declaration", "test:module_role"}) do
+        if registry.get(id) then changes:delete(id) end
+    end
     test.is_nil(select(2, changes:apply()))
     if not ok then error(failure) end
 end
 
+local function set_aliases(aliases)
+    local membership = assert(registry.get("kickside.users:membership_config"))
+    local changes = assert(registry.snapshot()):changes()
+    changes:update({id = membership.id, kind = membership.kind, meta = {aliases = aliases}, data = membership.data})
+    test.is_nil(select(2, changes:apply()))
+end
+
+local function set_baseline(group: string)
+    local baseline = assert(registry.get("kickside.users.env:baseline_group_id"))
+    local data = {}
+    for key, value in pairs(baseline.data) do data[key] = value end
+    data.default = group
+    local changes = assert(registry.snapshot()):changes()
+    changes:update({id = baseline.id, kind = baseline.kind, meta = baseline.meta, data = data})
+    test.is_nil(select(2, changes:apply()))
+end
+
+local function save_stored_role(enabled: boolean)
+    test.is_nil(select(2, scope_store.upsert({slug = SLUG, policies = {}, enabled = enabled}, "tester")))
+    test.is_nil(select(2, trigger_reconcile.trigger()))
+end
+
+-- name_role adds the policy that names a role; remove_role takes it out, as removing its module does.
+local function name_role(role: string)
+    local changes = assert(registry.snapshot()):changes()
+    changes:create({id = EXTRA, kind = "security.policy", data = {
+        groups = {role}, policy = {actions = "access", resources = "app:module_role", effect = "allow"}}})
+    test.is_nil(select(2, changes:apply()))
+end
+
+local function remove_role()
+    local changes = assert(registry.snapshot()):changes()
+    changes:delete(EXTRA)
+    test.is_nil(select(2, changes:apply()))
+end
+
+local function declare(entry: any)
+    local changes = assert(registry.snapshot()):changes()
+    changes:create(entry)
+    test.is_nil(select(2, changes:apply()))
+end
+
+-- holds checks the sharing groups and rights of a person in the live lookup and in a new sign-in.
+local function holds(id, expected, rights, step)
+    local live = lookup.lookup({subject_id = id, authority_only = true})
+    test.is_nil(live.error, step)
+    local policies = {}
+    for _, policy in ipairs(live.scope_policy_ids) do policies[#policies + 1] = assert(security.policy(policy)) end
+    local minted, mint_err = session.mint(assert(groups.get_user_with_groups(id)))
+    test.is_nil(mint_err, step)
+    for _, seen in ipairs({
+        {actor = assert(security.new_actor(id, live.meta)), scope = assert(security.new_scope(policies)), groups = live.groups},
+        {actor = minted.actor, scope = minted.scope, groups = minted.actor:meta().security_groups},
+    }) do
+        local member = {}
+        for _, group in ipairs(seen.groups) do member[group] = true end
+        for group, held in pairs(expected) do test.eq(member[group] == true, held, step .. ": " .. group) end
+        for resource, decision in pairs(rights) do
+            test.eq(seen.scope:evaluate(seen.actor, "access", resource), decision, step .. ": " .. resource)
+        end
+    end
+end
+
 return test.run_cases(function()
     test.describe("default role consolidation", function()
+        test.after_each(function()
+            test.is_nil(select(2, scope_store.delete(SLUG)))
+            test.is_nil(select(2, trigger_reconcile.trigger()))
+        end)
         test.it("keeps a deferred credential's access to signed-in shares after consolidation", function()
             fixture(function(account)
                 local id = account("deferred", {OLD, MEMBER, BASE})
@@ -213,6 +289,103 @@ return test.run_cases(function()
                 test.is_nil(result)
                 test.not_nil(err)
                 test.eq(table.concat(assert(groups.get_user_groups(id)).groups, ","), OLD)
+            end)
+        end)
+
+        for _, case in ipairs({
+            {title = "gives neither the rights nor the sharing of a former role through a removed replacement",
+                stored = ROLE, removed = {[ROLE] = false, [OLD] = false}, access = "undefined"},
+            {title = "keeps the rights of a stored role whose replacement is removed",
+                stored = OLD, removed = {[ROLE] = false, [OLD] = true}, access = "allow"},
+        }) do
+            test.it(case.title, function()
+                fixture(function(account)
+                    set_baseline(NARROW_BASE)
+                    set_aliases({[OLD] = ROLE})
+                    name_role(ROLE)
+                    local id = account("replacement", {case.stored, CUSTOM})
+                    local present = {[ROLE] = true, [OLD] = true, [CUSTOM] = true, [NARROW_BASE] = true}
+                    local granted = {["app:member_upgrade"] = "allow", ["app:restricted_upgrade"] = "allow",
+                        ["app:module_role"] = "allow"}
+                    holds(id, present, granted, "while the replacement exists")
+                    remove_role()
+                    local groups_left = {[CUSTOM] = true, [NARROW_BASE] = true}
+                    for group, held in pairs(case.removed) do groups_left[group] = held end
+                    holds(id, groups_left, {["app:member_upgrade"] = case.access, ["app:restricted_upgrade"] = "allow",
+                        ["app:module_role"] = "undefined"}, "while the replacement is removed")
+                    name_role(ROLE)
+                    holds(id, present, granted, "after the replacement returns")
+                end)
+            end)
+        end
+
+        test.it("keeps only the baseline role of a person whose every stored role is removed", function()
+            fixture(function(account)
+                set_baseline(NARROW_BASE)
+                name_role(ROLE)
+                local id = account("every_role", {ROLE})
+                remove_role()
+                holds(id, {[ROLE] = false, [NARROW_BASE] = true, [consts.get_config().default_group_id] = false},
+                    {["app:module_role"] = "undefined"}, "while every stored role is removed")
+                test.eq(#lookup.lookup({subject_id = id, authority_only = true}).groups, 1)
+            end)
+        end)
+
+        test.it("keeps everyone signed in when a former id of the baseline role is removed", function()
+            fixture(function(account)
+                set_baseline(NARROW_BASE)
+                set_aliases({[ROLE] = NARROW_BASE})
+                name_role(ROLE)
+                local id = account("baseline_alias", {CUSTOM})
+                remove_role()
+                holds(id, {[NARROW_BASE] = true, [CUSTOM] = true, [ROLE] = false}, {["app:restricted_upgrade"] = "allow"},
+                    "while the former id is removed")
+            end)
+        end)
+
+        for _, case in ipairs({
+            {title = "a disabled role", role = STORED,
+                arrange = function() save_stored_role(true) end, change = function() save_stored_role(false) end},
+            {title = "a declared role without policies", role = ROLE,
+                arrange = function()
+                    declare({id = ROLE, kind = "security.scope", data = {policies = {}}})
+                    name_role(ROLE)
+                end, change = remove_role},
+            {title = "a role that inherits a removed one", role = ROLE,
+                arrange = function()
+                    name_role(INHERITED)
+                    declare({id = DECLARED, kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                        data = {group_id = ROLE, policies = {}, groups = {INHERITED}}})
+                end, change = remove_role},
+        }) do
+            test.it("refuses a person who holds " .. case.title, function()
+                fixture(function(account)
+                    set_baseline(NARROW_BASE)
+                    case.arrange()
+                    local id = account("refused", {case.role, CUSTOM})
+                    holds(id, {[case.role] = true, [CUSTOM] = true}, {["app:restricted_upgrade"] = "allow"}, "before")
+                    case.change()
+                    local live = lookup.lookup({subject_id = id, authority_only = true})
+                    test.eq(live.error and live.error.kind, errors.NOT_FOUND)
+                    local minted, mint_err = session.mint(assert(groups.get_user_with_groups(id)))
+                    test.is_nil(minted)
+                    test.is_true(errors.is(mint_err, errors.NOT_FOUND), tostring(mint_err))
+                end)
+            end)
+        end
+
+        test.it("answers a retryable error for an active person while the baseline role is missing", function()
+            fixture(function(account)
+                local id = account("missing_baseline", {CUSTOM})
+                set_baseline("test:missing_baseline")
+                local live, live_err = directory.groups({id = id})
+                local minted, mint_err = session.mint(assert(groups.get_user_with_groups(id)))
+                test.is_nil(live)
+                test.is_nil(minted)
+                test.is_true(errors.is(live_err, errors.UNAVAILABLE), tostring(live_err))
+                test.is_true(live_err:retryable())
+                test.is_true(errors.is(mint_err, errors.UNAVAILABLE), tostring(mint_err))
+                test.is_true(mint_err:retryable())
             end)
         end)
     end)

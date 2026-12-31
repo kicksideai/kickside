@@ -167,6 +167,54 @@ local function define_tests()
             test.eq(assert(user_groups_repo.get_user_with_groups(uid)).security_groups[1], SCOPE_ID)
         end)
 
+        test.it("refuses a person with a disabled role and serves the same token once the role returns", function()
+            local uid, slug = "disabled_role_member", "disabled_role_delegation"
+            local role, other = "kickside.security.scopes:" .. slug, "app.security:scope_support"
+            local granted, delegation = "app:disabled_role_policy", "app:disabled_role_delegation"
+            local root = "disabled-role-root"
+            fixture = {uid = uid, slug = slug, policies = {granted, delegation},
+                config = assert(registry.get("kickside.security:composition_config"))}
+            local changes = assert(registry.snapshot()):changes()
+            changes:create({id = granted, kind = "security.policy", data = {
+                policy = {actions = "access", resources = "app:disabled_role.endpoint", effect = "allow"}}})
+            changes:create({id = delegation, kind = "security.policy",
+                meta = {managed_by = "kickside.security", intent = "execution_delegation", active = true},
+                data = {groups = {role}, policy = {actions = "security.actor.delegate", resources = "*", effect = "allow",
+                    conditions = {{field = "resource", operator = "eq", value = root}}}}})
+            test.is_nil(select(2, changes:apply()))
+            local function save(enabled)
+                test.not_nil((scope_store.upsert({slug = slug, policies = {granted}, enabled = enabled}, "tester")))
+                test.not_nil((trigger_reconcile.trigger()))
+            end
+            save(true)
+            test.not_nil((user_repo.create({user_id = uid, email = uid .. "@test.local", password = PASSWORD, status = "active"})))
+            test.not_nil((user_group_sources_repo.set_user_groups(uid, {role, other})))
+            local minted = assert(session.mint(assert(user_groups_repo.get_user_with_groups(uid))))
+            local tokens = assert(security.token_store("kickside.users.security:tokens"))
+            local function serves(step)
+                local actor, scope, validate_err = tokens:validate(minted.token)
+                test.is_nil(validate_err, step)
+                test.eq(scope:evaluate(actor, "access", "app:disabled_role.endpoint"), "allow", step)
+                test.eq(scope:evaluate(actor, "security.actor.delegate", root), "allow", step)
+                local found = assert(funcs.call("kickside.users.binding:subject_lookup", {subject_id = uid}))
+                local member = {}
+                for _, group in ipairs(found.groups) do member[group] = true end
+                test.is_true(member[role] == true, step)
+                test.is_true(member[other] == true, step)
+            end
+            serves("while the role is enabled")
+            save(false)
+            local actor, scope, refusal = tokens:validate(minted.token)
+            test.is_nil(actor)
+            test.is_nil(scope)
+            test.not_nil(refusal)
+            local found = assert(funcs.call("kickside.users.binding:subject_lookup", {subject_id = uid}))
+            test.eq(found.error.kind, errors.NOT_FOUND)
+            save(true)
+            serves("after the role is enabled again")
+            tokens:close()
+        end)
+
         test.it("applies added group policies to an existing token without login", function()
             local uid, slug = "session_allow_expansion", "session_allow_expansion"
             local group = "kickside.security.scopes:" .. slug
@@ -370,7 +418,7 @@ local function define_tests()
             test.is_true(errors.is(err, errors.PERMISSION_DENIED), tostring(err))
         end)
 
-        test.it("rejects an existing membership whose policy group is removed without an internal error", function()
+        test.it("signs in an existing membership whose policy group is removed without its rights", function()
             local uid, group, policy_id = "login_removed_group", "app:login_removed_group", "app:login_removed_policy"
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = policy_id, kind = "security.policy", data = {
@@ -386,19 +434,25 @@ local function define_tests()
                 body = json.encode({email = uid .. "@test.local", password = PASSWORD}),
             })
             test.is_nil(http_err)
-            test.eq(response.status_code, 403, tostring(response.body))
-            local payload = decode_response(response)
-            test.eq(payload.success, false)
-            test.eq(payload.kind, errors.NOT_FOUND)
-            test.eq(payload.retryable, false)
-            test.is_nil(payload.token)
+            test.eq(response.status_code, 200, tostring(response.body))
+            local tokens = assert(security.token_store("kickside.users.security:tokens"))
+            local actor, scope, validate_err = tokens:validate(decode_response(response).token)
+            tokens:close()
+            test.is_nil(validate_err)
+            test.eq(actor:id(), uid)
+            test.eq(#actor:meta().security_groups, 0)
+            test.eq(scope:evaluate(actor, "access", "app:removed_resource"), "undefined")
             test.not_nil((user_lifecycle_repo.delete(uid)))
         end)
 
         test.it("mints a session for a dynamically composed group outside the host role namespace", function()
             local uid = "login_dynamic_group"
-            local group = "kickside.security.scopes:sales_login_test"
+            local slug = "sales_login_test"
+            local group = "kickside.security.scopes:" .. slug
             local policy_id = "kickside.security.scopes.test:sales_login_policy"
+            fixture = {uid = uid, slug = slug, policies = {policy_id},
+                config = assert(registry.get("kickside.security:composition_config"))}
+            test.not_nil((scope_store.upsert({slug = slug, policies = {}}, "tester")))
             local snapshot, snapshot_err = registry.snapshot()
             test.is_nil(snapshot_err)
             local changes = snapshot:changes()
@@ -469,7 +523,7 @@ local function define_tests()
             test.not_nil(assigned)
             local restricted_scope
             actor, restricted_scope, validate_err = tokens:validate(payload.token)
-            test.is_nil(validate_err, "an added group revokes nothing")
+            test.is_nil(validate_err, "an added group keeps the token")
             test.eq(restricted_scope:evaluate(actor, "access", "app:shared.endpoint"), "deny")
             response, http_err = http_client.post(gateway_url("/api/public/user/token"), {
                 headers = {["Content-Type"] = "application/json"},
