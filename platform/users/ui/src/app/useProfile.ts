@@ -58,6 +58,8 @@ export function useProfile() {
   const loadError = ref('')
   const saving = ref(false)
   const saveError = ref('')
+  // While a password change is sent: it ends the session, and with it the form.
+  const endsSession = ref(false)
   const form = ref({ full_name: '', current: '', password: '', confirm: '' })
 
   const displayName = computed(() => me.value?.full_name?.trim() || me.value?.email || 'Your account')
@@ -139,6 +141,7 @@ export function useProfile() {
     if (body.password && !await confirmPasswordChange()) return false
 
     saving.value = true
+    endsSession.value = !!body.password
     try {
       const { data } = await api.put('/api/v1/user/me', body)
       if (!data?.success) throw new Error(data?.error || 'save failed')
@@ -161,12 +164,12 @@ export function useProfile() {
       saveError.value = passwordError(e) || errMsg(e, 'save failed')
       return false
     } finally {
-      saving.value = false
+      saving.value = endsSession.value = false
     }
   }
 
   return {
-    me, loading, loadError, saving, saveError, form, displayName, roleLabel, statusLabel, memberSince,
+    me, loading, loadError, saving, endsSession, saveError, form, displayName, roleLabel, statusLabel, memberSince,
     nameChanged, passwordTyped, resetForm, load, save,
   }
 }

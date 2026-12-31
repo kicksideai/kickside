@@ -11,7 +11,7 @@ import { useProfile, type ProfileEvents, type ProfilePart } from './useProfile.t
 // The page: one card for the details and one for the password, each saved on its own.
 const emit = useEvents<ProfileEvents>()
 const {
-  me, loading, loadError, saving, saveError, form, roleLabel, statusLabel, memberSince,
+  me, loading, loadError, saving, endsSession, saveError, form, roleLabel, statusLabel, memberSince,
   nameChanged, passwordTyped, load, save,
 } = useProfile()
 
@@ -32,7 +32,6 @@ function submit(part: ProfilePart) {
   // A password change ends the session, so an unsaved name goes with it.
   void (part === 'password' && nameChanged.value ? save('details', 'password') : save(part))
 }
-const endsSession = computed(() => saving.value && savedPart.value === 'password')
 const nameInvalid = computed(() => !!errorOf('details') || (!!saveError.value && !form.value.full_name.trim()))
 
 // The host asks before it leaves a draft.

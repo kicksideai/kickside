@@ -12,7 +12,7 @@ import { useProfile, type ProfileEvents, type ProfileProps } from './useProfile.
 const props = useProps<ProfileProps>()
 const emit = useEvents<ProfileEvents>()
 const {
-  me, loading, loadError, saving, saveError, form, displayName, roleLabel, statusLabel, memberSince,
+  me, loading, loadError, saving, endsSession, saveError, form, displayName, roleLabel, statusLabel, memberSince,
   resetForm, load, save: saveForm,
 } = useProfile()
 
@@ -96,7 +96,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
           <div class="kxp-form">
             <label class="kxp-input-group">
               <span class="kxp-label">Full name</span>
-              <input v-model="form.full_name" class="kxp-input" type="text" placeholder="Your name" />
+              <input v-model="form.full_name" class="kxp-input" :readonly="endsSession" type="text" placeholder="Your name" />
             </label>
             <label class="kxp-input-group">
               <span class="kxp-label">Email</span>
@@ -106,15 +106,15 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
             <div class="kxp-divider"><span>Change password</span></div>
             <label v-if="me.current_password_required" class="kxp-input-group">
               <span class="kxp-label">Current password</span>
-              <input v-model="form.current" class="kxp-input" type="password" autocomplete="current-password" placeholder="Required to set a new password" />
+              <input v-model="form.current" class="kxp-input" :readonly="endsSession" type="password" autocomplete="current-password" placeholder="Required to set a new password" />
             </label>
             <label class="kxp-input-group">
               <span class="kxp-label">New password</span>
-              <input v-model="form.password" class="kxp-input" type="password" autocomplete="new-password" placeholder="Leave blank to keep current" />
+              <input v-model="form.password" class="kxp-input" :readonly="endsSession" type="password" autocomplete="new-password" placeholder="Leave blank to keep current" />
             </label>
             <label class="kxp-input-group">
               <span class="kxp-label">Confirm password</span>
-              <input v-model="form.confirm" class="kxp-input" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
+              <input v-model="form.confirm" class="kxp-input" :readonly="endsSession" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
             </label>
           </div>
           <div v-if="saveError" class="kxp-err">{{ saveError }}</div>

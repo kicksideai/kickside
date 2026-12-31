@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type DOMWrapper } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
-  get: vi.fn(), put: vi.fn(), emit: vi.fn(), confirm: vi.fn(), logout: vi.fn(), toast: vi.fn(),
+  get: vi.fn(), put: vi.fn(), emit: vi.fn(), confirm: vi.fn(), logout: vi.fn(), toast: vi.fn(), handleError: vi.fn(),
   props: { basePath: '/profile/details' as string | undefined, route: '' },
   refresh: undefined as (() => Promise<void>) | undefined,
 }))
 vi.mock('@wippy-fe/proxy', () => ({
   api: { get: mocks.get, put: mocks.put },
-  host: { toast: mocks.toast, confirm: mocks.confirm, logout: mocks.logout, handleError: vi.fn() },
+  host: { toast: mocks.toast, confirm: mocks.confirm, logout: mocks.logout, handleError: mocks.handleError },
 }))
 vi.mock('@wippy-fe/webcomponent-vue', () => ({
   useProps: () => ({ value: mocks.props }),
@@ -111,6 +111,24 @@ describe('Profile page', () => {
     expect(name()).toBeNull()
   })
 
+  it('takes no typing in the popup while a password change ends the session', async () => {
+    mocks.props = { basePath: undefined, route: '' }
+    mocks.put.mockReturnValue(new Promise(() => {}))
+    mount(Profile, { attachTo: document.body })
+    await flushPromises()
+    const press = async (label: string) => {
+      [...document.querySelectorAll('button')].find(item => item.textContent!.trim() === label)!.click()
+      await flushPromises()
+    }
+    await press('Edit profile')
+    const fields = [...document.querySelectorAll<HTMLInputElement>('.kxp-form input:not([type=email])')]
+    for (const field of fields.slice(1)) { field.value = 'new secret'; field.dispatchEvent(new Event('input')) }
+    expect(fields.map(field => field.readOnly)).toEqual([false, false, false, false])
+    await press('Save changes')
+    expect(mocks.put).toHaveBeenCalledOnce()
+    expect(fields.map(field => field.readOnly)).toEqual([true, true, true, true])
+  })
+
   it('saves only the changed name and announces it', async () => {
     const { details, password } = await render()
     expect(details.button.attributes('disabled')).toBeDefined()
@@ -189,7 +207,7 @@ describe('Profile page', () => {
   })
 
   it('keeps the name and the password after a refused change', async () => {
-    mocks.put.mockRejectedValue({ response: { status: 403, data: { error: 'current password is incorrect' } } })
+    mocks.put.mockRejectedValue({ response: { status: 401, data: { error: 'current password is incorrect' } } })
     const { details, password } = await render()
     await details.field('Full name').setValue('Ann Lee')
     await password.type('wrong', 'new secret')
@@ -242,10 +260,12 @@ describe('Profile page', () => {
     await password.field('Confirm password').setValue('other')
     await password.submit()
     expect(password.error()).toBe('Passwords do not match.')
-    mocks.put.mockRejectedValue({ response: { status: 403, data: { error: 'current password is incorrect' } } })
+    mocks.put.mockRejectedValue({ response: { status: 401, data: { error: 'current password is incorrect' } } })
     await password.field('Confirm password').setValue('new secret')
     await password.submit()
     expect(password.error()).toBe('Current password is incorrect.')
+    expect(mocks.handleError).not.toHaveBeenCalled()
+    expect(mocks.logout).not.toHaveBeenCalled()
     expect(details.error()).toBe('')
   })
 
