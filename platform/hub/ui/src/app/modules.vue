@@ -146,8 +146,7 @@ function openTokenPanel() {
           </div>
 
           <div v-if="updateAllError" :class="['km-msg', updateAllError.kind === 'warn' ? 'km-msg-warn' : 'km-msg-err']" role="alert">
-            <Icon :icon="updateAllError.kind === 'warn' ? 'tabler:alert-triangle' : 'tabler:alert-circle'" class="km-i" aria-hidden="true" />
-            <span>{{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code></span>
+            <span class="km-msg-text"><Icon :icon="updateAllError.kind === 'warn' ? 'tabler:alert-triangle' : 'tabler:alert-circle'" class="km-i" aria-hidden="true" />{{ updateAllError.message }} <code v-if="updateAllError.code">({{ updateAllError.code }})</code></span>
           </div>
 
           <div v-if="hubError" class="km-msg km-msg-err">{{ hubError }}</div>
