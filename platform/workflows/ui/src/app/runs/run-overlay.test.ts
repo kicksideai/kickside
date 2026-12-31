@@ -81,10 +81,20 @@ describe('runStateFromHeaders', () => {
     const d = doc([node('t', 'block'), node('review', 'block', 'test:block.review')], [edge('e', 't', 'review')])
     const state = runStateFromHeaders(d, [
       { engine_node_id: 'n1', def_node_id: 't', type: 'tool', status: 'completed', title: 't' },
-      { engine_node_id: 'n2', def_node_id: 'review', type: 'block', status: 'running', title: 'review' },
+      { engine_node_id: 'n2', def_node_id: 'review', type: 'block', status: 'waiting', title: 'review' },
     ], 'running')
     expect(state.node.review).toBe('awaiting')
     expect(state.edge.e).toBe('active')
+  })
+
+  it.each([['running', 'running'], ['pending', 'pending']])('shows a wait Block the engine reports as %s as %s, without an answer link', (status, shown) => {
+    registerBlocks([{ id: 'test:block.review', label: 'Review', category: 'Human', waits: true }])
+    const d = doc([node('review', 'block', 'test:block.review')])
+    const state = runStateFromHeaders(d, [
+      { engine_node_id: 'n1', def_node_id: 'review', type: 'block', status, title: 'review', answer_route: '/inbox/one' },
+    ], 'running')
+    expect(state.node.review).toBe(shown)
+    expect(state.answerRoute).toEqual({})
   })
 
   it('does not report awaiting on a terminal run', () => {

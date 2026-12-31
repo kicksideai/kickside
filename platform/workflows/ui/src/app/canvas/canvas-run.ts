@@ -1,6 +1,7 @@
 // Run control for the workflow canvas: live simulation, past runs, and run-with-input.
-// Lifecycle changes arrive through the workflow thread relay; each notification causes one
-// authoritative run read. No status observer or timer exists in this surface.
+// Lifecycle changes arrive through the workflow thread relay and step changes of a live run
+// through its dataflow relay; notifications cause authoritative run reads, one at a time.
+// No status observer or timer exists in this surface.
 import { computed, onBeforeUnmount, ref, type Ref } from 'vue'
 import { on } from '@wippy-fe/proxy'
 import type { SyncEngine } from '../mapping/sync'
@@ -29,7 +30,42 @@ export function useCanvasRun(ctx: RunCtx) {
   const runId = ref<string | null>(null)
   const latestRun = ref<RunRow | null>(null)
   let refreshInFlight = false
+  let refreshAgain = false
+  let followed = ''
+  let unfollow: (() => void) | null = null
+
+  // Follows the step changes of the run on the canvas while it is live. Answers whether it
+  // starts to follow, so the caller reads once more for changes made before that.
+  function follow(dataflowId: string): boolean {
+    if (dataflowId === followed) return false
+    unfollow?.()
+    unfollow = null
+    followed = dataflowId
+    if (!dataflowId) return false
+    try {
+      const off = on(`dataflow:${dataflowId}`, () => { void refreshShownRun() })
+      if (typeof off === 'function') unfollow = off
+    } catch { return false /* inert outside the host */ }
+    return true
+  }
+
+  function shownRunId(): string {
+    return runId.value || viewingRun.value?.run_id || ''
+  }
+
+  function showRun({ run, nodes, errorRouted }: Awaited<ReturnType<typeof getRun>>): boolean {
+    latestRun.value = run
+    if (viewingRun.value) {
+      viewingRun.value = run
+      viewingNodeHeaders.value = nodes
+    }
+    runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
+    rebuild()
+    return follow(isLiveRunStatus(run.status) ? run.dataflow_id || '' : '')
+  }
+
   function stopRun() {
+    follow('')
     runId.value = null
     viewingRun.value = null
     viewingNodeHeaders.value = []
@@ -38,33 +74,33 @@ export function useCanvasRun(ctx: RunCtx) {
     rebuild()
   }
 
-  async function refreshActiveRun() {
-    const id = runId.value
-    if (!id || refreshInFlight) return
+  async function refreshShownRun() {
+    const id = shownRunId()
+    if (!id) return
+    if (refreshInFlight) { refreshAgain = true; return }
     refreshInFlight = true
     try {
-      const { run, nodes, errorRouted } = await getRun(workflowId, id)
-      if (runId.value !== id) return
-      latestRun.value = run
-      const live = isLiveRunStatus(run.status)
-      runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
-      rebuild()
-      if (!live && run.status !== 'completed') error.value = run.error || `Run ${run.status}.`
+      const detail = await getRun(workflowId, id)
+      if (shownRunId() !== id) return
+      if (showRun(detail)) refreshAgain = true
+      const { run } = detail
+      if (runId.value && !isLiveRunStatus(run.status) && run.status !== 'completed') error.value = run.error || `Run ${run.status}.`
     } catch (e) {
       error.value = humanError(e, 'Couldn’t refresh this run.')
     } finally {
       refreshInFlight = false
+      if (refreshAgain) { refreshAgain = false; void refreshShownRun() }
     }
   }
 
   const off: Array<() => void> = []
   try {
     const threadOff = on(`kickside.thread.${workflowId}`, (message: unknown) => {
-      if (isWorkflowRunUpdate(message, workflowId)) void refreshActiveRun()
+      if (isWorkflowRunUpdate(message, workflowId)) void refreshShownRun()
     })
     if (typeof threadOff === 'function') off.push(threadOff)
     const visibilityOff = on('@visibility', (visible: unknown) => {
-      if (visible === true) void refreshActiveRun()
+      if (visible === true) void refreshShownRun()
     })
     if (typeof visibilityOff === 'function') off.push(visibilityOff)
   } catch { /* inert in tests and outside the host */ }
@@ -108,14 +144,10 @@ export function useCanvasRun(ctx: RunCtx) {
     viewingRun.value = row
     panelOpen.value = true
     try {
-      const { run, nodes, errorRouted } = await getRun(workflowId, row.run_id)
+      const detail = await getRun(workflowId, row.run_id)
       // The user may have picked another run, or exited, while this was in flight.
       if (viewingRun.value?.run_id !== row.run_id) return
-      viewingRun.value = run
-      latestRun.value = run
-      viewingNodeHeaders.value = nodes
-      runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
-      rebuild()
+      if (showRun(detail)) void refreshShownRun()
     } catch (e) {
       error.value = humanError(e, 'Couldn’t load this run.')
     }
@@ -201,7 +233,7 @@ export function useCanvasRun(ctx: RunCtx) {
       runState.value = runStateFromHeaders(engine.doc, [], 'running')
       simOpen.value = false
       rebuild()
-      await refreshActiveRun()
+      await refreshShownRun()
     } catch (e) {
       simError.value = humanError(e, 'Couldn’t start the run.')
     } finally {
@@ -209,7 +241,10 @@ export function useCanvasRun(ctx: RunCtx) {
     }
   }
 
-  onBeforeUnmount(() => { for (const unsubscribe of off) unsubscribe() })
+  onBeforeUnmount(() => {
+    follow('')
+    for (const unsubscribe of off) unsubscribe()
+  })
 
   return {
     runId,
