@@ -81,10 +81,10 @@ applied declaration. A changed transform, filter or sink configuration is
 evaluated under the new declaration.
 Receipts retain one current destination mapping per item and slot.
 
-`retention.history` defines the hot evidence window, which defaults to three
+`retention.history` defines the hot evidence window, which defaults to seven
 days. It is separate from `retention.ledger_resolved`, the deduplication window
-for terminal ledger tombstones, which defaults to three days. A complete policy
-override from an earlier release that omits `history` uses the same three-day
+for terminal ledger tombstones, which defaults to 30 days. A complete policy
+override from an earlier release that omits `history` uses the same seven-day
 history default. In-flight ledger rows retain their retry deadline,
 attempts, payload and last failure; first-attempt successes and skips create no
 ledger row. Resolved payloads are released. Unresolved items and pending commands
