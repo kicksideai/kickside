@@ -194,6 +194,75 @@ local function define_tests()
             if not ok then error(err, 0) end
         end
 
+        -- A card discovered on one profile, changed by `change`, after its profile is discovered
+        -- again with other facts; `check` gets the card and the second profile's id.
+        local function rediscover_changed(change, check)
+            local ids = {}
+            for _, name in ipairs({ "Route first", "Route second" }) do
+                local profile = assert(repo.create_profile({ name = name,
+                    provider_id = "wippy.llm.openai_compat:provider",
+                    config = { base_url = "https://example.invalid/v1" } }))
+                ids[#ids + 1] = profile.id
+            end
+            local original_adapter, original_lookup = discovery.adapter_for, reference_registry.lookup
+            local item = { id = "routed-model", context_length = 8192, max_output_tokens = 1024,
+                pricing = { prompt = "1" }, display_name = "First title" }
+            discovery.adapter_for = function() return { fetch = function() return { item } end } end
+            reference_registry.lookup = function() return nil end
+            local ok, err = pcall(function()
+                local name = assert(discovery.discover(ids[1])).models[1].name
+                local input = change(ids[2])
+                input.name = name
+                save(input)
+                item.context_length, item.pricing, item.display_name = 16384, { prompt = "2" }, "Second title"
+                item.capabilities = { "generate", "vision" }
+                test.eq(assert(discovery.discover(ids[1])).count, 1)
+                for _, card in ipairs(assert(repo.list_card_overlays())) do
+                    if card.name == name then
+                        test.eq(card.metadata.discovery_profile_id, ids[1])
+                        test.eq(card.metadata.discovered.context_length, 16384, "discovery refreshes its own facts")
+                        check(card, ids)
+                    end
+                end
+            end)
+            discovery.adapter_for, reference_registry.lookup = original_adapter, original_lookup
+            for _, id in ipairs(ids) do
+                local _, delete_err = repo.delete_profile(id)
+                test.is_nil(delete_err)
+            end
+            if not ok then error(err, 0) end
+        end
+
+        test.it("keeps the profile a person moved a card to when its first profile is discovered again", function()
+            rediscover_changed(function(second) return { provider_profile_id = second } end, function(card, ids)
+                test.eq(card.provider_profile_id, ids[2])
+                test.eq(card.providers[1].provider_model, "routed-model")
+                test.eq(card.title, "First title")
+                test.eq(card.pricing.prompt, "1")
+                test.eq(table.concat(card.capabilities, ","), "generate")
+                test.is_nil(card.max_tokens, "the second profile has not described the model")
+            end)
+        end)
+
+        test.it("keeps the model a person changed a card to when its profile is discovered again", function()
+            rediscover_changed(function() return { provider_model = "chosen-model" } end, function(card, ids)
+                test.eq(card.provider_profile_id, ids[1])
+                test.eq(card.providers[1].provider_model, "chosen-model")
+                test.eq(card.pricing.prompt, "1")
+            end)
+        end)
+
+        test.it("refreshes a card whose route nobody changed", function()
+            rediscover_changed(function() return { classes = { "fast" } } end, function(card, ids)
+                test.eq(card.provider_profile_id, ids[1])
+                test.eq(card.title, "Second title")
+                test.eq(card.pricing.prompt, "2")
+                test.eq(card.max_tokens, 16384)
+                test.eq(table.concat(card.capabilities, ","), "generate,vision")
+                test.eq(table.concat(card.class, ","), "fast")
+            end)
+        end)
+
         test.it("saves selectable cards when the reference catalog fails", function()
             assert_discovery_during_reference_failure("reference source unavailable")
         end)
