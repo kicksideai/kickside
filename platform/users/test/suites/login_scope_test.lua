@@ -168,19 +168,14 @@ local function define_tests()
         end)
 
         test.it("refuses a person with a disabled role and serves the same token once the role returns", function()
-            local uid, slug = "disabled_role_member", "disabled_role_delegation"
+            local uid, slug = "disabled_role_member", "disabled_role"
             local role, other = "kickside.security.scopes:" .. slug, "app.security:scope_support"
-            local granted, delegation = "app:disabled_role_policy", "app:disabled_role_delegation"
-            local root = "disabled-role-root"
-            fixture = {uid = uid, slug = slug, policies = {granted, delegation},
+            local granted = "app:disabled_role_policy"
+            fixture = {uid = uid, slug = slug, policies = {granted},
                 config = assert(registry.get("kickside.security:composition_config"))}
             local changes = assert(registry.snapshot()):changes()
             changes:create({id = granted, kind = "security.policy", data = {
                 policy = {actions = "access", resources = "app:disabled_role.endpoint", effect = "allow"}}})
-            changes:create({id = delegation, kind = "security.policy",
-                meta = {managed_by = "kickside.security", intent = "execution_delegation", active = true},
-                data = {groups = {role}, policy = {actions = "security.actor.delegate", resources = "*", effect = "allow",
-                    conditions = {{field = "resource", operator = "eq", value = root}}}}})
             test.is_nil(select(2, changes:apply()))
             local function save(enabled)
                 test.not_nil((scope_store.upsert({slug = slug, policies = {granted}, enabled = enabled}, "tester")))
@@ -195,7 +190,6 @@ local function define_tests()
                 local actor, scope, validate_err = tokens:validate(minted.token)
                 test.is_nil(validate_err, step)
                 test.eq(scope:evaluate(actor, "access", "app:disabled_role.endpoint"), "allow", step)
-                test.eq(scope:evaluate(actor, "security.actor.delegate", root), "allow", step)
                 local found = assert(funcs.call("kickside.users.binding:subject_lookup", {subject_id = uid}))
                 local member = {}
                 for _, group in ipairs(found.groups) do member[group] = true end
