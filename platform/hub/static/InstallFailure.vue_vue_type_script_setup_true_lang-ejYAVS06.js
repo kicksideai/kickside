@@ -397,8 +397,14 @@ function qe(e) {
     firstBootStatus() {
       return u(e.get("/api/v1/hub/first-boot"));
     },
+    // The server cancels a request whose client disconnects, also before the run is recorded. Keepalive holds the
+    // request open when the page that sent it is torn down. The endpoint takes at most 16 KiB; keepalive allows 64.
     startInstallRun(t) {
-      return u(e.post("/api/v1/hub/install-run", { modules: t }));
+      return u(e.post(
+        "/api/v1/hub/install-run",
+        { modules: t },
+        { adapter: "fetch", fetchOptions: { keepalive: !0 } }
+      ));
     },
     installRunStatus() {
       return u(e.get("/api/v1/hub/install-run"));
@@ -640,4 +646,4 @@ export {
   ve as y,
   ge as z
 };
-//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-Bndac96o.js.map
+//# sourceMappingURL=InstallFailure.vue_vue_type_script_setup_true_lang-ejYAVS06.js.map
