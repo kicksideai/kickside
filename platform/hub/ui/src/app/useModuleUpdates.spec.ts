@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { CONFLICT_MESSAGE, SCAN_CONCURRENCY, useModuleUpdates } from './useModuleUpdates.ts'
+import { CONFLICT_MESSAGE, PLAN_OUTDATED_MESSAGE, SCAN_CONCURRENCY, useModuleUpdates } from './useModuleUpdates.ts'
 import { KeeperHubError, type keeperHub } from '../keeper-hub.ts'
 import type { InstalledRow } from './modules-page.types.ts'
 
@@ -145,6 +145,19 @@ describe('Update all status refresh', () => {
     expect(f.updates.updateScan.value['example/independent'].status).toBe('failed')
   })
 
+  it('shows modules as updated with a warning when the install is in force and a service is stopped', async () => {
+    const f = fixture(true)
+    const message = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    f.hub.install.mockRejectedValueOnce(new KeeperHubError('INTERNAL', message, 500, { installed: true }))
+    await f.updates.updateAllAvailable()
+    for (const row of f.plan.plans) {
+      expect(f.updates.updateScan.value[row.dependency.component].status).toBe('updated')
+    }
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
+    expect(f.refreshAll).toHaveBeenCalledTimes(1)
+  })
+
   it('reports a refresh failure without replaying or reclassifying committed installs', async () => {
     const f = fixture()
     f.refreshAll.mockRejectedValueOnce(new Error('list unavailable'))
@@ -167,6 +180,19 @@ describe('single module update', () => {
       version: '>=1.1.0', migration_policy: 'up' })
     expect(f.hub.install).toHaveBeenCalledTimes(1)
     expect(f.hub.install.mock.calls[0][0]).toBe(payload)
+  })
+
+  it('shows the module as updated with a warning when the install is in force and a service is stopped', async () => {
+    const f = fixture()
+    const message = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    f.hub.planInstall.mockResolvedValueOnce({ success: true, applicable: true, requirements: [],
+      install_payload: { component: 'example/independent' } })
+    f.hub.install.mockRejectedValueOnce(new KeeperHubError('INTERNAL', message, 500, { installed: true }))
+    expect(await f.updates.updateInstalledDependency(f.updates.availableUpdates.value[0])).toBe(true)
+    expect(f.updates.updateScan.value['example/independent'].status).toBe('updated')
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message })
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
+    expect(f.refreshAll).toHaveBeenCalledTimes(1)
   })
 
   it.each([
@@ -244,6 +270,81 @@ describe('KickSide updates across the Keeper safety floor', () => {
     expect(f.hub.install.mock.calls[1][0]).toBe(f.appPayload)
     expect(f.hub.listDependencies).toHaveBeenCalledTimes(2)
     expect(f.hub.securityProjectionStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['one module', 'all modules'] as const)('goes on after a Keeper step that needs a restart and says so, updating %s', async (which) => {
+    const f = appFixture('0.5.115', which === 'all modules')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.events.push('apply-keeper')
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    })
+    if (which === 'one module') await f.updates.updateInstalledDependency(f.app)
+    else await f.updates.updateAllAvailable()
+    expect(f.events.at(-1)).toBe('apply-app')
+    expect(f.updates.updateScan.value['kickside/kickside'].status).toBe('updated')
+    expect(f.updates.updateScan.value['keeper/keeper'].status).toBe('updated')
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message: restart })
+    expect(f.showToast).not.toHaveBeenCalledWith('error', expect.anything())
+  })
+
+  it('names the restart when the App update fails after a Keeper step that needs one', async () => {
+    const f = appFixture('0.5.115')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    }).mockRejectedValueOnce(new Error('publish failed'))
+    await f.updates.updateInstalledDependency(f.app)
+    expect(f.updates.updateScan.value['kickside/kickside']).toMatchObject({
+      status: 'failed', message: `Keeper was updated. ${restart} publish failed`,
+    })
+  })
+
+  it.each([
+    ['one module', 'PLAN_OUTDATED', PLAN_OUTDATED_MESSAGE],
+    ['one module', 'CONFLICT', CONFLICT_MESSAGE],
+    ['all modules', 'PLAN_OUTDATED', PLAN_OUTDATED_MESSAGE],
+    ['all modules', 'CONFLICT', CONFLICT_MESSAGE],
+  ] as const)('keeps the restart notice of the Keeper step when the App install is refused, updating %s: %s', async (which, code, retry) => {
+    const f = appFixture('0.5.115', which === 'all modules')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    }).mockRejectedValueOnce(new KeeperHubError(code, code === 'CONFLICT' ? 'Operation already in progress' : 'registry changed', 409))
+    if (which === 'one module') await f.updates.updateInstalledDependency(f.app)
+    else await f.updates.updateAllAvailable()
+    const message = `Keeper was updated. ${restart} ${retry}`
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', code, message })
+    expect(f.showToast).toHaveBeenCalledWith('error', message)
+    expect(f.updates.updateScan.value['kickside/kickside'].status).toBe('available')
+  })
+
+  it.each(['one module', 'all modules'] as const)('shows the restart messages of both the Keeper and the App step, updating %s', async (which) => {
+    const f = appFixture('0.5.115', which === 'all modules')
+    const stopped = (service: string) => `The update is installed, but these services are not running: ${service}. Restart the application to complete it.`
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', stopped('keeper.logger:service'), 500, { installed: true })
+    }).mockRejectedValueOnce(new KeeperHubError('SERVICES_STOPPED', stopped('example:worker'), 500, { installed: true }))
+    if (which === 'one module') await f.updates.updateInstalledDependency(f.app)
+    else await f.updates.updateAllAvailable()
+    expect(f.updates.updateAllError.value).toEqual({
+      kind: 'warn', message: `${stopped('keeper.logger:service')} ${stopped('example:worker')}`,
+    })
+  })
+
+  it('shows a restart message once when the Keeper and the App step report the same one', async () => {
+    const f = appFixture('0.5.115')
+    const restart = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    }).mockRejectedValueOnce(new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true }))
+    await f.updates.updateInstalledDependency(f.app)
+    expect(f.updates.updateAllError.value).toEqual({ kind: 'warn', message: restart })
   })
 
   it('preflights all roots and discards the old batch after staging Keeper', async () => {

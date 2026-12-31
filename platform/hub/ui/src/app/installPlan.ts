@@ -35,13 +35,28 @@ function batchBlocker(plan: HubInstallBatchPlan): string | null {
   return plan.applicable === true ? null : 'Install plan cannot be applied'
 }
 
+// `restart` carries Keeper's message when the new versions are in force and a restart completes them.
+export type InstallOutcome = HubMutationResponse & { restart?: string }
+
+function restartRequired(error: unknown): InstallOutcome {
+  if (error instanceof KeeperHubError && (error.details as { installed?: boolean } | undefined)?.installed === true) {
+    return { success: true, restart: error.message }
+  }
+  throw error
+}
+
 // Submits the request Keeper planned, verbatim. Preview adds only dry_run.
-export async function installPlanned(hub: Hub, plan: HubInstallPlan | HubInstallBatchPlan, dryRun = false): Promise<HubMutationResponse> {
+export async function installPlanned(hub: Hub, plan: HubInstallPlan | HubInstallBatchPlan, dryRun = false): Promise<InstallOutcome> {
   const blocker = 'plans' in plan ? batchBlocker(plan) : planBlocker(plan)
   if (blocker) throw new KeeperHubError('PLAN_NOT_APPLICABLE', blocker)
   const payload = plan.install_payload
   if (!payload) throw new KeeperHubError('INSTALL_PAYLOAD_MISSING', 'Install plan returned no install payload')
-  const result = await hub.install(dryRun ? { ...payload, dry_run: true } : payload)
+  let result: InstallOutcome
+  try {
+    result = await hub.install(dryRun ? { ...payload, dry_run: true } : payload)
+  } catch (e) {
+    return restartRequired(e)
+  }
   if (result.success !== true) {
     throw new KeeperHubError('INSTALL_INCOMPLETE', 'Keeper does not confirm a successful install.', undefined, result)
   }
