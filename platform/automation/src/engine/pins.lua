@@ -391,10 +391,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local encoded, encode_err = (dependencies.json :: any).encode(classified)
             if encode_err then return nil, encode_err end
             detail = encoded
-            local parsed, parse_err = (dependencies.time :: any).parse((dependencies.time :: any).RFC3339, now)
-            if parse_err or not parsed then return nil, parse_err end
-            next_at = parsed:utc():add(math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0))
-                * (dependencies.time :: any).MILLISECOND):format((dependencies.time :: any).RFC3339)
+            next_at = (dependencies.drive :: any).retry_deadline(
+                math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0)))
         end
         local _, record_err = in_automation_tx(function(tx: any): (any?, any)
             return tx:execute("UPDATE kickside_automation_drive SET pin_advance_cursor=$1,pin_next_at=$2,pin_error_json=$3"

@@ -33,7 +33,7 @@ entries:
       version_publish: kickside.workflows.repo:version_publish
       version_read: kickside.workflows.repo:version_read
       store: kickside.workflows.store:store
-      dataflow: userspace.dataflow:client
+      caller_first: app:caller_first_client
       compiler: kickside.workflows.compiler:compiler
 
   - name: data_readable_test

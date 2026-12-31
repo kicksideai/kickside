@@ -149,16 +149,15 @@ async function save() {
   try {
     const { data } = await api.put('/api/v1/user/me', body)
     if (!data?.success) throw new Error(data?.error || 'save failed')
-    if (body.full_name) me.value.full_name = body.full_name
     editing.value = false
-    emit('updated', { full_name: me.value.full_name })
-    if (body.password) {
-      // The server signs out every session after a password change.
-      me.value.current_password_required = true
+    if (data.reauthentication_required) {
+      // The ended session refuses the account read that `updated` triggers.
       endSessionAfterPasswordChange()
-    } else {
-      host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
+      return
     }
+    if (body.full_name) me.value.full_name = body.full_name
+    emit('updated', { full_name: me.value.full_name })
+    host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
   } catch (e) {
     saveError.value = passwordError(e) || errMsg(e, 'save failed')
   } finally {

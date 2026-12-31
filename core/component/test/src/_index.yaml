@@ -3236,12 +3236,16 @@ entries:
   - name: delete_children_fixture
     kind: library.lua
     source: file://delete_children_fixture.lua
+    modules: [time]
 
   - name: delete_children_source
     kind: library.lua
     source: file://delete_children_source.lua
     imports:
       time: app:delete_children_time
+      sql: app:delete_children_sql
+      component_ops: app:delete_children_component_ops
+      placement: app:delete_children_placement
       component_reader: app:delete_children_component_reader
       context_policy: app:delete_children_context_policy
       jobs: app:delete_children_jobs
@@ -3259,6 +3263,21 @@ entries:
       fixture: app:delete_children_fixture
 
   - name: delete_children_time
+    kind: library.lua
+    source: file://delete_children_dependency.lua
+    imports: {fixture: 'app:delete_children_fixture'}
+
+  - name: delete_children_sql
+    kind: library.lua
+    source: file://delete_children_dependency.lua
+    imports: {fixture: 'app:delete_children_fixture'}
+
+  - name: delete_children_component_ops
+    kind: library.lua
+    source: file://delete_children_dependency.lua
+    imports: {fixture: 'app:delete_children_fixture'}
+
+  - name: delete_children_placement
     kind: library.lua
     source: file://delete_children_dependency.lua
     imports: {fixture: 'app:delete_children_fixture'}

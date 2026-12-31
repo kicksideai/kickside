@@ -22,7 +22,7 @@ user-facing CRUD API.
   number of children already removed. Only readable blockers are identified;
   invisible children produce a generic conflict with no id. Children remain
   attached until deleted; none move to the root. Traversal is iterative, checks
-  a 30-second deadline before every read and delete, and rejects trees above
+  a 10-minute deadline before every read and delete, and rejects trees above
   1,000 descendants before any deletion, asking the caller to delete in parts.
 - **Engine seam** — the model-agnostic `kb_store_lifecycle` contract that the
   knowledge control plane uses to create/read/update/delete a KB engine's

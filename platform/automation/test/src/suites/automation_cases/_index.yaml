@@ -358,6 +358,8 @@ entries:
   - json
   - uuid
   imports:
+    drive: kickside.automation:drive
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     declaration_authority: kickside.automation:declaration_authority
     types: kickside.automation:types

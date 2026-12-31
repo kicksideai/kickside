@@ -22,6 +22,8 @@ local registry = require("registry")
 local declaration_authority = require("declaration_authority")
 local errors = require("errors")
 local uuid = require("uuid")
+local drive = require("drive")
+local retry_clock = require("retry_clock")
 
 -- The runtime errors.new(...) value exposes :details() / :kind() / :message()
 -- but the static type doesn't carry them; cast through `any`.
@@ -286,6 +288,7 @@ local function define_tests()
 
         -- ─── engine-owned execution identity + runtime reader ──────────
         test.describe("execution identity", function()
+            test.after_each(retry_clock.release)
             local function installable_entry(id)
                 return {
                     id = id,
@@ -340,6 +343,23 @@ local function define_tests()
                     test.eq(write.pending.input.subject_id, "user-7")
                     test.eq(write.pending.input.declaration.source_id, "src-1")
                     test.is_nil(write.context._execution_identity)
+                end)
+            end)
+
+            test.it("install_type leaves the whole retry delay to its own step before recovery", function()
+                local writes: { any } = {}
+                local now = drive.utc_now()
+                retry_clock.fix(now)
+                with_loaded_modules({
+                    policy = retry_clock.policy(),
+                    registry = { get = function(id): any return installable_entry(id), nil end },
+                    funcs = install_funcs(function(): (any?, any)
+                        return { source = { source_kind = "none" }, state = { source_id = "src-1" }, metadata = { title = "X" } }, nil
+                    end, declared_writer(writes)),
+                }, function()
+                    local _, err = automations_lib.install_type("ns:automation", { source_id = "src-1" })
+                    test.is_nil(err, tostring(err))
+                    test.eq(writes[1].pending.next_attempt_at, retry_clock.next_second(now))
                 end)
             end)
 

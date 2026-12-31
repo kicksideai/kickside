@@ -25,6 +25,7 @@ entries:
   - uuid
   - time
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     drive: kickside.automation:drive
     command: kickside.automation:command
