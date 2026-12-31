@@ -4,6 +4,7 @@ local funcs = require("funcs")
 local failure_classification = require("failure_classification")
 local outcome = require("round_outcome")
 local drive = require("drive")
+local retry_clock = require("retry_clock")
 
 local PULLABLE_CODES = {
     "auth_expired",
@@ -84,6 +85,7 @@ end
 
 local function define_tests()
     test.describe("shared failure classification", function()
+        test.after_each(retry_clock.release)
         test.it("prioritizes mapped codes over contradictory explicit kinds", function()
             local value = failure_classification.classify({code = "provider_unavailable", kind = errors.INVALID})
             test.eq(value.kind, errors.UNAVAILABLE)
@@ -190,6 +192,19 @@ local function define_tests()
             test.eq(recorded[1].error.code, "rate_limited")
             test.eq(recorded[1].error.scope, "provider")
             test.eq(recorded[1].error.retry_after_ms, 90000)
+        end)
+
+        test.it("waits the whole retry delay of an item when it is shorter than a second", function()
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            local failure = { code = "rate_limited", message = "paced", retriable = true, retry_after_ms = 500 }
+            for _, list in ipairs({ "waiting", "failed" }) do
+                local outcomes = { delivered = {}, skipped = {}, waiting = {}, uncertain = {}, failed = {} }
+                outcomes[list] = { { key = "delivery", retry_after_ms = 500, error = failure } }
+                local recorded = outcome.ledger_outcomes({ { item_key = "item", dedup_key = "item",
+                    delivery_key = "delivery", attempts = 0 } }, outcomes, { retry_after_ms = 100, max_delay_ms = 100 })
+                test.eq(recorded[1].next_attempt_at, retry_clock.next_second(now), list)
+            end
         end)
 
         test.it("retains partial delivery receipts when a later slot waits",function()

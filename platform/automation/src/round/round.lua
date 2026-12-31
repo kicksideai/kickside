@@ -248,7 +248,7 @@ local function run(deps: Map, input: any): (Map?, error?)
             local rec = recovered :: Map
             if rec.state == "removed" then return park(ctx, "drive removed") end
             if not rec.stamp then
-                return complete(ctx, { rearm = rec.next_attempt_at or drive.utc_after(p.round_retry_after_ms) })
+                return complete(ctx, { rearm = rec.next_attempt_at or drive.retry_deadline(p.round_retry_after_ms) })
             end
         else
             break
@@ -257,8 +257,8 @@ local function run(deps: Map, input: any): (Map?, error?)
     if s.state == claim.STATE.MISSING then return park(ctx, "drive removed") end
     if s.state == claim.STATE.OCCUPIED then
         -- rearm = max(now, the holder's deadline) + the round retry (design v5 §4.2).
-        local base = s.rearm_after > now and s.rearm_after or now
-        return complete(ctx, { rearm = after_ms(base, p.round_retry_after_ms) })
+        local holder_until = s.rearm_after > now and s.rearm_after or nil
+        return complete(ctx, { rearm = drive.retry_deadline(p.round_retry_after_ms, holder_until) })
     end
     if s.state == claim.STATE.PARKED then return park(ctx, s.reason or ("drive " .. tostring((s.drive :: Map).phase))) end
     if s.state == claim.STATE.IDLE then
@@ -494,7 +494,7 @@ local function run(deps: Map, input: any): (Map?, error?)
         end
     end
     if acquiring and page.has_more and tonumber(page.retry_after_ms) and page.retry_after_ms > 0 then
-        local floor = drive.utc_after(math.floor(page.retry_after_ms))
+        local floor = drive.retry_deadline(math.floor(page.retry_after_ms))
         if next_due == nil or next_due < floor then next_due = floor end
         if result.reconcile then result.reconcile.next_at = next_due end
     end
