@@ -136,7 +136,7 @@ end
 -- answer again as soon as every role of the owner is found.
 local function paused(who, step)
     test.eq(request("GET", "/api/test/continuity-core", who.session).status_code, 401, who.name .. " sign-in " .. step)
-    test.eq(call_tool(who.credential, "continuity_core").status_code, 403, who.name .. " token " .. step)
+    test.eq(call_tool(who.credential, "continuity_core").status_code, 503, who.name .. " token " .. step)
     test.eq(sign_in(who.id).status_code, 403, who.name .. " new sign-in " .. step)
     local rows = rows_of(who.id)
     test.eq(rows.delegation, who.rows.delegation, who.name .. " delegation generation " .. step)
