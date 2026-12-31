@@ -101,7 +101,7 @@ local function define_tests()
             local done = channel.new(1)
             coroutine.spawn(function()
                 local launched, launch_err = call_as("engine-live-test", {
-                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync",
+                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync", owner = "caller",
                 })
                 done:send({ launched = launched, err = launch_err })
             end)

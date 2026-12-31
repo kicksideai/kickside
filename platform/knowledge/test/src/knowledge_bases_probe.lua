@@ -27,7 +27,9 @@ local function delete_with_child(args: any): any
         :with_actor(security.actor()):with_scope(security.new_scope({security.policy("app:user")})):open())
     local ids: {string} = {}
     local parent_id = kb_id
-    for index = 1, (mode == "empty" and 0 or ((mode == "nested" or mode == "denied" or mode == "partial") and 2 or 1)) do
+    local siblings = mode == "denied" or mode == "large"
+    local count = mode == "large" and 999 or (mode == "empty" and 0 or ((mode == "nested" or mode == "denied" or mode == "partial") and 2 or 1))
+    for index = 1, count do
         local row = assert(svc:register({impl_id = "kickside.knowledge.registry:" .. (mode == "denied" and index == 1 and "allowed_child" or "child"),
             parent_id = parent_id, private_context = {fail = mode == "failed" or (mode == "partial" and index == 1)}}))
         assert(row.success, tostring(row.error))
@@ -35,7 +37,7 @@ local function delete_with_child(args: any): any
         db = assert(sql.get("app:db"))
         assert(db:execute("INSERT INTO knowledge_child_cleanup(component_id,parent_id) VALUES ($1,$2)", {row.component_id, parent_id}))
         assert(db:release())
-        if mode ~= "denied" then parent_id = row.component_id end
+        if not siblings then parent_id = row.component_id end
     end
     local _, delete_err = knowledge_bases.delete({component_id = kb_id})
     if not delete_err then
@@ -55,7 +57,7 @@ local function delete_with_child(args: any): any
             if rows[1].deleting_at ~= nil then marked = marked + 1 end
         end
         cleaned = cleaned + assert(tonumber(query("SELECT cleaned FROM knowledge_child_cleanup WHERE component_id=$1", {id})[1].cleaned))
-        if mode ~= "denied" then parent_id = id end
+        if not siblings then parent_id = id end
     end
     local blocking_child = mode == "denied" and ids[2] or ids[1]
     return {delete_error = delete_err and tostring(delete_err), conflict = delete_err ~= nil and errors.is(delete_err, errors.CONFLICT),

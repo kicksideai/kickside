@@ -1,13 +1,14 @@
 local process = require("process")
 local channel = require("channel")
 local client = require("client")
+local caller_first = require("caller_first")
 local time = require("time")
 local engine_api = require("engine_api")
 local admission = require("admission")
 local store = require("store")
 
 local function main(args: any): ()
-    local cli, err = client.new()
+    local cli, err = (args.stage == "terminal" and caller_first or client).new()
     if not err and args.stage ~= "insert" then
         local _, create_err = cli:create_workflow(args.payload.commands, args.payload.options)
         err = create_err
@@ -28,6 +29,11 @@ local function main(args: any): ()
     elseif not err and (args.stage == "terminal" or args.stage == "callback") then
         local _, execute_err = cli:execute(args.dataflow_id, args.payload.start_options)
         err = execute_err
+        if not err and args.stage == "terminal" then
+            local status, status_err = cli:get_status(args.dataflow_id)
+            err = status_err
+            if not err and status ~= "completed" then err = "native flow is " .. tostring(status) .. ", not completed" end
+        end
         if not err and args.stage == "callback" then
             local observed = false
             for _ = 1, 200 do

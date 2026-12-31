@@ -204,7 +204,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- Capped full jitter between the policy's retry_after_ms and a cap
             -- doubling per attempt up to max_delay_ms (design v5 §4.4), without
             -- terminal exhaustion: the one backoff of rounds and commands.
-            local next_attempt_at = drive.utc_after((dependencies.round_outcome :: any).backoff_ms(attempts,
+            local next_attempt_at = drive.retry_deadline((dependencies.round_outcome :: any).backoff_ms(attempts,
                 (policy :: Map).command_retry_after_ms, (policy :: Map).command_max_delay_ms))
             local recorded_failure: Map = {}
             for key, value in pairs(failure) do recorded_failure[key] = value end
@@ -431,7 +431,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if dispatcher_err then return refuse(dispatcher_err) end
         end
         -- The caller runs the step now; recovery waits one retry interval first.
-        local first_recovery = drive.utc_after((policy :: Map).command_retry_after_ms :: integer)
+        local first_recovery = drive.retry_deadline((policy :: Map).command_retry_after_ms :: integer)
         local actor, actor_err = (dependencies.security :: any).actor()
         if actor_err then return refuse(actor_err) end
         local actor_id = actor and actor:id() or nil

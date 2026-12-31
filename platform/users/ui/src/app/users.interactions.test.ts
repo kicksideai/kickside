@@ -106,7 +106,7 @@ describe('users.vue create/edit/delete', () => {
     const save = w.findAll('.ku-btn-primary').slice(-1)[0]
     if (save) { await save.trigger('click'); await flushPromises() }
     expect(put).toHaveBeenCalledTimes(1)
-    expect(put).toHaveBeenCalledWith('/api/v1/users/u1', expect.objectContaining({ groups: [] }))
+    expect(put).toHaveBeenCalledWith('/api/v1/users/u1', { email: 'ann@x.io', full_name: 'Ann', status: 'active' })
     // Delete now routes through host.confirm (rendered in the host layer); a
     // confirmed prompt drives the delete call.
     await w.find('[aria-label^=Delete]').trigger('click')

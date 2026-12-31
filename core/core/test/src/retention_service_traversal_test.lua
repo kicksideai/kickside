@@ -5,8 +5,6 @@ local seed = require("prune_scaffold")
 local source = require("source")
 local time = require("time")
 local uuid = require("uuid")
-local channel = require("channel")
-local process = require("process")
 local lifecycle = require("lifecycle")
 local lifecycle_impl = require("lifecycle_impl")
 local notifier = require("notifier")
@@ -62,21 +60,6 @@ local function isolate(ids: { string }): ()
     fixture.isolated_ids = ids
     fixture.receipt_sink = "review-retention"
     fixture.at = assert(time.parse(time.RFC3339, "2025-01-01T00:00:00Z"))
-end
-
-local function with_retention_mailbox(run: (any) -> ()): ()
-    local mailbox = assert(process.listen(notifier.TOPIC))
-    assert(process.registry.register(notifier.NAME, nil, process.registry.CONSISTENT))
-    local ok, failure = pcall(run, mailbox)
-    process.registry.unregister(notifier.NAME, process.registry.CONSISTENT)
-    process.unlisten(mailbox)
-    if not ok then error(failure) end
-end
-
-local function receive_wake(mailbox: any): table
-    local selected = channel.select({mailbox:case_receive(), time.after("2s"):case_receive()})
-    test.eq(selected.channel, mailbox, "a committed eligibility change sends a retention wake")
-    return selected.value
 end
 
 local function add_projection(id: string, cursor_id: string, last_seq: integer): ()
@@ -456,7 +439,7 @@ return {run = test.run_cases(function()
             seed.exec("UPDATE kickside_thread SET thread_class='review_retention' WHERE id=$1", {id})
             isolate({id})
             fixture.at = time.now()
-            with_retention_mailbox(function(mailbox)
+            fixture.with_mailbox(function(mailbox)
                 fixture.before_owner = function()
                     if fixture.hooks ~= 1 then return end
                     local dialect = seed.dialect()
@@ -472,7 +455,7 @@ return {run = test.run_cases(function()
                 fixture.before_select = function(delay: integer?): table?
                     if fixture.hooks == 1 then
                         test.is_nil(delay, "the candidate read saw an empty lifecycle thread")
-                        local wake = receive_wake(mailbox)
+                        local wake = fixture.receive_wake(mailbox)
                         test.eq(wake.kind, "events_appended")
                         return wake
                     end
@@ -624,7 +607,7 @@ return {run = test.run_cases(function()
                 else
                     add_projection(first, cursor_id, 0)
                 end
-                with_retention_mailbox(function(mailbox)
+                fixture.with_mailbox(function(mailbox)
                     fixture.before_select = function(delay: integer?): table?
                         if fixture.hooks == 1 then
                             test.is_nil(delay, "a blocked head does not arm a timer")
@@ -636,7 +619,7 @@ return {run = test.run_cases(function()
                                 seed.exec("UPDATE kickside_projection_cursor SET last_seq=1 WHERE id=$1", {cursor_id})
                                 assert(notifier.notify({kind = "projection_eligibility_changed", thread_id = first}))
                             end
-                            return receive_wake(mailbox)
+                            return fixture.receive_wake(mailbox)
                         end
                         test.eq(seed.boundary_of(first), 1, "the wake prunes the newly unblocked head")
                         return nil
@@ -655,13 +638,13 @@ return {run = test.run_cases(function()
             seed.exec("INSERT INTO kickside_thread(id,thread_class) VALUES ($1,'review_retention')", {first})
             add_event(first, 1, 60)
             local db = seed.open_db()
-            with_retention_mailbox(function(mailbox)
+            fixture.with_mailbox(function(mailbox)
                 fixture.before_select = function(delay: integer?): table?
                     if fixture.hooks == 1 then
                         test.eq(delay, 60001)
                         assert(retention_repo.upsert(db, first, {event_hot_retention_days = 8,
                             archive_mode = "tombstone_only", enabled = true}))
-                        return receive_wake(mailbox)
+                        return fixture.receive_wake(mailbox)
                     end
                     test.eq(delay, 86460001)
                     return nil

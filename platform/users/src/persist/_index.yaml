@@ -130,7 +130,6 @@ entries:
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
-      session_index: kickside.users.persist:session_index
 
   - name: bootstrap_repo
     kind: library.lua

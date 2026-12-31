@@ -60,6 +60,12 @@ function M.provider_model_id(item: any): string?
     return tostring(raw_id)
 end
 
+-- The model a provider's list row names, as a card calls it.
+function M.model_id(adapter: any?, item: any): string?
+    local id = adapter and adapter.model_id and adapter.model_id(item) or M.provider_model_id(item)
+    return id
+end
+
 function M.title_for(provider_model: string, item: any): string
     return item.display_name or item.displayName or item.modelName or item.name_display or titleize(provider_model)
 end

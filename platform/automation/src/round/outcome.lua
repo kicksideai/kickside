@@ -69,7 +69,7 @@ end
 function M.retry_at(failure: Map, attempts: integer, policy: Map): string
     local floor = failure_classification.capacity_floor(failure)
     if floor ~= nil then return drive.utc_at_ms(floor) end
-    return drive.utc_after(math.max(M.backoff_ms(attempts, policy.retry_after_ms, policy.max_delay_ms),
+    return drive.retry_deadline(math.max(M.backoff_ms(attempts, policy.retry_after_ms, policy.max_delay_ms),
         math.floor(tonumber(failure.retry_after_ms) or 0)))
 end
 
@@ -134,7 +134,7 @@ function M.ledger_outcomes(items: { Map }, outcomes: Map, delivery: Map): ({ Map
         local next_at: string? = nil
         local floor = failure_classification.capacity_floor(o.error)
         if not o.parked then
-            next_at = floor ~= nil and drive.utc_at_ms(floor) or o.next_attempt_at or drive.utc_after(wait_ms)
+            next_at = floor ~= nil and drive.utc_at_ms(floor) or o.next_attempt_at or drive.retry_deadline(wait_ms)
         end
         partial_effect(o,by_key[o.key] :: Map,failure)
         recorded[#recorded + 1] = {item=by_key[o.key],state=ledger.STATE.WAITING,next_attempt_at=next_at,error=failure}

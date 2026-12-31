@@ -30,6 +30,7 @@ entries:
       catalog_policy: kickside.models.catalog:policy
       models_types: kickside.models:models_types
       model_mapper: kickside.models.discovery:mapper
+      provider_registry: kickside.models.discovery:provider_registry
       registry_models: wippy.llm.discovery:models
 
   - name: model_catalog
