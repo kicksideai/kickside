@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 local test = require("test")
 local json = require("json")
+local sql = require("sql")
 local llm = require("llm")
 local discovery_providers = require("discovery_providers")
 local models_repo = require("models_repo")
@@ -59,13 +60,14 @@ local function with_card(provider_id: string, discovered: any, options: any, run
 end
 
 -- The body the vendor receives for a call of the saved card, through the resolver,
--- the llm library, the managed driver and the vendor driver, and the caller's response.
-local function send(call_options: any): (any, any)
+-- the llm library, the managed driver and the vendor driver, the caller's response, and
+-- the provider the managed driver opens.
+local function send(call_options: any): (any, any, any)
     local client = claude_generate._client
     local saved_open, saved_context = fixture.open, context.context
     local saved_ctx, saved_env, saved_http = client._ctx, client._env, client._http_client
     local saved_providers = llm._providers
-    local sent, answered = nil, nil
+    local sent, answered, opened = nil, nil, nil
     local ok, err = pcall(function()
         llm._providers = setmetatable({
             open = function(_, route_context)
@@ -73,7 +75,8 @@ local function send(call_options: any): (any, any)
                 return {generate = function(_, request) return driver.generate(request) end}
             end,
         }, {__index = discovery_providers})
-        fixture.open = function(_, driver_context)
+        fixture.open = function(provider_id, driver_context)
+            opened = provider_id
             return {generate = function(_, request)
                 client._ctx = {all = function() return driver_context end}
                 client._env = {get = function() return nil end}
@@ -99,7 +102,7 @@ local function send(call_options: any): (any, any)
     client._ctx, client._env, client._http_client = saved_ctx, saved_env, saved_http
     llm._providers = saved_providers
     assert(ok, tostring(err))
-    return assert(sent, "no request was sent"), answered
+    return assert(sent, "no request was sent"), answered, opened
 end
 
 local function request_body(call_options: any): any
@@ -336,6 +339,57 @@ local function define_tests()
                 test.is_nil(saved_card(name).max_tokens)
                 assert(models_repo.upsert_card({name = name, max_tokens = 5000}))
                 test.eq(saved_card(name).max_tokens, 5000)
+            end)
+        end)
+
+        local function assert_calls(provider_id: string)
+            local _, _, opened = send({})
+            test.eq(opened, provider_id)
+            test.eq(saved_card().providers[1].id, provider_id)
+        end
+
+        local function assert_imports_unchanged()
+            local before = assert(models_repo.stored_revision())
+            local report = assert(models_repo.import(assert(models_repo.export())))
+            test.eq(#report.cards.updated, 0)
+            test.eq(assert(models_repo.stored_revision()), before)
+        end
+
+        test.it("calls the provider of the profile a card is moved to", function()
+            with_card(OPENAI, {id = "wire-model"}, {}, function()
+                assert_calls(OPENAI)
+                with_other_profile(function()
+                    assert(models_repo.upsert_card({name = CARD, provider_id = OPENAI,
+                        provider_profile_id = OTHER_PROFILE}))
+                    assert_calls(CLAUDE)
+                    assert_imports_unchanged()
+                    discover(OTHER_PROFILE, {ADAPTIVE_ONLY})
+                    assert_adaptive()
+                end)
+            end)
+        end)
+
+        test.it("calls the profile's provider for a stored card that names another one", function()
+            with_card(CLAUDE, {id = "wire-model"}, {}, function()
+                local db = assert(sql.get("app:db"))
+                local _, write_err = db:execute(
+                    "UPDATE kickside_model_cards SET provider_id = $1 WHERE name = $2", {OPENAI, CARD})
+                db:release()
+                test.is_nil(write_err, tostring(write_err))
+                assert(models_repo.reload(true))
+                assert_calls(CLAUDE)
+                assert_imports_unchanged()
+            end)
+        end)
+
+        test.it("imports a card without a provider under the provider of its profile", function()
+            with_card(OPENAI, {id = "wire-model"}, {}, function()
+                with_other_profile(function()
+                    local report = assert(models_repo.import({version = 1, profiles = {},
+                        cards = {{name = CARD, provider_profile_id = OTHER_PROFILE}}}))
+                    test.eq(#report.cards.updated, 1)
+                    assert_calls(CLAUDE)
+                end)
             end)
         end)
 

@@ -104,6 +104,7 @@ local function sanitize_discovered_pricing(metadata: any): any
     return metadata
 end
 
+-- A card with a provider profile calls the provider of that profile, whatever its row names.
 local function build_card(row: any, profile: any?): (any?, any?)
     local capabilities, capabilities_err = policy.decode_json(row.capabilities_json, {})
     if capabilities_err then return nil, capabilities_err end
@@ -138,7 +139,7 @@ local function build_card(row: any, profile: any?): (any?, any?)
         pricing = public_pricing(pricing),
         providers = {
             {
-                id = row.provider_id,
+                id = profile and profile.provider_id or row.provider_id,
                 provider_model = row.provider_model,
                 options = provider_options,
                 context = open_context,

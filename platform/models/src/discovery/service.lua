@@ -70,15 +70,13 @@ local function discovery_adapter(provider_id: string): any?
     }
 end
 
--- Discovery stores with a card the provider and profile it routes the card to, and names
--- the card after the profile and the model. A card that calls anything else was changed.
+-- Discovery stores with a card the profile it routes the card to, and names the card after
+-- the profile and the model. A card that calls anything else was changed.
 local function route_changed(card: any, provider_model: string): boolean
     local metadata = card.metadata
     if type(metadata) ~= "table" or metadata.discovery_profile_id == nil then return false end
-    local route = card.providers[1]
     return card.provider_profile_id ~= metadata.discovery_profile_id
-        or route.id ~= metadata.discovery_provider
-        or route.provider_model ~= provider_model
+        or card.providers[1].provider_model ~= provider_model
 end
 
 function M.discover(profile_id: string): (any?, any?, any?)

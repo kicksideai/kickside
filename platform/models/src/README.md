@@ -122,6 +122,9 @@ authenticated `POST /models/import` of the document.
 The card import also rejects credential fields and credential-bearing URLs.
 Credentials belong on the provider profile.
 
+A card with a provider profile uses the provider of that profile. An imported card may
+leave `provider_id` out; one that names another provider than its profile's is refused.
+
 A card's `capability_ownership` (its inferred capabilities and administrator
 overrides) is imported as the card's saved ownership, and the card's
 `capabilities` are recorded against it as an admin save records them, so an

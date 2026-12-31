@@ -195,8 +195,9 @@ local function define_tests()
         end
 
         -- A card discovered on one profile, changed by `change`, after its profile is discovered
-        -- again with other facts; `check` gets the card and the second profile's id.
-        local function rediscover_changed(change, check)
+        -- again with other facts; `check` gets the card and both profile ids, and
+        -- `change_profile` edits the first profile before it is discovered again.
+        local function rediscover_changed(change, check, change_profile)
             local ids = {}
             for _, name in ipairs({ "Route first", "Route second" }) do
                 local profile = assert(repo.create_profile({ name = name,
@@ -214,6 +215,7 @@ local function define_tests()
                 local input = change(ids[2])
                 input.name = name
                 save(input)
+                if change_profile then change_profile(ids[1]) end
                 item.context_length, item.pricing, item.display_name = 16384, { prompt = "2" }, "Second title"
                 item.capabilities = { "generate", "vision" }
                 test.eq(assert(discovery.discover(ids[1])).count, 1)
@@ -249,6 +251,15 @@ local function define_tests()
                 test.eq(card.provider_profile_id, ids[1])
                 test.eq(card.providers[1].provider_model, "chosen-model")
                 test.eq(card.pricing.prompt, "1")
+            end)
+        end)
+
+        test.it("refreshes the cards of a profile whose provider changed", function()
+            rediscover_changed(function() return { classes = { "fast" } } end, function(card, ids)
+                test.eq(card.providers[1].id, "wippy.llm.openai:provider")
+                test.eq(card.title, "Second title")
+            end, function(id)
+                assert(repo.update_profile(id, { provider_id = "wippy.llm.openai:provider" }))
             end)
         end)
 
