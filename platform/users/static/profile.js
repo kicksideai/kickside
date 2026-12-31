@@ -3,7 +3,7 @@ import { defineComponent as I, computed as h, openBlock as i, createBlock as R, 
 import { Icon as L } from "@iconify/vue";
 import { s as ke, e as me, a as ge } from "./index-CGN7vVDP.js";
 import { api as G, host as oe, define as be } from "@wippy-fe/proxy";
-import { f as ve, c as he, e as fe } from "./sessionEnd-Uo7onM6a.js";
+import { f as ve, c as he, e as fe } from "./sessionEnd---zSMLhs.js";
 const J = /* @__PURE__ */ I({
   __name: "KxButton",
   props: {
@@ -152,27 +152,27 @@ function ae() {
   async function C(...n) {
     if (!a.value) return !1;
     u.value = "";
-    const V = { ...s.value }, E = n.includes("password") ? s.value.password : "", m = {};
+    const V = { ...s.value }, E = n.includes("password") ? s.value.password : "", k = {};
     if (n.includes("details")) {
       const v = s.value.full_name.trim();
       if (!v)
         return u.value = "Name cannot be empty.", !1;
-      v !== a.value.full_name && (m.full_name = v);
+      v !== a.value.full_name && (k.full_name = v);
     }
     if (E) {
       if (E !== s.value.confirm)
         return u.value = "Passwords do not match.", !1;
       if (a.value.current_password_required && !s.value.current)
         return u.value = "Enter your current password.", !1;
-      m.password = E, a.value.current_password_required && (m.current_password = s.value.current);
+      k.password = E, a.value.current_password_required && (k.current_password = s.value.current);
     }
-    if (!Object.keys(m).length) return !0;
-    if (m.password && !await he()) return !1;
-    f.value = !0, b.value = !!m.password;
+    if (!Object.keys(k).length) return !0;
+    if (k.password && !await he(!!k.full_name)) return !1;
+    f.value = !0, b.value = !!k.password;
     try {
-      const { data: v } = await G.put("/api/v1/user/me", m);
+      const { data: v } = await G.put("/api/v1/user/me", k);
       if (!v?.success) throw new Error(v?.error || "save failed");
-      return v.reauthentication_required ? (A(), await de(), fe(), !0) : (m.full_name && (a.value.full_name = m.full_name, s.value.full_name === V.full_name && (s.value.full_name = m.full_name)), o("updated", { full_name: a.value.full_name }), oe.toast?.({ severity: "success", summary: "Profile updated", detail: g.value }), !P.value && s.value.password === V.password);
+      return v.reauthentication_required ? (A(), await de(), fe(), !0) : (k.full_name && (a.value.full_name = k.full_name, s.value.full_name === V.full_name && (s.value.full_name = k.full_name)), o("updated", { full_name: a.value.full_name }), oe.toast?.({ severity: "success", summary: "Profile updated", detail: g.value }), !P.value && s.value.password === V.password);
     } catch (v) {
       return u.value = B(v) || Z(v, "save failed"), !1;
     } finally {
@@ -237,7 +237,7 @@ const Se = { class: "kxp-page" }, Pe = {
       { key: "password", label: "New password", autocomplete: "new-password" },
       { key: "confirm", label: "Confirm password", autocomplete: "new-password" }
     ]);
-    function m(_) {
+    function k(_) {
       u.value || (C.value = _, _ === "password" && P.value ? B("details", "password") : B(_));
     }
     const v = h(() => !!n("details") || !!s.value && !g.value.full_name.trim()), T = h(() => P.value || q.value);
@@ -252,7 +252,7 @@ const Se = { class: "kxp-page" }, Pe = {
       ])) : e(p) ? (i(), c("div", je, [
         t("form", {
           novalidate: "",
-          onSubmit: l[1] || (l[1] = H((k) => m("details"), ["prevent"]))
+          onSubmit: l[1] || (l[1] = H((m) => k("details"), ["prevent"]))
         }, [
           z(X, { title: "Your details" }, {
             default: N(() => [
@@ -263,7 +263,7 @@ const Se = { class: "kxp-page" }, Pe = {
                 z(Q, {
                   id: `${e(y)}-name`,
                   modelValue: e(g).full_name,
-                  "onUpdate:modelValue": l[0] || (l[0] = (k) => e(g).full_name = k),
+                  "onUpdate:modelValue": l[0] || (l[0] = (m) => e(g).full_name = m),
                   class: "kxp-control",
                   autocomplete: "name",
                   readonly: e(b),
@@ -313,24 +313,24 @@ const Se = { class: "kxp-page" }, Pe = {
         ], 32),
         t("form", {
           novalidate: "",
-          onSubmit: l[2] || (l[2] = H((k) => m("password"), ["prevent"]))
+          onSubmit: l[2] || (l[2] = H((m) => k("password"), ["prevent"]))
         }, [
           z(X, { title: "Password" }, {
             default: N(() => [
-              (i(!0), c(W, null, ce(E.value, (k) => (i(), c("div", {
-                key: k.key,
+              (i(!0), c(W, null, ce(E.value, (m) => (i(), c("div", {
+                key: m.key,
                 class: "kxp-line"
               }, [
                 t("label", {
-                  for: `${e(y)}-${k.key}`
-                }, x(k.label), 9, Ke),
+                  for: `${e(y)}-${m.key}`
+                }, x(m.label), 9, Ke),
                 z(Q, {
-                  id: `${e(y)}-${k.key}`,
-                  modelValue: e(g)[k.key],
-                  "onUpdate:modelValue": (r) => e(g)[k.key] = r,
+                  id: `${e(y)}-${m.key}`,
+                  modelValue: e(g)[m.key],
+                  "onUpdate:modelValue": (r) => e(g)[m.key] = r,
                   class: "kxp-control",
                   type: "password",
-                  autocomplete: k.autocomplete,
+                  autocomplete: m.autocomplete,
                   readonly: e(b),
                   "aria-describedby": `${e(y)}-password-error`
                 }, null, 8, ["id", "modelValue", "onUpdate:modelValue", "autocomplete", "readonly", "aria-describedby"])
@@ -405,13 +405,13 @@ const Se = { class: "kxp-page" }, Pe = {
       load: B,
       save: y
     } = ae(), C = h(() => !!(a.value.config || {}).readonly), n = S(!1), V = h(() => {
-      const k = d.value?.full_name?.trim();
-      return k ? k.split(/\s+/).map((r) => r[0]).join("").toUpperCase().slice(0, 2) : (d.value?.email || "?").charAt(0).toUpperCase();
+      const m = d.value?.full_name?.trim();
+      return m ? m.split(/\s+/).map((r) => r[0]).join("").toUpperCase().slice(0, 2) : (d.value?.email || "?").charAt(0).toUpperCase();
     });
     function E() {
       C.value || !d.value || (A(), n.value = !0);
     }
-    function m() {
+    function k() {
       n.value = !1, g.value = "";
     }
     async function v() {
@@ -421,14 +421,14 @@ const Se = { class: "kxp-page" }, Pe = {
     function _() {
       T.value = !1, p("close", void 0);
     }
-    function l(k) {
-      k.key === "Escape" && (n.value ? m() : _());
+    function l(m) {
+      m.key === "Escape" && (n.value ? k() : _());
     }
     return xe(() => {
       B(), window.addEventListener("keydown", l);
     }), ue(() => {
       window.removeEventListener("keydown", l);
-    }), (k, r) => (i(), R(e(ge), {
+    }), (m, r) => (i(), R(e(ge), {
       visible: T.value,
       modal: "",
       header: n.value ? "Edit profile" : "Profile",
@@ -536,7 +536,7 @@ const Se = { class: "kxp-page" }, Pe = {
               t("button", {
                 class: "kxp-btn kxp-btn-ghost",
                 disabled: e(b),
-                onClick: m
+                onClick: k
               }, "Cancel", 8, _t),
               t("button", {
                 class: "kxp-btn kxp-btn-primary",

@@ -13,7 +13,7 @@ class r extends a {
   }
   static get vueConfig() {
     return {
-      ...e(() => import("./index-mount-Ccp9nD5q.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Users. Reload the page to try again.", timeout: 3e4 })
+      ...e(() => import("./index-mount-CfT-skls.js").then((o) => o.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load Users. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
