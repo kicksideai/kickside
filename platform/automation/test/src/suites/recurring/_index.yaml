@@ -134,7 +134,6 @@ entries:
     meta: { type: test, suite: kickside_automation_cold_settings, timeout: 120s, comment: Automation commands complete while the Settings cache is empty. }
     source: file://cold_settings_test.lua
     method: run
-    modules: [channel, time, store]
     imports:
       test: wippy.test:test
       deletion_worker: app:deletion_test_worker

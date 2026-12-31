@@ -450,6 +450,40 @@ local function define_tests()
             test.eq(again, 1)
         end)
 
+        -- The deadline of the abandoned round's event, recorded by a fence.
+        local function fenced_expiry(id: string, key: string): string
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1) end)
+            local rows = query("SELECT expires_at FROM kickside_automation_delivery_history WHERE automation_id=$1 AND item_key=$2", { id, key })
+            test.eq(#rows, 1)
+            return tostring(rows[1].expires_at)
+        end
+        local function reservation_of(id: string, key: string): (Map, Map)
+            local row = query("SELECT envelope_json FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND item_key=$2", { id, key })[1]
+            local item = json.decode(tostring(row.envelope_json)) :: Map
+            return item, item.reservation :: Map
+        end
+
+        test.it("records the abandoned round while the Settings cache is empty", function()
+            local _, id, key = reserved_send()
+            local recorded = h.completes_uncached("fence", function(): (any, any)
+                return { expires_at = fenced_expiry(id, key) }, nil
+            end)
+            local _, reservation = reservation_of(id, key)
+            test.not_nil(reservation.history_expires_at)
+            test.eq(recorded.expires_at, reservation.history_expires_at)
+        end)
+
+        test.it("gives a reservation stored without a deadline the configured history retention", function()
+            local _, id, key = reserved_send()
+            local item, reservation = reservation_of(id, key)
+            reservation.history_expires_at = nil
+            exec("UPDATE kickside_trigger_item_ledger SET envelope_json=$1 WHERE owner_id=$2 AND item_key=$3", { h.encoded(item), id, key })
+            local configured = assert(runtime_policy.runtime())
+            local earliest = drive.utc_after(configured.history_ms)
+            local expires_at = fenced_expiry(id, key)
+            test.is_true(expires_at >= earliest and expires_at <= drive.utc_after(configured.history_ms), expires_at)
+        end)
+
         test.it("records one uncertain event and one count when a new round replaces an expired token", function()
             local _, id, key = reserved_send()
             exec("UPDATE kickside_automation_drive SET round_until=$1 WHERE automation_id=$2 AND drive_key='main'", { "2000-01-01T00:00:00Z", id })
