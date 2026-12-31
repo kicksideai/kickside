@@ -357,7 +357,7 @@ entries:
       comment: Actor-bound live engine helper for Await node execution tests.
     source: file://../../suites/engine_execution_test_seams.lua
     method: seam
-    modules: [sql, json, funcs, uuid, time, security]
+    modules: [sql, json, funcs, uuid, time, security, process]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow

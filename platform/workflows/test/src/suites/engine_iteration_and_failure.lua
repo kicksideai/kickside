@@ -155,6 +155,28 @@ local function define_tests()
             end)
         end
 
+        test.it("a cancelled run answers its waiting caller when the overseer starts it before the caller", function()
+            local id = wid()
+            apply_and_publish(id, { fn("slow", { ref = "app:engine_slow_linear" }) }, {})
+            local done = channel.new(1)
+            coroutine.spawn(function()
+                local launched, launch_err = call_as("engine-live-test", {
+                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync", overseer_first = true,
+                })
+                done:send({ launched = launched, err = launch_err })
+            end)
+            local row = wait_for_working_step(id) or {}
+            local stopped, stop_err = call_as("engine-live-test", { op = "cancel", dataflow_id = row.dataflow_id })
+            local finished = done:receive() :: Map
+            test.is_nil(stop_err)
+            test.eq((stopped :: Map).success, true, tostring((stopped :: Map).error))
+            test.is_nil(finished.err)
+            test.eq((finished.launched :: Map).success, true, tostring((finished.launched :: Map).error))
+            local result = (finished.launched :: Map).result :: Map
+            test.eq(tostring(result.status) .. " success=" .. tostring(result.success)
+                .. " pending=" .. tostring(result.pending), "cancelled success=false pending=false")
+        end)
+
         test.it("runs a for_each body and emits an ordered result array", function()
             local id = wid()
             apply_and_publish(id, {

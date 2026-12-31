@@ -43,6 +43,26 @@ local sc = engine_scaffold.new({
 local cmd = sc.cmd
 local C = sc.C
 local restore_real_engine = sc.restore_real_engine
+
+-- A client whose waiting caller reaches its activation after the overseer has
+-- reconciled it, the order a safety scan between activate and wait produces.
+local function overseer_first_client(): (any, any?)
+    local c, err = client.new()
+    if err or not c then return nil, err end
+    local wait = c.wait
+    c.wait = function(self: any, activation: any): (any?, any?)
+        process.send("dataflow.overseer", "dataflow.activation.changed", {
+            dataflow_id = activation.dataflow_id, generation = activation.generation,
+        })
+        for _ = 1, 250 do
+            if process.registry.lookup("dataflow." .. activation.dataflow_id) then return wait(self, activation) end
+            time.sleep("20ms")
+        end
+        return nil, "the overseer does not start the workflow"
+    end
+    return c, nil
+end
+
 local function seam(args: any): any
     local a = type(args) == "table" and (args :: Map) or {}
     if a.op == "workflow_component_create" then
@@ -179,11 +199,13 @@ local function seam(args: any): any
         return { success = ok == true, error = delete_err }
     elseif a.op == "launch" then
         restore_real_engine()
+        if a.overseer_first then runs._client_new = overseer_first_client end
         local result, err = runs.launch(tostring(a.workflow_id or ""), {
             version = tonumber(a.version) or 1,
             input = type(a.input) == "table" and a.input or {},
             mode = a.mode,
         })
+        restore_real_engine()
         if err then return { success = false, error = tostring(err) } end
         return { success = true, result = result }
     elseif a.op == "simulate" then
