@@ -538,7 +538,19 @@ function M.upsert_card(input: any, base: any?, inferred_capabilities: any?): (an
         dbh:release()
         return nil, "model save transaction failed: " .. tostring(txerr)
     end
-    local err = write_card(tx, card, input, now())
+    local err: any = nil
+    if input.provider_profile_id ~= nil and card.provider_profile_id ~= nil
+        and card.provider_profile_id ~= (base and base.provider_profile_id) then
+        local found, find_err = tx:query("SELECT id FROM kickside_model_provider_profiles WHERE id = $1",
+            { card.provider_profile_id })
+        if find_err then
+            err = "model save profile lookup failed: " .. tostring(find_err)
+        elseif not found or #found == 0 then
+            err = errors.new({ kind = errors.NOT_FOUND, retryable = false,
+                message = "card " .. card.name .. ": provider profile " .. tostring(card.provider_profile_id) .. " does not exist" })
+        end
+    end
+    if not err then err = write_card(tx, card, input, now()) end
     if not err then
         local _, rev_err = bump_revision(tx)
         if rev_err then err = "model save revision failed: " .. tostring(rev_err) end

@@ -36,7 +36,9 @@ local function public_reply(card: any): any
 end
 
 local function respond(card: any?, err: any?): any
-    if not card then return { success = false, error = tostring(err) } end
+    if not card then
+        return { success = false, error = type(err) == "userdata" and (err :: any):message() or tostring(err) }
+    end
     return { success = true, model = public_reply(card) }
 end
 

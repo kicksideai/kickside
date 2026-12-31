@@ -43,6 +43,64 @@ describe('model editor', () => {
     })
   })
 
+  function connected(model = {}) {
+    return mount(ModelEditor, {
+      props: {
+        model: {
+          name: 'connected', provider_id: 'first.provider', provider_model: 'connected',
+          provider_profile_id: 'first', capabilities: ['generate'], ...model,
+        },
+        profiles: [
+          { id: 'first', name: 'First', provider_id: 'first.provider' },
+          { id: 'second', name: 'Second', provider_id: 'second.provider' },
+        ] as any,
+        saving: false,
+      },
+    })
+  }
+
+  // The provider field and the saved provider and connection, after each change.
+  async function providerOf(wrapper: ReturnType<typeof connected>) {
+    if (!wrapper.find('.km-adv-body').exists()) await wrapper.find('.km-adv-toggle').trigger('click')
+    const input = wrapper.findAllComponents({ name: 'FormField' })
+      .find(item => item.props('label') === 'Provider id')!.find('input')
+    await wrapper.find('form').trigger('submit')
+    const saved = wrapper.emitted('save')!.at(-1)![0] as Record<string, unknown>
+    const element = input.element as HTMLInputElement
+    return { input, state: [element.value, element.disabled, saved.provider_id, saved.provider_profile_id] }
+  }
+
+  async function choose(wrapper: ReturnType<typeof connected>, profile: string) {
+    wrapper.findComponent({ name: 'SelectField' }).vm.$emit('update:modelValue', profile)
+    await wrapper.vm.$nextTick()
+  }
+
+  it('shows and saves the provider of the chosen connection', async () => {
+    const wrapper = connected()
+    expect((await providerOf(wrapper)).state).toEqual(['first.provider', true, 'first.provider', 'first'])
+    await choose(wrapper, 'second')
+    expect((await providerOf(wrapper)).state).toEqual(['second.provider', true, 'second.provider', 'second'])
+  })
+
+  it('shows no provider for the registry default and saves one only when it is typed', async () => {
+    const wrapper = connected()
+    await choose(wrapper, '')
+    const { input, state } = await providerOf(wrapper)
+    expect(state).toEqual(['', false, undefined, ''])
+    expect(input.attributes('placeholder')).toBe('Unknown')
+    await input.setValue('first.provider')
+    expect((await providerOf(wrapper)).state).toEqual(['first.provider', false, 'first.provider', ''])
+  })
+
+  it('shows and saves the provider of a model without a connection, and of one chosen after it is cleared', async () => {
+    const wrapper = connected({ provider_id: 'typed.provider', provider_profile_id: undefined })
+    const { input, state } = await providerOf(wrapper)
+    expect(state).toEqual(['typed.provider', false, 'typed.provider', ''])
+    await input.setValue('')
+    await choose(wrapper, 'first')
+    expect((await providerOf(wrapper)).state).toEqual(['first.provider', true, 'first.provider', 'first'])
+  })
+
   it('keeps numeric thinking effort numeric', async () => {
     const wrapper = mount(ModelEditor, {
       props: {
