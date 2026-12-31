@@ -12,7 +12,7 @@ local MAX_DESCENDANTS = 1000
 -- Placement is distinct from lifecycle ownership. Preflight the complete tree,
 -- including children hidden from the caller, before committing any delete intent.
 function M.run(parent_id: string): (boolean?, error?)
-    local deadline = time.now():add("30s")
+    local deadline = time.now():add("10m")
     local removed = 0
     local visible: {[string]: boolean} = {}
     local function blocked(id: string?, cause: any, hidden_message: string?): error
@@ -34,8 +34,8 @@ function M.run(parent_id: string): (boolean?, error?)
     end
     local function budget(id: string?): error?
         if not time.now():before(deadline) then
-            return blocked(id, "dependent deletion exceeds the 30-second request limit; delete in parts",
-                "dependent deletion exceeds the 30-second request limit; delete in parts")
+            return blocked(id, "dependent deletion exceeds the 10-minute request limit; delete in parts",
+                "dependent deletion exceeds the 10-minute request limit; delete in parts")
         end
         return nil
     end

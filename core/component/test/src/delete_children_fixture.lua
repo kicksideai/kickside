@@ -5,7 +5,7 @@ function M.reset(options)
 end
 function M.now()
     local stamp = M.clock
-    return {add = function(_, _) return stamp + 30 end, before = function(_, deadline) return stamp < deadline end}
+    return {add = function(_, _) return stamp + 600 end, before = function(_, deadline) return stamp < deadline end}
 end
 function M.sleep(_) end
 function M.validate_access(...) return true, nil end
@@ -35,7 +35,7 @@ function M.new()
     function r:order_by(...) return self end
     function r:all()
         M.reads = M.reads + 1
-        if M.options.expire_read == M.reads then M.clock = 31 end
+        if M.options.expire_read == M.reads then M.clock = 601 end
         local rows = {}
         if M.options.depth then
             local index = self.parent == "parent" and 0 or tonumber(self.parent:sub(7))
@@ -49,12 +49,12 @@ function M.new()
     end
     function r:one()
         M.reads = M.reads + 1
-        if M.options.expire_read == M.reads then M.clock = 31 end
+        if M.options.expire_read == M.reads then M.clock = 601 end
         if self.scoped and self.id == M.options.denied then
             if self.mask == 4 or not M.options.visible then return nil, nil end
         end
         if M.absent[self.id] then
-            if M.options.expire_after_removed then M.clock = 31 end
+            if M.options.expire_after_removed then M.clock = 601 end
             return nil, nil
         end
         return {component_id = self.id, access_level = 15}, nil
