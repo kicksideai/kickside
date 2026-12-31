@@ -502,6 +502,7 @@ entries:
       context: app:profile_context_fixture
       resolver: app:profile_resolver_fixture
       claude_generate: wippy.llm.claude:generate
+      catalog_policy: kickside.models.catalog:policy
       model_discovery: kickside.models.discovery:model_discovery
       reference_registry: kickside.models.discovery:reference_registry
 

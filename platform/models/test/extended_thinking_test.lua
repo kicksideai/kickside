@@ -12,6 +12,7 @@ local resolver = require("resolver")
 local claude_generate = require("claude_generate")
 local model_discovery = require("model_discovery")
 local reference_registry = require("reference_registry")
+local catalog_policy = require("catalog_policy")
 
 local CLAUDE = "wippy.llm.claude:provider"
 local OPENAI = "wippy.llm.openai:provider"
@@ -322,9 +323,11 @@ local function define_tests()
                 local metadata = saved_card(name).metadata
                 assert(models_repo.upsert_card({name = name, provider_model = "other-model"}))
                 local document = assert(models_repo.export())
+                local exported = nil
                 for _, card in ipairs(document.cards) do
-                    if card.name == name then card.metadata = metadata end
+                    if card.name == name then exported = card.metadata end
                 end
+                test.is_true(catalog_policy.same_value(exported, metadata), "the export carries the stored metadata")
                 local before = assert(models_repo.stored_revision())
                 local report = assert(models_repo.import(document))
                 test.eq(#report.cards.updated, 0)
