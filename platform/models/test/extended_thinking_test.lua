@@ -1,0 +1,173 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local test = require("test")
+local json = require("json")
+local llm = require("llm")
+local discovery_providers = require("discovery_providers")
+local models_repo = require("models_repo")
+local driver = require("driver")
+local fixture = require("fixture")
+local context = require("context")
+local resolver = require("resolver")
+local claude_generate = require("claude_generate")
+
+local CLAUDE = "wippy.llm.claude:provider"
+local OPENAI = "wippy.llm.openai:provider"
+local PROFILE = "extended-thinking-profile"
+local CARD = "extended-thinking-model"
+
+local function listed(types: any): any
+    return {
+        id = "wire-model",
+        display_name = "Wire Model",
+        capabilities = {
+            image_input = {supported = true},
+            thinking = {supported = true, types = types},
+        },
+    }
+end
+
+local ADAPTIVE_ONLY = listed({
+    adaptive = {supported = true}, disabled = {supported = true}, enabled = {supported = false},
+})
+local ADAPTIVE_AND_BUDGET = listed({
+    adaptive = {supported = true}, disabled = {supported = true}, enabled = {supported = true},
+})
+local BUDGET_ONLY = listed({
+    adaptive = {supported = false}, disabled = {supported = true}, enabled = {supported = true},
+})
+
+local function with_card(provider_id: string, discovered: any, options: any, run: () -> ())
+    assert(models_repo.create_profile({id = PROFILE, name = "Extended thinking", provider_id = provider_id,
+        api_key = "fixture-cache-secret"}))
+    local ok, err = pcall(function()
+        assert(models_repo.upsert_card({name = CARD, provider_profile_id = PROFILE, provider_id = provider_id,
+            provider_model = "wire-model", capabilities = {"generate"}, options = options, source = "discovered",
+            metadata = {discovered = discovered}, enabled = true}))
+        run()
+    end)
+    local _, delete_err = models_repo.delete_profile(PROFILE)
+    test.is_nil(delete_err, tostring(delete_err))
+    assert(ok, tostring(err))
+end
+
+-- The body the vendor receives for a call of the saved card, through the resolver,
+-- the llm library, the managed driver and the vendor driver.
+local function request_body(call_options: any): any
+    local client = claude_generate._client
+    local saved_open, saved_context = fixture.open, context.context
+    local saved_ctx, saved_env, saved_http = client._ctx, client._env, client._http_client
+    local saved_providers = llm._providers
+    local sent = nil
+    local ok, err = pcall(function()
+        llm._providers = setmetatable({
+            open = function(_, route_context)
+                context.context = route_context
+                return {generate = function(_, request) return driver.generate(request) end}
+            end,
+        }, {__index = discovery_providers})
+        fixture.open = function(_, driver_context)
+            return {generate = function(_, request)
+                client._ctx = {all = function() return driver_context end}
+                client._env = {get = function() return nil end}
+                client._http_client = {post = function(_, request_options)
+                    sent = json.decode(request_options.body)
+                    return {status_code = 200, headers = {}, body = json.encode({
+                        id = "msg", type = "message", role = "assistant", model = "wire-model",
+                        content = {{type = "text", text = "ok"}}, stop_reason = "end_turn",
+                        usage = {input_tokens = 1, output_tokens = 1},
+                    })}
+                end}
+                return claude_generate.handler(request)
+            end}
+        end
+        local options = {model = CARD}
+        for key, value in pairs(call_options) do options[key] = value end
+        local response, call_err = llm.generate("hello", options)
+        test.is_nil(call_err, tostring(call_err))
+        test.not_nil(response)
+    end)
+    fixture.open, context.context = saved_open, saved_context
+    client._ctx, client._env, client._http_client = saved_ctx, saved_env, saved_http
+    llm._providers = saved_providers
+    assert(ok, tostring(err))
+    return assert(sent, "no request was sent")
+end
+
+local function define_tests()
+    test.describe("Extended thinking on discovered models", function()
+        test.it("asks a model that takes no budget to think adaptively and return the text", function()
+            with_card(CLAUDE, ADAPTIVE_ONLY, {}, function()
+                local body = request_body({thinking_effort = 50})
+                test.eq(body.thinking.type, "adaptive")
+                test.is_nil(body.thinking.budget_tokens)
+                test.eq(body.thinking.display, "summarized")
+                test.eq(body.output_config.effort, "medium")
+            end)
+        end)
+
+        test.it("sends the same request without thinking whatever the model declares", function()
+            local bodies = {}
+            for index, discovered in ipairs({{id = "wire-model"}, ADAPTIVE_ONLY, BUDGET_ONLY}) do
+                with_card(CLAUDE, discovered, {}, function()
+                    bodies[index] = json.encode(request_body({}))
+                end)
+            end
+            test.is_nil(json.decode(bodies[1]).thinking)
+            test.eq(bodies[2], bodies[1])
+            test.eq(bodies[3], bodies[1])
+        end)
+
+        for name, discovered in pairs({
+            ["takes a budget only"] = BUDGET_ONLY,
+            ["takes a budget and adaptive thinking"] = ADAPTIVE_AND_BUDGET,
+            ["declares no thinking types"] = {id = "wire-model"},
+        }) do
+            test.it("keeps budget thinking for a model that " .. name, function()
+                with_card(CLAUDE, discovered, {}, function()
+                    local body = request_body({thinking_effort = 50})
+                    test.eq(body.thinking.type, "enabled")
+                    test.eq(type(body.thinking.budget_tokens), "number")
+                    test.is_nil(body.thinking.display)
+                    test.is_nil(body.output_config)
+                end)
+            end)
+        end
+
+        test.it("keeps the display the card or the call sets", function()
+            with_card(CLAUDE, ADAPTIVE_ONLY, {thinking_display = "omitted"}, function()
+                test.eq(request_body({thinking_effort = 50}).thinking.display, "omitted")
+            end)
+            with_card(CLAUDE, ADAPTIVE_ONLY, {}, function()
+                test.eq(request_body({thinking_effort = 50, thinking_display = "omitted"}).thinking.display, "omitted")
+            end)
+        end)
+
+        test.it("ignores what discovery declared for another model than the card calls", function()
+            local other = listed(ADAPTIVE_ONLY.capabilities.thinking.types)
+            other.id = "other-model"
+            with_card(CLAUDE, other, {}, function()
+                test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+            end)
+        end)
+
+        test.it("leaves the saved card and other providers' routes as they are", function()
+            with_card(CLAUDE, ADAPTIVE_ONLY, {temperature = 1}, function()
+                assert(resolver.resolve({model = CARD}))
+                local saved = assert(models_repo.list_card_overlays())
+                for _, card in ipairs(saved) do
+                    if card.name == CARD then
+                        test.eq(json.encode(card.providers[1].options), json.encode({temperature = 1}))
+                        test.is_nil(card.providers[1].thinking)
+                    end
+                end
+            end)
+            with_card(OPENAI, ADAPTIVE_ONLY, {}, function()
+                local route = assert(resolver.resolve({model = CARD})).providers[1]
+                test.is_nil(route.thinking)
+                test.is_nil(route.options.thinking_display)
+            end)
+        end)
+    end)
+end
+
+return {run = test.run_cases(define_tests)}
