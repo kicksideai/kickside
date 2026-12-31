@@ -66,7 +66,7 @@ entries:
     method: run
     modules: [uuid, funcs, security, ctx, sql, registry, json]
     imports: &completion_live_imports
-      dataflow: userspace.dataflow:client
+      caller_first: app:caller_first_client
       exec_api: kickside.workflows.api:exec_api
       test: wippy.test:test
       component: kickside.component:component

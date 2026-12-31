@@ -335,6 +335,7 @@ entries:
       admission: kickside.workflows.runs:admission
       maintenance: kickside.workflows.runs:maintenance
       client: userspace.dataflow:client
+      caller_first: app:caller_first_client
       run_state: kickside.workflows.runs:runs_state
       runs: app:runs_fixture
       store: kickside.workflows.store:store
