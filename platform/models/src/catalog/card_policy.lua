@@ -3,6 +3,7 @@ local registry_models = require("registry_models")
 local models_types = require("models_types")
 local policy = require("catalog_policy")
 local mapper = require("model_mapper")
+local provider_registry = require("provider_registry")
 
 local M = {}
 
@@ -171,7 +172,8 @@ local function route_facts(card: any, by_name: { [string]: any }): any?
     local kept = by_name[mapper.public_name(tostring(profile_id), route.provider_model)]
     if kept and describes(kept.metadata) then return kept.metadata end
     local item = own.discovered
-    if describes(own) and type(item) == "table" and mapper.provider_model_id(item) == route.provider_model then
+    if describes(own) and type(item) == "table"
+        and mapper.model_id(provider_registry.adapter_for(route.id), item) == route.provider_model then
         return own
     end
     return nil

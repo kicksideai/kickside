@@ -115,7 +115,7 @@ function M.discover(profile_id: string): (any?, any?, any?)
     end
     for _, item in ipairs(rows or {}) do
         local provider_id = tostring(profile.provider_id)
-        local provider_model = adapter.model_id and adapter.model_id(item) or mapper.provider_model_id(item)
+        local provider_model = mapper.model_id(adapter, item)
         if provider_model then
             local capabilities = mapper.capabilities(adapter, provider_model, item, profile)
             local classes = mapper.infer_classes(provider_model, capabilities, item)
@@ -217,8 +217,7 @@ function M.served(profile_id: string): ({ string }?, any?, any?)
     local out: { string } = {}
     for _, item in ipairs(rows or {}) do
         if type(item) ~= "table" then return nil, "provider returned an invalid model row" end
-        local model_id = adapter.model_id or mapper.provider_model_id
-        local provider_model = model_id(item)
+        local provider_model = mapper.model_id(adapter, item)
         if type(provider_model) ~= "string" or provider_model == "" then return nil, "provider returned an invalid model ID" end
         out[#out + 1] = provider_model
     end

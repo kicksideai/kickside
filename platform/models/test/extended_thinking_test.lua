@@ -15,6 +15,7 @@ local reference_registry = require("reference_registry")
 
 local CLAUDE = "wippy.llm.claude:provider"
 local OPENAI = "wippy.llm.openai:provider"
+local GEMINI = "wippy.llm.google.generative_ai:provider"
 local PROFILE = "extended-thinking-profile"
 local OTHER_PROFILE = "extended-thinking-other-profile"
 local CARD = "extended-thinking-model"
@@ -390,6 +391,14 @@ local function define_tests()
                     test.eq(#report.cards.updated, 1)
                     assert_calls(CLAUDE)
                 end)
+            end)
+        end)
+
+        test.it("keeps the advertised limits of a Gemini card under a name of its own", function()
+            with_card(GEMINI, {name = "models/wire-model", inputTokenLimit = 1048576, outputTokenLimit = 65536}, {}, function()
+                local card = saved_card()
+                test.eq(card.max_tokens, 1048576)
+                test.eq(card.output_tokens, 65536)
             end)
         end)
 
