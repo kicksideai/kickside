@@ -190,7 +190,7 @@ describe('the data of the selected step of a test run', () => {
   it('is read once per status and keeps the newest answer', async () => {
     const answers: Array<(rows: Rows) => void> = []
     vi.mocked(getRunNodeData).mockReset().mockImplementation(() => new Promise((resolve) => { answers.push(resolve) }))
-    vi.mocked(getRun).mockResolvedValue(step('running'))
+    vi.mocked(getRun).mockImplementation(async () => step('running'))
     const model = await openCanvas(1440)
     await model.runSimulate()
     model.select('node', 'work')
@@ -199,7 +199,7 @@ describe('the data of the selected step of a test run', () => {
     await refresh()
     expect(answers).toHaveLength(1)
 
-    vi.mocked(getRun).mockResolvedValue(step('completed'))
+    vi.mocked(getRun).mockImplementation(async () => step('completed'))
     await refresh()
     expect(answers).toHaveLength(2)
     answers[1](output('done'))
