@@ -9,6 +9,7 @@ local committed_error = require("committed_error")
 local VALIDATION_ERRORS = {
     INVALID_REQUEST = "Invalid request: must be a table",
     MISSING_COMPONENT_ID = "component_id is required and must be a non-empty string",
+    INVALID_EXPECTED_ANCESTOR = "expected_ancestor must be a non-empty string when provided",
     INVALID_CHILD_POLICY = "child_policy must be reparent_root when provided",
     NO_ACTOR = "No authenticated actor found",
     NO_SCOPE = "No security scope found",
@@ -50,6 +51,10 @@ local function handle(request_dto: any): any
         return envelope.fail(VALIDATION_ERRORS.INVALID_CHILD_POLICY, errors.INVALID)
     end
     if child_policy == "" then child_policy = nil end
+    local expected_ancestor = request_dto.expected_ancestor
+    if expected_ancestor ~= nil and (type(expected_ancestor) ~= "string" or expected_ancestor == "") then
+        return envelope.fail(VALIDATION_ERRORS.INVALID_EXPECTED_ANCESTOR, errors.INVALID)
+    end
     local delete_options = request_dto.delete_options
     if delete_options ~= nil and type(delete_options) ~= "table" then
         return envelope.fail("delete_options must be an object", errors.INVALID)
@@ -93,7 +98,8 @@ local function handle(request_dto: any): any
     -- retry with reparent_root) without restoring already-cleaned state. Past the
     -- gates the delete mark is committed: the component fence refuses consumer
     -- writes from here on.
-    local preflight_ok, preflight_step, preflight_err, _, job_id = teardown.begin_delete(component_id, user_id, child_policy, delete_options)
+    local preflight_ok, preflight_step, preflight_err, _, job_id = teardown.begin_delete(component_id, user_id, child_policy, delete_options,
+        nil, expected_ancestor)
     if not preflight_ok then
         if preflight_step == "access" and not preflight_err then
             return envelope.fail(DATABASE_ERRORS.ACCESS_DENIED, errors.PERMISSION_DENIED)

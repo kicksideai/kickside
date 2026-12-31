@@ -46,10 +46,6 @@ function M.run(parent_id: string): (boolean?, error?)
     local actor, _, identity_err = context_policy.current_runtime_identity()
     if identity_err then return nil, identity_err end
     local user_id = (actor :: any):id()
-    local root, root_err = reader.new():with_components(parent_id):include_options({meta = false, placement = true}):one()
-    if root_err then return nil, blocked(nil, root_err) end
-    local root_path = root and root.path
-    if not root_path then return nil, blocked(nil, "the component has no place in the tree") end
     local order: {string} = {parent_id}
     local index = 1
     -- Parents precede descendants in this worklist; reverse order deletes every
@@ -98,14 +94,14 @@ function M.run(parent_id: string): (boolean?, error?)
         local id = order[position]
         expired = budget(id)
         if expired then return nil, expired end
-        -- The preflight list ages while its components are deleted one by one.
-        local placed, placed_err = reader.new():with_components(id):with_path_prefix(root_path):include_options({meta = false}):one()
-        if placed_err then return nil, blocked(id, placed_err) end
-        if not placed then return nil, blocked(id, "it is no longer under the component being deleted") end
-        expired = budget(id)
-        if expired then return nil, expired end
-        local result, delete_err = (svc :: any):delete({component_id = id})
+        local result, delete_err = (svc :: any):delete({component_id = id, expected_ancestor = parent_id})
         local result_err = delete_err or envelope.error_of(result, "delete child")
+        if result_err and (errors.is(result_err, errors.PERMISSION_DENIED)
+            or (result_err:details() or {}).code == "component_outside_tree") then
+            -- A move or a changed grant may have ended the caller's READ too, so the component stays unnamed.
+            visible[id] = nil
+            return nil, blocked(id, result_err, "a component has left this knowledge base or your access to it has changed")
+        end
         if result_err then return nil, blocked(id, result_err) end
         -- Normal deletion owns teardown and its lease. Observe its result rather
         -- than invoking the provider or deletion worker from this request frame.

@@ -13,6 +13,14 @@ function M.validate_access(...) return true, nil end
 function M.current_runtime_identity() return {id = function() return "caller" end}, {}, nil end
 function M.get_component_service()
     return {delete = function(_, args)
+        assert(args.expected_ancestor == "parent")
+        if args.component_id == M.options.revoked then
+            return {success = false, error = "Component not found or insufficient access to delete", kind = errors.PERMISSION_DENIED}, nil
+        end
+        if args.component_id == M.options.moved then
+            return {success = false, error = "component is outside the expected tree", kind = errors.CONFLICT, retryable = true,
+                details = {code = "component_outside_tree"}}, nil
+        end
         M.deleted[#M.deleted + 1] = args.component_id
         if args.component_id == M.options.fail then return nil, errors.new({message = "teardown refuses", kind = errors.CONFLICT, retryable = false, details = {code = "fixture_delete_refused"}}) end
         if not M.options.active then M.absent[args.component_id] = true end
@@ -30,7 +38,6 @@ function M.new()
     function r:with_parent(id) self.parent = id; return self end
     function r:with_components(id) self.id = id; return self end
     function r:with_access_mask(mask) self.mask = mask; return self end
-    function r:with_path_prefix(path) self.path = path; return self end
     function r:limit(size, offset) self.size, self.offset = size, offset or 0; return self end
     function r:with_user(_) self.scoped = true; return self end
     function r:include_options(_) return self end
@@ -59,8 +66,7 @@ function M.new()
             if M.options.expire_after_removed then M.clock = M.options.expire_after_removed end
             return nil, nil
         end
-        if self.path and self.id == M.options.moved then return nil, nil end
-        return {component_id = self.id, access_level = 15, path = "/" .. self.id .. "/"}, nil
+        return {component_id = self.id, access_level = 15}, nil
     end
     return r
 end

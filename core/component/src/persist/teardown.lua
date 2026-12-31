@@ -245,7 +245,7 @@ end
 -- Admit the provider before opening the Component write transaction. The
 -- locked owner check precedes the delete mark and any Jobs enrollment.
 function M.begin_delete(component_id: string, gate_user_id: string?, child_policy: string?, delete_options: any?,
-        expected_owner: string?): (boolean, string?, any, boolean?, string?)
+        expected_owner: string?, expected_ancestor: string?): (boolean, string?, any, boolean?, string?)
     local db, db_err = sql.get(ops.db_id())
     if db_err then return false, "connect", db_err end
     -- Implementation storage may share SQLite's single application connection.
@@ -309,6 +309,15 @@ function M.begin_delete(component_id: string, gate_user_id: string?, child_polic
     local tree_err = placement.lock_tree(tx)
     if tree_err then
         return false, "delete", abort_transaction(db, tx, tree_err)
+    end
+
+    if expected_ancestor ~= nil then
+        local inside, inside_err = placement.is_self_or_descendant(tx, expected_ancestor, component_id)
+        if inside_err then return false, "delete", abort_transaction(db, tx, inside_err) end
+        if not inside then
+            return false, "delete", abort_transaction(db, tx, errors.new({kind = errors.CONFLICT, retryable = true,
+                message = "component is outside the expected tree", details = {code = "component_outside_tree"}}))
+        end
     end
 
     if gate_user_id ~= nil then
