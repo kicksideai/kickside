@@ -133,9 +133,9 @@ local function with_other_profile(run: () -> ())
     assert(ok, tostring(err))
 end
 
-local function saved_card(): any
+local function saved_card(name: string?): any
     for _, card in ipairs(assert(models_repo.list_card_overlays())) do
-        if card.name == CARD then return card end
+        if card.name == (name or CARD) then return card end
     end
     error("the card is not stored")
 end
@@ -279,11 +279,63 @@ local function define_tests()
                     test.eq(table.concat(card.capabilities, ","), "generate,vision")
                     test.eq(card.providers[1].options.temperature, 1)
                     test.eq(card.metadata.note, "kept")
-                    test.eq(card.metadata.discovery_profile_id, OTHER_PROFILE)
+                    test.eq(card.metadata.discovery_profile_id, PROFILE)
                     local thinking = request_body({thinking_effort = 50}).thinking
                     test.eq(thinking.type, "adaptive")
                     test.eq(thinking.display, "omitted")
                 end)
+            end)
+        end)
+
+        -- Two discovered models of one profile with different thinking and limits.
+        local function with_discovered_pair(run: (string) -> ())
+            with_card(CLAUDE, BUDGET_ONLY, {}, function()
+                local adaptive = listed(ADAPTIVE_ONLY.capabilities.thinking.types)
+                adaptive.context_length = 200000
+                local budget = listed(BUDGET_ONLY.capabilities.thinking.types)
+                budget.id, budget.context_length = "other-model", 100000
+                discover(PROFILE, {adaptive, budget})
+                run(PROFILE .. "/wire-model")
+            end)
+        end
+
+        test.it("returns to the first model's thinking and limits when a discovered card is changed back", function()
+            with_discovered_pair(function(name)
+                local call = {model = name, thinking_effort = 50}
+                test.eq(request_body(call).thinking.type, "adaptive")
+                assert(models_repo.upsert_card({name = name, provider_model = "other-model"}))
+                test.eq(request_body(call).thinking.type, "enabled")
+                test.eq(saved_card(name).max_tokens, 100000)
+                assert(models_repo.upsert_card({name = name, title = "Renamed"}))
+                assert(models_repo.upsert_card({name = name, provider_model = "wire-model"}))
+                test.eq(request_body(call).thinking.type, "adaptive")
+                test.eq(saved_card(name).max_tokens, 200000)
+            end)
+        end)
+
+        test.it("writes nothing when an unchanged document with a moved card is imported", function()
+            with_discovered_pair(function(name)
+                local metadata = saved_card(name).metadata
+                assert(models_repo.upsert_card({name = name, provider_model = "other-model"}))
+                local document = assert(models_repo.export())
+                for _, card in ipairs(document.cards) do
+                    if card.name == name then card.metadata = metadata end
+                end
+                local before = assert(models_repo.stored_revision())
+                local report = assert(models_repo.import(document))
+                test.eq(#report.cards.updated, 0)
+                test.eq(#report.cards.created, 0)
+                test.eq(#report.profiles.updated, 0)
+                test.eq(assert(models_repo.stored_revision()), before)
+            end)
+        end)
+
+        test.it("takes no limit of the former model for a model discovery has not described", function()
+            with_discovered_pair(function(name)
+                assert(models_repo.upsert_card({name = name, provider_model = "unlisted-model"}))
+                test.is_nil(saved_card(name).max_tokens)
+                assert(models_repo.upsert_card({name = name, max_tokens = 5000}))
+                test.eq(saved_card(name).max_tokens, 5000)
             end)
         end)
 
