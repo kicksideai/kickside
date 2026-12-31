@@ -795,23 +795,22 @@ onMounted(() => { void seedLatestRun() })
 // Edit-mode Input/Output tab hydration from the latest run's real recorded step data.
 const latestNodeIO = ref<Record<string, { input?: unknown; output?: unknown }>>({})
 let latestNodeIORead = 0
+let latestNodeIOShown = 0
 
 watch([() => props.workflowId, () => latestRun.value?.run_id], () => { latestNodeIO.value = {} })
 
-// The selected step's data is read when the step, the run or the step's status changes. The
-// newest read wins, whatever order the answers arrive in.
-watch([
-  () => selectedNode.value?.id,
-  () => latestRun.value?.run_id,
-  () => !!viewingRun.value,
-  () => (selectedNode.value ? runState.value.node[selectedNode.value.id] : undefined),
-] as const, async ([nodeId, runId, isViewing]) => {
-  const read = ++latestNodeIORead
+// The selected step's data is read when the step changes and with every read of the run. An
+// answer older than the one shown, or of another workflow or run, changes nothing.
+watch([() => selectedNode.value?.id, latestRun, () => !!viewingRun.value] as const, async ([nodeId, run, isViewing]) => {
+  const runId = run?.run_id
   if (!nodeId || !runId || isViewing) return
+  const workflowId = props.workflowId
+  const read = ++latestNodeIORead
   const key = `${runId}:${nodeId}`
   try {
-    const rows = await getRunNodeData(props.workflowId, runId, nodeId)
-    if (read !== latestNodeIORead) return
+    const rows = await getRunNodeData(workflowId, runId, nodeId)
+    if (read < latestNodeIOShown || workflowId !== props.workflowId || runId !== latestRun.value?.run_id) return
+    latestNodeIOShown = read
     const inspected = buildNodeInspection(rows)
     latestNodeIO.value = {
       ...latestNodeIO.value,

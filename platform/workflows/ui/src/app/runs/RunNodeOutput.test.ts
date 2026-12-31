@@ -109,3 +109,21 @@ it('keeps the open step data while the run is read again, and reads it when the 
   await flushPromises()
   expect(getRunNodeData).toHaveBeenCalledTimes(2)
 })
+
+it('keeps the data of the open step when the read of an earlier step fails late', async () => {
+  let fail!: (cause: Error) => void
+  let answer!: (rows: Awaited<ReturnType<typeof getRunNodeData>>) => void
+  vi.mocked(getRunNodeData)
+    .mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject }))
+    .mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  await open(run(), node('flow'))
+  await wrapper!.setProps({ node: node('finish') })
+  const loading = wrapper!.html()
+  fail(new Error('late'))
+  await flushPromises()
+  expect(wrapper!.html()).toBe(loading)
+  answer([{ data_id: 'd1', node_id: 'n2', type: 'node.output', content: { greeting: 'kept' } }])
+  await flushPromises()
+  expect(wrapper!.text()).toContain('kept')
+  expect(wrapper!.text()).not.toContain('Couldn’t load')
+})

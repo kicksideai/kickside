@@ -91,8 +91,8 @@ async function load() {
   toolTitles.value = {}
   loadError.value = ''
   const node = props.node
+  loading.value = !!node
   if (!node) return
-  loading.value = true
   try {
     const rows = await getRunNodeData(props.workflowId, props.run.run_id, node.id)
     const next = buildNodeInspection(rows, {
@@ -103,9 +103,9 @@ async function load() {
     inspection.value = next
     void loadToolTitles(next.agentActions, generation)
   } catch {
-    loadError.value = 'Couldn’t load this step’s data.'
+    if (generation === loadGeneration) loadError.value = 'Couldn’t load this step’s data.'
   } finally {
-    loading.value = false
+    if (generation === loadGeneration) loading.value = false
   }
 }
 watch([() => props.run.run_id, () => props.node?.id, () => props.nodeStatus], load, { immediate: true })

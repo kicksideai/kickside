@@ -175,40 +175,55 @@ describe('a run named by the route', () => {
   })
 })
 
-describe('the data of the selected step of a test run', () => {
-  const step = (status: string) => ({
-    run: { ...RUN, run_id: 'run-5', status: 'running' },
-    nodes: [{ engine_node_id: 'n-1', def_node_id: 'work', type: 'func', status, title: 'Work' }],
-  }) as unknown as Awaited<ReturnType<typeof getRun>>
+describe('the output of the selected step of a test run', () => {
   type Rows = Awaited<ReturnType<typeof getRunNodeData>>
   const output = (text: string) => [{ type: 'node.output', content: { text } }] as unknown as Rows
+  let answers: Array<(rows: Rows) => void>
   const refresh = async () => {
     for (const [topic, handler] of vi.mocked(on).mock.calls) if (topic === '@reconnect') (handler as () => void)()
     await flushPromises()
   }
-
-  it('is read once per status and keeps the newest answer', async () => {
-    const answers: Array<(rows: Rows) => void> = []
+  async function runningStep(): Promise<Model> {
+    answers = []
     vi.mocked(getRunNodeData).mockReset().mockImplementation(() => new Promise((resolve) => { answers.push(resolve) }))
-    vi.mocked(getRun).mockImplementation(async () => step('running'))
+    vi.mocked(getRun).mockImplementation(async () => ({
+      run: { ...RUN, run_id: 'run-5', status: 'running' },
+      nodes: [{ engine_node_id: 'n-1', def_node_id: 'work', type: 'func', status: 'running', title: 'Work' }],
+    }) as unknown as Awaited<ReturnType<typeof getRun>>)
     const model = await openCanvas(1440)
     await model.runSimulate()
     model.select('node', 'work')
     await flushPromises()
-    expect(answers).toHaveLength(1)
-    await refresh()
-    expect(answers).toHaveLength(1)
+    return model
+  }
+  async function reply(read: number, text: string) {
+    answers[read](output(text))
+    await flushPromises()
+  }
 
-    vi.mocked(getRun).mockImplementation(async () => step('completed'))
+  it('grows while the step keeps running, and a late older answer does not replace it', async () => {
+    const model = await runningStep()
+    await reply(0, 'first')
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'first' })
     await refresh()
-    expect(answers).toHaveLength(2)
-    answers[1](output('done'))
-    await flushPromises()
-    answers[0]([])
-    await flushPromises()
-    expect(model.selectedNodeLatestOutput).toEqual({ text: 'done' })
     await refresh()
-    expect(model.selectedNodeLatestOutput).toEqual({ text: 'done' })
-    expect(answers).toHaveLength(2)
+    await refresh()
+    expect(answers).toHaveLength(4)
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'first' })
+    await reply(1, 'second')
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'second' })
+    await reply(3, 'fourth')
+    await reply(2, 'third')
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'fourth' })
+  })
+
+  it('takes no answer asked for under another workflow', async () => {
+    const model = await runningStep()
+    await wrapper.setProps({ workflowId: 'wf-restored' })
+    await flushPromises()
+    await reply(0, 'other workflow')
+    model.select('node', 'work')
+    await flushPromises()
+    expect(model.selectedNodeLatestOutput).toBeUndefined()
   })
 })
