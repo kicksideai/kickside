@@ -16,7 +16,7 @@ local projections = require("projections")
 local pin = require("pin")
 local receipts = require("receipts")
 
-type Subject = { threads: { string }, args: table, stored: integer, saved: (table) -> (), rows: () -> integer }
+type Subject = { threads: { string }, args: table, held: integer, stored: integer, saved: (table) -> (), rows: () -> integer }
 
 local AGED = "2000-01-01T00:00:00Z"
 
@@ -90,14 +90,14 @@ local function assert_unnotified(mailbox: any): ()
     test.is_true(channel.select({mailbox:case_receive(), default = true}).default, "no notification reaches the service")
 end
 
-local function held(operation: string, prepare: (sql.DB, string) -> table): (sql.DB) -> Subject
+local function held(operation: string, prepare: (sql.DB, string) -> table, saved: ((table) -> ())?): (sql.DB) -> Subject
     return function(db: sql.DB): Subject
         local id = make_thread(db, {AGED, AGED, AGED})
         local prepared = prepare(db, id)
-        return {threads = {id}, stored = 3, args = {operation = operation, thread_id = id,
+        return {threads = {id}, held = 3, stored = 3, args = {operation = operation, thread_id = id,
             pin_generation = prepared.pin_generation, projection_id = prepared.projection_id,
             cursor_id = prepared.cursor_id, job_id = prepared.job_id},
-            saved = function(result: table): () test.not_nil(result) end,
+            saved = saved or function(result: table): () test.not_nil(result) end,
             rows = function(): integer return events(db, id) end}
     end
 end
@@ -113,7 +113,7 @@ local function receipt(state: string, stored: integer): (sql.DB) -> Subject
             payload_hash = "hash", created_at = AGED, owner_locator = {kind = "test", id = sink}})
         test.is_nil(reserve_err, tostring(reserve_err))
         assert(tx:commit())
-        return {threads = {make_thread(db, {})}, stored = stored,
+        return {threads = {make_thread(db, {})}, held = 1, stored = stored,
             args = {operation = "receipt", sink_id = sink, state = state},
             saved = function(result: table): ()
                 test.eq(result.state, state == "settled_committed" and "committed" or "absent")
@@ -133,10 +133,10 @@ local cases: { { name: string, prepare: (sql.DB) -> Subject } } = {
     {name = "policy", prepare = held("policy", function(db: sql.DB, id: string): table
         assert(retention_repo.upsert(db, id, {enabled = false}))
         return {}
-    end)},
+    end, function(result: table): () test.eq(result.event_hot_retention_days, 1) end)},
     {name = "append", prepare = function(db: sql.DB): Subject
         local id = make_thread(db, {})
-        return {threads = {id}, stored = 1, args = {operation = "append", thread_id = id,
+        return {threads = {id}, held = 0, stored = 1, args = {operation = "append", thread_id = id,
             events = {{type = "test:event", body_json = "{}", created_at = AGED}}},
             saved = function(result: table): () test.eq(result.inserted, 1) end,
             rows = function(): integer return events(db, id) end}
@@ -145,7 +145,7 @@ local cases: { { name: string, prepare: (sql.DB) -> Subject } } = {
         local source, subscriber = make_thread(db, {}), make_thread(db, {})
         execute(db, "INSERT INTO kickside_projection (id,thread_id,kind,body) VALUES ($1,$2,'committed-change',$3)",
             {uuid.v7(), source, '{"drop_notify":{"thread_id":"' .. subscriber .. '","type":"test:dropped"}}'})
-        return {threads = {subscriber}, stored = 1, args = {operation = "teardown", source_id = source},
+        return {threads = {subscriber}, held = 0, stored = 1, args = {operation = "teardown", source_id = source},
             saved = function(result: table): ()
                 test.is_true(result.purged)
                 test.eq(result.notified[1], subscriber)
@@ -182,6 +182,7 @@ local function define_tests()
                     waits = waits + 1
                     if waits > 1 then return nil end
                     test.eq(delay, 60001, "another thread's event arms the timer")
+                    test.eq(subject.rows(), subject.held, "the boot pass keeps the held rows")
                     local result, err = commit(subject.args)
                     test.is_nil(err, tostring(err))
                     subject.saved(result)
@@ -204,6 +205,7 @@ local function define_tests()
                     waits = waits + 1
                     if waits > 1 then return nil end
                     test.is_nil(delay, "the idle service arms no timer")
+                    test.eq(subject.rows(), subject.held, "the boot pass keeps the held rows")
                     local result, err = commit(subject.args)
                     test.is_nil(err, tostring(err))
                     subject.saved(result)
@@ -250,15 +252,27 @@ local function define_tests()
             local db = assert(sql.get("app:db"))
             local id = make_thread(db, {AGED, AGED, AGED})
             local generation = lower(db, id)
+            local other = make_thread(db, {})
+            local waits = 0
             serve({id}, function(_delay: integer?, mailbox: any): any
-                local result, err = commit({operation = "pin_release", thread_id = id, pin_generation = generation + 1})
-                test.is_nil(result)
-                test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
-                assert_unnotified(mailbox)
-                return nil
+                waits = waits + 1
+                if waits == 1 then
+                    local result, err = commit({operation = "pin_release", thread_id = id, pin_generation = generation + 1})
+                    test.is_nil(result)
+                    test.is_true(errors.is(err, errors.CONFLICT), tostring(err))
+                    assert_unnotified(mailbox)
+                    assert(retention_repo.upsert(db, other, {event_hot_retention_days = 1}))
+                    return fixture.receive_wake(mailbox)
+                end
+                if waits > 2 then return nil end
+                test.eq(events(db, id), 3)
+                test.eq(assert(pin.read(db, id, "consumer")).cursor_seq, 0)
+                assert(pin.pin_release(db, {thread_id = id, consumer_key = "consumer",
+                    expected_pin_generation = generation, terminal_op_id = "terminal"}))
+                return fixture.receive_wake(mailbox)
             end)
-            test.eq(events(db, id), 3)
-            test.eq(assert(pin.read(db, id, "consumer")).cursor_seq, 0)
+            test.eq(waits, 3)
+            test.eq(events(db, id), 0)
             db:release()
         end)
     end)
