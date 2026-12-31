@@ -248,10 +248,12 @@ local function start_compiled(workflow_id: string, opts: Map): (Map?, any?)
                     result.error_details = exec.error_details
                 end
             else
-                result.success = exec.success == true
+                local stopped = terminal == types.RUN_STATUS.CANCELLED or terminal == types.RUN_STATUS.TERMINATED
+                result.success = exec.success == true and not stopped
                 result.pending = false
                 result.passivated = false
-                result.status = result.success and types.RUN_STATUS.COMPLETED or types.RUN_STATUS.FAILED
+                result.status = stopped and terminal
+                    or (result.success and types.RUN_STATUS.COMPLETED or types.RUN_STATUS.FAILED)
                 result.data = exec.data
                 result.error = exec.error
                 result.error_details = exec.error_details

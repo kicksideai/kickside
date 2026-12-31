@@ -332,11 +332,11 @@ export function useModulesPage() {
     installTarget.value = null
   }
 
-  // The dialog owns the install; the page just refreshes its lists + open detail.
+  // The dialog owns the install; the page closes it and refreshes its lists. The open detail
+  // follows the local inventory, which does not wait for the remote catalog.
   async function onInstallChanged() {
-    await refreshAll()
-    await refreshSelectedDetail()
     closeInstallDialog()
+    await Promise.all([loadInstalled().then(refreshSelectedDetail), loadCatalog()])
   }
 
 
