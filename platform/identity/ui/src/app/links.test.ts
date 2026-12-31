@@ -39,7 +39,7 @@ it('fills the page without a dialog', async () => {
   const page = await render()
   expect(document.querySelector('[role=dialog]')).toBeNull()
   expect(page.findAll('h2').map(item => item.text())).toEqual(['Link an account', 'Your linked accounts'])
-  expect(page.text()).toContain('Linked January 5, 2026')
+  expect(page.get('.ks-item-sub').text()).toBe('42 · linked January 5, 2026')
 })
 
 it.each([

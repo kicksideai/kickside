@@ -163,8 +163,8 @@ useHostVisibilityRefresh(async () => {
         <div v-for="l in links" :key="keyOf(l)" class="ks-item">
           <span class="ks-provider">{{ l.provider }}</span>
           <div class="ks-item-main">
-            <span class="ks-item-name" :title="l.external_id">{{ l.display_name || l.external_id }}</span>
-            <span v-if="linkedOn(l)" class="ks-item-sub">Linked {{ linkedOn(l) }}</span>
+            <span class="ks-item-name">{{ l.display_name || l.external_id }}</span>
+            <span class="ks-item-sub">{{ l.external_id }}<template v-if="linkedOn(l)"> · linked {{ linkedOn(l) }}</template></span>
           </div>
           <Button
             type="button"
