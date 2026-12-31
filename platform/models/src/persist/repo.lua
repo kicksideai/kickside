@@ -94,6 +94,7 @@ local function read_snapshot(exec: Executor): (any?, any?, any?)
         if card_err then return nil, card_err end
         table.insert(cards, card)
     end
+    card_policy.apply_limits(cards)
 
     return { revision = revision, profiles = profiles, cards = cards }, nil, profiles_by_id
 end
@@ -734,6 +735,7 @@ function M.import(doc: any): (any?, any?)
             if profile_provider == nil then
                 return fail("card " .. name .. ": provider profile " .. tostring(card.provider_profile_id) .. " does not exist")
             end
+            if item.provider_id == nil then card.provider_id = profile_provider end
             if profile_provider ~= card.provider_id then
                 return fail("card " .. name .. ": provider " .. tostring(card.provider_id) .. " does not match its profile's provider " .. profile_provider)
             end

@@ -251,6 +251,7 @@ entries:
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
       maintenance: kickside.workflows.runs:maintenance
+      caller_first: app:caller_first_client
       run_state: kickside.workflows.runs:run_state
 
   - name: engine_execution_test
@@ -300,7 +301,7 @@ entries:
       version_publish: kickside.workflows.repo:version_publish
       version_read: kickside.workflows.repo:version_read
       compiler: kickside.workflows.compiler:compiler
-      client: userspace.dataflow:client
+      caller_first: app:caller_first_client
       execution_identity: kickside.execution:execution_identity
       types: kickside.workflows:types
 
@@ -322,7 +323,7 @@ entries:
       version_publish: kickside.workflows.repo:version_publish
       version_read: kickside.workflows.repo:version_read
       compiler: kickside.workflows.compiler:compiler
-      client: userspace.dataflow:client
+      caller_first: app:caller_first_client
       execution_identity: kickside.execution:execution_identity
       types: kickside.workflows:types
 
@@ -349,6 +350,18 @@ entries:
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
 
+  - name: caller_first_client
+    kind: library.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only Dataflow client whose caller owns every run it executes.
+    source: file://../../suites/caller_first_client.lua
+    modules: [process, channel, funcs]
+    imports:
+      client: userspace.dataflow:client
+
   - name: engine_owned_orchestrator
     kind: process.lua
     meta:
@@ -371,7 +384,7 @@ entries:
       comment: Actor-bound live engine helper for Await node execution tests.
     source: file://../../suites/engine_execution_test_seams.lua
     method: seam
-    modules: [sql, json, funcs, uuid, time, security, process, channel]
+    modules: [sql, json, funcs, uuid, time, security, process]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow
@@ -389,6 +402,7 @@ entries:
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
       maintenance: kickside.workflows.runs:maintenance
+      caller_first: app:caller_first_client
       run_state: kickside.workflows.runs:run_state
 
   - name: coverage_gauntlet_builders

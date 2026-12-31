@@ -65,6 +65,9 @@ local function build_by_name_map(snapshot: any): { [string]: any }
     for _, card in ipairs(snapshot.cards or {}) do
         map[card.name] = merge_registry_overlay(map[card.name], card)
     end
+    for _, card in ipairs(snapshot.cards or {}) do
+        map[card.name].route_facts = catalog_card_policy.route_facts(map[card.name], map)
+    end
     snapshot.catalog_by_name = map
     return map
 end

@@ -113,8 +113,10 @@ entries:
   - name: delete_children
     kind: library.lua
     source: file://delete_children.lua
-    modules: [time]
+    modules: [sql, time]
     imports:
+      component_ops: kickside.component.persist:component_ops
+      placement: kickside.component.persist:placement
       system_query: kickside.component:system_query
       component_reader: kickside.component.persist:component_reader
       component_types: kickside.component:types

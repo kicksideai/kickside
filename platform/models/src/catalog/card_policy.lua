@@ -3,6 +3,7 @@ local registry_models = require("registry_models")
 local models_types = require("models_types")
 local policy = require("catalog_policy")
 local mapper = require("model_mapper")
+local provider_registry = require("provider_registry")
 
 local M = {}
 
@@ -104,6 +105,7 @@ local function sanitize_discovered_pricing(metadata: any): any
     return metadata
 end
 
+-- A card with a provider profile calls the provider of that profile, whatever its row names.
 local function build_card(row: any, profile: any?): (any?, any?)
     local capabilities, capabilities_err = policy.decode_json(row.capabilities_json, {})
     if capabilities_err then return nil, capabilities_err end
@@ -117,13 +119,11 @@ local function build_card(row: any, profile: any?): (any?, any?)
     if metadata_err then return nil, metadata_err end
     local ownership, ownership_err = policy.decode_json(row.capability_ownership_json, nil)
     if ownership_err then return nil, ownership_err end
-    -- Model edits take precedence over limits advertised in discovery metadata.
     local stored_limits = {
         max_tokens = models_types.positive_limit(row.max_tokens),
         output_tokens = models_types.positive_limit(row.output_tokens),
         dimensions = models_types.positive_limit(row.dimensions),
     }
-    local context, output, dimensions = mapper.model_limits(metadata.discovered)
     local open_context = profile and not profile.error and policy.public_config(profile.config) or nil
     local enabled = tonumber(row.enabled) ~= 0
 
@@ -136,20 +136,17 @@ local function build_card(row: any, profile: any?): (any?, any?)
         capability_ownership = ownership,
         class = policy.normalize_list(classes, {}),
         priority = tonumber(row.priority) or 0,
-        max_tokens = stored_limits.max_tokens or context,
-        output_tokens = stored_limits.output_tokens or output,
         stored_limits = stored_limits,
         pricing = public_pricing(pricing),
         providers = {
             {
-                id = row.provider_id,
+                id = profile and profile.provider_id or row.provider_id,
                 provider_model = row.provider_model,
                 options = provider_options,
                 context = open_context,
                 provider_profile_id = row.provider_profile_id,
             }
         },
-        dimensions = stored_limits.dimensions or dimensions,
         source = row.source or models_types.SOURCE_MANUAL,
         provider_profile_id = row.provider_profile_id,
         enabled = enabled and not (profile and (profile.error or profile.enabled == false)),
@@ -158,6 +155,41 @@ local function build_card(row: any, profile: any?): (any?, any?)
         error = profile and profile.error or nil,
         metadata = sanitize_discovered_pricing(metadata),
     }
+end
+
+-- The metadata that describes the model a card calls now, among the cards by name.
+-- Discovery keeps it on the card it names after the profile and the model; a discovered
+-- card without such a card uses its own only while that is about the same model.
+local function route_facts(card: any, by_name: { [string]: any }): any?
+    local own = card.metadata
+    if type(own) ~= "table" or own.discovery_profile_id == nil then return own end
+    local route = card.providers[1]
+    local profile_id = card.provider_profile_id
+    local function describes(metadata: any): boolean
+        return type(metadata) == "table" and metadata.discovery_provider == route.id
+            and metadata.discovery_profile_id == profile_id
+    end
+    local kept = by_name[mapper.public_name(tostring(profile_id), route.provider_model)]
+    if kept and describes(kept.metadata) then return kept.metadata end
+    local item = own.discovered
+    if describes(own) and type(item) == "table"
+        and mapper.model_id(provider_registry.adapter_for(route.id), item) == route.provider_model then
+        return own
+    end
+    return nil
+end
+
+-- Model edits take precedence over limits advertised in discovery metadata.
+local function apply_limits(cards: { any })
+    local by_name: { [string]: any } = {}
+    for _, card in ipairs(cards) do by_name[tostring(card.name)] = card end
+    for _, card in ipairs(cards) do
+        local facts = route_facts(card, by_name)
+        local context, output, dimensions = mapper.model_limits(facts and facts.discovered)
+        card.max_tokens = card.stored_limits.max_tokens or context
+        card.output_tokens = card.stored_limits.output_tokens or output
+        card.dimensions = card.stored_limits.dimensions or dimensions
+    end
 end
 
 local function public_card_summary(card: any): any
@@ -296,6 +328,8 @@ local function clean_card_input(input: any, base: any?, inferred: any?): (any?, 
 end
 
 M.build_card = build_card
+M.route_facts = route_facts
+M.apply_limits = apply_limits
 M.public_card = public_card
 M.public_card_summary = public_card_summary
 M.export_card = export_card
