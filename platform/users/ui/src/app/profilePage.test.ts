@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(), put: vi.fn(), emit: vi.fn(), confirm: vi.fn(), logout: vi.fn(), toast: vi.fn(),
@@ -24,16 +24,32 @@ function me(user: object = {}) {
 }
 const emitted = (name: string) => mocks.emit.mock.calls.filter(call => call[0] === name).map(call => call[1])
 
+interface Card {
+  field: (label: string) => Omit<DOMWrapper<Element>, 'exists'>
+  value: (label: string) => string
+  labels: () => string[]
+  button: Omit<DOMWrapper<Element>, 'exists'>
+  error: () => string
+  type: (current: string, next: string) => Promise<void>
+  submit: () => Promise<void>
+}
+
 async function render() {
   const page = mount(Profile, { attachTo: document.body })
   await flushPromises()
-  const card = (title: string) => {
+  const card = (title: string): Card => {
     const form = page.findAll('form').find(item => item.get('h2').text() === title)!
     return {
       field: (label: string) => form.get(`#${CSS.escape(form.findAll('label').find(item => item.text() === label)!.attributes('for')!)}`),
       labels: () => form.findAll('label').map(item => item.text()),
       button: form.get('button[type=submit]'),
       error: () => form.get('[role=alert]').text(),
+      value: (label: string) => (card(title).field(label).element as HTMLInputElement).value,
+      type: async (current: string, next: string) => {
+        await card(title).field('Current password').setValue(current)
+        await card(title).field('New password').setValue(next)
+        await card(title).field('Confirm password').setValue(next)
+      },
       submit: async () => { await form.trigger('submit'); await flushPromises() },
     }
   }
@@ -56,15 +72,43 @@ describe('Profile page', () => {
     for (const text of ['ann@example.com', 'Member', 'Active', 'January 5, 2026']) expect(page.text()).toContain(text)
   })
 
-  it('opens a dialog without an address and closes it for the host', async () => {
+  it.each([
+    ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ['the header button', () => document.querySelector<HTMLElement>('.p-dialog-close-button')!.click()],
+    ['Close', () => [...document.querySelectorAll('button')].find(item => item.textContent!.trim() === 'Close')!.click()],
+  ])('opens a dialog without an address and tells the host once that %s closes it', async (_name, dismiss) => {
     mocks.props = { basePath: undefined, route: '' }
     const popup = mount(Profile, { attachTo: document.body })
     await flushPromises()
     expect(document.querySelector('[role=dialog]')).not.toBeNull()
     expect(popup.find('form').exists()).toBe(false)
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await popup.findComponent({ name: 'Dialog' }).vm.$emit('update:visible', false)
+    dismiss()
+    await flushPromises()
     expect(emitted('close')).toHaveLength(1)
+  })
+
+  it('keeps the popup form open for what is typed while a save is on its way', async () => {
+    mocks.props = { basePath: undefined, route: '' }
+    let answer!: (value: object) => void
+    mocks.put.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    mount(Profile, { attachTo: document.body })
+    await flushPromises()
+    const press = async (label: string) => {
+      [...document.querySelectorAll('button')].find(item => item.textContent!.trim() === label)!.click()
+      await flushPromises()
+    }
+    const name = () => document.querySelector<HTMLInputElement>('.kxp-form input[type=text]')
+    const type = (value: string) => { name()!.value = value; name()!.dispatchEvent(new Event('input')) }
+    await press('Edit profile')
+    type('Ann L')
+    await press('Save changes')
+    type('Ann Lee')
+    answer({ data: { success: true } })
+    await flushPromises()
+    expect(name()?.value).toBe('Ann Lee')
+    await press('Save changes')
+    expect(mocks.put).toHaveBeenLastCalledWith('/api/v1/user/me', { full_name: 'Ann Lee' })
+    expect(name()).toBeNull()
   })
 
   it('saves only the changed name and announces it', async () => {
@@ -106,7 +150,8 @@ describe('Profile page', () => {
 
   it('asks, changes the password and signs out once the draft is gone', async () => {
     mocks.put.mockResolvedValue({ data: { success: true, reauthentication_required: true } })
-    mocks.logout.mockImplementation(() => { expect(emitted('dirty-change').at(-1)).toEqual({ dirty: false }) })
+    const draftAtSignOut: unknown[] = []
+    mocks.logout.mockImplementation(() => { draftAtSignOut.push(emitted('dirty-change').at(-1)) })
     const { password } = await render()
     await password.field('Current password').setValue('old secret')
     await password.field('New password').setValue('new secret')
@@ -115,8 +160,68 @@ describe('Profile page', () => {
     await password.submit()
     expect(mocks.confirm).toHaveBeenCalledOnce()
     expect(mocks.put).toHaveBeenCalledExactlyOnceWith('/api/v1/user/me', { password: 'new secret', current_password: 'old secret' })
-    expect(mocks.logout).toHaveBeenCalledOnce()
+    expect(draftAtSignOut).toEqual([{ dirty: false }])
+    expect(password.error()).toBe('')
     expect(emitted('updated')).toEqual([])
+  })
+
+  it('saves an unsaved name with the password', async () => {
+    mocks.put.mockResolvedValue({ data: { success: true, reauthentication_required: true } })
+    const { details, password } = await render()
+    await details.field('Full name').setValue(' Ann Lee ')
+    await password.type('old secret', 'new secret')
+    await password.submit()
+    expect(mocks.confirm).toHaveBeenCalledOnce()
+    expect(mocks.put).toHaveBeenCalledExactlyOnceWith('/api/v1/user/me', { full_name: 'Ann Lee', password: 'new secret', current_password: 'old secret' })
+    expect(mocks.logout).toHaveBeenCalledOnce()
+  })
+
+  it('sends no password while the name is empty and says so', async () => {
+    const { details, password } = await render()
+    await details.field('Full name').setValue(' ')
+    await password.type('old secret', 'new secret')
+    await password.submit()
+    expect(password.error()).toBe('Name cannot be empty.')
+    expect(details.field('Full name').attributes('aria-invalid')).toBe('true')
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(mocks.put).not.toHaveBeenCalled()
+    expect(password.value('New password')).toBe('new secret')
+  })
+
+  it('keeps the name and the password after a refused change', async () => {
+    mocks.put.mockRejectedValue({ response: { status: 403, data: { error: 'current password is incorrect' } } })
+    const { details, password } = await render()
+    await details.field('Full name').setValue('Ann Lee')
+    await password.type('wrong', 'new secret')
+    await password.submit()
+    expect(details.value('Full name')).toBe('Ann Lee')
+    expect(password.value('New password')).toBe('new secret')
+    expect(emitted('dirty-change')).toEqual([{ dirty: true }])
+    expect(password.field('New password').attributes('readonly')).toBeUndefined()
+  })
+
+  it('keeps what is typed while a save is on its way', async () => {
+    let answer!: (value: object) => void
+    mocks.put.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    const { details } = await render()
+    await details.field('Full name').setValue('Ann L')
+    await details.submit()
+    await details.field('Full name').setValue('Ann Lee')
+    answer({ data: { success: true } })
+    await flushPromises()
+    expect(details.value('Full name')).toBe('Ann Lee')
+    expect(details.button.attributes('disabled')).toBeUndefined()
+    expect(emitted('updated')).toEqual([{ full_name: 'Ann L' }])
+    expect(emitted('dirty-change')).toEqual([{ dirty: true }])
+  })
+
+  it('takes no typing while a password change ends the session', async () => {
+    mocks.put.mockReturnValue(new Promise(() => {}))
+    const { details, password } = await render()
+    await password.type('old secret', 'new secret')
+    await password.submit()
+    expect(details.field('Full name').attributes('readonly')).toBeDefined()
+    expect(password.field('New password').attributes('readonly')).toBeDefined()
   })
 
   it('leaves the password alone when the person declines', async () => {

@@ -34,15 +34,14 @@ async function save() {
   if (await saveForm('details', 'password')) editing.value = false
 }
 
-// The modal shell is PrimeVue's Dialog; `dialogOpen` drives visibility and any
-// dismissal (mask click, X) flips it false → emitClose. Escape is handled below so
-// it can cancel an in-progress edit instead of closing the whole dialog.
+// The modal shell is PrimeVue's Dialog. Every dismissal ends in `close`, and the host
+// removes the element. Escape is handled below so it can cancel an in-progress edit
+// instead of closing the whole dialog.
 const dialogOpen = ref(true)
-function emitClose() { emit('close', undefined) }
-function onDialogVisible(v: boolean) { if (!v) emitClose() }
+function close() { dialogOpen.value = false; emit('close', undefined) }
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
-  if (editing.value) { cancelEdit() } else { dialogOpen.value = false }
+  if (editing.value) { cancelEdit() } else { close() }
 }
 
 onMounted(() => { load(); window.addEventListener('keydown', onKey) })
@@ -51,7 +50,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
 
 <template>
   <Dialog
-    v-model:visible="dialogOpen"
+    :visible="dialogOpen"
     modal
     :header="editing ? 'Edit profile' : 'Profile'"
     :dismissable-mask="true"
@@ -59,7 +58,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
     :style="{ width: '460px', maxWidth: 'calc(100vw - 48px)' }"
     aria-label="Profile"
     class="kxp-dialog"
-    @update:visible="onDialogVisible"
+    @update:visible="close"
   >
       <div v-if="loading" class="kxp-state"><Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Loading…</div>
       <div v-else-if="loadError" class="kxp-state kxp-state-err"><Icon icon="tabler:alert-triangle" aria-hidden="true" /> {{ loadError }}</div>
@@ -85,7 +84,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey) })
             <div v-if="memberSince" class="kxp-field"><dt>Member since</dt><dd>{{ memberSince }}</dd></div>
           </dl>
           <div class="kxp-foot">
-            <button class="kxp-btn kxp-btn-ghost" @click="emitClose">Close</button>
+            <button class="kxp-btn kxp-btn-ghost" @click="close">Close</button>
             <button v-if="!forcedReadonly" class="kxp-btn kxp-btn-primary" @click="startEdit">
               <Icon icon="tabler:pencil" aria-hidden="true" /> Edit profile
             </button>

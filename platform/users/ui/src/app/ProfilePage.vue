@@ -29,8 +29,11 @@ const passwordFields = computed(() => [
 function submit(part: ProfilePart) {
   if (saving.value) return
   savedPart.value = part
-  void save(part)
+  // A password change ends the session, so an unsaved name goes with it.
+  void (part === 'password' && nameChanged.value ? save('details', 'password') : save(part))
 }
+const endsSession = computed(() => saving.value && savedPart.value === 'password')
+const nameInvalid = computed(() => !!errorOf('details') || (!!saveError.value && !form.value.full_name.trim()))
 
 // The host asks before it leaves a draft.
 const dirty = computed(() => nameChanged.value || passwordTyped.value)
@@ -48,7 +51,7 @@ useHostVisibilityRefresh(load)
         <SettingsGroup title="Your details">
           <div class="kxp-line">
             <label :for="`${id}-name`">Full name</label>
-            <KxTextInput :id="`${id}-name`" v-model="form.full_name" class="kxp-control" autocomplete="name" :aria-invalid="!!errorOf('details') || undefined" :aria-describedby="`${id}-details-error`" />
+            <KxTextInput :id="`${id}-name`" v-model="form.full_name" class="kxp-control" autocomplete="name" :readonly="endsSession" :aria-invalid="nameInvalid || undefined" :aria-describedby="`${id}-${savedPart}-error`" />
           </div>
           <div class="kxp-line">
             <span class="kxp-key">Email</span>
@@ -68,7 +71,7 @@ useHostVisibilityRefresh(load)
         <SettingsGroup title="Password">
           <div v-for="field in passwordFields" :key="field.key" class="kxp-line">
             <label :for="`${id}-${field.key}`">{{ field.label }}</label>
-            <KxTextInput :id="`${id}-${field.key}`" v-model="form[field.key]" class="kxp-control" type="password" :autocomplete="field.autocomplete" :aria-describedby="`${id}-password-error`" />
+            <KxTextInput :id="`${id}-${field.key}`" v-model="form[field.key]" class="kxp-control" type="password" :autocomplete="field.autocomplete" :readonly="endsSession" :aria-describedby="`${id}-password-error`" />
           </div>
           <div class="kxp-actions">
             <p :id="`${id}-password-error`" class="kxp-error" role="alert">{{ errorOf('password') }}</p>

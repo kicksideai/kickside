@@ -113,10 +113,11 @@ export function useProfile() {
     }
   }
 
-  /** Saves the given parts of the form. True when nothing is left to save. */
+  /** Saves the given parts of the form. True when it holds nothing typed after that. */
   async function save(...parts: ProfilePart[]): Promise<boolean> {
     if (!me.value) return false
     saveError.value = ''
+    const sent = { ...form.value }
     const password = parts.includes('password') ? form.value.password : ''
     const body: Record<string, string> = {}
     if (parts.includes('details')) {
@@ -149,10 +150,13 @@ export function useProfile() {
         endSessionAfterPasswordChange()
         return true
       }
-      if (body.full_name) form.value.full_name = me.value.full_name = body.full_name
+      if (body.full_name) {
+        me.value.full_name = body.full_name
+        if (form.value.full_name === sent.full_name) form.value.full_name = body.full_name
+      }
       emit('updated', { full_name: me.value.full_name })
       host.toast?.({ severity: 'success', summary: 'Profile updated', detail: displayName.value })
-      return true
+      return !nameChanged.value && form.value.password === sent.password
     } catch (e) {
       saveError.value = passwordError(e) || errMsg(e, 'save failed')
       return false
