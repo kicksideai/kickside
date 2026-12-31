@@ -56,7 +56,7 @@ return {run = test.run_cases(function()
             test.is_nil(ok); test.is_true(errors.is(err, errors.CONFLICT))
             test.eq(#fixture.deleted, 1); test.eq(fixture.deleted[1], "child-2")
             test.is_nil(err:details().component_id); test.eq(err:details().deleted_count, 1)
-            test.is_nil(err:message():find("child-1", 1, true))
+            test.is_nil((err:message():find("child-1", 1, true)))
         end) end
         test.it("observes pending and running retries despite historical errors", function()
             fixture.reset({active = true})
