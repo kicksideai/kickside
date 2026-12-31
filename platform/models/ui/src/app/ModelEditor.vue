@@ -41,7 +41,7 @@ watch(() => props.model, (model) => {
   form.name = model.name
   form.title = model.title || model.name
   form.description = model.description || ''
-  form.provider_id = model.provider_id || ''
+  form.provider_id = model.provider_profile_id ? '' : model.provider_id || ''
   form.provider_profile_id = model.provider_profile_id || ''
   form.provider_model = model.provider_model || model.name
   form.capabilities = [...(model.capabilities ?? [])]
@@ -68,12 +68,14 @@ const providerProfileOptions = computed(() => [
   ...props.profiles.map(p => ({ label: p.name, value: p.id })),
 ])
 
-// A connected model calls the provider of its connection.
-const connectedProvider = computed(() => props.profiles.find(p => p.id === form.provider_profile_id)?.provider_id)
+// A connected model calls the provider of its connection. form.provider_id holds the provider
+// of a model without one; taking a model off its connection leaves it empty, and the server
+// then picks the provider.
+const connectedProvider = computed(() =>
+  props.profiles.find(p => p.id === form.provider_profile_id)?.provider_id ?? props.model?.provider_id ?? '')
 
 function submit() {
   localError.value = ''
-  const disconnected = !!props.model?.provider_profile_id && !form.provider_profile_id
   let options: Record<string, unknown> = {}
   try {
     options = JSON.parse(form.options_json || '{}')
@@ -106,7 +108,9 @@ function submit() {
     name: form.name,
     title: form.title,
     description: form.description,
-    provider_id: disconnected && form.provider_id === props.model?.provider_id ? undefined : form.provider_id,
+    provider_id: form.provider_profile_id
+      ? connectedProvider.value
+      : form.provider_id || (props.model?.provider_profile_id ? undefined : ''),
     provider_profile_id: form.provider_profile_id,
     provider_model: form.provider_model,
     capabilities: [...form.capabilities],
@@ -174,8 +178,8 @@ function submit() {
       <div v-if="showAdvanced" class="km-adv-body">
         <div class="km-form-grid">
           <FormField label="Provider id">
-            <TextInput v-if="form.provider_profile_id" :model-value="connectedProvider ?? form.provider_id" disabled />
-            <TextInput v-else v-model="form.provider_id" :disabled="saving" />
+            <TextInput v-if="form.provider_profile_id" :model-value="connectedProvider" disabled />
+            <TextInput v-else v-model="form.provider_id" placeholder="Unknown" :disabled="saving" />
           </FormField>
           <FormField label="Source"><TextInput v-model="form.source" :disabled="saving" /></FormField>
           <FormField label="Priority"><TextInput v-model="form.priority" type="number" :disabled="saving" /></FormField>
