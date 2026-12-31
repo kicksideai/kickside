@@ -241,7 +241,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
               <div class="km-sec-title"><Icon icon="tabler:adjustments" class="km-i km-accent" aria-hidden="true" /> Configuration <span class="km-dim">({{ c.boundRequirementCount.value }}/{{ c.requirements.value.length }} set)</span></div>
               <div class="km-req-toolbar">
                 <p class="km-hint km-grow">Connect required resources. Resources already configured by a dependency are shown for review.</p>
-                <Button v-if="c.aiResolvableCount.value" size="small" severity="secondary" outlined :disabled="c.aiResolving.value || !c.planCurrent.value" @click="c.resolveRequirementsWithAI(mainRef)">
+                <Button v-if="c.aiResolvableCount.value" size="small" severity="secondary" outlined :disabled="c.choicesLocked.value || c.aiResolving.value || !c.planCurrent.value" @click="c.resolveRequirementsWithAI(mainRef)">
                   <Icon :icon="c.aiResolving.value ? 'tabler:loader-2' : 'tabler:sparkles'" :class="['km-i', c.aiResolving.value && 'spin']" aria-hidden="true" />
                   {{ c.aiResolving.value ? 'Resolving…' : 'Resolve with AI' }}
                 </Button>
