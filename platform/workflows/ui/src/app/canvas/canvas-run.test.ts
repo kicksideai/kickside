@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
-const relay = vi.hoisted(() => ({ handlers: new Map<string, Array<(message?: unknown) => void>>(), getRun: vi.fn() }))
+const relay = vi.hoisted(() => ({ handlers: new Map<string, Array<(message?: unknown) => void>>(), getRun: vi.fn(), simulate: vi.fn() }))
 
 vi.mock('@wippy-fe/proxy', () => ({
   on: (topic: string, handler: () => void) => {
@@ -16,7 +16,7 @@ vi.mock('../api/api', () => ({
   getRun: relay.getRun,
   humanError: (_cause: unknown, fallback: string) => fallback,
   listRuns: vi.fn(async () => []),
-  simulateWorkflow: vi.fn(async () => 'run-1'),
+  simulateWorkflow: relay.simulate,
 }))
 
 import type { RunNodeHeader, RunRow } from '../api/api'
@@ -49,11 +49,17 @@ function open() {
 }
 
 const listeners = () => relay.handlers.get('dataflow:df-1') ?? []
+const notify = (topic: string, message?: unknown) => { for (const handler of relay.handlers.get(topic) ?? []) handler(message) }
+function held<T>() {
+  let answer!: (value: T) => void
+  return { promise: new Promise<T>((resolve) => { answer = resolve }), answer: (value: T) => answer(value) }
+}
 const stepChanged = () => { for (const handler of listeners()) handler() }
 
 beforeEach(() => {
   relay.handlers.clear()
   relay.getRun.mockReset()
+  relay.simulate.mockReset().mockResolvedValue('run-1')
   registerBlocks([{ id: 'test:block.review', label: 'Review', category: 'Human', waits: true }])
 })
 
@@ -114,5 +120,81 @@ describe('the run on the canvas', () => {
     await follow()
     page.unmount()
     expect(listeners()).toHaveLength(0)
+  })
+
+  it('keeps the newer state when a change is announced while a run opens', async () => {
+    const { ctx, canvas } = open()
+    const first = held<unknown>()
+    relay.getRun.mockReturnValueOnce(first.promise).mockResolvedValue(detail('waiting'))
+    void canvas.viewRun(row)
+    notify('@visibility', true)
+    await flushPromises()
+    first.answer(detail('running'))
+    await flushPromises()
+    expect(ctx.runState.value.node.review).toBe('awaiting')
+    expect(ctx.runState.value.answerRoute).toEqual({ review: ROUTE })
+  })
+
+  it('shows the run picked last when an earlier one answers late', async () => {
+    const { ctx, canvas } = open()
+    const first = held<unknown>()
+    relay.getRun.mockReturnValueOnce(first.promise).mockResolvedValue({ ...detail('completed', 'completed'), run: { ...row, run_id: 'run-2', status: 'completed' } })
+    void canvas.viewRun(row)
+    void canvas.viewRun({ ...row, run_id: 'run-2' })
+    first.answer(detail('waiting'))
+    await flushPromises()
+    expect(ctx.viewingRun.value?.run_id).toBe('run-2')
+    expect(ctx.runState.value.node.review).toBe('completed')
+    expect(listeners()).toHaveLength(0)
+  })
+
+  it('reads the run again when the connection returns', async () => {
+    const { ctx, canvas } = open()
+    relay.getRun.mockResolvedValue(detail('running'))
+    await canvas.viewRun(row)
+    await flushPromises()
+    relay.getRun.mockResolvedValue(detail('waiting'))
+    notify('@reconnect')
+    await flushPromises()
+    expect(ctx.runState.value.node.review).toBe('awaiting')
+  })
+
+  it('ignores a run that answers after the canvas closed', async () => {
+    const { ctx, canvas, page } = open()
+    const late = held<unknown>()
+    relay.getRun.mockReturnValue(late.promise)
+    void canvas.viewRun(row)
+    notify('@visibility', true)
+    page.unmount()
+    const reads = relay.getRun.mock.calls.length
+    late.answer(detail('waiting'))
+    await flushPromises()
+    expect(listeners()).toHaveLength(0)
+    expect(relay.getRun).toHaveBeenCalledTimes(reads)
+    expect(ctx.runState.value).toEqual(idleRunState())
+  })
+
+  it('ignores a launch that answers after the canvas closed', async () => {
+    const { canvas, page } = open()
+    const launch = held<string>()
+    relay.simulate.mockReturnValue(launch.promise)
+    relay.getRun.mockResolvedValue(detail('running'))
+    void canvas.runSimulate()
+    page.unmount()
+    launch.answer('run-1')
+    await flushPromises()
+    expect(relay.getRun).not.toHaveBeenCalled()
+    expect(listeners()).toHaveLength(0)
+  })
+
+  it('does not open a repeat run whose input arrives after the canvas closed', async () => {
+    const { canvas, page } = open()
+    const late = held<unknown>()
+    relay.getRun.mockReturnValue(late.promise)
+    void canvas.rerunSameInput(row)
+    page.unmount()
+    late.answer({ ...detail('completed', 'completed'), input: { amount: 1 } })
+    await flushPromises()
+    expect(canvas.simOpen.value).toBe(false)
   })
 })

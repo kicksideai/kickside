@@ -102,10 +102,11 @@ describe('runStateFromHeaders', () => {
     const d = doc([node('h', 'block', 'test:block.review')])
     const state = runStateFromHeaders(
       d,
-      [{ engine_node_id: 'n2', def_node_id: 'h', type: 'block', status: 'running', title: 'h' }],
+      [{ engine_node_id: 'n2', def_node_id: 'h', type: 'block', status: 'waiting', title: 'h', answer_route: '/inbox/one' }],
       'failed',
     )
-    expect(state.node.h).toBe('running')
+    expect(state.node.h).toBe('pending')
+    expect(state.answerRoute).toEqual({})
   })
 
   it('leaves a non-human running node unchanged', () => {

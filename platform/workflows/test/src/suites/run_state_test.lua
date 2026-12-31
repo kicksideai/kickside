@@ -287,6 +287,18 @@ local function define_tests()
             local other = state_as(reader, { op = "run_state", dataflow_id = dataflow_id })
             test.is_true(other.success, tostring(other.error))
             test.is_nil((find_step((other.state :: Map).steps, "Approve it") :: Map).answer_route)
+
+            local detail = { op = "run_detail", workflow_id = id, run_id = (launched :: Map).run_id }
+            local inspected = state_as(owner, detail)
+            test.is_true(inspected.success, tostring(inspected.error))
+            local own_step = find_step(inspected.nodes, "Approve it") :: Map
+            test.eq(own_step.status, "waiting")
+            test.eq(own_step.answer_route, asked.answer_route)
+            local read_by_other = state_as(reader, detail)
+            test.is_true(read_by_other.success, tostring(read_by_other.error))
+            local other_step = find_step(read_by_other.nodes, "Approve it") :: Map
+            test.eq(other_step.status, "waiting")
+            test.is_nil(other_step.answer_route)
         end)
 
         test.it("reads a failed workflow run with the failing step's reason", function()
