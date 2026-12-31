@@ -33,8 +33,9 @@ local function main(args: table): (table?, error?)
         if finished == 1 then assert(process.send(args.observer, args.topic, {kind = "first answer"})) end
         if result.error then return nil, result.error end
         if not result.covered then return nil, errors.new("a caller returns uncovered") end
-        waiting[result.fold] = waiting[result.fold] - 1
-        if waiting[result.fold] == 0 then
+        local left = (waiting[result.fold] :: integer) - 1
+        waiting[result.fold] = left
+        if left == 0 then
             assert(process.send(args.observer, args.topic, {kind = "fold returned", fold = result.fold}))
         end
     end
