@@ -75,6 +75,7 @@ export interface NewChatNavigation {
 // component by tag, so the app needs no code per module.
 const surfaceRenderers: Record<string, () => Promise<Component>> = {
   system: () => import('../pages/system.vue').then(m => m.default),
+  profile: () => import('../pages/profile.vue').then(m => m.default),
 }
 
 const componentTagPattern = /^[a-z][a-z0-9]*-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/

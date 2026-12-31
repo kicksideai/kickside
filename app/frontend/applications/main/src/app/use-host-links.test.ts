@@ -106,7 +106,7 @@ describe('shell host links', () => {
     expect(host.navigate).not.toHaveBeenCalled()
   })
 
-  it.each(['/', '/sessions', '/sessions/abc', '/system/settings/profile'])(
+  it.each(['/', '/sessions', '/sessions/abc', '/system/settings/profile', '/profile/linked-accounts'])(
     'pushes the named shell route %s without nav items', (href) => {
       navItems.value = []
       const { host, router } = setup()

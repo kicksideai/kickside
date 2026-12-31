@@ -13,6 +13,7 @@ import AppNavigation from './AppNavigation.vue'
 import ConnectionNotice from './ConnectionNotice.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
 import ShellBar from './ShellBar.vue'
+import { SHELL_ACCOUNT_KEY } from './shellAccount'
 import { SHELL_BAR_KEY } from './shellBar'
 import { activeNavLabel } from './navTitle'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
@@ -73,9 +74,9 @@ const mobileSessionsOpen = ref(false)
 const contentMain = ref<HTMLElement | null>(null)
 const { markUrl, appTitle, applyBranding } = useShellBranding(api)
 const toneOverlay = useToneOverlay(contentMain)
-const shellAccount = useShellAccount(api, host, instance)
+const shellAccount = useShellAccount(api, host, instance, navigate)
 const {
-  currentUser, accountItems, profileWcOpen, profileWcHost,
+  currentUser, accountItems, accountTabs, accountError, profileWcOpen, profileWcHost,
   openComponentModal, openProfile, closeProfile,
   loadAccountItems, userInitials, fetchMe, logout,
 } = shellAccount
@@ -249,6 +250,8 @@ provide(SHELL_BAR_KEY, {
   openNavigation: openMobileNavigation,
   openSessions: openMobileSessions,
 })
+
+provide(SHELL_ACCOUNT_KEY, { tabs: accountTabs, loadError: accountError, refresh: () => { void fetchMe() } })
 
 let chatDrawerWasOpen = isChatDrawerOpen(host.layout.snapshot)
 const unsubLayoutChange = instance.on('@layout-change', (snapshot) => {
