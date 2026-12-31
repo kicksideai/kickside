@@ -21,6 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const host = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement>()
 /** Mount-time only: there is no chat to show, so replacing the body is right. */
 const failure = ref('')
 /**
@@ -165,9 +166,10 @@ function attachEmptyStateWhenReady(chat: HTMLElement) {
   emptyStatePending.value = true
   void waitForCustomElement(emptyStateTag, 5000).then(() => attachEmptyState(chat), () => {
     // The inline start serves the page meanwhile. A configured screen that loads
-    // later takes its place, except over a message the person is already writing.
+    // later takes its place, at the next new chat when the person is writing here.
     void customElements.whenDefined(emptyStateTag).then(() => {
-      if (!initialMessage.value) attachEmptyState(chat)
+      const writing = !!initialMessage.value || panel.value?.contains(document.activeElement)
+      if (!writing) attachEmptyState(chat)
     })
   }).finally(() => {
     if (element === chat) emptyStatePending.value = false
@@ -230,7 +232,10 @@ watch(
     const repeatedBlankReset = generation !== previousGeneration
       && !sessionId && !startToken && !previousSessionId && !previousStartToken
     if (repeatedBlankReset) resetBlankChat()
-    else syncAttributes()
+    else {
+      if (element) attachEmptyState(element)
+      syncAttributes()
+    }
   },
 )
 watch(initialMessage, syncAttributes)
@@ -239,7 +244,7 @@ onBeforeUnmount(() => { attempt++; detach() })
 </script>
 
 <template>
-  <section class="chat-panel" aria-label="Chat">
+  <section ref="panel" class="chat-panel" aria-label="Chat">
     <div class="chat-panel__body" :class="{
       'chat-panel__body--blank': blankChat && !failure,
       'chat-panel__body--configured': blankChat && !failure && configurableEmptyState,
