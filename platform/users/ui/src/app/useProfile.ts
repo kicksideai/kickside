@@ -138,7 +138,7 @@ export function useProfile() {
     }
     if (!Object.keys(body).length) return true
 
-    if (body.password && !await confirmPasswordChange()) return false
+    if (body.password && !await confirmPasswordChange(!!body.full_name)) return false
 
     saving.value = true
     endsSession.value = !!body.password
