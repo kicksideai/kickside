@@ -82,6 +82,7 @@ entries:
   - logger
   - process
   - channel
+  - store
   - events
   imports:
     clock: kickside.core.jobs:clock

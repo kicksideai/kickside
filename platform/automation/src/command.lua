@@ -73,6 +73,9 @@ type Reservation = {
     kind: string,
     input: Map,
     drive_keys: { string },
+    -- round_history.retention(), resolved before the transaction: how long the
+    -- history keeps what a fenced round left unconfirmed.
+    history_retention: round_abandon.Retention?,
     step: string?,
     next_attempt_at: string?,
     require_authority_failure: boolean?,
@@ -251,7 +254,8 @@ function command.install_pending_tx(tx: sql.Transaction, req: Reservation, row: 
         { generation, req.request_id, req.digest, req.kind, input_json, drives_json, req.step or "apply",
             req.next_attempt_at or now, req.automation_id })
     if update_err then return nil, internal("failed to reserve command", update_err) end
-    local fence_err = round_abandon.fence_for_command_tx(tx, req.automation_id, keys, req.request_id, generation)
+    local fence_err = round_abandon.fence_for_command_tx(tx, req.automation_id, keys, req.request_id, generation,
+        req.history_retention or {})
     if fence_err then return nil, fence_err end
     if superseded_request_id then
         local original, original_err = decode(row.pending_input_json, "pending_input_json")

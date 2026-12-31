@@ -60,6 +60,7 @@ entries:
   meta:
     type: test
     suite: kickside_automation_round
+    timeout: 120s
     comment: The round's preparation/write library — keys, normalization, prepared output, sink semantics, classified writes.
   source: file://../round/write_test.lua
   method: run
@@ -70,7 +71,9 @@ entries:
   - channel
   - process
   - time
+  - funcs
   imports:
+    owner_gc: kickside.automation:owner_gc
     test: wippy.test:test
     round_write: kickside.automation:round_write
     runtime_policy: kickside.automation:runtime_policy

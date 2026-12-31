@@ -223,6 +223,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
 
         local drive = dependencies.drive :: any
         local command = dependencies.command :: any
+        local history_retention = (dependencies.round_history :: any).retention()
         local reserved, reserve_err = P.in_automation_tx(function(tx: any): (any?, any)
             local keys, keys_err = drive.keys(tx, component_id)
             if keys_err then return nil, keys_err end
@@ -233,7 +234,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 automation_id = component_id, request_id = request_id, digest = digest, kind = KIND,
                 input = { operator_id = operator_id, operator_identity = captured, principal = principal, expected_identity_generation = expected,
                     declaration_hash = declaration_hash, supersede_request_id = a.supersede_request_id },
-                drive_keys = keys,
+                drive_keys = keys, history_retention = history_retention,
             }
             local reservation, err
             if a.supersede_request_id ~= nil then
