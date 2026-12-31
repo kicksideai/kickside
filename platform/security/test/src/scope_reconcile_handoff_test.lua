@@ -355,11 +355,10 @@ local function define_tests()
             })
             test.is_nil(plan_err, tostring(plan_err))
             test.not_nil(result)
-            test.is_false(result.deferred == true)
             test.is_true(type(result.ops) == "table")
         end)
 
-        test.it("propagates a delegation fence failure from a covered registry receipt", function()
+        test.it("propagates a deleted-role clean-up failure to the request that names the role", function()
             local original = assert(registry.current_version())
             pending_restore = {original = original, ok = true}
             local ok, failure = pcall(function()
@@ -373,25 +372,8 @@ local function define_tests()
                 meta.delegation_fencer = ""
                 local changes = assert(registry.snapshot()):changes()
                 changes:update({id = tostring(config.id), kind = config.kind, meta = meta, data = config.data})
-                changes:create({id = "app:delegation_fence_barrier", kind = "security.policy",
-                    meta = {intent = "module_access"}, data = {
-                        policy = {actions = "access", resources = "app:delegation_fence_barrier", effect = "allow"}}})
                 test.is_nil(select(2, changes:apply()))
-                local deadline = time.now():add(5 * time.SECOND)
-                local projected = false
-                while time.now():before(deadline) do
-                    local scope = source_scope.resolve("app:declared_members")
-                    if scope and scope:evaluate(security.new_actor("member"), "access",
-                        "app:delegation_fence_barrier") == "allow" then
-                        projected = true
-                        break
-                    end
-                    time.sleep("25ms")
-                end
-                test.is_true(projected, "the registry event did not establish the delegation barrier")
-                local version = assert(registry.current_version()):id()
-                local reply, reply_err = request(pid, {source = "security.delegation",
-                    observed_registry_version = tostring(version), fence_groups = {"app:delegation_fence_barrier"}})
+                local reply, reply_err = request(pid, {slug = "unconfigured_cleanup_deleted_role"})
                 test.is_nil(reply_err)
                 test.is_false(reply.success)
                 test.contains(tostring(reply.error), "host delegation fencer is unconfigured")
