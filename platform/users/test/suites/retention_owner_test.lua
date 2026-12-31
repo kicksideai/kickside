@@ -9,6 +9,9 @@ local json = require("json")
 local session_index = require("session_index")
 local retention_core = require("retention_core")
 
+-- The layout in which the token store writes and compares expires_at on SQLite.
+local STORED_TIME = "2006-01-02 15:04:05.999999999-07:00"
+
 local function open_db(id: string?): sql.DB
     local target = id or "app:db"
     local db, err = sql.get(target)
@@ -113,6 +116,8 @@ local function define_tests()
             local past_iso = now:add(-3600 * time.SECOND):format(time.RFC3339)
             local future_iso = now:add(3600 * time.SECOND):format(time.RFC3339)
             local now_iso = now:format(time.RFC3339)
+            local past_stored = now:add(-3600 * time.SECOND):format(STORED_TIME)
+            local future_stored = now:add(3600 * time.SECOND):format(STORED_TIME)
 
             local user_id = "ret-user-" .. uuid.v4()
             local email = user_id .. "@example.test"
@@ -155,7 +160,7 @@ local function define_tests()
                         VALUES ($1, decode('746f6b', 'hex'), (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 hour')]], { exp_tok }))
                 else
                     assert(expired:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
-                        VALUES ($1, X'746f6b', $2)]], { exp_tok, now_unix - 3600 }))
+                        VALUES ($1, X'746f6b', $2)]], { exp_tok, past_stored }))
                 end
                 assert(expired:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
                     VALUES ($1,$2,1,$3,$4)]], { exp_tok, user_id, past_iso, past_iso }))
@@ -175,13 +180,13 @@ local function define_tests()
                         VALUES ($1, decode('746f6b', 'hex'), '-infinity'::timestamp)]], { ninf_tok }))
                 else
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
-                        VALUES ($1, X'746f6b', $2)]], { live_tok, now_unix + 3600 }))
+                        VALUES ($1, X'746f6b', $2)]], { live_tok, future_stored }))
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
                         VALUES ($1, X'746f6b', NULL)]], { null_tok }))
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
-                        VALUES ($1, X'746f6b', $2)]], { empty_tok, now_unix + 3600 }))
+                        VALUES ($1, X'746f6b', $2)]], { empty_tok, future_stored }))
                     assert(db:execute([[INSERT INTO kickside_user_auth_tokens (token_key, token_value, expires_at)
-                        VALUES ($1, X'746f6b', $2)]], { mismatched_live_tok, now_unix + 3600 }))
+                        VALUES ($1, X'746f6b', $2)]], { mismatched_live_tok, future_stored }))
                 end
                 assert(db:execute([[INSERT INTO kickside_user_sessions (token_key, user_id, auth_generation, created_at, expires_at)
                     VALUES ($1,$2,1,$3,$4)]], { live_tok, user_id, now_iso, future_iso }))
@@ -230,6 +235,11 @@ local function define_tests()
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM app_user_handoff_nonces WHERE nonce=$1", { live_nonce }), 1)
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_auth_tokens WHERE token_key=$1", { exp_tok }), 0)
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { exp_tok }), 0)
+                if dialect == sql.type.SQLITE then
+                    -- The statement of the token store's cleaner, which runs at any time and keeps every live row.
+                    assert(db:execute("DELETE FROM kickside_user_auth_tokens WHERE expires_at IS NOT NULL AND expires_at < $1",
+                        { time.now():utc():format(STORED_TIME) }))
+                end
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { live_tok }), 1)
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { null_tok }), 1)
                 test.eq(count_rows(db, "SELECT COUNT(*) AS n FROM kickside_user_sessions WHERE token_key=$1", { empty_tok }), 1)
