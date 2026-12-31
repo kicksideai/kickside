@@ -156,7 +156,7 @@ entries:
       type: view.component
       name: transfer_view
       title: Export / Import
-      description: Export/Import picker web component — lists the actor's exportable components, multi-selects and exports them as a zip archive, and imports an archive back. Opened from the Export / Import profile-dropdown item; emits selection-change, exported, and close.
+      description: Export/Import picker web component — lists the actor's exportable components, multi-selects and exports them as a zip archive, and imports an archive back. With base-path it fills a tab of the Profile page; without it, it draws its own dialog. Emits selection-change, exported, and close.
       tag_name: kickside-transfer
       base_path: kickside-transfer
       entry_point: index.js
@@ -168,11 +168,12 @@ entries:
     kind: registry.entry
     meta:
       type: ui.account_item
-      comment: Export / Import entry in the profile dropdown (opens the kickside/transfer picker web component).
+      comment: Export / Import tab of the Profile page; a popup of the account menu in versions without the page.
     key: export-import
     label: Export / Import
     icon: tabler:package-export
     order: 50
+    tab_tag: kickside-transfer
     component_tag: kickside-transfer
 
   - name: dep.kickside.contract
