@@ -309,7 +309,12 @@ function keeperUpdatedNote(restart?: string): string {
   return restart ? `Keeper was updated. ${restart}` : 'Keeper was updated.'
 }
 
-function reportUpdated(message: string, restart?: string) {
+function withKeeperNote(message: string, keeperUpdated: boolean, restart?: string): string {
+  return keeperUpdated ? `${keeperUpdatedNote(restart)} ${message}` : message
+}
+
+function reportUpdated(message: string, ...restarts: (string | undefined)[]) {
+  const restart = [...new Set(restarts.filter(Boolean))].join(' ')
   if (restart) updateAllError.value = { kind: 'warn', message: restart }
   else showToast('ok', message)
 }
@@ -383,23 +388,25 @@ async function updateInstalledDependency(dep: InstalledRow): Promise<boolean> {
       currentVersion: targetVersion,
       latestVersion: targetVersion,
     })
-    reportUpdated(`Updated ${dep.component} to ${targetVersion}`, restart ?? keeperRestart)
+    reportUpdated(`Updated ${dep.component} to ${targetVersion}`, keeperRestart, restart)
     return true
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
       setUpdateInfo(dep.component, { status: 'available', message: undefined })
-      updateAllError.value = { kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE }
-      showToast('error', CONFLICT_MESSAGE)
+      const message = withKeeperNote(CONFLICT_MESSAGE, keeperUpdated, keeperRestart)
+      updateAllError.value = { kind: 'warn', code: 'CONFLICT', message }
+      showToast('error', message)
       return false
     }
     if (isPlanOutdatedError(e)) {
       setUpdateInfo(dep.component, { status: 'available', message: undefined })
-      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message: PLAN_OUTDATED_MESSAGE }
-      showToast('error', PLAN_OUTDATED_MESSAGE)
+      const message = withKeeperNote(PLAN_OUTDATED_MESSAGE, keeperUpdated, keeperRestart)
+      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message }
+      showToast('error', message)
       return false
     }
     const message = errorMessage(e, phase === 'plan' ? 'update plan failed' : 'update failed')
-    const display = keeperUpdated ? `${keeperUpdatedNote(keeperRestart)} ${message}` : message
+    const display = withKeeperNote(message, keeperUpdated, keeperRestart)
     setUpdateInfo(dep.component, { status: 'failed', message: display })
     updateAllError.value = {
       kind: 'err',
@@ -512,22 +519,23 @@ async function updateAllAvailable() {
     const { restart } = await installPlanned(hub!, plan)
     batchUpdated = true
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'updated' })
-    reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, restart ?? keeperRestart)
+    reportUpdated(`Updated ${count} module${count === 1 ? '' : 's'}`, keeperRestart, restart)
   } catch (e: unknown) {
     if (isOperationInProgressError(e)) {
       for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
-      updateAllError.value = { kind: 'warn', code: 'CONFLICT', message: CONFLICT_MESSAGE }
-      showToast('error', CONFLICT_MESSAGE)
+      const message = withKeeperNote(CONFLICT_MESSAGE, keeperUpdated, keeperRestart)
+      updateAllError.value = { kind: 'warn', code: 'CONFLICT', message }
+      showToast('error', message)
       return
     }
     if (isPlanOutdatedError(e)) {
       for (const dep of pending) setUpdateInfo(dep.component, { status: 'available', message: undefined })
-      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message: PLAN_OUTDATED_MESSAGE }
-      showToast('error', PLAN_OUTDATED_MESSAGE)
+      const message = withKeeperNote(PLAN_OUTDATED_MESSAGE, keeperUpdated, keeperRestart)
+      updateAllError.value = { kind: 'warn', code: 'PLAN_OUTDATED', message }
+      showToast('error', message)
       return
     }
-    const error = errorMessage(e, 'update failed')
-    const message = keeperUpdated ? `${keeperUpdatedNote(keeperRestart)} ${error}` : error
+    const message = withKeeperNote(errorMessage(e, 'update failed'), keeperUpdated, keeperRestart)
     for (const dep of pending) setUpdateInfo(dep.component, { status: 'failed', message })
     updateAllError.value = {
       kind: 'err',

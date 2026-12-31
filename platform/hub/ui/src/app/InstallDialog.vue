@@ -164,12 +164,13 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                   placeholder="latest"
                   search-placeholder="Search versions"
                   aria-label="Version"
+                  :disabled="c.choicesLocked.value"
                 />
                 <div class="km-seg" role="group" aria-label="Version mode">
-                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
+                  <button class="km-seg-btn" :disabled="c.choicesLocked.value" :aria-pressed="c.versionMode.value === 'pin'" :class="{ active: c.versionMode.value === 'pin' }" @click="c.versionMode.value = 'pin'">
                     <Icon icon="tabler:pin" class="km-i-sm" aria-hidden="true" /> <span class="km-seg-label" :title="c.version.value || 'latest'">Pin {{ c.version.value || 'latest' }}</span>
                   </button>
-                  <button class="km-seg-btn" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
+                  <button class="km-seg-btn" :disabled="c.choicesLocked.value" :aria-pressed="c.versionMode.value === 'track'" :class="{ active: c.versionMode.value === 'track' }" @click="c.versionMode.value = 'track'">
                     <Icon icon="tabler:arrow-up-circle" class="km-i-sm" aria-hidden="true" /> Track updates
                   </button>
                 </div>
@@ -289,7 +290,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                     <input
                     class="km-input km-w-full"
                     :aria-label="req.name || requirementKey(req)"
-                    :disabled="c.running.value || c.dryRunning.value"
+                    :disabled="c.choicesLocked.value"
                     :value="c.requirementValue(req)"
                     :list="requirementSelectOptions(req).length ? requirementOptionListId(req) : undefined"
                     :placeholder="c.displayValue(req.default) || (req.expected_kind ? `Enter ${req.expected_kind} id` : 'Enter registry id or value')"
@@ -447,6 +448,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                 v-model="c.migrationPolicy.value"
                 :items="c.migrationOptions.value.map(o => ({ id: o.value, title: o.label }))"
                 aria-label="Migration policy"
+                :disabled="c.choicesLocked.value"
               />
               <p v-if="c.requiredSetup.value" class="km-hint">This module requires setup. Installation completes after migrations and setup pass verification.</p>
               <div v-if="c.migrations.value.length" class="km-mig-list">

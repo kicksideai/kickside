@@ -186,6 +186,8 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
   const resultErrorDetails = ref<unknown>(null)
   // Set when the install is in force and a restart completes it; the dialog then stays open until closed.
   const restartWarning = ref<string | null>(null)
+  // The choices of the plan stay as submitted while it is applied and once it is in force.
+  const choicesLocked = computed(() => running.value || dryRunning.value || restartWarning.value !== null)
   const resultExecution = computed(() => executionSteps(result.value || resultErrorDetails.value))
   const progressPhase = ref('')
   const progressStepCounter = ref<HubStepCounter | null>(null)
@@ -554,7 +556,7 @@ export function useInstallDialog(props: InstallDialogProps, emit: { (e: 'close')
     // scan
     scan, acknowledged, criticalConfirmed, softFindings, notes, scanIssueCount, unacknowledgedSoft, acknowledge, acknowledgeAllSoft, runScanNow, skipScan,
     // execution
-    running, dryRunning, result, restartWarning, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, progressStepCounter, progressPercent, progressReassurance, elapsedSec,
+    running, dryRunning, choicesLocked, result, restartWarning, resultError, resultCode, resultErrorDetails, resultExecution, executionStepLabel, progressPhase, progressStepCounter, progressPercent, progressReassurance, elapsedSec,
     requirementStatusMessage, primaryDisabled, previewDisabled, primaryLabel, primaryAction, preview, refreshPlan,
     close,
   }

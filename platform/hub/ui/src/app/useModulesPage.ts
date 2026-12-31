@@ -332,11 +332,11 @@ export function useModulesPage() {
     installTarget.value = null
   }
 
-  // The dialog owns the install; the page just refreshes its lists + open detail.
+  // The dialog owns the install; the page closes it and refreshes its lists + open detail.
   async function onInstallChanged() {
+    closeInstallDialog()
     await refreshAll()
     await refreshSelectedDetail()
-    closeInstallDialog()
   }
 
 
