@@ -271,6 +271,7 @@ describe('Hub setup step: installing while the catalog is still being checked', 
   it('keeps Install unavailable until the catalog has confirmed the modules', async () => {
     const w = await open()
     expect.soft(w.find('.obm-review').text()).toContain('Checking the Hub catalog')
+    expect.soft(w.find('#obm-review-details').text()).not.toContain('Checking the Hub catalog')
     expect.soft(action(w).text()).toContain('Install 2 modules')
     expect.soft(action(w).attributes('disabled')).toBeDefined()
     await action(w).trigger('click')

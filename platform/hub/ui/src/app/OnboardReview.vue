@@ -159,12 +159,12 @@ const statusLabel: Record<LedgerRow['status'], string> = {
         </button>
       </section>
 
-      <p v-if="checking" class="obm-review-note">
-        <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Checking the Hub catalog
-      </p>
       <p v-if="notice" class="obm-review-note is-warn" role="status">{{ notice }}</p>
     </div>
 
+    <p v-if="checking" class="obm-review-note" role="status">
+      <Icon icon="tabler:loader-2" class="spin" aria-hidden="true" /> Checking the Hub catalog
+    </p>
     <button type="button" class="obm-review-action kx-btn kx-btn-primary" :disabled="action.disabled" @click="emit('action')">
       <Icon :icon="action.icon" :class="{ spin: running }" aria-hidden="true" />
       {{ action.label }}
