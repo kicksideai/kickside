@@ -184,7 +184,8 @@ preflights DELETE access to every placement descendant before changing any
 component. It deletes descendants children-first through the normal component
 service, including each kind's deletable teardown. It observes existing deletion
 jobs within a 10-minute request deadline that starts before traversal and is
-checked before each read and delete. Iterative traversal handles at most 1,000
+checked before each read and delete. A descendant that has left the tree since
+the preflight stays, and the request returns a conflict. Iterative traversal handles at most 1,000
 descendants per request; larger trees return a conflict asking to delete in parts
 before any deletion. An access refusal or incomplete deletion returns a conflict
 with `deleted_count`; a visible typed teardown refusal retains its error kind and

@@ -3236,6 +3236,7 @@ entries:
   - name: delete_children_fixture
     kind: library.lua
     source: file://delete_children_fixture.lua
+    modules: [time]
 
   - name: delete_children_source
     kind: library.lua

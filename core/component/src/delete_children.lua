@@ -46,6 +46,10 @@ function M.run(parent_id: string): (boolean?, error?)
     local actor, _, identity_err = context_policy.current_runtime_identity()
     if identity_err then return nil, identity_err end
     local user_id = (actor :: any):id()
+    local root, root_err = reader.new():with_components(parent_id):include_options({meta = false, placement = true}):one()
+    if root_err then return nil, blocked(nil, root_err) end
+    local root_path = root and root.path
+    if not root_path then return nil, blocked(nil, "the component has no place in the tree") end
     local order: {string} = {parent_id}
     local index = 1
     -- Parents precede descendants in this worklist; reverse order deletes every
@@ -92,6 +96,12 @@ function M.run(parent_id: string): (boolean?, error?)
     if service_err then return nil, service_err end
     for position = #order, 2, -1 do
         local id = order[position]
+        expired = budget(id)
+        if expired then return nil, expired end
+        -- The preflight list ages while its components are deleted one by one.
+        local placed, placed_err = reader.new():with_components(id):with_path_prefix(root_path):include_options({meta = false}):one()
+        if placed_err then return nil, blocked(id, placed_err) end
+        if not placed then return nil, blocked(id, "it is no longer under the component being deleted") end
         expired = budget(id)
         if expired then return nil, expired end
         local result, delete_err = (svc :: any):delete({component_id = id})

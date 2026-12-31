@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local time = require("time")
 local M: any = {}
 function M.reset(options)
     M.options, M.clock, M.reads, M.deleted, M.absent, M.polls = options or {}, 0, 0, {}, {}, 0
 end
 function M.now()
     local stamp = M.clock
-    return {add = function(_, _) return stamp + 600 end, before = function(_, deadline) return stamp < deadline end}
+    return {add = function(_, duration) return stamp + assert(time.parse_duration(duration)):seconds() end, before = function(_, deadline) return stamp < deadline end}
 end
 function M.sleep(_) end
 function M.validate_access(...) return true, nil end
@@ -29,6 +30,7 @@ function M.new()
     function r:with_parent(id) self.parent = id; return self end
     function r:with_components(id) self.id = id; return self end
     function r:with_access_mask(mask) self.mask = mask; return self end
+    function r:with_path_prefix(path) self.path = path; return self end
     function r:limit(size, offset) self.size, self.offset = size, offset or 0; return self end
     function r:with_user(_) self.scoped = true; return self end
     function r:include_options(_) return self end
@@ -54,10 +56,11 @@ function M.new()
             if self.mask == 4 or not M.options.visible then return nil, nil end
         end
         if M.absent[self.id] then
-            if M.options.expire_after_removed then M.clock = 601 end
+            if M.options.expire_after_removed then M.clock = M.options.expire_after_removed end
             return nil, nil
         end
-        return {component_id = self.id, access_level = 15}, nil
+        if self.path and self.id == M.options.moved then return nil, nil end
+        return {component_id = self.id, access_level = 15, path = "/" .. self.id .. "/"}, nil
     end
     return r
 end
