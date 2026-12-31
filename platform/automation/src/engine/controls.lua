@@ -153,14 +153,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return { replayed = replayed }, nil
     end
 
-    local function discard_tx(tx: any, d: Map, keys: any): (Map?, error?)
+    local function discard_tx(tx: any, d: Map, keys: any, expires_at: string?): (Map?, error?)
         if type(keys) ~= "table" or #keys == 0 then return nil, invalid("discard names the dead or uncertain item keys") end
         local ledger = dependencies.round_ledger :: any
         local port = ledger.source_port(d)
         local now = (dependencies.drive :: any).utc_now()
-        local policy,policy_err=(dependencies.policy :: any).policy()
-        if policy_err then return nil,policy_err end
-        local expires_at=(dependencies.drive :: any).utc_after(policy.ledger_resolved_ms)
         local discarded, released, counted = 0, 0, 0
         for _, key in ipairs(keys) do
             local held, held_err = tx:query("SELECT envelope_json FROM " .. ledger.TABLE
@@ -189,7 +186,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
     end
 
     -- apply_simple_tx applies a single-transaction control to its locked drive.
-    local function apply_simple_tx(tx: any, control: string, d: Map, args: Map): (Map?, error?)
+    local function apply_simple_tx(tx: any, control: string, d: Map, args: Map, discard_expires_at: string?): (Map?, error?)
         local drive_mod = dependencies.drive :: any
         local PHASE = drive_mod.PHASE
         if control == "pause" then
@@ -225,7 +222,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return { changed = true, round = ROUND_QUEUED }, nil
         end
         if control == "replay" then return replay_tx(tx, d, args.keys) end
-        if control == "discard" then return discard_tx(tx, d, args.keys) end
+        if control == "discard" then return discard_tx(tx, d, args.keys, discard_expires_at) end
         -- resync of a drive without a source thread: restart its cursor under a
         -- new delivery revision (A37), so re-pulled items are new deliveries.
         local fields: Map = reactivate_recoverable(d, { cursor = (dependencies.sql :: any).NULL,
@@ -500,6 +497,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return P.execute_pending(component_id, request_id)
         end
 
+        -- Live retention reads Settings, so it resolves before the transaction.
+        local discard_expires_at: string? = nil
+        if control == "discard" then
+            local policy, policy_err = (dependencies.policy :: any).policy()
+            if policy_err then return nil, policy_err end
+            discard_expires_at = drive_mod.utc_after(policy.ledger_resolved_ms)
+        end
         local ran, run_err = P.in_automation_tx(function(tx: any): (any?, any)
             local locked_keys=command_keys
             if resolution_receipt then
@@ -528,7 +532,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                         if resolve_err then return nil,resolve_err end
                         resolution_count=resolved
                     end
-                    local applied, apply_err = apply_simple_tx(inner, control, current, a)
+                    local applied, apply_err = apply_simple_tx(inner, control, current, a, discard_expires_at)
                     if apply_err then return nil, apply_err end
                     if resolution_receipt then
                         applied.identity_resolution={count=resolution_count,identity_generation=resolution_receipt.identity_generation,

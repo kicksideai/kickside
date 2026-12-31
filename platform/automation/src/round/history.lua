@@ -159,15 +159,21 @@ end
 -- lost the ability to commit. The event names the abandoned round, so it is
 -- written once.
 function M.uncertain_tx(tx: any, event: Map): error?
-    local policy,policy_err=runtime_policy.policy()
-    if policy_err then return policy_err end
+    local expires_at=event.expires_at
+    if expires_at == nil then
+        -- A reservation stored without a deadline takes the configured retention:
+        -- live Settings read the database, which the open transaction holds.
+        local configured,policy_err=runtime_policy.runtime()
+        if policy_err or not configured then return policy_err end
+        expires_at=drive.utc_after(configured.history_ms)
+    end
     local failure,encode_err=json.encode({code="uncertain",
         message="Run started; the result was not confirmed.",retriable=false,attempts=event.attempts})
     if encode_err then return internal("delivery history error encoding fails",encode_err) end
     local row: Map={automation_id=event.automation_id,drive_key=event.drive_key,round_token=event.round_token,
         source_port=event.source_port,item_key=event.item_key,identity_key=event.identity_key,state="uncertain",
         execution_identity_json=event.execution_identity_json,error_json=failure,
-        round_at=event.round_at,expires_at=drive.utc_after(policy.history_ms)}
+        round_at=event.round_at,expires_at=expires_at}
     local bound_err=check_row(row,tostring(event.automation_id))
     if bound_err then return bound_err end
     local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY

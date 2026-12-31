@@ -34,7 +34,8 @@ function M.record_tx(tx: any, d: Map, now: string): (integer?, error?)
         if type(reservation) == "table" and reservation.round == token and reservation.recorded ~= true then
             local event_err = history.uncertain_tx(tx, { automation_id = owner, drive_key = d.drive_key, round_token = token,
                 source_port = port, item_key = row.item_key, identity_key = row.identity_key,
-                execution_identity_json = row.execution_identity_json, attempts = tonumber(row.attempts) or 1, round_at = now })
+                execution_identity_json = row.execution_identity_json, attempts = tonumber(row.attempts) or 1, round_at = now,
+                expires_at = reservation.history_expires_at })
             if event_err then return nil, event_err end
             reservation.recorded = true
             local encoded, encode_err = json.encode(item)

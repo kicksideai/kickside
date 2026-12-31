@@ -282,12 +282,16 @@ end
 -- before its request (design v5 §4.6) and counts it on the drive in the same
 -- transaction under the round's fence (§14 round order: drive, then ledger),
 -- so a crash after the send leaves the item visible and counted, and a
--- fenced round sends nothing. The round's commit resolves it.
+-- fenced round sends nothing. The round's commit resolves it. The reservation
+-- carries the deadline of the event an abandoned round leaves.
 local function reserve_uncertain(d: Map, item: Map, request: Map, admission_key: string): (Map?, error?)
     local owner = tostring(d.automation_id)
     local payload_hash, hash_err = canonical_json.hash({ config = request.config or {}, input = request.input,
         dest_ref = request.dest_ref, dest_version = request.dest_version })
     if hash_err then return nil, hash_err end
+    local policy, policy_err = runtime_policy.policy()
+    if policy_err or not policy then return nil, policy_err end
+    local history_expires_at = drive.utc_after(policy.history_ms)
     return in_tx(function(tx: any): (any?, any)
         local held, fence_err = hold_fence_tx(tx, d)
         if fence_err or not held then return nil, fence_err end
@@ -297,7 +301,8 @@ local function reserve_uncertain(d: Map, item: Map, request: Map, admission_key:
         if evidence == nil then return nil,internal("pre-send admission is missing",admission_key) end
         identity.bind(d, item)
         local decision, delta, record_err = ledger.reserve_uncertain_tx(tx, owner, tostring(d.ledger_port), item,
-            { key = request.idempotency_key, op = request.sink_op, hash = payload_hash, round = (d.fence :: Map).round_token },
+            { key = request.idempotency_key, op = request.sink_op, hash = payload_hash, round = (d.fence :: Map).round_token,
+                history_expires_at = history_expires_at },
             drive.utc_now(),evidence_json)
         if record_err then return nil, record_err end
         if delta ~= 0 then
