@@ -1,17 +1,25 @@
 -- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+local time = require("time")
 local M: any = {}
 function M.reset(options)
-    M.options, M.clock, M.reads, M.deleted, M.absent, M.polls = options or {}, 0, 0, {}, {}, 0
+    M.options, M.clock, M.reads, M.deleted, M.absent, M.unreadable, M.polls = options or {}, 0, 0, {}, {}, {}, 0
 end
 function M.now()
     local stamp = M.clock
-    return {add = function(_, _) return stamp + 30 end, before = function(_, deadline) return stamp < deadline end}
+    return {add = function(_, duration) return stamp + assert(time.parse_duration(duration)):seconds() end, before = function(_, deadline) return stamp < deadline end}
 end
 function M.sleep(_) end
+function M.db_id() return "app:db" end
+function M.get(_) return {release = function() return true, nil end}, nil end
+function M.is_self_or_descendant(_, ancestor, id) return ancestor == "parent" and id ~= M.options.moved, nil end
 function M.validate_access(...) return true, nil end
 function M.current_runtime_identity() return {id = function() return "caller" end}, {}, nil end
 function M.get_component_service()
     return {delete = function(_, args)
+        if args.component_id == M.options.revoked then
+            M.unreadable[args.component_id] = true
+            return {success = false, error = "Component not found or insufficient access to delete", kind = errors.PERMISSION_DENIED}, nil
+        end
         M.deleted[#M.deleted + 1] = args.component_id
         if args.component_id == M.options.fail then return nil, errors.new({message = "teardown refuses", kind = errors.CONFLICT, retryable = false, details = {code = "fixture_delete_refused"}}) end
         if not M.options.active then M.absent[args.component_id] = true end
@@ -35,7 +43,7 @@ function M.new()
     function r:order_by(...) return self end
     function r:all()
         M.reads = M.reads + 1
-        if M.options.expire_read == M.reads then M.clock = 31 end
+        if M.options.expire_read == M.reads then M.clock = 601 end
         local rows = {}
         if M.options.depth then
             local index = self.parent == "parent" and 0 or tonumber(self.parent:sub(7))
@@ -49,12 +57,13 @@ function M.new()
     end
     function r:one()
         M.reads = M.reads + 1
-        if M.options.expire_read == M.reads then M.clock = 31 end
+        if M.options.expire_read == M.reads then M.clock = 601 end
         if self.scoped and self.id == M.options.denied then
             if self.mask == 4 or not M.options.visible then return nil, nil end
         end
+        if self.scoped and M.unreadable[self.id] then return nil, nil end
         if M.absent[self.id] then
-            if M.options.expire_after_removed then M.clock = 31 end
+            if M.options.expire_after_removed then M.clock = M.options.expire_after_removed end
             return nil, nil
         end
         return {component_id = self.id, access_level = 15}, nil

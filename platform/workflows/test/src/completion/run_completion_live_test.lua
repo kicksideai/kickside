@@ -16,7 +16,7 @@ local store = require("store")
 local sql = require("sql")
 local registry = require("registry")
 local json = require("json")
-local dataflow = require("dataflow")
+local caller_first = require("caller_first")
 local exec_api = require("exec_api")
 
 local function execute(query: string, args: any): any
@@ -133,7 +133,7 @@ local function actor_run(args: any): any
     local id = result.dest_ref.run_id
     local row = execute("SELECT * FROM workflow_runs WHERE run_id=$1", {id})[1]
     if args.completed then
-        local engine, client_err = dataflow.new()
+        local engine, client_err = caller_first.new()
         test.is_nil(client_err)
         local payload, payload_err = admission.creation_payload(row)
         test.is_nil(payload_err)
