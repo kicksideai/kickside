@@ -241,10 +241,12 @@ local function public_card(card: any): any
 end
 
 -- Carry the saved limits. The receiving catalog derives absent values from
--- discovery metadata in the same way as the source catalog.
+-- discovery metadata in the same way as the source catalog. A card without a profile
+-- carries an empty one, which takes it off its profile at the destination.
 local function export_card(card: any): any
     local exported = public_card(card)
     exported.enabled = card.configured_enabled
+    exported.provider_profile_id = exported.provider_profile_id or ""
     exported.max_tokens = card.stored_limits.max_tokens
     exported.output_tokens = card.stored_limits.output_tokens
     exported.dimensions = card.stored_limits.dimensions
