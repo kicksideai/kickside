@@ -178,7 +178,7 @@ local function define_tests()
                 return nil, errors.new({ message = "component database unavailable", kind = errors.UNAVAILABLE })
             end, { policy = retry_clock.policy() }).recover_command(id)
             test.is_nil(err, tostring(err))
-            test.eq(result.next_attempt_at, retry_clock.next_second(now))
+            test.eq(result.state, "pending")
             test.eq((command_state(id).pending :: Map).next_attempt_at, retry_clock.next_second(now))
         end)
 
