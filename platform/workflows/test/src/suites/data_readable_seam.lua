@@ -10,7 +10,7 @@ local workflow = require("workflow")
 local version_publish = require("version_publish")
 local version_read = require("version_read")
 local store = require("store")
-local dataflow = require("dataflow")
+local caller_first = require("caller_first")
 local compiler = require("compiler")
 
 type Map = { [string]: any }
@@ -108,7 +108,7 @@ local function actor_seam(args: Map): Map
             workflow_stack = { wid }, depth = 0,
         })
         if remint_err or not commands then return { ok = false, err = tostring(remint_err) } end
-        local cli, cli_err = dataflow.new()
+        local cli, cli_err = caller_first.new()
         if cli_err or not cli then return { ok = false, err = tostring(cli_err) } end
         local _, create_err = cli:create_workflow(commands, {
             dataflow_id = dataflow_id,

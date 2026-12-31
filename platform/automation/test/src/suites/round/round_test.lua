@@ -12,6 +12,7 @@ local uuid = require("uuid")
 local time = require("time")
 local clock = require("clock")
 local drive = require("drive")
+local retry_clock = require("retry_clock")
 local pin = require("retention_pin")
 local slot = require("slot")
 local ledger = require("round_ledger")
@@ -52,6 +53,7 @@ local function define_tests()
         local append_output: (string?) -> (any?, any?) = function(_actor_id: string?): (any?, any?) return nil, nil end
         local run: (string, string, any?, any?, any?) -> (Map?, any) = function(_: string, _k: string, _run_as: any?, _recover: any?, _check: any?): (Map?, any) return nil, nil end
         local last_completion: () -> Map = function(): Map return {} end
+        test.after_each(retry_clock.release)
         test.before_each(function()
             env = h.setup("round_owner")
             automation_id, thread_id = env.automation_id, env.thread_id
@@ -243,6 +245,21 @@ local function define_tests()
             test.is_true(read_drive(automation_id, key).next_run_at >= before)
         end)
 
+        test.it("waits the whole delay a source asks for when it is shorter than a second", function()
+            local key = "short_pull"
+            new_drive({ automation_id = automation_id, drive_key = key, source_kind = "collection",
+                action = { source_ref = "kickside.automation.round.fixture:records",
+                    config = { items = {}, continuing = true, retry_after_ms = 500 },
+                    schedule = { type = "interval", expression = "1h" } } })
+            set_drive(automation_id, key, "next_run_at=$1", { PAST })
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            local _, err = run(automation_id, key)
+            test.is_nil(err, tostring(err))
+            test.eq(last_completion().options.rearm, retry_clock.next_second(now))
+            test.eq(read_drive(automation_id, key).next_run_at, retry_clock.next_second(now))
+        end)
+
         test.it("delivers a thread's events once, advances the event sequence and parks for wake demand", function()
             new_drive({ automation_id = automation_id, drive_key = "feed", source_kind = "event", source_thread_id = thread_id,
                 action = { source_ref = "fixture:events", event_type = EVENT_TYPE } })
@@ -430,6 +447,24 @@ local function define_tests()
             test.eq(tonumber(rows[1].cursor_seq), d.event_seq)
         end)
 
+        test.it("waits the whole retry delay after a failed pin advance when it is shorter than a second", function()
+            local key = "short_retry"
+            new_drive({ automation_id = automation_id, drive_key = key, source_kind = "event",
+                source_thread_id = thread_id, action = { source_ref = "fixture:short_retry", event_type = EVENT_TYPE } })
+            -- The core holds no pin for this generation, so the raise fails.
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            set_drive(automation_id, key, "pin_generation=1,pin_advance_cursor=1,pin_next_at=$1", { now })
+            local engine = engine_harness.new({ policy = {
+                policy = function(): (Map?, any) return { round_retry_after_ms = 500 }, nil end } })
+            local advanced, err = engine.advance_pin(automation_id, key)
+            test.is_nil(err, tostring(err))
+            test.is_false(advanced)
+            local d = read_drive(automation_id, key)
+            test.not_nil(d.pin_error_json)
+            test.eq(d.pin_next_at, retry_clock.next_second(now))
+        end)
+
         test.it("raises the drive's retention pin to its committed event sequence", function()
             new_drive({ automation_id = automation_id, drive_key = "pinned", source_kind = "event", source_thread_id = thread_id,
                 action = { source_ref = "fixture:pinned", event_type = EVENT_TYPE } })
@@ -460,6 +495,7 @@ local function define_more_tests()
         local append: (string) -> () = function(_: string) end
         local run: (string, string, any?, any?, any?) -> (Map?, any) = function(_: string, _k: string, _run_as: any?, _recover: any?, _check: any?): (Map?, any) return nil, nil end
         local last_completion: () -> Map = function(): Map return {} end
+        test.after_each(retry_clock.release)
         test.before_each(function()
             env = h.setup("round_owner_2")
             automation_id, thread_id = env.automation_id, env.thread_id
@@ -513,6 +549,19 @@ local function define_more_tests()
             run(automation_id, "busy")
             test.eq(last_completion().options.record.status, "parked")
             test.is_nil(read_drive(automation_id, "busy").round_token)
+        end)
+
+        test.it("rearms an occupied drive the whole retry delay after the holder's deadline", function()
+            new_drive({ automation_id = automation_id, drive_key = "short_busy", source_kind = "event", source_thread_id = thread_id,
+                action = { source_ref = "fixture:short_busy", event_type = EVENT_TYPE } })
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            local holder_until = drive.utc_after(300000)
+            set_drive(automation_id, "short_busy", "round_token = 'other', round_until = $1", { holder_until })
+            env.policy = retry_clock.policy().policy
+            local _, err = run(automation_id, "short_busy")
+            test.is_nil(err, tostring(err))
+            test.eq(last_completion().options.rearm, retry_clock.next_second(holder_until))
         end)
 
         test.it("discards a round whose drive a control fenced during the round", function()

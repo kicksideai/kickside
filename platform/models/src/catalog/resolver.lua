@@ -24,7 +24,7 @@ end
 local function resolved_card(card: any): any
     local resolved = {}
     for key, value in pairs(card) do resolved[key] = value end
-    resolved.providers = {}
+    resolved.providers, resolved.route_facts = {}, nil
     for index, route in ipairs(card.providers or {}) do
         local provider = {}
         for key, value in pairs(route) do provider[key] = value end
@@ -41,7 +41,7 @@ local function resolved_card(card: any): any
             -- driver calls it among the card's routes, and the thinking its revision covers.
             provider.context = { card = card.name, provider_route_index = index, provider_id = route.id,
                 provider_model = route.provider_model, provider_profile_id = route.provider_profile_id,
-                declared_thinking = apply_declared_thinking(provider, route, card.metadata) }
+                declared_thinking = apply_declared_thinking(provider, route, card.route_facts) }
             provider.id = "kickside.models:provider"
         end
         table.insert(resolved.providers, provider)

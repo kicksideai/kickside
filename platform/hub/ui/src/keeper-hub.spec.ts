@@ -21,6 +21,17 @@ describe('batch install planning', () => {
   })
 })
 
+describe('starting a module install', () => {
+  it('lets the browser finish the request after the page that sent it is gone', async () => {
+    const modules = [{ component: 'example/alpha' }]
+    const post = vi.fn().mockResolvedValue({ data: { success: true, id: 'run-1' } })
+    const hub = keeperHub({ post } as unknown as Api)
+    expect(await hub.startInstallRun(modules)).toEqual({ success: true, id: 'run-1' })
+    expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/hub/install-run', { modules },
+      { adapter: 'fetch', fetchOptions: { keepalive: true } })
+  })
+})
+
 describe('catalog discovery', () => {
   const tagged = { full_name: 'kickside/sso', keywords: ['kickside'] }
   const foreign = { full_name: 'acme/presenter', keywords: ['slides'] }

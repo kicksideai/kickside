@@ -115,6 +115,17 @@ entries:
   - registry
   imports:
     test: wippy.test:test
+- name: retry_clock
+  kind: library.lua
+  meta:
+    comment: Standing clock and half-second retry policy of the retry deadline cases.
+  source: file://retry_clock.lua
+  modules:
+  - time
+  imports:
+    drive: kickside.automation:drive
+    runtime_policy: kickside.automation:runtime_policy
+
 - name: failure_classification_test
   kind: function.lua
   meta:
@@ -125,6 +136,7 @@ entries:
   modules:
   - funcs
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     failure_classification: kickside.automation:failure_classification
     round_outcome: kickside.automation:round_outcome
@@ -175,6 +187,7 @@ entries:
   - uuid
   - time
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     drive: kickside.automation:drive
     command: kickside.automation:command
@@ -371,6 +384,7 @@ entries:
   method: run
   modules: [json, uuid, time]
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     clock: kickside.core.jobs:clock
     automation_test_engine: kickside.automation:automation_test_engine
@@ -401,6 +415,7 @@ entries:
   method: run_more
   modules: [json, uuid, time]
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     clock: kickside.core.jobs:clock
     automation_test_engine: kickside.automation:automation_test_engine
@@ -591,6 +606,7 @@ entries:
   - time
   - uuid
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     drive: kickside.automation:drive
     round_claim: kickside.automation:round_claim
@@ -611,6 +627,7 @@ entries:
   - time
   - uuid
   imports:
+    retry_clock: kickside.automation:retry_clock
     test: wippy.test:test
     drive: kickside.automation:drive
     round_claim: kickside.automation:round_claim

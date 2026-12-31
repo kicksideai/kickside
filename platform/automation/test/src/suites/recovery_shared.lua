@@ -95,6 +95,7 @@ local function engine(writer: Writer, calls: Map): any
     calls.replayed = calls.replayed or {}
     calls.dispatcher_woken = calls.dispatcher_woken or 0
     local lib = automation_test_engine.new({
+        policy = calls.policy,
         funcs = {
             new = function(): (any, any)
                 return {

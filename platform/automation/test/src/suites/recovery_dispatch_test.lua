@@ -15,6 +15,7 @@ local uuid = require("uuid")
 local errors = require("errors")
 local time = require("time")
 local drive = require("drive")
+local retry_clock = require("retry_clock")
 local command = require("command")
 local slot = require("slot")
 local automation_test_engine = require("automation_test_engine")
@@ -46,6 +47,7 @@ end
 local function define_tests()
     test.describe("command dispatcher pass", function()
         test.before_each(clean_fixture)
+        test.after_each(retry_clock.release)
         for _, state in ipairs({ "missing", "done", "dead", "cancelled" }) do
             test.it("repairs a " .. state .. " job and acknowledges only its accepted replacement wake", function()
                 local id, missing_job = uuid.v7(), uuid.v7()
@@ -288,6 +290,34 @@ local function define_tests()
             test.not_nil(d.repair_next_at)
             test.eq(pass.next_deadline, d.repair_next_at)
             test.is_true(pass.next_deadline > drive.utc_now())
+        end)
+
+        test.it("stores a repair deadline that covers a retry delay shorter than a second", function()
+            local id = uuid.v7()
+            in_tx(function(tx)
+                return drive.insert_tx(tx, { automation_id = id, drive_key = "main", source_kind = "collection" })
+            end)
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            local pass, err = engine(writer_ok({}), { policy = retry_clock.policy(),
+                provision_error = errors.new({ kind = errors.UNAVAILABLE, message = "jobs unavailable" }) }).dispatch({ limit = 1 })
+            test.is_nil(err, tostring(err))
+            test.eq((read_drive(id, "main") :: Map).repair_next_at, retry_clock.next_second(now))
+            test.eq(pass.next_deadline, retry_clock.next_second(now))
+        end)
+
+        test.it("backs off a whole retry delay shorter than a second when retention makes no progress", function()
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            local pass, err = automation_test_engine.new({
+                policy = retry_clock.policy(),
+                receipt_retention = {
+                    oldest_eligible = function(_db: any): (string?, error?) return "2000-01-01T00:00:00Z", nil end,
+                    prune_orphans_tx = function(_tx: any, _cutoff: string, _limit: integer): (integer?, error?) return 0, nil end,
+                },
+            }).dispatch({ limit = 1 })
+            test.is_nil(err, tostring(err))
+            test.eq(pass.next_deadline, retry_clock.next_second(now))
         end)
 
         test.it("propagates a failed dispatcher notification after a durable command commit", function()
