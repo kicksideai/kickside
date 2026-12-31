@@ -4,6 +4,7 @@
 -- is empty, so each command runs here right after the cache is emptied; SQLite
 -- has a single connection to give.
 local test = require("test")
+local drive = require("drive")
 local h = require("round_harness")
 local deletion_worker = require("deletion_worker")
 
@@ -55,7 +56,14 @@ return { run = test.run_cases(function()
             test.not_nil(refused_err)
             test.eq(h.read_drive(env.automation_id, "cold").uncertain_count, 1)
 
-            local discarded = h.completes_uncached("discard", function(): (any, any) return discard("cold-discard", item_key) end)
+            local earliest = drive.utc_after(5 * 86400000)
+            local discarded = h.completes_uncached("discard", function(): (any, any)
+                return h.with_retention("retention.ledger_resolved", "5d", function(): (any, any) return discard("cold-discard", item_key) end)
+            end)
+            local kept = h.query("SELECT expires_at FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND source_port=$2 AND item_key=$3",
+                { env.automation_id, "fixture:cold", item_key })
+            local expires_at = tostring(kept[1].expires_at)
+            test.is_true(expires_at >= earliest and expires_at <= drive.utc_after(5 * 86400000), expires_at)
             test.eq(discarded.outcome.discarded, 1)
             test.eq(h.read_drive(env.automation_id, "cold").uncertain_count, 0)
 

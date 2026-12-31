@@ -136,5 +136,6 @@ entries:
     method: run
     imports:
       test: wippy.test:test
+      drive: kickside.automation:drive
       deletion_worker: app:deletion_test_worker
       round_harness: kickside.automation:round_harness
