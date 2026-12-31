@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
-import { getRun } from '../api/api'
+import { on } from '@wippy-fe/proxy'
+import { getRun, getRunNodeData } from '../api/api'
 import RunNodeOutput from '../runs/RunNodeOutput.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
@@ -19,12 +20,14 @@ vi.mock('@wippy-fe/webcomponent-vue', () => ({
 vi.mock('../api/api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../api/api')>(),
   getState: vi.fn(async () => ({
-    nodes: [{ id: 'start', kind: 'start', title: 'Start' }, { id: 'finish', kind: 'finish', title: 'Finish' }],
+    nodes: [{ id: 'start', kind: 'start', title: 'Start' }, { id: 'work', kind: 'block', ref: 'test:block.work', title: 'Work' }, { id: 'finish', kind: 'finish', title: 'Finish' }],
     head_seq: 4, definition_edit_seq: 4, can_undo: false, can_redo: false,
   })),
   listWorkflowVersions: vi.fn(async () => []),
   listRuns: vi.fn(async () => [RUN]),
   getRun: vi.fn(),
+  getRunNodeData: vi.fn(async () => []),
+  simulateWorkflow: vi.fn(async () => 'run-5'),
 }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<i />' } }))
 vi.mock('../share', () => ({ mountWorkflowShare: vi.fn() }))
@@ -51,6 +54,8 @@ interface Model {
   viewRun: (row: typeof RUN) => Promise<void>
   select: (kind: 'node', id: string) => void
   viewingRun: typeof RUN | null
+  runSimulate: () => Promise<void>
+  selectedNodeLatestOutput: unknown
 }
 
 let wrapper: VueWrapper
@@ -167,5 +172,43 @@ describe('a run named by the route', () => {
     late()
     await flushPromises()
     expect(model.viewingRun?.run_id).toBe('run-1')
+  })
+})
+
+describe('the data of the selected step of a test run', () => {
+  const step = (status: string) => ({
+    run: { ...RUN, run_id: 'run-5', status: 'running' },
+    nodes: [{ engine_node_id: 'n-1', def_node_id: 'work', type: 'func', status, title: 'Work' }],
+  }) as unknown as Awaited<ReturnType<typeof getRun>>
+  type Rows = Awaited<ReturnType<typeof getRunNodeData>>
+  const output = (text: string) => [{ type: 'node.result', content: { output: { text } } }] as unknown as Rows
+  const refresh = async () => {
+    for (const [topic, handler] of vi.mocked(on).mock.calls) if (topic === '@reconnect') (handler as () => void)()
+    await flushPromises()
+  }
+
+  it('is read once per status and keeps the newest answer', async () => {
+    const answers: Array<(rows: Rows) => void> = []
+    vi.mocked(getRunNodeData).mockReset().mockImplementation(() => new Promise((resolve) => { answers.push(resolve) }))
+    vi.mocked(getRun).mockResolvedValue(step('running'))
+    const model = await openCanvas(1440)
+    await model.runSimulate()
+    model.select('node', 'work')
+    await flushPromises()
+    expect(answers).toHaveLength(1)
+    await refresh()
+    expect(answers).toHaveLength(1)
+
+    vi.mocked(getRun).mockResolvedValue(step('completed'))
+    await refresh()
+    expect(answers).toHaveLength(2)
+    answers[1](output('done'))
+    await flushPromises()
+    answers[0]([])
+    await flushPromises()
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'done' })
+    await refresh()
+    expect(model.selectedNodeLatestOutput).toEqual({ text: 'done' })
+    expect(answers).toHaveLength(2)
   })
 })

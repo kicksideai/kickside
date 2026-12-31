@@ -794,22 +794,24 @@ onMounted(() => { void seedLatestRun() })
 
 // Edit-mode Input/Output tab hydration from the latest run's real recorded step data.
 const latestNodeIO = ref<Record<string, { input?: unknown; output?: unknown }>>({})
-const latestNodeIOGeneration = new Map<string, number>()
+let latestNodeIORead = 0
 
-watch(() => [props.workflowId, latestRun.value?.run_id], () => {
-  latestNodeIO.value = {}
-  latestNodeIOGeneration.clear()
-})
+watch([() => props.workflowId, () => latestRun.value?.run_id], () => { latestNodeIO.value = {} })
 
-watch(() => [selectedNode.value?.id, latestRun.value?.run_id, !!viewingRun.value] as const, async ([nodeId, runId, isViewing]) => {
+// The selected step's data is read when the step, the run or the step's status changes. The
+// newest read wins, whatever order the answers arrive in.
+watch([
+  () => selectedNode.value?.id,
+  () => latestRun.value?.run_id,
+  () => !!viewingRun.value,
+  () => (selectedNode.value ? runState.value.node[selectedNode.value.id] : undefined),
+] as const, async ([nodeId, runId, isViewing]) => {
+  const read = ++latestNodeIORead
   if (!nodeId || !runId || isViewing) return
   const key = `${runId}:${nodeId}`
-  if (key in latestNodeIO.value) return
-  const gen = (latestNodeIOGeneration.get(key) || 0) + 1
-  latestNodeIOGeneration.set(key, gen)
   try {
     const rows = await getRunNodeData(props.workflowId, runId, nodeId)
-    if (latestNodeIOGeneration.get(key) !== gen || latestRun.value?.run_id !== runId) return
+    if (read !== latestNodeIORead) return
     const inspected = buildNodeInspection(rows)
     latestNodeIO.value = {
       ...latestNodeIO.value,

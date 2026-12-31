@@ -129,7 +129,8 @@ describe('the run on the canvas', () => {
     void canvas.viewRun(row)
     notify('@visibility', true)
     await flushPromises()
-    first.answer(detail('running'))
+    const early = detail('running')
+    first.answer({ ...early, run: { ...early.run, dataflow_id: '' } })
     await flushPromises()
     expect(ctx.runState.value.node.review).toBe('awaiting')
     expect(ctx.runState.value.answerRoute).toEqual({ review: ROUTE })
@@ -211,6 +212,21 @@ describe('the run on the canvas', () => {
     await flushPromises()
     expect(ctx.viewingRun.value?.run_id).toBe('run-2')
     expect(relay.getRun).not.toHaveBeenCalledWith('wf-1', 'run-1')
+  })
+
+  it('keeps a failed launch out of the dialog of a run picked meanwhile', async () => {
+    const { canvas } = open()
+    let refuse!: (cause: Error) => void
+    relay.simulate.mockReturnValue(new Promise((_resolve, reject) => { refuse = reject }))
+    relay.getRun.mockResolvedValue({ ...detail('completed', 'completed'), input: { amount: 1 } })
+    void canvas.runSimulate()
+    await canvas.viewRun({ ...row, run_id: 'run-2' })
+    await canvas.rerunSameInput({ ...row, run_id: 'run-2' })
+    expect(canvas.simOpen.value).toBe(true)
+    refuse(new Error('refused'))
+    await flushPromises()
+    expect(canvas.simError.value).toBe('')
+    expect(canvas.simBusy.value).toBe(false)
   })
 
   it('leaves the canvas editable when a run opened by its id cannot be read', async () => {

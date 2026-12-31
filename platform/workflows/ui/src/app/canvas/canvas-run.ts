@@ -230,7 +230,7 @@ export function useCanvasRun(ctx: RunCtx) {
       rebuild()
       await readShownRun()
     } catch (e) {
-      simError.value = humanError(e, 'Couldn’t start the run.')
+      if (shown === asked) simError.value = humanError(e, 'Couldn’t start the run.')
     } finally {
       simBusy.value = false
     }
