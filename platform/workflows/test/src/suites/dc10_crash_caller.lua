@@ -29,6 +29,11 @@ local function main(args: any): ()
     elseif not err and (args.stage == "terminal" or args.stage == "callback") then
         local _, execute_err = cli:execute(args.dataflow_id, args.payload.start_options)
         err = execute_err
+        if not err and args.stage == "terminal" then
+            local status, status_err = cli:get_status(args.dataflow_id)
+            err = status_err
+            if not err and status ~= "completed" then err = "native flow is " .. tostring(status) .. ", not completed" end
+        end
         if not err and args.stage == "callback" then
             local observed = false
             for _ = 1, 200 do
