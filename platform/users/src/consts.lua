@@ -227,11 +227,10 @@ function consts.get_config()
 end
 
 -- Keep the primary scope label and return every group for effective composition.
--- A role in unavailable is left out, and no alias is followed through it.
-local function membership_groups(config: any, groups: any, signed_in: boolean, unavailable: { [string]: boolean }?): { string }
+local function membership_groups(config, groups, signed_in)
     local out, seen = {}, {}
     local function append(id)
-        if type(id) == "string" and id ~= "" and not seen[id] and not (unavailable and unavailable[id]) then
+        if type(id) == "string" and id ~= "" and not seen[id] then
             out[#out + 1], seen[id] = id, true
             return true
         end
@@ -281,43 +280,18 @@ function consts.derive_scope(config, security_groups)
     return scope_id, is_admin, scope_groups
 end
 
--- resolve_scope(config, groups, authority_only, signed_in) resolves the live
--- authority of a person's stored roles. A stored role that is deleted or disabled
--- gives no rights and no membership, neither itself nor through an alias; a
--- missing baseline is a retryable error.
 function consts.resolve_scope(config, groups, authority_only, signed_in)
     local primary, is_admin, effective = consts.derive_scope(config, groups)
-    local with_baseline = authority_only ~= true or signed_in == true
-    if authority_only == true then effective = membership_groups(config, groups, with_baseline) end
-    local required = #groups == 0 and primary or config.baseline_group_id
-    local unavailable: { [string]: boolean } = {}
-    while true do
-        local assigned = {}
-        for _, group in ipairs(effective) do
-            if group ~= required then assigned[#assigned + 1] = group end
-        end
-        local resolved, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = effective, assigned = assigned})
-        if err and errors.is(err, errors.NOT_FOUND) then
-            err = errors.new({kind = errors.UNAVAILABLE, retryable = true, message = tostring(err), details = err:details()})
-        end
-        if err then return nil, is_admin, effective, err end
-        if type(resolved) ~= "table" or type(resolved.groups) ~= "table" or type(resolved.policy_ids) ~= "table" then
-            return nil, is_admin, effective, errors.new({kind = errors.UNAVAILABLE, retryable = true,
-                message = "Security scope resolver returned no authority descriptor"})
-        end
-        local missing = resolved.unavailable or {}
-        if #missing == 0 then return primary, is_admin, effective, nil, resolved end
-        for _, group in ipairs(missing) do unavailable[group] = true end
-        local live = {}
-        for _, group in ipairs(groups) do
-            if not unavailable[group] then live[#live + 1] = group end
-        end
-        primary, is_admin = consts.derive_scope(config, live)
-        local surviving = membership_groups(config, live, with_baseline, unavailable)
-        local complete = #surviving == #effective - #missing
-        effective = surviving
-        if complete then return primary, is_admin, effective, nil, resolved end
+    if authority_only == true then
+        effective = membership_groups(config, groups, signed_in == true)
     end
+    local resolved, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = effective})
+    if err then return nil, is_admin, effective, err end
+    if type(resolved) ~= "table" or type(resolved.groups) ~= "table" or type(resolved.policy_ids) ~= "table" then
+        return nil, is_admin, effective, errors.new({kind = errors.UNAVAILABLE, retryable = true,
+            message = "Security scope resolver returned no authority descriptor"})
+    end
+    return primary, is_admin, effective, nil, resolved
 end
 
 -- Validate email format

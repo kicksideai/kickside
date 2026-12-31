@@ -3,8 +3,7 @@
 -- Administrator protection for person-driven account changes. Only an administrator
 -- gives or takes away the administrator role, or changes, deactivates or deletes an
 -- account that holds it. The administrator role is the group the host names in
--- kickside.users.env:admin_group_id, the same role get_me reports as is_admin. The
--- caller is an administrator while that role gives rights.
+-- kickside.users.env:admin_group_id, the same role get_me reports as is_admin.
 -- Service paths (sign-in mapping, bootstrap, provisioning) do not pass through here.
 
 local security = require("security")
@@ -30,14 +29,8 @@ local function caller_is_administrator(group: string): (boolean, any?)
     local actor = security.actor()
     if not actor then return false, nil end
     local caller, err = user_groups_repo.account_standing(actor:id(), group)
-    if err or not caller or not caller.member then return false, err end
-    local membership, membership_err = user_groups_repo.get_user_groups(caller.user_id)
-    if membership_err then
-        return false, consts.propagate_error(membership_err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED)
-    end
-    local _, administrator, _, resolve_err = consts.resolve_scope(consts.get_config(), membership.groups, true)
-    if resolve_err then return false, resolve_err end
-    return administrator == true, nil
+    if err then return false, err end
+    return caller ~= nil and caller.member, nil
 end
 
 -- describe tells the Users screen which role is the administrator role and whether

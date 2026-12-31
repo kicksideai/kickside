@@ -10,14 +10,10 @@ local groups = require("user_groups_repo")
 local lifecycle = require("user_lifecycle_repo")
 local session = require("session")
 local index = require("session_index")
-local scope_store = require("scope_store")
-local trigger_reconcile = require("trigger_reconcile")
 
 local ADMIN_GROUP = "app:guard_administrators"
 local MANAGER_GROUP = "app:guard_users_management"
 local ROLE = "app:guard_member_role"
-local CUSTOM_SLUG = "guard_administrators"
-local CUSTOM_ADMIN = "kickside.security.scopes:" .. CUSTOM_SLUG
 local PASSWORD = "guard-fixture-password"
 local REFUSED = "administrator_required"
 local LAST = "last_administrator"
@@ -105,11 +101,6 @@ local function create_bot(payload, who)
     return response
 end
 
-local function save_custom_administrators(enabled: boolean)
-    test.is_nil(select(2, scope_store.upsert({slug = CUSTOM_SLUG, policies = {}, enabled = enabled}, "tester")))
-    test.is_nil(select(2, trigger_reconcile.trigger()))
-end
-
 local function administrators(extra)
     local set = {[ADMIN_GROUP] = true, ["app.security:scope_unrestricted"] = true}
     for _, group in ipairs(extra or {}) do set[group] = true end
@@ -189,8 +180,6 @@ local function define_tests()
                 test.not_nil((lifecycle.delete(id)))
                 execute("DELETE FROM app_user_bot_audit WHERE user_id=$1", {id})
             end
-            test.is_nil(select(2, scope_store.delete(CUSTOM_SLUG)))
-            test.is_nil(select(2, trigger_reconcile.trigger()))
             test.is_nil(select(2, registry.apply_version(original)))
             owned, tokens = {}, {}
         end)
@@ -293,46 +282,6 @@ local function define_tests()
             local delegated = decode(request("GET", "/api/users/assignable-scopes", nil, manager))
             test.eq(delegated.administrator_role, ADMIN_GROUP)
             test.is_false(delegated.can_manage_administrators)
-        end)
-
-        test.it("follows a custom administrator role as it is disabled and enabled", function()
-            save_custom_administrators(true)
-            local changes = assert(registry.snapshot()):changes()
-            local admin_env = assert(registry.get("kickside.users.env:admin_group_id"))
-            admin_env.data.default = CUSTOM_ADMIN
-            changes:update(admin_env)
-            test.is_nil(select(2, changes:apply()))
-            local holder = fixture({CUSTOM_ADMIN, MANAGER_GROUP})
-            local victim = fixture({CUSTOM_ADMIN})
-            local path = "/api/users/" .. victim.id
-            local function administers(expected, step)
-                local profile = decode(request("GET", "/api/user/me", nil, holder)).security
-                test.eq(profile.is_admin, expected, step)
-                test.eq(profile.permissions.can_manage_users, expected, step)
-                test.eq(profile.scope == CUSTOM_ADMIN, expected, step)
-                test.eq(#profile.groups, 2, step)
-                local screen = decode(request("GET", "/api/users/assignable-scopes", nil, holder))
-                test.eq(screen.administrator_role, CUSTOM_ADMIN, step)
-                test.eq(screen.can_manage_administrators, expected, step)
-            end
-
-            administers(true, "while the role is enabled")
-            test.eq(request("PUT", path, {full_name = "Managed"}, holder).status_code, 200)
-
-            save_custom_administrators(false)
-            administers(false, "while the role is disabled")
-            refused(request("PUT", path, {password = "guard-takeover-password"}, holder), REFUSED, "password")
-            refused(request("PUT", path .. "/groups", {groups = {}}, holder), REFUSED, "groups")
-            refused(request("PUT", path, {status = "inactive"}, holder), REFUSED, "deactivation")
-            refused(request("DELETE", path, nil, holder), REFUSED, "deletion")
-            test.eq(account(victim.id).status, "active")
-            test.is_true(group_set(victim.id)[CUSTOM_ADMIN])
-            test.eq(request("PUT", "/api/users/" .. plain.id, {full_name = "Ordinary"}, holder).status_code, 200)
-            test.eq(sign_in(holder), 200)
-
-            save_custom_administrators(true)
-            administers(true, "after the role is enabled again")
-            test.eq(request("PUT", path, {password = "guard-reset-password"}, holder).status_code, 200)
         end)
     end)
 end

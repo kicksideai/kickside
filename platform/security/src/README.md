@@ -74,13 +74,8 @@ registry declarations (compositions, authored `security.scope` entries, the
 policies naming each group) and the stored rows that target the visited groups,
 read in one query. It returns no groups: native group policies are always
 inlined, so generated entries never contribute authority. A change to a role
-applies on the next request, and existing tokens and sign-ins stay valid. A group
-that no declaration or enabled row feeds is not found. Groups the caller names in
-`assigned` are a person's stored roles: one that is deleted or disabled grants
-nothing and is listed in the answer's `unavailable`. Without `assigned`, a stored role
-that is disabled is treated the same way. A disabled role gives no
-rights: a custom role stands on its enabled stored row, and a policy, delegation or
-composition that names the role gives its rights again when the role is enabled. The role catalog reads role permissions through the same resolver;
+applies on the next request, and existing tokens and sign-ins stay valid. A group that no declaration or enabled row feeds is
+not found. The role catalog reads role permissions through the same resolver;
 `base_policies` comes from the resolver without the rows that add permissions to that role itself.
 
 Users calls `kickside.security.runtime:resolve_groups`. This Security-owned
@@ -94,16 +89,16 @@ Memberships without DB selections require no SQL query. Native token
 validation unions these source IDs with current native group policies and applies the credential ceiling. Existing stored sessions use the
 same live lookup and keep their bearer tokens.
 
-Changes to a custom scope, a role assignment or a module's policies end no token
-and no sign-in. A changeset that adds, narrows or removes module policies carries
-its scope operations in the same registry version. The explicit
-session-invalidation API retains its `allow_only` coverage contract for native
+Changes to a custom scope or a module's policies end no token and no sign-in; Users
+decides what a changed role assignment does to them. A changeset that adds, narrows or
+removes module policies carries its scope operations in the same registry version. The
+explicit session-invalidation API retains its `allow_only` coverage contract for native
 groups.
 
 During staged upgrades, the existing
 `kickside.security.binding:materialize_group_set` entry point, group-set table,
 and registered bindings remain supported. Older Users versions continue to
-receive a stable scope containing the union of all their memberships. The
+receive a stable scope containing the union of all their memberships. The legacy
 projector retains binding identities for these registered
 sets. New resolver callers do not register union groups. Native bindings for
 composed application scopes and custom scopes remain available through

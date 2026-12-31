@@ -130,6 +130,7 @@ entries:
       user_repo: kickside.users.persist:user_repo
       user_lifecycle_repo: kickside.users.persist:user_lifecycle_repo
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo
+      session_index: kickside.users.persist:session_index
 
   - name: bootstrap_repo
     kind: library.lua
@@ -210,14 +211,18 @@ entries:
     kind: function.lua
     source: file://delegation_fencer.lua
     method: run
+    modules: [logger]
     imports:
       user_consts: kickside.users:consts
+      session_index: kickside.users.persist:session_index
       user_groups_repo: kickside.users.persist:user_groups_repo
     security:
       actor: {id: kickside.users.persist:delegation_fencer}
       policies:
         - kickside.users.security:login_db_access
         - kickside.users.security:login_env_read
+        - kickside.users.security:session_group_policy_read
+        - kickside.users.security:resolve_scope_groups
 
   - name: handoff_nonce_repo
     kind: library.lua

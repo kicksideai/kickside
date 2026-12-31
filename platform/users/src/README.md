@@ -52,34 +52,27 @@ expire normally. The application requires Relay 0.3.20 or newer to keep these
 per-login facts out of authority comparison while retaining other actor metadata
 and authority epochs.
 
-A token or sign-in ends only through revocation, expiry, logout, a password
-change, a changed account status, or disabling or deleting the person. Module
-installs, updates and removals, role edits and role assignments apply to the
-person's existing tokens and sign-ins on their next request, administrators
-included. Saving an account with its stored status ends nothing.
+Edits to the permissions of a role or module leave the authentication and delegation
+generations unchanged. Saved sessions and delegations keep their tokens, and live
+validation reflects the current permissions on the next request. An added role
+assignment applies the same way. Taking a role away from a person ends that person's
+sessions and advances the delegation epoch in the same transaction.
 
-Each request resolves the person's stored roles. A stored role that is deleted or
-disabled gives no rights and no sharing membership, neither itself nor through a
-former role ID, and the person's other roles keep working. Assigning an unknown
-role is refused. The person's baseline role must resolve; while it is missing, the
-lookup answers a retryable error.
-
-Security calls `kickside.users.persist:delegation_fencer` with
-`deleted_group_ids` when a custom role is deleted; Users removes the memberships
-of that role.
+Security calls `kickside.users.persist:delegation_fencer` with `deleted_group_ids`
+when a custom role is deleted; Users removes the memberships of that role.
 
 The authenticated logout handler calls `kickside.users.persist:session_revoker`
 through a private runtime policy. It takes the account identity from the
 authenticated actor for logout-all and the presented bearer token for single
 logout. The revoker also supports group revocation.
 Omitting `preserve_sessions` revokes group sessions and delegation authority.
-The published `preserve_sessions = true` request ends delegations and keeps
-sessions. The published
+The published `preserve_sessions = true` request retains its fencing behavior;
+new callers use the explicit delegation operation. The published
 `session_index.invalidate_groups` option retains the same dispatch at the
 revocation boundary.
 
 The explicit `session_index.invalidate_groups` API retains its `allow_only`
-coverage behavior for native group invalidation.
+coverage behavior for native group invalidation. Permission edits do not call it.
 
 ## Runtime compatibility
 

@@ -62,7 +62,7 @@ local function assignable(snapshot, added): error?
     for _, row in ipairs(rows) do
         if row.target == "" and row.internal then return restricted() end
     end
-    local _, resolve_err = groups_resolver.resolve(ids, {assigned = {}})
+    local _, resolve_err = groups_resolver.resolve(ids)
     if not resolve_err then return nil end
     local details = resolve_err:details()
     if type(details) == "table" and details.code == "group_not_found" then
@@ -73,8 +73,8 @@ local function assignable(snapshot, added): error?
     return resolve_err
 end
 
--- The effect names whether a membership change takes a role away. Either way the
--- person's current roles decide their next request.
+-- A membership change is a removal (any group removed: the person's sessions
+-- and delegations end) or an addition (new access applies on the next request).
 local function classify(args)
     if not security.can("funcs.call", "kickside.security.binding:classify_membership_effect") then
         return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "membership classification requires runtime authority"})

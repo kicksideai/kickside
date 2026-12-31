@@ -24,8 +24,9 @@ maps of provider keys to nonnegative generations. Providers without the capabili
 retain their existing behavior. Legacy credentials without snapshots bind to the
 initial epochs; unavailable historical issuing policies cannot be reconstructed.
 
-Users owns the durable generations and advances them in password, changed-status,
-disable and deletion transactions. Role and policy changes leave them unchanged.
+Users owns the durable generations and advances them in membership reduction,
+password/status mutation and deletion transactions. Changes to the policies of a role
+or module leave them unchanged.
 Deletion retains generation tombstones. Normal logout-all remains independent of
 durable MCP credentials. Snapshot resolution uses the optional `authority_only` hint to
 avoid materializing current group policies; status and membership checks remain active.
