@@ -136,7 +136,7 @@ entries:
   # Owned by the shell module so the app stays a thin host. Both discover the
   # caller-visible ui.* contributions (settings_tab / account_item) and normalize
   # the display fields. /settings/tabs is admin-only via the router firewall (the
-  # System surface); /account/items is the per-user avatar menu.
+  # System surface); /account/items is the per-user Profile page and avatar menu.
   - name: facade_resolver_contract_access
     kind: security.policy
     meta:
