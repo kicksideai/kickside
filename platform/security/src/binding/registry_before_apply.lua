@@ -17,7 +17,7 @@ local function run(args)
         return nil, errors.wrap(err, "scope projection plan failed for registry changeset "
             .. tostring(args.request_id or ""))
     end
-    return {ops = reply.ops or {}, deferred = reply.deferred == true}, nil
+    return {ops = reply.ops or {}}, nil
 end
 
 return {run = run}

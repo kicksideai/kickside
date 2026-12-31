@@ -114,11 +114,11 @@ local function occurrence_fields(d: Map, due_at: string): (Map?, error?)
         occurrence_key = d.drive_key .. ":" .. tostring(seq), occurrence_payload_json = payload}, nil
 end
 
--- stamp_tx(tx, automation_id, drive_key, lease, now) -> { state, drive?,
+-- stamp_tx(tx, automation_id, drive_key, lease, now, retention) -> { state, drive?,
 -- rearm?, captured?, acquire?, reason? }. lease = { token }; the stamp holds
 -- the drive until its applied policy's round timeout. A drive without a
 -- resolved policy is blocked on its declaration.
-function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Map, now: string): (Map?, error?)
+function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Map, now: string, retention: round_abandon.Retention): (Map?, error?)
     local locked, lock_err = drive.lock_tx(tx, automation_id, { drive_key })
     if lock_err then
         if errors.is(lock_err, errors.NOT_FOUND) then return { state = M.STATE.MISSING }, nil end
@@ -131,7 +131,7 @@ function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Ma
         return { state = M.STATE.OCCUPIED, drive = d, rearm_after = d.round_until }, nil
     end
     if type(d.round_token) == "string" then
-        local _, abandon_err = round_abandon.record_tx(tx, d, now)
+        local _, abandon_err = round_abandon.record_tx(tx, d, now, retention)
         if abandon_err then return nil, abandon_err end
     end
     if d.pending_command_id ~= nil or not d.enabled or PARKED_PHASES[tostring(d.phase)] then

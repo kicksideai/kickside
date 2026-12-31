@@ -97,6 +97,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local drive = dependencies.drive :: any
         local input = type(pending.input) == "table" and pending.input or {}
         local update = type(input.source_update) == "table" and (input.source_update :: Map) or nil
+        local history_retention = (dependencies.round_history :: any).retention()
         local finalized, final_err = in_automation_tx(function(tx: any): (any?, any)
             local result, err = command.finalize_tx(tx, {
                 automation_id = pending.automation_id, request_id = pending.request_id,
@@ -147,7 +148,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 -- Reserving pin release advances the drive command generation.
                 -- Apply the reconfigure's drive state before that reservation.
                 if update and update.changed and type(update.old_pin) == "table" then
-                    local _, release_err = P.reserve_pin_release_tx(tx, pending, { update.old_pin :: Map }, false)
+                    local _, release_err = P.reserve_pin_release_tx(tx, pending, { update.old_pin :: Map }, false, history_retention)
                     if release_err then return nil, release_err end
                 end
             end
@@ -162,7 +163,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 end
             end
             if state == "failed" and CREATES_DRIVES[tostring(pending.kind)] then
-                local cleanup, cleanup_err = P.reserve_install_pin_release_tx(tx, pending)
+                local cleanup, cleanup_err = P.reserve_install_pin_release_tx(tx, pending, history_retention)
                 if cleanup_err then return nil, cleanup_err end
                 if not cleanup then
                     for _, key in ipairs(pending.drive_keys or {}) do
@@ -204,7 +205,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- Capped full jitter between the policy's retry_after_ms and a cap
             -- doubling per attempt up to max_delay_ms (design v5 §4.4), without
             -- terminal exhaustion: the one backoff of rounds and commands.
-            local next_attempt_at = drive.utc_after((dependencies.round_outcome :: any).backoff_ms(attempts,
+            local next_attempt_at = drive.retry_deadline((dependencies.round_outcome :: any).backoff_ms(attempts,
                 (policy :: Map).command_retry_after_ms, (policy :: Map).command_max_delay_ms))
             local recorded_failure: Map = {}
             for key, value in pairs(failure) do recorded_failure[key] = value end
@@ -431,7 +432,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if dispatcher_err then return refuse(dispatcher_err) end
         end
         -- The caller runs the step now; recovery waits one retry interval first.
-        local first_recovery = drive.utc_after((policy :: Map).command_retry_after_ms :: integer)
+        local first_recovery = drive.retry_deadline((policy :: Map).command_retry_after_ms :: integer)
         local actor, actor_err = (dependencies.security :: any).actor()
         if actor_err then return refuse(actor_err) end
         local actor_id = actor and actor:id() or nil
@@ -479,6 +480,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 },
                 drive_keys = drive_keys,
                 next_attempt_at = first_recovery,
+                history_retention = { ms = (policy :: Map).history_ms },
                 expected_generation = spec.expected_generation,
             }, prepare_tx)
             if result_err or not result then return nil, result_err end

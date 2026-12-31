@@ -173,25 +173,25 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return result, nil
     end
 
-    -- reserve_pin_release_tx(tx, pending, releases, remove_drives) reserves,
+    -- reserve_pin_release_tx(tx, pending, releases, remove_drives, history_retention) reserves,
     -- over the pending command's drives, the command that releases the given
     -- retention pins (design v5 §4.9; CONTRACTS §19 pin tombstone). Its higher
     -- generation fences every delayed pin step of the command it follows.
     -- remove_drives also removes the drives once the pins are released.
-    local function reserve_pin_release_tx(tx: any, pending: Map, releases: { Map }, remove_drives: boolean): (Map?, any)
+    local function reserve_pin_release_tx(tx: any, pending: Map, releases: { Map }, remove_drives: boolean, history_retention: Map): (Map?, any)
         local command = dependencies.command :: any
         local request_id = PIN_RELEASE .. ":" .. tostring(pending.request_id)
         return command.reserve_tx(tx, {
             automation_id = pending.automation_id, request_id = request_id, digest = request_id, kind = PIN_RELEASE,
             input = { releases = releases, terminal_op_id = pending.request_id, remove_drives = remove_drives },
-            drive_keys = pending.drive_keys,
+            drive_keys = pending.drive_keys, history_retention = history_retention,
         })
     end
 
     -- reserve_install_pin_release_tx reserves the release of the pins a failed
     -- install lowered, removing its drives after. Returns nil when the install
     -- lowered no pin.
-    local function reserve_install_pin_release_tx(tx: any, pending: Map): (Map?, any)
+    local function reserve_install_pin_release_tx(tx: any, pending: Map, history_retention: Map): (Map?, any)
         local command = dependencies.command :: any
         local op, op_err = command.read_op(tx, pending.automation_id, pending.request_id)
         if op_err then return nil, op_err end
@@ -206,7 +206,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             end
         end
         if #releases == 0 then return nil, nil end
-        return reserve_pin_release_tx(tx, pending, releases, true)
+        return reserve_pin_release_tx(tx, pending, releases, true, history_retention)
     end
 
     -- The pin release step (recoverable): each pin is deleted behind a core
@@ -376,12 +376,14 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if not core then
             raise_err = core_err or automation_error("core database unavailable", errors.UNAVAILABLE)
         else
-            local _, err = (dependencies.retention_pin :: any).pin_raise(core, {
+            local _, err, notify_err = (dependencies.retention_pin :: any).pin_raise(core, {
                 thread_id = d.source_thread_id, consumer_key = "drive:" .. tostring(d.automation_id) .. ":" .. tostring(d.drive_key),
                 expected_pin_generation = d.pin_generation, new_cursor = d.pin_advance_cursor,
             })
             core:release()
-            raise_err = err
+            -- Pinned events arm no retention timer, so the intent stays until the
+            -- retention service is told of the advance.
+            raise_err = err or notify_err
         end
         local sql_null = (dependencies.sql :: any).NULL
         local next_at: any = sql_null
@@ -391,10 +393,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local encoded, encode_err = (dependencies.json :: any).encode(classified)
             if encode_err then return nil, encode_err end
             detail = encoded
-            local parsed, parse_err = (dependencies.time :: any).parse((dependencies.time :: any).RFC3339, now)
-            if parse_err or not parsed then return nil, parse_err end
-            next_at = parsed:utc():add(math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0))
-                * (dependencies.time :: any).MILLISECOND):format((dependencies.time :: any).RFC3339)
+            next_at = (dependencies.drive :: any).retry_deadline(
+                math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0)))
         end
         local _, record_err = in_automation_tx(function(tx: any): (any?, any)
             return tx:execute("UPDATE kickside_automation_drive SET pin_advance_cursor=$1,pin_next_at=$2,pin_error_json=$3"

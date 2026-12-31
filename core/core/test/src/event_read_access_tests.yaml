@@ -50,7 +50,7 @@ entries:
     kind: function.lua
     source: file://event_read_access_test.lua
     method: run_load
-    meta: {type: test, suite: event_read_freshness_load}
+    meta: {type: test, suite: event_read_freshness_load, timeout: 25m}
     modules: [uuid, sql, security, contract, funcs, http_client, system, json, process, channel, time, registry, fs]
     imports: *event_read_access_imports
   - name: freshness_load_fold
@@ -63,7 +63,7 @@ entries:
     kind: process.lua
     source: file://freshness_load_clients.lua
     method: main
-    modules: [channel, time, contract, security]
+    modules: [channel, time, contract, security, process]
   - name: callback_fold
     kind: function.lua
     source: file://event_read_callback_worker.lua

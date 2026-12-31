@@ -5,8 +5,9 @@ entries:
   - name: retention_service_traversal_fixture
     kind: library.lua
     source: file://retention_service_traversal_fixture.lua
-    modules: [time]
+    modules: [time, process, channel]
     imports:
+      notifier: kickside.core.retention:notifier
       native: app:retention_process_native_fixture
       prune_scaffold: app:prune_scaffold
 
@@ -65,7 +66,7 @@ entries:
     meta: {type: test, suite: core_retention_service_traversal}
     source: file://retention_service_traversal_test.lua
     method: run
-    modules: [time, uuid, process, channel]
+    modules: [time, uuid]
     imports:
       test: wippy.test:test
       fixture: app:retention_service_traversal_fixture

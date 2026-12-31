@@ -24,8 +24,10 @@ function operations.policy(db: sql.DB, args: table): (any, error?)
 end
 
 function operations.pin_raise(db: sql.DB, args: table): (any, error?)
-    return pin.pin_raise(db, {thread_id = args.thread_id, consumer_key = "consumer",
+    local raised, err, notify_err = pin.pin_raise(db, {thread_id = args.thread_id, consumer_key = "consumer",
         expected_pin_generation = args.pin_generation, new_cursor = 3})
+    if not raised then return nil, err end
+    return {cursor_seq = raised.cursor_seq, notify_error = notify_err and tostring(notify_err)}, nil
 end
 
 function operations.pin_release(db: sql.DB, args: table): (any, error?)

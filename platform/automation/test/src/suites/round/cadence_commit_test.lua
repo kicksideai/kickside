@@ -41,11 +41,12 @@ local function define_tests()
         for _,cooldown_ms in ipairs({60000,1000}) do
             test.it("honors the later of the source cooldown and interval after max_pages with " .. tostring(cooldown_ms) .. "ms cooldown",function()
                 local env=h.setup("cadence_cooldown")
-                local start=time.now():utc()
+                local start=assert(time.parse(time.RFC3339,drive.utc_now()))
                 local clock=start
-                local original_now,original_after=drive.utc_now,drive.utc_after
+                local original_now,original_after,original_retry=drive.utc_now,drive.utc_after,drive.retry_deadline
                 drive.utc_now=function() return clock:format(time.RFC3339) end
                 drive.utc_after=function(ms) return clock:add(ms*time.MILLISECOND):format(time.RFC3339) end
+                drive.retry_deadline=function(ms) return original_retry(ms,drive.utc_now()) end
                 local ok,message=pcall(function()
                     h.new_drive({automation_id=env.automation_id,drive_key="poll",source_kind="collection",
                         action={source_ref=PORT,config={items={},continuing=true,retry_after_ms=cooldown_ms},
@@ -71,7 +72,7 @@ local function define_tests()
                     test.eq(h.read_drive(env.automation_id,"poll").round_seq,completed.round_seq+1,
                         "acquisition resumes when both deadlines pass")
                 end)
-                drive.utc_now,drive.utc_after=original_now,original_after
+                drive.utc_now,drive.utc_after,drive.retry_deadline=original_now,original_after,original_retry
                 if not ok then error(message) end
             end)
         end

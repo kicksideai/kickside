@@ -267,8 +267,8 @@ function M.invalidate_user(user_id)
     return result, nil
 end
 
--- Explicit session invalidation keeps its existing allow-only contract. Custom
--- scope writes use fence_groups directly and always advance authority epochs.
+-- Explicit session invalidation keeps its existing allow-only contract. A
+-- delegation fence compares the previous rules of the changed groups.
 local function authority_unchanged(tx, user_id, changed, options)
     local memberships, read_err = sql.builder.select("group_id"):from("app_user_groups")
         :where("user_id = ?", user_id):run_with(tx):query()
