@@ -11,6 +11,7 @@ export interface KeyboardCtx {
   hasSelection: ComputedRef<boolean>
   clearSelection: () => void
   dismissOpenMenu?: () => boolean
+  leaveInspectorLevel?: () => boolean
   fit?: () => void
   zoomSelection?: () => void
   copySelection?: () => void
@@ -58,7 +59,7 @@ export function isInteractiveSpaceTarget(target: EventTarget | null, root: HTMLE
 
 export function useCanvasKeyboard(ctx: KeyboardCtx) {
   const {
-    deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection, dismissOpenMenu,
+    deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection, dismissOpenMenu, leaveInspectorLevel,
     fit, zoomSelection, copySelection, pasteSelection, duplicateSelection, selectAll, runWorkflow,
   } = ctx
 
@@ -110,6 +111,7 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
     else if (action === 'escape') {
       if (dismissOpenMenu?.()) { consume(e) }
       else if (hasSelection.value) { consume(e); clearSelection() }
+      else if (leaveInspectorLevel?.()) { consume(e) }
     }
   }
 

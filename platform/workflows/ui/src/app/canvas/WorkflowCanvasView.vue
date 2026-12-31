@@ -37,6 +37,10 @@ const canvasEl = toRef(model, 'canvasEl')
 const shareHost = toRef(model, 'shareHost')
 const paneMenuEl = toRef(model, 'paneMenuEl')
 const nodeMenuEl = toRef(model, 'nodeMenuEl')
+// The drawer's request to hide is Escape; a press beside it closes it whole.
+function closeOnMask(event: MouseEvent) {
+  if (event.target === event.currentTarget) model.closeInspector()
+}
 const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string): void }>()
 </script>
 
@@ -303,12 +307,13 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
         :visible="model.inspectorVisible"
         position="right"
         :modal="true"
-        :dismissable="true"
+        :dismissable="false"
+        :pt="{ mask: { onMousedown: closeOnMask } }"
         :close-on-escape="true"
         :show-close-icon="false"
         :style="{ width: 'min(356px, calc(100vw - 44px))' }"
         aria-label="Workflow inspector"
-        @update:visible="(visible) => { if (!visible) model.closeInspector() }"
+        @update:visible="(visible) => { if (!visible) model.leaveInspectorLevel() }"
       >
         <RunNodeOutput
           v-if="model.viewingRun"
@@ -319,7 +324,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
           :answer-route="model.selectedRunAnswerRoute"
-          @close="model.clearSelection"
+          @close="model.leaveInspectorLevel"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
@@ -367,7 +372,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
           :answer-route="model.selectedRunAnswerRoute"
-          @close="model.clearSelection"
+          @close="model.leaveInspectorLevel"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"

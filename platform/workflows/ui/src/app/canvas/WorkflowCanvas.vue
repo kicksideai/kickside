@@ -942,6 +942,7 @@ let dismissCanvasMenus: () => boolean = () => false
 const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
   deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
   dismissOpenMenu: () => dismissCanvasMenus(),
+  leaveInspectorLevel: () => leaveInspectorLevel(),
   copySelection: () => copySelection(),
   pasteSelection: () => { void pasteSelection() },
   duplicateSelection: () => { void duplicateSelection() },
@@ -1007,12 +1008,12 @@ function nodeMenuDelete() {
 }
 
 const responsiveRails = useResponsiveRails({
-  rootEl, panelOpen, paletteOpen, hasSelection, viewingRun,
+  rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, clearSelection,
   reframe: () => {
     try { fitView(canvasFitOptions(180)) } catch { /* inert before VueFlow mounts */ }
   },
 })
-const { narrow: narrowEditor, inspectorVisible, togglePalette, openInspector, closeInspector } = responsiveRails
+const { narrow: narrowEditor, inspectorVisible, togglePalette, openInspector, closeInspector, leaveInspectorLevel } = responsiveRails
 prepareCanvasAction = responsiveRails.prepareCanvasAction
 
 function showSuggestedNode(kind: string) {
@@ -1074,7 +1075,7 @@ const viewModel = proxyRefs({
   measureAuto, openAutoMapped, dismissAutoMapped, pendingEdge, pendingAnchor,
   availableSteps, pendingOverlaySize, measurePending, acceptPending, showSuggestedNode,
   openPendingMapper, dismissPending, loading, documentReady, panelOpen, hasSelection, openInspector,
-  narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus, selectedRunAnswerRoute,
+  narrowEditor, inspectorVisible, closeInspector, leaveInspectorLevel, selectedNode, selectedRunStatus, selectedRunAnswerRoute,
   viewingNodeHeaders, clearSelection, rerunSameInput, focusNode, selectedEdge, selectedNote,
   selectedEdgeUpstream, selectedEdgeDownstream, selectedEdgeSourceTitle, selectedEdgeTargetTitle,
   selectedNodeUpstream, selectedCombineConflict, updateNode, removeSelectedNode,
