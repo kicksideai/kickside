@@ -227,11 +227,10 @@ function consts.get_config()
 end
 
 -- Keep the primary scope label and return every group for effective composition.
--- A removed role is left out, and no alias is followed through it.
-local function membership_groups(config: any, groups: any, signed_in: boolean, removed: { [string]: boolean }?): { string }
+local function membership_groups(config, groups, signed_in)
     local out, seen = {}, {}
     local function append(id)
-        if type(id) == "string" and id ~= "" and not seen[id] and not (removed and removed[id]) then
+        if type(id) == "string" and id ~= "" and not seen[id] then
             out[#out + 1], seen[id] = id, true
             return true
         end
@@ -281,57 +280,12 @@ function consts.derive_scope(config, security_groups)
     return scope_id, is_admin, scope_groups
 end
 
-local function resolve_groups(groups: { string }): (any?, error?)
-    return funcs.call("kickside.security.runtime:resolve_groups", {groups = groups})
-end
-
--- undefined_group returns the group a resolver error names as undefined in Security.
-local function undefined_group(err: error): string?
-    local details: any = errors.is(err, errors.NOT_FOUND) and err:details() or nil
-    if type(details) == "table" and details.undefined == true then return details.group_id end
-    return nil
-end
-
--- removed_roles returns the groups that are themselves undefined in Security, as
--- the role of a removed module is. Any other failure is the answer for them all.
-local function removed_roles(groups: { string }): ({ [string]: boolean }?, error?)
-    local removed: { [string]: boolean } = {}
-    for _, group in ipairs(groups) do
-        local _, err = resolve_groups({group})
-        if err then
-            if undefined_group(err) ~= group then return nil, err end
-            removed[group] = true
-        end
-    end
-    return removed, nil
-end
-
--- resolve_scope resolves the authority of a person's stored roles. A stored role
--- that is removed is left out, and the other roles apply. The baseline role is
--- required: while it is removed, the answer is a retryable error.
 function consts.resolve_scope(config, groups, authority_only, signed_in)
     local primary, is_admin, effective = consts.derive_scope(config, groups)
-    local with_baseline = authority_only ~= true or signed_in == true
     if authority_only == true then
-        effective = membership_groups(config, groups, with_baseline)
+        effective = membership_groups(config, groups, signed_in == true)
     end
-    local resolved, err = resolve_groups(effective)
-    if err and undefined_group(err) then
-        local removed, removed_err = removed_roles(effective)
-        if not removed then return nil, is_admin, effective, removed_err end
-        local required = #groups == 0 and primary or config.baseline_group_id
-        if required and removed[required] then
-            return nil, is_admin, effective, errors.new({kind = errors.UNAVAILABLE, retryable = true,
-                message = "required role " .. required .. " is unavailable", details = err:details()})
-        end
-        local remaining = {}
-        for _, group in ipairs(groups) do
-            if not removed[group] then remaining[#remaining + 1] = group end
-        end
-        primary, is_admin = consts.derive_scope(config, remaining)
-        effective = membership_groups(config, remaining, with_baseline, removed)
-        resolved, err = resolve_groups(effective)
-    end
+    local resolved, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = effective})
     if err then return nil, is_admin, effective, err end
     if type(resolved) ~= "table" or type(resolved.groups) ~= "table" or type(resolved.policy_ids) ~= "table" then
         return nil, is_admin, effective, errors.new({kind = errors.UNAVAILABLE, retryable = true,

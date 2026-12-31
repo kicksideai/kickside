@@ -16,7 +16,6 @@ local PASSWORD = "Continuity-fixture-123!"
 local ADMIN, BASE, TEAM = "app.security:admin", "kickside.security.groups:members", "app.security:continuity_team"
 local MODULE, SECOND = "app:continuity_module", "app:continuity_module_second"
 local ACCESS = "app:continuity_module_access"
-local GONE = "app.security:continuity_module_role"
 local TOOLS = {"app:continuity_core", "app:continuity_first", "app:continuity_second"}
 local ALL = {first = true, second = true, endpoint = true}
 local NONE = {first = false, second = false, endpoint = false}
@@ -152,15 +151,9 @@ local function module_policy(resources)
         data = {policy = {actions = {"funcs.call", "registry.get", "access"}, resources = resources, effect = "allow"}}}
 end
 
--- A role that exists only through the module that declares it.
-local function module_role()
-    return {id = "app:continuity_module_role_access", kind = "registry.entry",
-        meta = {type = "kickside.security.group_composition"}, data = {group_ids = {GONE}, policies = {SECOND}}}
-end
-
-local function save_role(slug, policies, enabled)
+local function save_role(slug, policies)
     succeed(request("POST", "/api/security/scopes", operator,
-        {slug = slug, label = "Continuity role", policies = policies, enabled = enabled ~= false}))
+        {slug = slug, label = "Continuity role", policies = policies}))
 end
 
 local function new_role(policies)
@@ -251,36 +244,6 @@ return {run = test.run_cases(function()
             both(NONE, "after deleting the role")
             for _, who in ipairs({member, administrator}) do test.is_nil(held(who.id)[role]) end
             test.is_true(held(member.id)[BASE])
-        end)
-
-        test.it("keeps the other roles of a person when the module of one role is removed", function()
-            commit(function(changes) changes:create(module_role()) end)
-            assign(GONE)
-            both({first = false, second = true, endpoint = false}, "with the role of the module")
-            commit(function(changes) changes:delete(module_role().id) end)
-            both(NONE, "after removing the module of the role")
-            for _, who in ipairs({member, administrator}) do
-                test.is_true(held(who.id)[GONE])
-                local session = succeed(sign_in(who.id)).token
-                local credential = succeed(create_credential(session)).credential.token
-                tool_answers({name = who.name, credential = credential}, "continuity_core", true, "without the module")
-                who.rows = rows_of(who.id)
-            end
-            commit(function(changes) changes:create(module_role()) end)
-            both({first = false, second = true, endpoint = false}, "after installing the module again")
-        end)
-
-        test.it("refuses a person who holds a disabled role and serves the same token once it is enabled", function()
-            local slug, role = new_role({SECOND})
-            assign(role)
-            save_role(slug, {SECOND}, false)
-            for _, who in ipairs({member, administrator}) do
-                test.eq(request("GET", "/api/test/continuity-core", who.session).status_code, 401, who.name)
-                test.eq(call_tool(who.credential, "continuity_core").status_code, 503, who.name)
-                test.eq(sign_in(who.id).status_code, 403, who.name)
-            end
-            save_role(slug, {SECOND}, true)
-            both({first = false, second = true, endpoint = false}, "after enabling the role")
         end)
 
         test.it("applies roles given, replaced and taken through the repository", function()

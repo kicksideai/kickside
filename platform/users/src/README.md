@@ -59,12 +59,6 @@ authentication and delegation generations unchanged and apply to existing tokens
 and sign-ins on the next request, administrators included. Saving an account with
 its stored status ends nothing.
 
-Each request resolves the person's stored roles. A stored role whose module is
-removed gives no rights and no sharing membership, neither itself nor through a
-former role ID, and the person's other roles keep working. The baseline role must
-resolve; while it is missing, the lookup answers a retryable error. Assigning an
-unknown role is refused.
-
 Security calls `kickside.users.persist:delegation_fencer` with `deleted_group_ids`
 when a custom role is deleted; Users removes the memberships of that role.
 

@@ -22,42 +22,6 @@ local function run()
             assert(trigger.trigger())
             writer.stop_projector(projector)
         end)
-        test.it("names a group without row, declaration and policy as undefined", function()
-            local original = assert(registry.current_version())
-            local disabled = "resolver_disabled"
-            assert(store.upsert({slug = disabled, policies = {"app:module_access"}, enabled = false}))
-            assert(store.upsert({slug = "resolver_disabled_target", target = "app:resolver_target",
-                policies = {"app:module_access"}, enabled = false}))
-            assert(trigger.trigger())
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = "app:resolver_empty_scope", kind = "security.scope", data = {policies = {}}})
-            changes:create({id = "app:resolver_inheriting", kind = "registry.entry",
-                meta = {type = "kickside.security.group_composition"},
-                data = {group_id = "app:resolver_heir", policies = {}, groups = {"app:resolver_absent"}}})
-            assert(changes:apply())
-            local ok, failure = pcall(function()
-                for _, case in ipairs({
-                    {group = "app:resolver_absent", named = "app:resolver_absent", undefined = true},
-                    {group = "kickside.security.scopes:resolver_absent", named = "kickside.security.scopes:resolver_absent", undefined = true},
-                    {group = "app:resolver_heir", named = "app:resolver_absent", undefined = true},
-                    {group = "kickside.security.scopes:" .. disabled, named = "kickside.security.scopes:" .. disabled, undefined = false},
-                    {group = "app:resolver_target", named = "app:resolver_target", undefined = false},
-                    {group = "app:resolver_empty_scope", named = "app:resolver_empty_scope", undefined = false},
-                }) do
-                    local result, err = funcs.call("kickside.security.runtime:resolve_groups", {groups = {case.group}})
-                    test.is_nil(result, case.group)
-                    test.is_true(errors.is(err, errors.NOT_FOUND), case.group)
-                    test.eq(err:details().code, "group_not_found", case.group)
-                    test.eq(err:details().group_id, case.named, case.group)
-                    test.eq(err:details().undefined == true, case.undefined, case.group)
-                end
-            end)
-            test.is_true(assert(registry.apply_version(original)))
-            assert(store.delete(disabled))
-            assert(store.delete("resolver_disabled_target"))
-            assert(trigger.trigger())
-            if not ok then error(failure) end
-        end)
         test.it("resolves live selections without lending Security's database authority to its caller", function()
             local scope = assert(security.new_scope({assert(security.policy("app:resolver_boundary_calls"))}))
             local result, err = funcs.new():with_actor(assert(security.new_actor("resolver-client"))):with_scope(scope):call(
