@@ -254,6 +254,22 @@ local function define_tests()
             end)
         end)
 
+        test.it("keeps the metadata stored beside its own facts", function()
+            local train = { weights_digest = "sha256:0123456789abcdef", manifest_sha256 = "fedcba9876543210" }
+            for _, moved in ipairs({ false, true }) do
+                rediscover_changed(function(second)
+                    return { metadata = { note = "kept", train = train,
+                            discovered = { id = "routed-model", context_length = 8192, owned_by = "former" },
+                            discovery_provider = "wippy.llm.openai_compat:provider", discovery_profile_id = "route-first" },
+                        provider_profile_id = moved and second or nil }
+                end, function(card)
+                    test.eq(card.metadata.note, "kept")
+                    test.eq(card.metadata.train.weights_digest, train.weights_digest)
+                    test.is_nil(card.metadata.discovered.owned_by, "discovery replaces its own facts whole")
+                end)
+            end
+        end)
+
         test.it("refreshes the cards of a profile whose provider changed", function()
             rediscover_changed(function() return { classes = { "fast" } } end, function(card, ids)
                 test.eq(card.providers[1].id, "wippy.llm.openai:provider")

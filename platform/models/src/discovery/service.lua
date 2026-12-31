@@ -141,11 +141,11 @@ function M.discover(profile_id: string): (any?, any?, any?)
                     if not has_output then item.max_output_tokens = ref.output_tokens end
                 end
             end
-            local metadata = {
-                discovered = mapper.discovered_metadata(item),
-                discovery_provider = profile.provider_id,
-                discovery_profile_id = profile.id,
-            }
+            local metadata: any = {}
+            for key, value in pairs(existing and existing.metadata or {}) do metadata[key] = value end
+            metadata.discovered = mapper.discovered_metadata(item)
+            metadata.discovery_provider = profile.provider_id
+            metadata.discovery_profile_id = profile.id
             local card_input: any = {
                 name = name,
                 title = mapper.title_for(provider_model, item),
