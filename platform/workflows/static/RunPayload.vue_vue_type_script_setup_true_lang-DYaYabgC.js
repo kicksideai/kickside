@@ -1,5 +1,5 @@
 import { g as y, p as R } from "./node-policy-DPNYAcJ6.js";
-import { defineComponent as A, computed as _, openBlock as l, createElementBlock as m, Fragment as C, renderList as $, normalizeClass as I, toDisplayString as v, ref as h, createBlock as b, unref as c, withCtx as f, createVNode as p, createElementVNode as g, createCommentVNode as E } from "vue";
+import { defineComponent as A, computed as _, openBlock as l, createElementBlock as m, Fragment as C, renderList as $, normalizeClass as I, toDisplayString as h, ref as v, createBlock as b, unref as c, withCtx as f, createVNode as p, createElementVNode as g, createCommentVNode as E } from "vue";
 import k from "primevue/button";
 import U from "primevue/panel";
 import { Icon as x } from "@iconify/vue";
@@ -13,7 +13,7 @@ function q(t, e) {
     }
   return t;
 }
-function B(t) {
+function T(t) {
   return t.map((e) => ({
     data_id: String(e.data_id || ""),
     node_id: String(e.node_id || ""),
@@ -30,7 +30,7 @@ async function Y(t, e = 20) {
   return (Array.isArray(n.runs) ? n.runs : []).map(N);
 }
 async function tt(t, e) {
-  const n = await y(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}`), o = N(n.run || {}), i = (Array.isArray(n.nodes) ? n.nodes : []).map((r) => ({
+  const n = await y(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}`), o = N(n.run || {}), a = (Array.isArray(n.nodes) ? n.nodes : []).map((r) => ({
     engine_node_id: String(r.engine_node_id || ""),
     parent_engine_node_id: r.parent_engine_node_id != null ? String(r.parent_engine_node_id) : void 0,
     def_node_id: String(r.def_node_id || ""),
@@ -43,13 +43,13 @@ async function tt(t, e) {
     ...r.finished_at != null ? { finished_at: String(r.finished_at) } : {},
     ...typeof r.duration_ms == "number" && Number.isFinite(r.duration_ms) ? { duration_ms: r.duration_ms } : {},
     ...typeof r.answer_route == "string" && r.answer_route ? { answer_route: r.answer_route } : {}
-  })), d = n.input && typeof n.input == "object" && !Array.isArray(n.input) ? n.input : void 0;
-  return { run: o, input: d, errorRouted: n.error_routed === !0, nodes: i, execution: D(n.execution) };
+  })), s = n.input && typeof n.input == "object" && !Array.isArray(n.input) ? n.input : void 0;
+  return { run: o, input: s, errorRouted: n.error_routed === !0, nodes: a, execution: D(n.execution) };
 }
 async function et(t, e, n = 100, o = 0) {
-  const i = Math.max(1, Math.min(200, n)), d = Math.max(0, o), r = await y(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/events?limit=${i}&offset=${d}`), a = r.timeline && typeof r.timeline == "object" ? r.timeline : {};
+  const a = Math.max(1, Math.min(200, n)), s = Math.max(0, o), r = await y(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/events?limit=${a}&offset=${s}`), i = r.timeline && typeof r.timeline == "object" ? r.timeline : {};
   return {
-    events: (Array.isArray(a.events) ? a.events : []).map((u) => ({
+    events: (Array.isArray(i.events) ? i.events : []).map((u) => ({
       seq: Number(u.seq || 0),
       occurred_at: u.occurred_at != null ? String(u.occurred_at) : void 0,
       source: String(u.source || "engine"),
@@ -57,10 +57,10 @@ async function et(t, e, n = 100, o = 0) {
       engine_node_id: u.engine_node_id != null ? String(u.engine_node_id) : void 0,
       ...u.raw !== void 0 ? { raw: u.raw } : {}
     })),
-    count: Number(a.count || 0),
-    limit: Number(a.limit || i),
-    offset: Number(a.offset || d),
-    next_offset: a.next_offset != null ? Number(a.next_offset) : null
+    count: Number(i.count || 0),
+    limit: Number(i.limit || a),
+    offset: Number(i.offset || s),
+    next_offset: i.next_offset != null ? Number(i.next_offset) : null
   };
 }
 async function nt(t, e) {
@@ -70,11 +70,18 @@ async function nt(t, e) {
 }
 async function rt(t, e, n) {
   if (!t || !e || !n) return [];
-  const o = await y(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/nodes/${encodeURIComponent(n)}/data`), i = Array.isArray(o.data) ? o.data : [];
-  return B(i);
+  const o = `/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/nodes/${encodeURIComponent(n)}/data`, a = [];
+  let s = 0;
+  for (; ; ) {
+    const r = await y(s ? `${o}?offset=${s}` : o);
+    if (Array.isArray(r.data) && a.push(...r.data), r.next_offset == null) return T(a);
+    const i = Number(r.next_offset);
+    if (!Number.isSafeInteger(i) || i <= s) throw new Error("The server returns an invalid step data offset.");
+    s = i;
+  }
 }
 function N(t) {
-  const e = z(t), n = t.automation_ref == null ? void 0 : T(t.automation_ref);
+  const e = z(t), n = t.automation_ref == null ? void 0 : P(t.automation_ref);
   return {
     run_id: String(t.run_id || ""),
     ...e,
@@ -90,27 +97,27 @@ function N(t) {
     ...t.dataflow_status != null ? { dataflow_status: String(t.dataflow_status) } : {}
   };
 }
-function L(t) {
+function B(t) {
   const e = t && typeof t == "object" && !Array.isArray(t) ? t : {}, n = typeof e.id == "string" ? e.id : "", o = Number(e.version);
   if (e.kind !== "flow" || !n || !Number.isInteger(o) || o < 1)
     throw new Error("the server returned an invalid Workflow reference");
   return { kind: "flow", id: n, version: o };
 }
-function P(t) {
+function L(t) {
   const e = t && typeof t == "object" && !Array.isArray(t) ? t : {}, n = typeof e.id == "string" ? e.id : "", o = Number(e.def_seq);
   if (e.kind !== "flow" || !n || !Number.isInteger(o) || o < 0)
     throw new Error("the server returned an invalid Workflow draft reference");
   return { kind: "flow", id: n, def_seq: o };
 }
-function T(t) {
+function P(t) {
   const e = t && typeof t == "object" && !Array.isArray(t) ? t : {}, n = typeof e.id == "string" ? e.id : "", o = Number(e.revision);
   if (e.kind !== "automation" || !n || !Number.isInteger(o) || o < 1)
     throw new Error("the server returned an invalid Automation reference");
   return { kind: "automation", id: n, revision: o };
 }
 function z(t) {
-  if (t.flow_ref != null && t.draft_ref == null) return { flow_ref: L(t.flow_ref) };
-  if (t.draft_ref != null && t.flow_ref == null) return { draft_ref: P(t.draft_ref) };
+  if (t.flow_ref != null && t.draft_ref == null) return { flow_ref: B(t.flow_ref) };
+  if (t.draft_ref != null && t.flow_ref == null) return { draft_ref: L(t.draft_ref) };
   throw new Error("the server must return exactly one Workflow run reference");
 }
 function D(t) {
@@ -128,15 +135,15 @@ function D(t) {
 async function ot(t, e = {}) {
   const n = {};
   e.input !== void 0 && (n.input = e.input);
-  const o = await R(`/api/v1/workflows/${encodeURIComponent(t)}/simulate`, n), i = String(o.run_id || "");
-  if (!i) throw new Error("the server did not return a run id");
-  return i;
+  const o = await R(`/api/v1/workflows/${encodeURIComponent(t)}/simulate`, n), a = String(o.run_id || "");
+  if (!a) throw new Error("the server did not return a run id");
+  return a;
 }
 async function it(t, e, n = {}) {
   if (!Number.isInteger(e) || e < 1) throw new Error("a published Workflow version is required");
-  const o = await R(`/api/v1/workflows/${encodeURIComponent(t)}/run`, { version: e, input: n }), i = String(o.run_id || "");
-  if (!i) throw new Error("the server did not return a run id");
-  return i;
+  const o = await R(`/api/v1/workflows/${encodeURIComponent(t)}/run`, { version: e, input: n }), a = String(o.run_id || "");
+  if (!a) throw new Error("the server did not return a run id");
+  return a;
 }
 const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
   __name: "JsonHighlight",
@@ -145,22 +152,22 @@ const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
   },
   setup(t) {
     const e = t, n = /("(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, o = _(() => {
-      const i = e.text || "", d = [];
+      const a = e.text || "", s = [];
       let r = 0;
       n.lastIndex = 0;
-      let a;
-      for (; (a = n.exec(i)) !== null; ) {
-        a.index > r && d.push({ kind: "punc", text: i.slice(r, a.index) });
-        const s = a[0];
-        s.startsWith('"') ? s.endsWith(":") ? (d.push({ kind: "key", text: s.slice(0, -1) }), d.push({ kind: "punc", text: ":" })) : d.push({ kind: "str", text: s }) : s === "true" || s === "false" || s === "null" ? d.push({ kind: "bool", text: s }) : d.push({ kind: "num", text: s }), r = a.index + s.length;
+      let i;
+      for (; (i = n.exec(a)) !== null; ) {
+        i.index > r && s.push({ kind: "punc", text: a.slice(r, i.index) });
+        const d = i[0];
+        d.startsWith('"') ? d.endsWith(":") ? (s.push({ kind: "key", text: d.slice(0, -1) }), s.push({ kind: "punc", text: ":" })) : s.push({ kind: "str", text: d }) : d === "true" || d === "false" || d === "null" ? s.push({ kind: "bool", text: d }) : s.push({ kind: "num", text: d }), r = i.index + d.length;
       }
-      return r < i.length && d.push({ kind: "punc", text: i.slice(r) }), d;
+      return r < a.length && s.push({ kind: "punc", text: a.slice(r) }), s;
     });
-    return (i, d) => (l(), m("pre", F, [
-      (l(!0), m(C, null, $(o.value, (r, a) => (l(), m("span", {
-        key: a,
+    return (a, s) => (l(), m("pre", F, [
+      (l(!0), m(C, null, $(o.value, (r, i) => (l(), m("span", {
+        key: i,
         class: I(`wf-j-${r.kind}`)
-      }, v(r.text), 3))), 128))
+      }, h(r.text), 3))), 128))
     ]));
   }
 }), O = { class: "wf-payload-title" }, V = ["source"], at = /* @__PURE__ */ A({
@@ -173,11 +180,11 @@ const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
     maxLines: { default: 40 }
   },
   setup(t) {
-    const e = t, n = _(() => typeof e.value == "string"), o = _(() => j(e.value)), i = _(() => W(o.value, e.maxLines)), d = _(() => a.value || !i.value.truncated ? o.value : i.value.preview), r = h(!e.open), a = h(!1), s = h(!1);
+    const e = t, n = _(() => typeof e.value == "string"), o = _(() => j(e.value)), a = _(() => W(o.value, e.maxLines)), s = _(() => i.value || !a.value.truncated ? o.value : a.value.preview), r = v(!e.open), i = v(!1), d = v(!1);
     async function u() {
       try {
-        await navigator.clipboard.writeText(o.value), s.value = !0, setTimeout(() => {
-          s.value = !1;
+        await navigator.clipboard.writeText(o.value), d.value = !0, setTimeout(() => {
+          d.value = !1;
         }, 1400);
       } catch {
       }
@@ -194,7 +201,7 @@ const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
             icon: t.icon,
             "aria-hidden": "true"
           }, null, 8, ["icon"]),
-          g("span", null, v(t.label), 1)
+          g("span", null, h(t.label), 1)
         ])
       ]),
       icons: f(() => [
@@ -203,15 +210,15 @@ const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
           severity: "secondary",
           outlined: "",
           size: "small",
-          title: s.value ? "Copied" : "Copy to clipboard",
+          title: d.value ? "Copied" : "Copy to clipboard",
           onClick: u
         }, {
           default: f(() => [
             p(c(x), {
-              icon: s.value ? "tabler:check" : "tabler:copy",
+              icon: d.value ? "tabler:check" : "tabler:copy",
               "aria-hidden": "true"
             }, null, 8, ["icon"]),
-            g("span", null, v(s.value ? "Copied" : "Copy"), 1)
+            g("span", null, h(d.value ? "Copied" : "Copy"), 1)
           ]),
           _: 1
         }, 8, ["title"])
@@ -224,22 +231,22 @@ const F = { class: "wf-json-box wf-mono" }, M = /* @__PURE__ */ A({
         }, null, 8, V)) : (l(), m(C, { key: 1 }, [
           p(M, {
             class: "wf-run-output",
-            text: d.value
+            text: s.value
           }, null, 8, ["text"]),
-          i.value.truncated ? (l(), b(c(k), {
+          a.value.truncated ? (l(), b(c(k), {
             key: 0,
             class: "wf-payload-more",
             severity: "secondary",
             outlined: "",
             size: "small",
-            onClick: w[0] || (w[0] = (S) => a.value = !a.value)
+            onClick: w[0] || (w[0] = (S) => i.value = !i.value)
           }, {
             default: f(() => [
               p(c(x), {
-                icon: a.value ? "tabler:chevrons-up" : "tabler:chevrons-down",
+                icon: i.value ? "tabler:chevrons-up" : "tabler:chevrons-down",
                 "aria-hidden": "true"
               }, null, 8, ["icon"]),
-              g("span", null, v(a.value ? "Show less" : `Show ${i.value.hiddenLines} more lines`), 1)
+              g("span", null, h(i.value ? "Show less" : `Show ${a.value.hiddenLines} more lines`), 1)
             ]),
             _: 1
           })) : E("", !0)
