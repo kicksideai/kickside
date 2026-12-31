@@ -70,6 +70,15 @@ local function discovery_adapter(provider_id: string): any?
     }
 end
 
+-- Discovery stores with a card the profile it routes the card to, and names the card after
+-- the profile and the model. A card that calls anything else was changed.
+local function route_changed(card: any, provider_model: string): boolean
+    local metadata = card.metadata
+    if type(metadata) ~= "table" or metadata.discovery_profile_id == nil then return false end
+    return card.provider_profile_id ~= metadata.discovery_profile_id
+        or card.providers[1].provider_model ~= provider_model
+end
+
 function M.discover(profile_id: string): (any?, any?, any?)
     local profile, profile_err = models_repo.get_profile(profile_id)
     if profile_err then return nil, profile_err end
@@ -106,7 +115,7 @@ function M.discover(profile_id: string): (any?, any?, any?)
     end
     for _, item in ipairs(rows or {}) do
         local provider_id = tostring(profile.provider_id)
-        local provider_model = adapter.model_id and adapter.model_id(item) or mapper.provider_model_id(item)
+        local provider_model = mapper.model_id(adapter, item)
         if provider_model then
             local capabilities = mapper.capabilities(adapter, provider_model, item, profile)
             local classes = mapper.infer_classes(provider_model, capabilities, item)
@@ -132,11 +141,11 @@ function M.discover(profile_id: string): (any?, any?, any?)
                     if not has_output then item.max_output_tokens = ref.output_tokens end
                 end
             end
-            local metadata = {
-                discovered = mapper.discovered_metadata(item),
-                discovery_provider = profile.provider_id,
-                discovery_profile_id = profile.id,
-            }
+            local metadata: any = {}
+            for key, value in pairs(existing and existing.metadata or {}) do metadata[key] = value end
+            metadata.discovered = mapper.discovered_metadata(item)
+            metadata.discovery_provider = profile.provider_id
+            metadata.discovery_profile_id = profile.id
             local card_input: any = {
                 name = name,
                 title = mapper.title_for(provider_model, item),
@@ -152,7 +161,11 @@ function M.discover(profile_id: string): (any?, any?, any?)
                 source = models_types.SOURCE_DISCOVERED,
                 metadata = metadata,
             }
-            local card, save_err = models_repo.upsert_card(card_input, nil, capabilities)
+            local inferred: any = capabilities
+            if existing and route_changed(existing, provider_model) then
+                card_input, inferred = { name = name, metadata = metadata }, nil
+            end
+            local card, save_err = models_repo.upsert_card(card_input, nil, inferred)
             if save_err then return nil, save_err end
             table.insert(saved, card)
         end
@@ -204,8 +217,7 @@ function M.served(profile_id: string): ({ string }?, any?, any?)
     local out: { string } = {}
     for _, item in ipairs(rows or {}) do
         if type(item) ~= "table" then return nil, "provider returned an invalid model row" end
-        local model_id = adapter.model_id or mapper.provider_model_id
-        local provider_model = model_id(item)
+        local provider_model = mapper.model_id(adapter, item)
         if type(provider_model) ~= "string" or provider_model == "" then return nil, "provider returned an invalid model ID" end
         out[#out + 1] = provider_model
     end

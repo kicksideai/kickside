@@ -122,6 +122,9 @@ authenticated `POST /models/import` of the document.
 The card import also rejects credential fields and credential-bearing URLs.
 Credentials belong on the provider profile.
 
+A card with a provider profile uses the provider of that profile. An imported card may
+leave `provider_id` out; one that names another provider than its profile's is refused.
+
 A card's `capability_ownership` (its inferred capabilities and administrator
 overrides) is imported as the card's saved ownership, and the card's
 `capabilities` are recorded against it as an admin save records them, so an
@@ -129,7 +132,10 @@ unedited document reproduces the source's overrides, removals included.
 
 Discovery updates cards by the same names: it keeps an imported card's
 classes, enabled state, and capability overrides, keeps its token limits where
-the provider reports none, and rewrites the other discovered fields.
+the provider reports none, and rewrites the other discovered fields. A discovered card
+moved to another profile or model uses the facts discovery stored for that profile and
+model; the values saved on the card stay. Discovering its first profile again refreshes
+only the facts stored with the card.
 
 ## Cards contract
 
