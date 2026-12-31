@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.133](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.132...knowledge-v0.1.133) (2026-12-31)
+
+
+### Bug Fixes
+
+* **component:** give the deletion of a large tree ten minutes ([#1673](https://github.com/kicksideai/kickside/issues/1673)) ([52ba6f1](https://github.com/kicksideai/kickside/commit/52ba6f1859781ee70c0e0b8675eb4aeb454e8c0d))
+
 ## [0.1.132](https://github.com/kicksideai/kickside/compare/knowledge-v0.1.131...knowledge-v0.1.132) (2026-12-30)
 
 

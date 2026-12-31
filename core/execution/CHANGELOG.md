@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.16](https://github.com/kicksideai/kickside/compare/execution-v0.2.15...execution-v0.2.16) (2026-12-31)
+
+
+### Bug Fixes
+
+* **security:** apply permission changes live without ending sign-ins ([#1683](https://github.com/kicksideai/kickside/issues/1683)) ([dfc5afd](https://github.com/kicksideai/kickside/commit/dfc5afd84c30dbfb806c3c3f1b3f39cc34547454))
+
 ## [0.2.15](https://github.com/kicksideai/kickside/compare/execution-v0.2.14...execution-v0.2.15) (2026-12-24)
 
 

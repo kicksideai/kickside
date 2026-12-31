@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.52](https://github.com/kicksideai/kickside/compare/workflows-v0.2.51...workflows-v0.2.52) (2026-12-31)
+
+
+### Bug Fixes
+
+* **workflows:** answer a cancelled run as cancelled ([#1674](https://github.com/kicksideai/kickside/issues/1674)) ([14ab5ea](https://github.com/kicksideai/kickside/commit/14ab5ea0125ec5a3f16c97f25221d58f48bd4f55))
+* **workflows:** keep the selected run and offer the answer link only while a step waits ([#1689](https://github.com/kicksideai/kickside/issues/1689)) ([b9239a7](https://github.com/kicksideai/kickside/commit/b9239a717628d71e7d2156515876f6e1a5748b22))
+
 ## [0.2.51](https://github.com/kicksideai/kickside/compare/workflows-v0.2.50...workflows-v0.2.51) (2026-12-30)
 
 

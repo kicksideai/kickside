@@ -1,7 +1,7 @@
 version: "1.0"
 namespace: app.deps
 entries:
-  - version: ">=0.5.23"
+  - version: ">=0.5.38"
     name: llm
     kind: ns.dependency
     meta: {}
@@ -23,7 +23,7 @@ entries:
         value: app:db
 
   # app.deps:relay
-  - version: ">=0.3.20"
+  - version: ">=0.3.24"
     name: relay
     kind: ns.dependency
     meta: {}
@@ -62,7 +62,7 @@ entries:
     component: wippy/security
 
   # app.deps:session
-  - version: ">=0.9.17"
+  - version: ">=0.9.23"
     name: session
     kind: ns.dependency
     meta: {}

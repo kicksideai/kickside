@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.74](https://github.com/kicksideai/kickside/compare/automation-v0.2.73...automation-v0.2.74) (2026-12-31)
+
+
+### Bug Fixes
+
+* **automation:** a retry waits its full delay ([#1681](https://github.com/kicksideai/kickside/issues/1681)) ([96f09cb](https://github.com/kicksideai/kickside/commit/96f09cba9ded2a90af74eb11af0926a2e135ee10))
+* **automation:** read retention before a command takes its transaction ([#1687](https://github.com/kicksideai/kickside/issues/1687)) ([cc870ab](https://github.com/kicksideai/kickside/commit/cc870ab25fac72cee8ea09e009ae51ab83ebe708))
+* **core:** a pin raise reports its failed retention notification ([#1676](https://github.com/kicksideai/kickside/issues/1676)) ([3cb6329](https://github.com/kicksideai/kickside/commit/3cb63294c36373d609063fbf0cb4f479317fbe78))
+
 ## [0.2.73](https://github.com/kicksideai/kickside/compare/automation-v0.2.72...automation-v0.2.73) (2026-12-30)
 
 

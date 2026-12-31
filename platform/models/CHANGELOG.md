@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.120](https://github.com/kicksideai/kickside/compare/models-v0.1.119...models-v0.1.120) (2026-12-31)
+
+
+### Bug Fixes
+
+* **models:** a model keeps the connection you choose ([#1688](https://github.com/kicksideai/kickside/issues/1688)) ([1c911d5](https://github.com/kicksideai/kickside/commit/1c911d5bd250a9b2afad7e8d8c999a4182565b47))
+* **models:** a model moved to another connection uses that connection's provider and facts ([#1679](https://github.com/kicksideai/kickside/issues/1679)) ([a6f5812](https://github.com/kicksideai/kickside/commit/a6f58126aec483d1e54dd6adb3116f99ceb4b61c))
+* **models:** extended thinking on models that take no token budget ([#1669](https://github.com/kicksideai/kickside/issues/1669)) ([1883df3](https://github.com/kicksideai/kickside/commit/1883df39c623925c88e971b2339bd240fd64a8bf))
+* **models:** members reach local models and keys from the environment ([#1658](https://github.com/kicksideai/kickside/issues/1658)) ([c8b9cc9](https://github.com/kicksideai/kickside/commit/c8b9cc9936d5ff672251bcf9f6877a5ff1ce06ce))
+
 ## [0.1.119](https://github.com/kicksideai/kickside/compare/models-v0.1.118...models-v0.1.119) (2026-12-30)
 
 
