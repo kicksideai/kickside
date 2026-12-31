@@ -41,6 +41,7 @@ local function make_thread(db: sql.DB, stamps: { string }): string
         execute(db, [[INSERT INTO kickside_event (id,thread_id,type,role,body,seq,created_at)
             VALUES ($1,$2,'test:event','user','{}',$3,$4)]], {uuid.v7(), id, seq, stamp})
     end
+    fixture.case_threads[#fixture.case_threads + 1] = id
     return id
 end
 
@@ -72,17 +73,12 @@ local function commit(args: table): (any, error?)
     return caller:call("kickside.core.retention.pin_tests:committed_change_target", args)
 end
 
--- The next notification in the mailbox, or nil. The boot provisioner declares the
--- retention of system threads while the suites run; a policy change of a thread
--- outside the running case is its message.
+-- The next notification of the running case in the mailbox, or nil.
 local function next_change(mailbox: any): any
     while true do
         local selected = channel.select({mailbox:case_receive(), default = true})
         if selected.default then return nil end
-        local change = selected.value
-        local own = change.kind ~= "thread_policy_changed"
-        for _, id in ipairs(fixture.isolated_ids) do own = own or change.thread_id == id end
-        if own then return change end
+        if fixture.belongs(selected.value) then return selected.value end
     end
 end
 
