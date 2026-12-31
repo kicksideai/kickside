@@ -207,7 +207,7 @@ describe('Profile page', () => {
   })
 
   it('keeps the name and the password after a refused change', async () => {
-    mocks.put.mockRejectedValue({ response: { status: 401, data: { error: 'current password is incorrect' } } })
+    mocks.put.mockRejectedValue({ response: { status: 400, data: { error: 'current password is incorrect' } } })
     const { details, password } = await render()
     await details.field('Full name').setValue('Ann Lee')
     await password.type('wrong', 'new secret')
@@ -260,7 +260,7 @@ describe('Profile page', () => {
     await password.field('Confirm password').setValue('other')
     await password.submit()
     expect(password.error()).toBe('Passwords do not match.')
-    mocks.put.mockRejectedValue({ response: { status: 401, data: { error: 'current password is incorrect' } } })
+    mocks.put.mockRejectedValue({ response: { status: 400, data: { error: 'current password is incorrect' } } })
     await password.field('Confirm password').setValue('new secret')
     await password.submit()
     expect(password.error()).toBe('Current password is incorrect.')
