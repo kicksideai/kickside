@@ -430,6 +430,24 @@ local function define_tests()
             test.eq(tonumber(rows[1].cursor_seq), d.event_seq)
         end)
 
+        test.it("waits the whole retry delay after a failed pin advance when it is shorter than a second", function()
+            local key = "short_retry"
+            new_drive({ automation_id = automation_id, drive_key = key, source_kind = "event",
+                source_thread_id = thread_id, action = { source_ref = "fixture:short_retry", event_type = EVENT_TYPE } })
+            -- The core holds no pin for this generation, so the raise fails.
+            set_drive(automation_id, key, "pin_generation=1,pin_advance_cursor=1,pin_next_at=$1", { drive.utc_now() })
+            local engine = engine_harness.new({ policy = {
+                policy = function(): (Map?, any) return { round_retry_after_ms = 500 }, nil end } })
+            local earliest = time.now():add(500 * time.MILLISECOND)
+            local advanced, err = engine.advance_pin(automation_id, key)
+            test.is_nil(err, tostring(err))
+            test.is_false(advanced)
+            local d = read_drive(automation_id, key)
+            test.not_nil(d.pin_error_json)
+            local deadline = assert(time.parse(time.RFC3339, d.pin_next_at))
+            test.is_false(deadline:before(earliest), "the stored deadline covers the retry delay")
+        end)
+
         test.it("raises the drive's retention pin to its committed event sequence", function()
             new_drive({ automation_id = automation_id, drive_key = "pinned", source_kind = "event", source_thread_id = thread_id,
                 action = { source_ref = "fixture:pinned", event_type = EVENT_TYPE } })
