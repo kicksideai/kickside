@@ -167,16 +167,12 @@ local function route_facts(card: any, by_name: { [string]: any }): any?
     local profile_id = card.provider_profile_id
     local function describes(metadata: any): boolean
         return type(metadata) == "table" and metadata.discovery_provider == route.id
-            and metadata.discovery_profile_id == profile_id
+            and metadata.discovery_profile_id == profile_id and type(metadata.discovered) == "table"
+            and mapper.model_id(provider_registry.adapter_for(route.id), metadata.discovered) == route.provider_model
     end
     local kept = by_name[mapper.public_name(tostring(profile_id), route.provider_model)]
     if kept and describes(kept.metadata) then return kept.metadata end
-    local item = own.discovered
-    if describes(own) and type(item) == "table"
-        and mapper.model_id(provider_registry.adapter_for(route.id), item) == route.provider_model then
-        return own
-    end
-    return nil
+    return describes(own) and own or nil
 end
 
 -- Model edits take precedence over limits advertised in discovery metadata.
