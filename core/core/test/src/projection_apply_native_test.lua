@@ -36,6 +36,14 @@ local function native(first: integer, last: integer)
                         details = {code = "apply_dependency", nested = {stage = route.stage}}})
                     fixture.reset(route.stage, source, route.mode)
                     local value, err = call(route.mode)
+                    if route.stage == "retention" then
+                        test.is_nil(err)
+                        test.eq(value.last_seq, 1)
+                        test.eq(fixture.commits, 1)
+                        test.eq(fixture.retention_notifies, 1)
+                        test.eq(fixture.releases, 1)
+                        return
+                    end
                     test.is_nil(value)
                     test.eq(type(err), "userdata")
                     test.eq(err:kind(), source:kind())
@@ -100,9 +108,13 @@ local function outcomes()
             test.is_true(receipt.self_completed)
             test.eq(fixture.cursor_notifies, 1)
             test.eq(fixture.retention_notifies, stage == "notify" and 0 or 1)
-            test.is_true(errors.is(err, errors.UNAVAILABLE))
-            test.is_false(err:retryable())
-            test.eq(err:details().code, "follow_up")
+            if stage == "retention" then
+                test.is_nil(err)
+            else
+                test.is_true(errors.is(err, errors.UNAVAILABLE))
+                test.is_false(err:retryable())
+                test.eq(err:details().code, "follow_up")
+            end
             test.eq(fixture.commits, 1)
             test.eq(fixture.rollbacks, 0)
             test.eq(fixture.releases, 1)

@@ -299,7 +299,7 @@ entries:
         A source of navigation. list() returns the nav items (and the categories that
         name their groups) this source contributes for the calling user. Providers run
         under the caller's actor and scope, so a provider may filter by what that user
-        may see. The canonical registry provider is always collected first; remaining
+        may see. The declared entries always come first; the remaining
         bindings follow meta.priority (desc), so a declared surface wins the first-wins
         dedupe over a dynamic item claiming the same path or route_name.
     methods:
@@ -344,11 +344,20 @@ entries:
       ui_types: kickside.ui:types
       shell: kickside.ui:shell_discovery
 
+  - name: registry_nav
+    kind: library.lua
+    meta:
+      comment: The declared nav surfaces and categories the caller may see, read in the caller's own frame.
+    source: file://registry_nav_provider.lua
+    imports:
+      ui_types: kickside.ui:types
+      shell: kickside.ui:shell_discovery
+
   - name: registry_nav_provider_binding
     kind: contract.binding
     meta:
       title: Registry Navigation
-      comment: Implements kickside.ui:nav_provider over the registry. Highest priority, so declared surfaces are collected before any dynamic provider's items.
+      comment: Implements kickside.ui:nav_provider over the registry. The navigation reads the same declarations directly.
       priority: 1000
     contracts:
       - contract: kickside.ui:nav_provider
@@ -386,6 +395,7 @@ entries:
     imports:
       nav: kickside.ui:nav
       nav_providers: kickside.ui:nav_providers
+      registry_nav: kickside.ui:registry_nav
       ui_types: kickside.ui:types
       branding: kickside.ui:branding
       chat_appearance: kickside.ui:chat_appearance

@@ -28,7 +28,13 @@ return {run = test.run_cases(function()
                         test.it(dialect .. "/" .. route.operation .. "/" .. route.stage .. "/" .. kind .. "/" .. tostring(policy.retryable), function()
                             local cause = source(kind, policy.retryable, route.stage)
                             fixture.reset(route.operation, route.stage, cause, dialect)
-                            local value, err = invoke(route.operation); test.is_nil(value); local actual = required(err)
+                            local value, err = invoke(route.operation)
+                            if route.stage == "retention" then
+                                test.is_nil(err); test.eq(value.removed_cursors, 2)
+                                test.eq(fixture.commits, 1); test.eq(fixture.retention, 1)
+                                return
+                            end
+                            test.is_nil(value); local actual = required(err)
                             test.eq(actual:kind(), cause:kind()); test.is_false(actual:retryable())
                             test.eq(actual:details().code, "projection_postcommit_dependency")
                             test.eq(actual:details().nested.stage, route.stage)

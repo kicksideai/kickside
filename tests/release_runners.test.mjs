@@ -103,3 +103,27 @@ test('external fork pull requests never run on self-hosted k3s runners', () => {
     }
   }
 })
+
+test('time limits on cluster jobs cover the work and leave the wait for a machine out', () => {
+  let checked = 0
+  for (const file of ['ci.yml', 'release.yml']) {
+    const workflow = load(fs.readFileSync(path.join(path.dirname(WORKFLOW), file), 'utf8'))
+    for (const [name, job] of Object.entries(workflow.jobs)) {
+      if (!String(job['runs-on'] ?? '').includes('kickside-k3s')) continue
+      checked += 1
+      assert.equal(job['timeout-minutes'], undefined, `${file} ${name}`)
+      assert.ok(job.steps.some(step => step['timeout-minutes'] > 0), `${file} ${name} limits its working steps`)
+    }
+  }
+  assert.ok(checked > 0)
+})
+
+test('the install scripts are tested on every system when one of their files changes', () => {
+  const root = path.resolve(path.dirname(WORKFLOW), '../..')
+  const workflow = load(fs.readFileSync(path.join(path.dirname(WORKFLOW), 'install-scripts.yml'), 'utf8'))
+  const files = ['install.sh', 'install.ps1', 'scripts/install-scripts.test.mjs', '.github/workflows/install-scripts.yml']
+  for (const event of ['push', 'pull_request']) assert.deepEqual(workflow.on[event].paths, files, event)
+  for (const file of files) assert.ok(fs.existsSync(path.join(root, file)), file)
+  const systems = workflow.jobs['install-scripts'].strategy.matrix.include.map(row => row.os)
+  assert.deepEqual(systems, ['ubuntu-latest', 'macos-latest', 'windows-latest'])
+})

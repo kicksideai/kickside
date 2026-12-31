@@ -60,6 +60,7 @@ function M.notify(...: any): (any, error?)
     M.retention_notifies = M.retention_notifies + 1
     return M.outcome("retention", false)
 end
+function M.notify_committed(change: any): () M.notify(change) end
 function M.database(): any
     return {
         type = function(_self: any): (any, error?) return M.outcome("type", sql.type.SQLITE) end,

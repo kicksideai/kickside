@@ -51,9 +51,7 @@ local function teardown(db: DB, id: string): (any?, error?)
     local targets = summary.notified
     if type(targets) ~= "table" then return nil, response_error("page.notified") end
     if #targets > 0 then
-        local accepted, notify_err = retention_notifier.notify({ kind = "events_appended", thread_ids = targets })
-        local delivery_err = notification_error(accepted, notify_err)
-        if delivery_err then return nil, delivery_err end
+        retention_notifier.notify_committed({ kind = "events_appended", thread_ids = targets })
     end
     return summary, nil
 end

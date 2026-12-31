@@ -33,7 +33,7 @@ return {run = test.run_cases(function()
         end
         local kinds = {errors.NOT_FOUND, errors.ALREADY_EXISTS, errors.INVALID, errors.PERMISSION_DENIED,
             errors.UNAVAILABLE, errors.INTERNAL, errors.CANCELED, errors.CONFLICT, errors.TIMEOUT, errors.RATE_LIMITED, errors.UNKNOWN}
-        for _, stage in ipairs({"begin", "lock", "append", "wake", "commit", "notify", "nudge"}) do
+        for _, stage in ipairs({"begin", "lock", "append", "wake", "commit", "nudge"}) do
             for _, kind in ipairs(kinds) do
                 for _, policy in ipairs({{}, {retryable = false}, {retryable = true}}) do
                     test.it(stage .. "/" .. kind .. "/" .. tostring(policy.retryable), function()
@@ -41,14 +41,14 @@ return {run = test.run_cases(function()
                             details = {code = "ingest_dependency", nested = {marker = "kept"}}})
                         fixture.reset(stage, source, nil); local value, err = call()
                         test.is_nil(value); test.not_nil(err); test.eq(err:kind(), source:kind())
-                        local committed = stage == "commit" or stage == "notify" or stage == "nudge"
+                        local committed = stage == "commit" or stage == "nudge"
                         if committed then test.is_false(err:retryable()) else test.eq(err:retryable(), source:retryable()) end
                         test.eq(err:details().code, source:details().code); test.eq(err:details().nested.marker, "kept")
                         if committed then test.eq(encoded(err:details().cause), encoded(error_envelope.encode(source)))
                         else test.eq(encoded(err:details()), encoded(source:details())) end
                         test.eq(fixture.commits, committed and 1 or 0)
                         test.eq(fixture.rollbacks, (stage == "lock" or stage == "append" or stage == "wake") and 1 or 0)
-                        test.eq(fixture.notifies, (stage == "notify" or stage == "nudge") and 1 or 0)
+                        test.eq(fixture.notifies, stage == "nudge" and 1 or 0)
                         test.eq(fixture.nudges, stage == "nudge" and 1 or 0)
                     end)
                 end
@@ -70,7 +70,7 @@ return {run = test.run_cases(function()
                 end
             end
         end
-        for _, stage in ipairs({"missing_begin", "invalid_begin", "missing_commit", "invalid_commit", "missing_append", "invalid_append", "missing_wake", "invalid_wake", "missing_notify", "invalid_notify", "missing_nudge", "invalid_nudge"}) do
+        for _, stage in ipairs({"missing_begin", "invalid_begin", "missing_commit", "invalid_commit", "missing_append", "invalid_append", "missing_wake", "invalid_wake", "missing_nudge", "invalid_nudge"}) do
             test.it(stage .. "/mandatory proof", function()
                 fixture.reset(stage, nil, nil); local value, err = call()
                 test.is_nil(value); test.not_nil(err); test.eq(err:kind(), errors.INTERNAL); test.is_false(err:retryable()); test.not_nil(err:details().code)
@@ -85,7 +85,17 @@ return {run = test.run_cases(function()
                 test.eq(fixture.rollbacks, 1); test.eq(fixture.commits, 0)
             end)
         end
-        for _, stage in ipairs({"", "idle", "absent_sweeper"}) do
+        for _, kind in ipairs(kinds) do
+            for _, policy in ipairs({{}, {retryable = false}, {retryable = true}}) do
+                test.it("notify/" .. kind .. "/" .. tostring(policy.retryable), function()
+                    fixture.reset("notify", errors.new({kind = kind, retryable = policy.retryable, message = "opaque"}), nil)
+                    local value, err = call()
+                    test.is_nil(err); test.eq(value[1].marker, "kept"); test.eq(value[1].inserted, 1)
+                    test.eq(fixture.commits, 1); test.eq(fixture.rollbacks, 0); test.eq(fixture.notifies, 1); test.eq(fixture.nudges, 1)
+                end)
+            end
+        end
+        for _, stage in ipairs({"", "idle", "absent_sweeper", "missing_notify", "invalid_notify"}) do
             test.it(stage .. "/healthy shape", function()
                 fixture.reset(stage, nil, nil); local value, err = call()
                 test.is_nil(err); test.eq(value[1].marker, "kept"); test.eq(value[1].inserted, 1)

@@ -28,6 +28,13 @@ return {run = test.run_cases(function()
                         if stage == "query" then result, err = repo.find_by_thread(db, id)
                         else result, err = repo.upsert(fixture.database(db), id, {}) end
                         db:release()
+                        if stage == "notify" then
+                            test.is_nil(err)
+                            test.eq(type(result), "table")
+                            test.eq(fixture.writes, 1)
+                            test.eq(fixture.notifications, 1)
+                            return
+                        end
                         test.is_nil(result)
                         test.eq(type(err), "userdata")
                         test.eq(err:kind(), source:kind())
@@ -36,8 +43,8 @@ return {run = test.run_cases(function()
                         test.eq(err:details().nested.stage, stage)
                         test.eq(fixture.queries, stage == "query" and 1 or 0)
                         test.eq(fixture.types, stage == "query" and 0 or 1)
-                        test.eq(fixture.writes, (stage == "execute" or stage == "notify") and 1 or 0)
-                        test.eq(fixture.notifications, stage == "notify" and 1 or 0)
+                        test.eq(fixture.writes, stage == "execute" and 1 or 0)
+                        test.eq(fixture.notifications, 0)
                     end)
                 end
             end

@@ -4,6 +4,8 @@ local error_envelope = require("error_envelope")
 
 local M = {}
 
+local REGISTRY_BINDING = ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
+
 type Binding = { id: string, priority: number }
 type Failure = { code: string, error: any }
 type Attempt = { id: string, future: any?, response: any?, receive_case: any?, failure: Failure?, cancel_error: any?, resolved: boolean?, result: any? }
@@ -18,15 +20,11 @@ type Collected = {
 local function by_priority(bindings: { Binding }): { Binding }
     local out: { Binding } = {}
     for _, b in ipairs(bindings) do
-        out[#out + 1] = { id = tostring(b.id or ""), priority = tonumber(b.priority) or 0 }
+        local id = tostring(b.id or "")
+        -- port.declared() already reads what the registry binding serves.
+        if id ~= REGISTRY_BINDING then out[#out + 1] = { id = id, priority = tonumber(b.priority) or 0 } end
     end
     table.sort(out, function(a: Binding, b: Binding): boolean
-        -- The registry binding is the canonical source of declarations. Pin it
-        -- ahead of arbitrary extension priorities: otherwise a provider could set
-        -- priority > 1000 and win first-wins route/path de-duplication.
-        local a_registry = a.id == ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
-        local b_registry = b.id == ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
-        if a_registry ~= b_registry then return a_registry end
         if a.priority ~= b.priority then return a.priority > b.priority end
         return a.id < b.id
     end)
@@ -47,8 +45,7 @@ local function take_items(out: { nav.Item }, raw_items: any, binding_id: string)
         if taken >= cap then
             dropped = dropped + 1
         else
-            local source = binding_id == ui_types.CONTRACT.REGISTRY_NAV_PROVIDER_BINDING
-                and "declared" or "provider"
+            local source = binding_id == REGISTRY_BINDING and "declared" or "provider"
             local item = nav.normalize_provided(raw, binding_id, source)
             if item then
                 out[#out + 1] = item
@@ -223,8 +220,10 @@ local function call_all(port: any, bindings: { Binding }, args: any): ({ [intege
     return attempts, nil
 end
 
--- Calls run together beneath one bounded request-path deadline; timeout_ms is
--- also passed to each provider as its cooperative budget. A provider that fails
+-- port.declared() reads the declared entries; its failure is the answer. They
+-- come first, so they win route/path de-duplication over every provider.
+-- Provider calls run together beneath one bounded request-path deadline; timeout_ms
+-- is also passed to each provider as its cooperative budget. A provider that fails
 -- or misses the deadline contributes nothing and is named in `diagnostics`; the
 -- other providers' entries stay.
 function M.collect(port: any, args: any): (Collected?, any?)
@@ -232,7 +231,10 @@ function M.collect(port: any, args: any): (Collected?, any?)
         return nil, errors.new({kind = errors.UNAVAILABLE, retryable = true,
             message = "nav provider port unavailable", details = {code = "nav_provider_port"}})
     end
-    local p = port :: { bindings: any, start: any }
+    local p = port :: { declared: any, bindings: any, start: any }
+
+    local declared, declared_err = p.declared()
+    if declared_err then return nil, declared_err end
 
     local bindings_ok, bindings, berr = pcall(p.bindings)
     if not bindings_ok then
@@ -247,6 +249,8 @@ function M.collect(port: any, args: any): (Collected?, any?)
     local categories: { nav.CategorySpec } = {}
     local dropped: { [string]: number } = {}
     local diagnostics: { Diagnostic } = {}
+    count_dropped(dropped, REGISTRY_BINDING, take_items(items, declared.items, REGISTRY_BINDING))
+    count_dropped(dropped, REGISTRY_BINDING, take_categories(categories, declared.categories, REGISTRY_BINDING))
 
     local ordered = by_priority(bindings :: { Binding })
     local selected: { Binding } = {}
