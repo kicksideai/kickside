@@ -26,7 +26,8 @@ end
 -- add permissions to that group (a role's original permissions).
 -- options.assigned lists the requested groups that are a person's stored roles:
 -- such a role that is deleted or disabled grants nothing and is named in the
--- answer's unavailable list. Every other requested group must exist.
+-- answer's unavailable list. Every other requested group must exist. Without
+-- options.assigned a stored role that is disabled counts as assigned.
 -- Which groups are available is decided once, before any policy is collected: a
 -- custom role without an enabled stored row gives nothing, whatever names it.
 function M.resolve(groups: any, options: any?): (any?, error?)
@@ -86,6 +87,11 @@ function M.resolve(groups: any, options: any?): (any?, error?)
     local rows, rows_err = store.for_groups(targets, custom_slugs)
     if rows_err then return nil, rows_err end
     local available = composition.available_groups(rows)
+    if type(options) ~= "table" or options.assigned == nil then
+        for _, row in ipairs(rows) do
+            if row.target == "" and not row.enabled then assigned[consts.CUSTOM_SCOPE_NS .. ":" .. row.slug] = true end
+        end
+    end
 
     local scope_targeted
     local policies, authored, granted, natives, visited, live = {}, {}, {}, {}, {}, {}

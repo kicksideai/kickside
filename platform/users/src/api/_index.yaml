@@ -8,6 +8,8 @@ entries:
     source: file://bot_accounts.lua
     method: create
     modules: [http, json, security]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       bot_accounts: kickside.users:bot_accounts
       list_users: kickside.users.api:list_users
@@ -218,12 +220,14 @@ entries:
       - time
     imports:
       consts: kickside.users:consts
+      error_response: kickside.users.api:error_response
       user_credentials_repo: kickside.users.persist:user_credentials_repo
       user_groups_repo: kickside.users.persist:user_groups_repo
       user_repo: kickside.users.persist:user_repo
     security:
       policies:
         - kickside.users.security:membership_config_read
+        - kickside.users.security:resolve_scope_groups
     method: handler
 
   # kickside.users.api:me.endpoint
@@ -302,6 +306,8 @@ entries:
     source: file://list_assignable_scopes.lua
     method: handler
     modules: [http, security, contract]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       admin_guard: kickside.users:admin_guard
       error_response: kickside.users.api:error_response
@@ -415,6 +421,8 @@ entries:
     kind: function.lua
     source: file://create_user.lua
     modules: [http, json, security]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       admin_guard: kickside.users:admin_guard
       default_groups: kickside.users:default_groups
@@ -435,6 +443,8 @@ entries:
     kind: function.lua
     source: file://delete_user.lua
     modules: [http, security, funcs, logger]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       admin_guard: kickside.users:admin_guard
       error_response: kickside.users.api:error_response
@@ -454,6 +464,8 @@ entries:
     kind: function.lua
     source: file://update_user.lua
     modules: [http, json, security]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       admin_guard: kickside.users:admin_guard
       admin_repo: kickside.users.persist:admin_repo
@@ -488,6 +500,8 @@ entries:
     kind: function.lua
     source: file://set_user_groups.lua
     modules: [http, json, security]
+    security:
+      policies: [kickside.users.security:resolve_scope_groups]
     imports:
       admin_guard: kickside.users:admin_guard
       user_group_sources_repo: kickside.users.persist:user_group_sources_repo

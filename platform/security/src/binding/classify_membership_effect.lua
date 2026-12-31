@@ -62,7 +62,7 @@ local function assignable(snapshot, added): error?
     for _, row in ipairs(rows) do
         if row.target == "" and row.internal then return restricted() end
     end
-    local _, resolve_err = groups_resolver.resolve(ids)
+    local _, resolve_err = groups_resolver.resolve(ids, {assigned = {}})
     if not resolve_err then return nil end
     local details = resolve_err:details()
     if type(details) == "table" and details.code == "group_not_found" then

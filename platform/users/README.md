@@ -78,7 +78,7 @@ deactivates or deletes an account that holds it. The account endpoints, the grou
 endpoints and bot creation refuse anyone else with 403 and the stable
 `code` `administrator_required`. The last active administrator cannot be
 removed from the role, deactivated or deleted (403, `last_administrator`); bot
-accounts do not count. `GET /users/assignable-scopes` also returns
+accounts do not count. A disabled role gives no rights here either. `GET /users/assignable-scopes` also returns
 `administrator_role` and `can_manage_administrators` for the caller. Sign-in
 group mapping, the first-administrator setup and provisioning act without a
 person and are not subject to this.

@@ -8,6 +8,7 @@ local user_groups_repo = require("user_groups_repo")
 local user_repo = require("user_repo")
 local user_credentials_repo = require("user_credentials_repo")
 local consts = require("consts")
+local error_response = require("error_response")
 
 -- User profile endpoint handler - returns current authenticated user info with security groups
 local function handler()
@@ -88,7 +89,13 @@ local function handler()
 
     -- Determine admin status and current scope via the single canonical rule.
     local config = consts.get_config()
-    local current_scope_id, is_admin = consts.derive_scope(config, user_groups.groups)
+    local current_scope_id, is_admin, _, resolve_err = consts.resolve_scope(config, user_groups.groups, true)
+    if resolve_err then
+        local status = error_response.status(resolve_err)
+        res:set_status(status)
+        res:write_json(error_response.body(resolve_err, status))
+        return
+    end
 
     -- Build comprehensive user profile response
     local profile = {
