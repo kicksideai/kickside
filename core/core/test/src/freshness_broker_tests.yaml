@@ -64,18 +64,32 @@ entries:
     kind: library.lua
     source: |
       local fixture = require("fixture")
-      local token = require("token")
-      local M = {Claim = token.Claim, invalid = token.invalid}
-      function M.open(_db: any, _token: unknown): (token.Claim?, error?) return fixture.claim, nil end
+      local M = {}
+      type Claim = {
+          seq: number, exp: number, thread_id: string, thread_incarnation: string,
+          component_id: string, component_incarnation: string,
+          cursor_id: unknown?, generation: unknown?, through: unknown?,
+      }
+      M.Claim = Claim
+      function M.invalid(): error return errors.new({kind = errors.INVALID, message = "invalid projection token"}) end
+      function M.open(_db: any, _token: unknown): (Claim?, error?) return fixture.claim, nil end
       return M
-    imports: {fixture: app:freshness_broker_fixture, token: kickside.core.threads:freshness_token}
+    imports: {fixture: app:freshness_broker_fixture}
   - name: freshness_await_reader
     kind: library.lua
     source: |
       local fixture = require("fixture")
-      local reader = require("reader")
-      return {Snapshot = reader.Snapshot, freshness_snapshot = fixture.freshness_snapshot}
-    imports: {fixture: app:freshness_broker_fixture, reader: kickside.core.projections.persist:freshness_reader}
+      local M = {}
+      type Snapshot = {
+          id: string, component_id: string, component_incarnation: string, freshness_thread_incarnation: string,
+          cursor_id: string?, generation: number?, last_seq: number?, status: string?,
+      }
+      M.Snapshot = Snapshot
+      function M.freshness_snapshot(db: any, thread_id: string, address: table, _alias: string?): (Snapshot?, error?)
+          return fixture.freshness_snapshot(db, thread_id, address)
+      end
+      return M
+    imports: {fixture: app:freshness_broker_fixture}
   - name: freshness_await_common
     kind: library.lua
     source: |
