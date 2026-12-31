@@ -1,8 +1,21 @@
 local model_catalog = require("model_catalog")
+local provider_registry = require("provider_registry")
 local providers = require("providers")
 local route_policy = require("route_policy")
 
 local M = {}
+
+-- Fills in what discovery stored about the model's thinking; a value the route sets itself stays.
+local function apply_declared_thinking(provider: any, route: any, metadata: any)
+    local adapter = provider_registry.adapter_for(tostring(route.id))
+    if not adapter or not adapter.declared_thinking or type(metadata) ~= "table" then return end
+    local declared = adapter.declared_thinking(route.provider_model, metadata.discovered)
+    if not declared then return end
+    if provider.thinking == nil then provider.thinking = declared.mode end
+    local options = {thinking_display = declared.display}
+    for key, value in pairs(route.options or {}) do options[key] = value end
+    provider.options = options
+end
 
 local function resolved_card(card: any): any
     local resolved = {}
@@ -20,6 +33,7 @@ local function resolved_card(card: any): any
                 local accepts = route_policy.accepts(route, {}, "resolved", true)
                 for key, value in pairs(accepts or {}) do provider[key] = value end
             end
+            apply_declared_thinking(provider, route, card.metadata)
             -- The context names the route this entry stands for, so the managed
             -- driver calls it among the card's routes.
             provider.context = { card = card.name, provider_route_index = index, provider_id = route.id,

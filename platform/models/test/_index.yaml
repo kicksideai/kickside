@@ -549,6 +549,7 @@ entries:
     source: file://fixtures/profile_resolver.lua
     imports:
       model_catalog: app:profile_catalog_fixture
+      provider_registry: kickside.models.discovery:provider_registry
       providers: wippy.llm.discovery:providers
       route_policy: wippy.llm.util:route
 
