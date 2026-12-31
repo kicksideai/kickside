@@ -132,20 +132,20 @@ modules:
       version: 0.6.64
       hash: 8f851f9420135fb9e285277a73e7d00bba7eb542437833fcd43cecb1330f3376
     - name: wippy/llm
-      version: 0.5.34
-      hash: f84e5379db9976435a98e4b296a769f2fe60f57b88cec6170e5db92e45d58360
+      version: 0.5.38
+      hash: 371cf922d6de8b3a1334ea1935487fe1ad87ba5bc2659d080ff61026456e0ad4
     - name: wippy/migration
       version: 0.3.29
       hash: ac116df297b54599a3169a836fcf7035f357974bdea1b0ac69e01b51107ce306
     - name: wippy/relay
-      version: 0.3.21
-      hash: e26be41715f927536d1e1c6d35ac1abe93e131a92c3512235392ff1e0e8a4538
+      version: 0.3.24
+      hash: 6f9b68d5f53b3172025b005ce70301b4d2e9fb9df714e10909be28a548f7051b
     - name: wippy/security
       version: 0.4.3
       hash: f636859979e88b23647a78fb9aa8a553799de18750b0fb5fb085cbe21542c86c
     - name: wippy/session
-      version: 0.9.17
-      hash: 06aefef324ab9443dbac896c6d15ca490a7aa26b15ae563de2f731c202506f08
+      version: 0.9.22
+      hash: a53d7d96c6b8d2dd85a442d43da87b741ae849b15a86acbd65dd447aa3d6bcee
     - name: wippy/terminal
       version: 0.4.6
       hash: aa0c92b85c0dc2c96f00119a7eaa1ced569a2ac8899514d432aef0c910e73e63
