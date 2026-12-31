@@ -530,6 +530,14 @@ function drive.utc_after(ms: integer): string
     return time.now():utc():add(ms * time.MILLISECOND):format(time.RFC3339) :: string
 end
 
+-- retry_deadline(ms, from?) -> the first whole second at least ms milliseconds
+-- from now, or from the canonical timestamp `from`: a stored retry never comes
+-- due before its delay has passed.
+function drive.retry_deadline(ms: integer, from: string?): string
+    local base = from and assert(time.parse(time.RFC3339, from)) or time.now()
+    return base:utc():add(ms * time.MILLISECOND + time.SECOND - 1):format(time.RFC3339) :: string
+end
+
 function drive.utc_at_ms(ms: integer): string
     return time.unix(ms // 1000, (ms % 1000) * 1000000):utc():format("2006-01-02T15:04:05.000Z07:00") :: string
 end

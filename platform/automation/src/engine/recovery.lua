@@ -111,7 +111,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local function repair_deadline(d: Map, failed: boolean): error?
             local _, err = P.in_automation_tx(function(tx: any): (any?, any)
                 return drive.update_cas_tx(tx, d.automation_id, d.drive_key, d.wake_generation and { wake_generation = d.wake_generation } or {},
-                    { repair_next_at = failed and drive.utc_after((policy :: Map).command_retry_after_ms) or (dependencies.sql :: any).NULL })
+                    { repair_next_at = failed and drive.retry_deadline((policy :: Map).command_retry_after_ms) or (dependencies.sql :: any).NULL })
             end)
             return err
         end
@@ -263,7 +263,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         counts.pruned_receipts = pruned_map.receipts
 
         local now = drive.utc_now()
-        local retry_at = drive.utc_after((policy :: Map).command_retry_after_ms)
+        local retry_at = drive.retry_deadline((policy :: Map).command_retry_after_ms)
         local ledger_progressed = (tonumber(pruned_map.ledger) or 0) > 0 or (tonumber(pruned_map.orphan_ledger) or 0) > 0
         local history_progressed = (tonumber(pruned_map.history) or 0) > 0
         local history_expiry_progressed = (tonumber(pruned_map.history_expired) or 0) > 0
