@@ -76,7 +76,7 @@ function N(t) {
   const e = I(t);
   return e.generic ? "" : e.message;
 }
-function k(t) {
+function L(t) {
   const e = [];
   for (const n of t) {
     if (n.type !== "agent.action" || n.content == null) continue;
@@ -89,7 +89,7 @@ function k(t) {
   }
   return e;
 }
-function L(t) {
+function k(t) {
   let e = Number.POSITIVE_INFINITY, n = Number.NEGATIVE_INFINITY, r, i;
   for (const o of t) {
     if (!o.created_at) continue;
@@ -135,8 +135,8 @@ function W(t, e = {}) {
     input: R(t),
     output: A(t),
     error: n,
-    agentActions: k(t),
-    timing: L(t)
+    agentActions: L(t),
+    timing: k(t)
   };
 }
 function v(t) {
@@ -184,7 +184,7 @@ function Y(t) {
   const e = (t.origin || "").toLowerCase();
   return e === "automation" || t.automation_ref ? "Automation" : e === "simulation" || e === "draft" ? "Draft" : e === "published" ? "Manual" : "";
 }
-const T = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
+const w = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
 function y(t) {
   return t && typeof t == "object" && !Array.isArray(t) ? t : {};
 }
@@ -193,14 +193,14 @@ function z(t, e) {
   const n = y(t), r = y(n.data), i = Object.keys(r).length ? r : n, o = String(i.thread_id || n.thread_id || ""), a = String(n.topic || i.topic || "");
   return String(i.event_type || n.event_type || "") === "events.appended" && (o === e || !o && a === `kickside.thread.${e}`);
 }
-function j(t) {
-  return !T.has(t.toLowerCase());
+function T(t) {
+  return !w.has(t.toLowerCase());
 }
-function $(t) {
+function j(t) {
   const e = t.toLowerCase();
   return e === "completed" || e === "complete" || e === "done" || e === "success" || e === "succeeded" ? "completed" : e === "failed" || e === "error" || e === "cancelled" || e === "canceled" || e === "terminated" ? "failed" : e === "running" || e === "active" || e === "executing" || e === "started" ? "running" : e === "pending" || e === "queued" || e === "waiting" || e === "blocked" || e === "ready" ? "pending" : "idle";
 }
-function w(t, e) {
+function $(t, e) {
   if (typeof t.duration_ms == "number" && Number.isFinite(t.duration_ms) && t.duration_ms >= 0)
     return Math.round(t.duration_ms);
   if (e !== "completed" && e !== "failed") return;
@@ -211,21 +211,21 @@ function w(t, e) {
     return Math.round(o - i);
 }
 function K(t, e, n, r = !1) {
-  const i = n.toLowerCase(), o = j(i), a = {}, m = {}, _ = {};
+  const i = n.toLowerCase(), o = T(i), a = {}, m = {}, _ = {};
   for (const s of Object.keys(t.nodes)) a[s] = "idle";
   for (const s of e) {
     if (!s.def_node_id || !(s.def_node_id in t.nodes)) continue;
-    let u = $(s.status);
-    o && S(t.nodes[s.def_node_id].kind, t.nodes[s.def_node_id].ref) && (u === "running" || u === "pending") && (u = "awaiting"), a[s.def_node_id] = u;
-    const c = w(s, u);
-    c !== void 0 && (m[s.def_node_id] = c), u === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
+    let c = j(s.status);
+    o && s.status.toLowerCase() === "waiting" && S(t.nodes[s.def_node_id].kind, t.nodes[s.def_node_id].ref) && (c = "awaiting"), a[s.def_node_id] = c;
+    const u = $(s, c);
+    u !== void 0 && (m[s.def_node_id] = u), c === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
   }
   for (const s of Object.values(t.nodes))
     s.kind === "start" && n ? a[s.id] = "completed" : s.kind === "finish" ? i === "completed" ? a[s.id] = "completed" : o && (a[s.id] = "pending") : s.kind === "error" && i === "failed" && r && (a[s.id] = "failed");
   const l = {};
   for (const s of Object.values(t.edges)) {
-    const u = a[s.source_id] || "idle", c = a[s.target_id] || "idle";
-    u === "completed" && (c === "completed" || c === "failed") || u === "failed" && c === "failed" ? l[s.id] = "done" : u === "completed" && (c === "running" || c === "pending" || c === "awaiting") ? l[s.id] = "active" : l[s.id] = "idle";
+    const c = a[s.source_id] || "idle", u = a[s.target_id] || "idle";
+    c === "completed" && (u === "completed" || u === "failed") || c === "failed" && u === "failed" ? l[s.id] = "done" : c === "completed" && (u === "running" || u === "pending" || u === "awaiting") ? l[s.id] = "active" : l[s.id] = "idle";
   }
   return { active: o, node: a, edge: l, durationMs: m, answerRoute: _ };
 }
@@ -243,7 +243,7 @@ export {
   v as a,
   H as b,
   q as c,
-  j as d,
+  T as d,
   K as e,
   O as f,
   Q as g,
@@ -253,7 +253,7 @@ export {
   B as k,
   W as l,
   J as m,
-  $ as n,
+  j as n,
   Y as o,
   I as p,
   Z as q,
