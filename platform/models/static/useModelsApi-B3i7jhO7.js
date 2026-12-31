@@ -868,33 +868,33 @@ var it = {
         return b > -1;
       }) : t > -1;
       if (r) {
-        var f = this.first, p = this.element, m = p.scrollTop, a = m === void 0 ? 0 : m, h = p.scrollLeft, d = h === void 0 ? 0 : h, l = this.calculateNumItems(), u = l.numToleratedItems, z = this.getContentPosition(), L = this.itemSize, c = function() {
-          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, B = arguments.length > 1 ? arguments[1] : void 0;
-          return V <= B ? 0 : V;
-        }, w = function(V, B, R) {
-          return V * B + R;
+        var f = this.first, p = this.element, m = p.scrollTop, a = m === void 0 ? 0 : m, h = p.scrollLeft, d = h === void 0 ? 0 : h, l = this.calculateNumItems(), u = l.numToleratedItems, z = this.getContentPosition(), V = this.itemSize, c = function() {
+          var x = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, B = arguments.length > 1 ? arguments[1] : void 0;
+          return x <= B ? 0 : x;
+        }, w = function(x, B, R) {
+          return x * B + R;
         }, T = function() {
-          var V = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, B = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+          var x = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 0, B = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
           return n.scrollTo({
-            left: V,
+            left: x,
             top: B,
             behavior: s
           });
-        }, x = o ? {
+        }, L = o ? {
           rows: 0,
           cols: 0
         } : 0, A = !1, F = !1;
-        o ? (x = {
+        o ? (L = {
           rows: c(t[0], u[0]),
           cols: c(t[1], u[1])
-        }, T(w(x.cols, L[1], z.left), w(x.rows, L[0], z.top)), F = this.lastScrollPos.top !== a || this.lastScrollPos.left !== d, A = x.rows !== f.rows || x.cols !== f.cols) : (x = c(t, u), i ? T(w(x, L, z.left), a) : T(d, w(x, L, z.top)), F = this.lastScrollPos !== (i ? d : a), A = x !== f), this.isRangeChanged = A, F && (this.first = x);
+        }, T(w(L.cols, V[1], z.left), w(L.rows, V[0], z.top)), F = this.lastScrollPos.top !== a || this.lastScrollPos.left !== d, A = L.rows !== f.rows || L.cols !== f.cols) : (L = c(t, u), i ? T(w(L, V, z.left), a) : T(d, w(L, V, z.top)), F = this.lastScrollPos !== (i ? d : a), A = L !== f), this.isRangeChanged = A, F && (this.first = L);
       }
     },
     scrollInView: function(t, n) {
       var s = this, o = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : "auto";
       if (n) {
-        var i = this.isBoth(), r = this.isHorizontal(), f = i ? t.every(function(L) {
-          return L > -1;
+        var i = this.isBoth(), r = this.isHorizontal(), f = i ? t.every(function(V) {
+          return V > -1;
         }) : t > -1;
         if (f) {
           var p = this.getRenderedRange(), m = p.first, a = p.viewport, h = function() {
@@ -1084,24 +1084,24 @@ var it = {
       }, d = f(s.scrollTop, r.top), l = f(s.scrollLeft, r.left), u = o ? {
         rows: 0,
         cols: 0
-      } : 0, z = this.last, L = !1, c = this.lastScrollPos;
+      } : 0, z = this.last, V = !1, c = this.lastScrollPos;
       if (o) {
         var w = this.lastScrollPos.top <= d, T = this.lastScrollPos.left <= l;
         if (!this.appendOnly || this.appendOnly && (w || T)) {
-          var x = {
+          var L = {
             rows: p(d, this.itemSize[0]),
             cols: p(l, this.itemSize[1])
           }, A = {
-            rows: m(x.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], w),
-            cols: m(x.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], T)
+            rows: m(L.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], w),
+            cols: m(L.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], T)
           };
           u = {
-            rows: a(x.rows, A.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], w),
-            cols: a(x.cols, A.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], T, !0)
+            rows: a(L.rows, A.rows, this.first.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0], w),
+            cols: a(L.cols, A.cols, this.first.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], T, !0)
           }, z = {
-            rows: h(x.rows, u.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
-            cols: h(x.cols, u.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
-          }, L = u.rows !== this.first.rows || z.rows !== this.last.rows || u.cols !== this.first.cols || z.cols !== this.last.cols || this.isRangeChanged, c = {
+            rows: h(L.rows, u.rows, this.last.rows, this.numItemsInViewport.rows, this.d_numToleratedItems[0]),
+            cols: h(L.cols, u.cols, this.last.cols, this.numItemsInViewport.cols, this.d_numToleratedItems[1], !0)
+          }, V = u.rows !== this.first.rows || z.rows !== this.last.rows || u.cols !== this.first.cols || z.cols !== this.last.cols || this.isRangeChanged, c = {
             top: d,
             left: l
           };
@@ -1109,14 +1109,14 @@ var it = {
       } else {
         var F = i ? l : d, b = this.lastScrollPos <= F;
         if (!this.appendOnly || this.appendOnly && b) {
-          var V = p(F, this.itemSize), B = m(V, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, b);
-          u = a(V, B, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, b), z = h(V, u, this.last, this.numItemsInViewport, this.d_numToleratedItems), L = u !== this.first || z !== this.last || this.isRangeChanged, c = F;
+          var x = p(F, this.itemSize), B = m(x, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, b);
+          u = a(x, B, this.first, this.last, this.numItemsInViewport, this.d_numToleratedItems, b), z = h(x, u, this.last, this.numItemsInViewport, this.d_numToleratedItems), V = u !== this.first || z !== this.last || this.isRangeChanged, c = F;
         }
       }
       return {
         first: u,
         last: z,
-        isRangeChanged: L,
+        isRangeChanged: V,
         scrollPos: c
       };
     },
@@ -2568,8 +2568,8 @@ function ni(e, t, n, s, o, i) {
     value: e.d_value,
     placeholder: e.placeholder
   }, function() {
-    var L;
-    return [X(j(i.label === "p-emptylabel" ? " " : (L = i.label) !== null && L !== void 0 ? L : "empty"), 1)];
+    var V;
+    return [X(j(i.label === "p-emptylabel" ? " " : (V = i.label) !== null && V !== void 0 ? V : "empty"), 1)];
   })], 16, Yn)), i.isClearIconVisible ? E(e.$slots, "clearicon", {
     key: 2,
     class: ne(e.cx("clearIcon")),
@@ -2715,22 +2715,22 @@ function ni(e, t, n, s, o, i) {
             disabled: i.virtualScrollerDisabled,
             pt: e.ptm("virtualScroller")
           }), pt({
-            content: M(function(L) {
-              var c = L.styleClass, w = L.contentRef, T = L.items, x = L.getItemOptions, A = L.contentStyle, F = L.itemSize;
+            content: M(function(V) {
+              var c = V.styleClass, w = V.contentRef, T = V.items, L = V.getItemOptions, A = V.contentStyle, F = V.itemSize;
               return [C("ul", I({
-                ref: function(V) {
-                  return i.listRef(V, w);
+                ref: function(x) {
+                  return i.listRef(x, w);
                 },
                 id: e.$id + "_list",
                 class: [e.cx("list"), c],
                 style: A,
                 role: "listbox"
-              }, e.ptm("list")), [(g(!0), k(ee, null, ue(T, function(b, V) {
+              }, e.ptm("list")), [(g(!0), k(ee, null, ue(T, function(b, x) {
                 return g(), k(ee, {
-                  key: i.getOptionRenderKey(b, i.getOptionIndex(V, x))
+                  key: i.getOptionRenderKey(b, i.getOptionIndex(x, L))
                 }, [i.isOptionGroup(b) ? (g(), k("li", I({
                   key: 0,
-                  id: e.$id + "_" + i.getOptionIndex(V, x),
+                  id: e.$id + "_" + i.getOptionIndex(x, L),
                   style: {
                     height: F ? F + "px" : void 0
                   },
@@ -2740,7 +2740,7 @@ function ni(e, t, n, s, o, i) {
                   ref_for: !0
                 }, e.ptm("optionGroup")), [E(e.$slots, "optiongroup", {
                   option: b.optionGroup,
-                  index: i.getOptionIndex(V, x)
+                  index: i.getOptionIndex(x, L)
                 }, function() {
                   return [C("span", I({
                     class: e.cx("optionGroupLabel")
@@ -2749,10 +2749,10 @@ function ni(e, t, n, s, o, i) {
                   }, e.ptm("optionGroupLabel")), j(i.getOptionGroupLabel(b.optionGroup)), 17)];
                 })], 16, ei)) : Ie((g(), k("li", I({
                   key: 1,
-                  id: e.$id + "_" + i.getOptionIndex(V, x),
+                  id: e.$id + "_" + i.getOptionIndex(x, L),
                   class: e.cx("option", {
                     option: b,
-                    focusedOption: i.getOptionIndex(V, x)
+                    focusedOption: i.getOptionIndex(x, L)
                   }),
                   style: {
                     height: F ? F + "px" : void 0
@@ -2762,21 +2762,21 @@ function ni(e, t, n, s, o, i) {
                   "aria-selected": i.isSelected(b),
                   "aria-disabled": i.isOptionDisabled(b),
                   "aria-setsize": i.ariaSetSize,
-                  "aria-posinset": i.getAriaPosInset(i.getOptionIndex(V, x)),
+                  "aria-posinset": i.getAriaPosInset(i.getOptionIndex(x, L)),
                   onMousedown: function(R) {
                     return i.onOptionSelect(R, b);
                   },
                   onMousemove: function(R) {
-                    return i.onOptionMouseMove(R, i.getOptionIndex(V, x));
+                    return i.onOptionMouseMove(R, i.getOptionIndex(x, L));
                   },
                   onClick: t[8] || (t[8] = Fe(function() {
                   }, ["stop"])),
                   "data-p-selected": !e.checkmark && i.isSelected(b),
-                  "data-p-focused": o.focusedOptionIndex === i.getOptionIndex(V, x),
+                  "data-p-focused": o.focusedOptionIndex === i.getOptionIndex(x, L),
                   "data-p-disabled": i.isOptionDisabled(b)
                 }, {
                   ref_for: !0
-                }, i.getPTItemOptions(b, x, V, "option")), [e.checkmark ? (g(), k(ee, {
+                }, i.getPTItemOptions(b, L, x, "option")), [e.checkmark ? (g(), k(ee, {
                   key: 0
                 }, [i.isSelected(b) ? (g(), q(h, I({
                   key: 0,
@@ -2791,7 +2791,7 @@ function ni(e, t, n, s, o, i) {
                 }, e.ptm("optionBlankIcon")), null, 16, ["class"]))], 64)) : H("", !0), E(e.$slots, "option", {
                   option: b,
                   selected: i.isSelected(b),
-                  index: i.getOptionIndex(V, x)
+                  index: i.getOptionIndex(x, L)
                 }, function() {
                   return [C("span", I({
                     class: e.cx("optionLabel")
@@ -2820,8 +2820,8 @@ function ni(e, t, n, s, o, i) {
             _: 2
           }, [e.$slots.loader ? {
             name: "loader",
-            fn: M(function(L) {
-              var c = L.options;
+            fn: M(function(V) {
+              var c = V.options;
               return [E(e.$slots, "loader", {
                 options: c
               })];
@@ -3244,38 +3244,37 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
     be(() => n.model, (d) => {
       if (o.value = "", i.value = !1, !d) return;
       const l = d.options ?? {};
-      r.name = d.name, r.title = d.title || d.name, r.description = d.description || "", r.provider_id = d.provider_id || "", r.provider_profile_id = d.provider_profile_id || "", r.provider_model = d.provider_model || d.name, r.capabilities = [...d.capabilities ?? []], r.classes = [...d.class ?? []], r.priority = Number(d.priority ?? 10), r.max_tokens = String(d.max_tokens ?? ""), r.output_tokens = String(d.output_tokens ?? ""), r.dimensions = String(d.dimensions ?? ""), r.reasoning_model_request = l.reasoning_model_request === !0, r.thinking_effort = typeof l.thinking_effort == "string" || typeof l.thinking_effort == "number" ? l.thinking_effort : "", r.temperature = l.temperature === void 0 ? "" : String(l.temperature), r.options_json = JSON.stringify(l, null, 2), r.source = d.source === "registry" ? "overlay" : d.source || "overlay", r.enabled = d.enabled !== !1;
+      r.name = d.name, r.title = d.title || d.name, r.description = d.description || "", r.provider_id = d.provider_profile_id ? "" : d.provider_id || "", r.provider_profile_id = d.provider_profile_id || "", r.provider_model = d.provider_model || d.name, r.capabilities = [...d.capabilities ?? []], r.classes = [...d.class ?? []], r.priority = Number(d.priority ?? 10), r.max_tokens = String(d.max_tokens ?? ""), r.output_tokens = String(d.output_tokens ?? ""), r.dimensions = String(d.dimensions ?? ""), r.reasoning_model_request = l.reasoning_model_request === !0, r.thinking_effort = typeof l.thinking_effort == "string" || typeof l.thinking_effort == "number" ? l.thinking_effort : "", r.temperature = l.temperature === void 0 ? "" : String(l.temperature), r.options_json = JSON.stringify(l, null, 2), r.source = d.source === "registry" ? "overlay" : d.source || "overlay", r.enabled = d.enabled !== !1;
     }, { immediate: !0 });
     const f = Y(() => n.capabilityOptions ?? []), p = Y(() => n.classOptions ?? []), m = Y(() => [
       { label: "Registry default", value: "" },
       ...n.profiles.map((d) => ({ label: d.name, value: d.id }))
-    ]), a = Y(() => n.profiles.find((d) => d.id === r.provider_profile_id)?.provider_id);
+    ]), a = Y(() => n.profiles.find((d) => d.id === r.provider_profile_id)?.provider_id ?? n.model?.provider_id ?? "");
     function h() {
       o.value = "";
-      const d = !!n.model?.provider_profile_id && !r.provider_profile_id;
-      let l = {};
+      let d = {};
       try {
-        l = JSON.parse(r.options_json || "{}");
+        d = JSON.parse(r.options_json || "{}");
       } catch {
         o.value = "model options JSON is invalid", i.value = !0;
         return;
       }
-      r.reasoning_model_request ? l.reasoning_model_request = !0 : delete l.reasoning_model_request;
-      const u = String(r.thinking_effort).trim(), z = Number(u);
-      if (u === "" || Number.isFinite(z) && z <= 0 ? delete l.thinking_effort : l.thinking_effort = Number.isFinite(z) ? z : u, r.temperature !== "") {
-        const L = Number(r.temperature);
-        if (!Number.isFinite(L) || L < 0 || L > 2) {
+      r.reasoning_model_request ? d.reasoning_model_request = !0 : delete d.reasoning_model_request;
+      const l = String(r.thinking_effort).trim(), u = Number(l);
+      if (l === "" || Number.isFinite(u) && u <= 0 ? delete d.thinking_effort : d.thinking_effort = Number.isFinite(u) ? u : l, r.temperature !== "") {
+        const z = Number(r.temperature);
+        if (!Number.isFinite(z) || z < 0 || z > 2) {
           o.value = "temperature must be between 0 and 2";
           return;
         }
-        l.temperature = L;
+        d.temperature = z;
       } else
-        delete l.temperature;
+        delete d.temperature;
       s("save", {
         name: r.name,
         title: r.title,
         description: r.description,
-        provider_id: d && r.provider_id === n.model?.provider_id ? void 0 : r.provider_id,
+        provider_id: r.provider_profile_id ? a.value : r.provider_id || (n.model?.provider_profile_id ? void 0 : ""),
         provider_profile_id: r.provider_profile_id,
         provider_model: r.provider_model,
         capabilities: [...r.capabilities],
@@ -3284,7 +3283,7 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
         max_tokens: r.max_tokens === String(n.model?.max_tokens ?? "") ? void 0 : r.max_tokens,
         output_tokens: r.output_tokens === String(n.model?.output_tokens ?? "") ? void 0 : r.output_tokens,
         dimensions: r.dimensions === String(n.model?.dimensions ?? "") ? void 0 : r.dimensions,
-        options: l,
+        options: d,
         source: r.source,
         enabled: r.enabled
       });
@@ -3465,12 +3464,13 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
               default: M(() => [
                 r.provider_profile_id ? (g(), q(S(W), {
                   key: 0,
-                  "model-value": a.value ?? r.provider_id,
+                  "model-value": a.value,
                   disabled: ""
                 }, null, 8, ["model-value"])) : (g(), q(S(W), {
                   key: 1,
                   modelValue: r.provider_id,
                   "onUpdate:modelValue": l[13] || (l[13] = (u) => r.provider_id = u),
+                  placeholder: "Unknown",
                   disabled: e.saving
                 }, null, 8, ["modelValue", "disabled"]))
               ]),
@@ -3579,8 +3579,8 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
   setup(e, { emit: t }) {
     const n = e, s = t, o = K(null), i = K(!1), r = K(""), f = K("");
     let p = null, m = 0;
-    function a(L) {
-      s("save", { ...L.detail || {}, icon: f.value });
+    function a(V) {
+      s("save", { ...V.detail || {}, icon: f.value });
     }
     function h() {
       s("cancel");
@@ -3602,17 +3602,17 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
       });
     }
     async function z() {
-      const L = ++m;
+      const V = ++m;
       if (l(), r.value = "", !(!o.value || !n.tag)) {
         i.value = !0;
         try {
-          if (await Pt(n.tag, { timeoutMs: 8e3 }), L !== m || !o.value) return;
+          if (await Pt(n.tag, { timeoutMs: 8e3 }), V !== m || !o.value) return;
           const c = document.createElement(n.tag);
           c.addEventListener("save", a), c.addEventListener("cancel", h), c.addEventListener("test", d), p = c, u(), o.value.replaceChildren(c);
         } catch (c) {
-          L === m && (r.value = c instanceof Error ? c.message : String(c));
+          V === m && (r.value = c instanceof Error ? c.message : String(c));
         } finally {
-          L === m && (i.value = !1);
+          V === m && (i.value = !1);
         }
       }
     }
@@ -3620,7 +3620,7 @@ const Oi = { class: "km-form-sec" }, ki = { class: "km-form-id" }, Si = { class:
       f.value = n.mode === "edit" ? n.profile?.icon || "" : n.preset?.icon || "";
     }, { immediate: !0 }), ht(z), be(() => n.tag, z), be(() => [n.mode, n.adapter, n.preset, n.profile, n.saving, n.testState], u), mt(() => {
       m++, l();
-    }), (L, c) => (g(), k("div", Pi, [
+    }), (V, c) => (g(), k("div", Pi, [
       i.value ? (g(), k("div", Ei, "Loading provider editor…")) : H("", !0),
       r.value ? (g(), k("div", Bi, [
         C("span", null, "Provider editor failed to load: " + j(r.value), 1),
@@ -3695,17 +3695,17 @@ function ls(e, t) {
     const w = /* @__PURE__ */ new Map();
     for (const b of c) b.model && w.set(b.cls, b.model);
     if (!w.size) return;
-    const T = new Set(w.keys()), x = /* @__PURE__ */ new Map();
+    const T = new Set(w.keys()), L = /* @__PURE__ */ new Map();
     for (const b of n.value) {
-      const V = new Set(b.class ?? []);
-      for (const B of T) V.delete(B);
-      x.set(b.name, V);
+      const x = new Set(b.class ?? []);
+      for (const B of T) x.delete(B);
+      L.set(b.name, x);
     }
-    for (const [b, V] of w) x.get(V)?.add(b);
+    for (const [b, x] of w) L.get(x)?.add(b);
     const A = new Set(w.values()), F = [];
     for (const b of n.value) {
-      const V = new Set(b.class ?? []), B = x.get(b.name);
-      V.size === B.size && [...B].every((R) => V.has(R)) || F.push(Ri(b, [...B], A.has(b.name) ? 1e3 : Number(b.priority ?? 10)));
+      const x = new Set(b.class ?? []), B = L.get(b.name);
+      x.size === B.size && [...B].every((R) => x.has(R)) || F.push(Ri(b, [...B], A.has(b.name) ? 1e3 : Number(b.priority ?? 10)));
     }
     F.length && (await e.saveCards(F), await e.loadClasses());
   }
@@ -3719,15 +3719,15 @@ function ls(e, t) {
   function l(c) {
     const w = /* @__PURE__ */ new Map(), T = d();
     if (!T.length || !c.length) return w;
-    const x = [...T].sort((F, b) => Se(ge(F), ge(b))), A = x.length - 1;
+    const L = [...T].sort((F, b) => Se(ge(F), ge(b))), A = L.length - 1;
     return c.forEach((F, b) => {
-      const V = T.filter((R) => (R.class ?? []).includes(F.name)).sort((R, P) => Se(ge(P), ge(R)));
-      if (V.length) {
-        w.set(F.name, V[0].name);
+      const x = T.filter((R) => (R.class ?? []).includes(F.name)).sort((R, P) => Se(ge(P), ge(R)));
+      if (x.length) {
+        w.set(F.name, x[0].name);
         return;
       }
       const B = c.length <= 1 ? A : Math.round(b * A / (c.length - 1));
-      w.set(F.name, x[Math.min(B, A)].name);
+      w.set(F.name, L[Math.min(B, A)].name);
     }), w;
   }
   function u() {
@@ -3736,16 +3736,16 @@ function ls(e, t) {
   function z(c) {
     return n.value.some((w) => (w.class ?? []).includes(c));
   }
-  async function L(c = !1) {
+  async function V(c = !1) {
     const w = [], T = l(f.value);
     for (const A of f.value) {
       if (!c && z(A.name)) continue;
       const F = T.get(A.name);
       F && w.push({ cls: A.name, model: F });
     }
-    const x = u();
+    const L = u();
     for (const A of p.value)
-      !c && z(A.name) || x && w.push({ cls: A.name, model: x });
+      !c && z(A.name) || L && w.push({ cls: A.name, model: L });
     await a(w);
   }
   return {
@@ -3755,7 +3755,7 @@ function ls(e, t) {
     embedClasses: p,
     topModelFor: m,
     setClassModel: h,
-    autoSelectDefaults: L
+    autoSelectDefaults: V
   };
 }
 const Hi = {
@@ -3809,7 +3809,7 @@ function ds() {
       y === h && (r.value = !1);
     }
   }
-  async function L() {
+  async function V() {
     const y = ++d;
     try {
       const { data: v } = await U.get("/api/v1/models/classes");
@@ -3847,7 +3847,7 @@ function ds() {
       await U.put(`/api/v1/models/provider-profiles/${encodeURIComponent(v)}`, $);
     }, "failed to save profile");
   }
-  function x(y) {
+  function L(y) {
     return c(() => U.delete(`/api/v1/models/provider-profiles/${encodeURIComponent(y)}`).then(() => {
     }), "failed to delete profile");
   }
@@ -3864,7 +3864,7 @@ function ds() {
     return c(() => U.delete(`/api/v1/models/cards?name=${encodeURIComponent(y)}`).then(() => {
     }), "failed to delete model");
   }
-  async function V() {
+  async function x() {
     a.value = "";
     try {
       const { data: y } = await U.get("/api/v1/models/export");
@@ -3932,18 +3932,18 @@ function ds() {
     probing: m,
     error: a,
     load: z,
-    loadClasses: L,
+    loadClasses: V,
     loadReadiness: u,
     createProfile: w,
     saveProfile: T,
-    deleteProfile: x,
+    deleteProfile: L,
     saveCard: A,
     saveCards: F,
     deleteCard: b,
     discover: R,
     testProfile: P,
     testModel: N,
-    exportSetup: V,
+    exportSetup: x,
     importSetup: B
   };
 }
@@ -3969,4 +3969,4 @@ export {
   Ye as s,
   ds as u
 };
-//# sourceMappingURL=useModelsApi-BCgH37T9.js.map
+//# sourceMappingURL=useModelsApi-B3i7jhO7.js.map
