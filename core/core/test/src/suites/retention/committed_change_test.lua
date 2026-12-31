@@ -87,7 +87,9 @@ local function serve(threads: { string }, before_select: (integer?, any) -> any)
 end
 
 local function assert_unnotified(mailbox: any): ()
-    test.is_true(channel.select({mailbox:case_receive(), default = true}).default, "no notification reaches the service")
+    local selected = channel.select({mailbox:case_receive(), default = true})
+    test.is_true(selected.default == true, "no notification reaches the service, got "
+        .. tostring(type(selected.value) == "table" and selected.value.kind or selected.value))
 end
 
 local function held(operation: string, prepare: (sql.DB, string) -> table, saved: ((table) -> ())?): (sql.DB) -> Subject
