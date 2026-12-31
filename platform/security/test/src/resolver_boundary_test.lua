@@ -58,7 +58,15 @@ local function run()
                 test.is_nil(only_err, tostring(only_err))
                 test.eq(#only.policy_ids, 0)
                 test.eq(only.unavailable[1], gone)
-                for _, refused in ipairs({{required, required_err}, {unassigned, unassigned_err}}) do
+                local refusals = {{required, required_err}}
+                if state == "disabled" then
+                    test.is_nil(unassigned_err, tostring(unassigned_err))
+                    test.eq(table.concat(unassigned.policy_ids, ","), "app:module_access,app:module_runtime")
+                    test.eq(table.concat(unassigned.unavailable, ","), gone)
+                else
+                    refusals[2] = {unassigned, unassigned_err}
+                end
+                for _, refused in ipairs(refusals) do
                     test.is_nil(refused[1])
                     test.is_true(errors.is(refused[2], errors.NOT_FOUND))
                     test.eq(refused[2]:details().code, "group_not_found")
@@ -114,7 +122,15 @@ local function run()
                     test.is_nil(err, tostring(err))
                     test.eq(table.concat(selected.policy_ids, ","), "app:module_access,app:module_runtime")
                     test.eq(table.concat(selected.unavailable, ","), gone)
-                    local required, required_err = resolve({groups = {live, gone}})
+                    local unlisted, unlisted_err = resolve({groups = {live, gone}})
+                    if state == "disabled" then
+                        test.is_nil(unlisted_err, tostring(unlisted_err))
+                        test.eq(table.concat(unlisted.policy_ids, ","), "app:module_access,app:module_runtime")
+                        test.eq(table.concat(unlisted.unavailable, ","), gone)
+                    else
+                        test.is_true(errors.is(unlisted_err, errors.NOT_FOUND))
+                    end
+                    local required, required_err = resolve({groups = {live, gone}, assigned = {live}})
                     test.is_nil(required)
                     test.is_true(errors.is(required_err, errors.NOT_FOUND))
                     test.eq(required_err:details().group_id, gone)

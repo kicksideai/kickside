@@ -111,6 +111,19 @@ local function run()
                 test.eq(table.concat(selected.policy_ids, ","), "app:inherited_role_own")
             end)
 
+            test.it("refuses to assign a role that is " .. state, function()
+                local change = {before_groups = {INHERITING}, after_groups = {INHERITING, ROLE}}
+                local classify = "kickside.security.binding:classify_membership_effect"
+                test.eq(assert(funcs.call(classify, change)).effect, "unchanged")
+                END_ROLE[state]()
+                local result, err = funcs.call(classify, change)
+                test.is_nil(result)
+                test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
+                test.eq(err:details().group_id, ROLE)
+                test.eq(assert(funcs.call(classify, {before_groups = {INHERITING, ROLE}, after_groups = {ROLE}})).effect,
+                    "reduction")
+            end)
+
             test.it("projects groups and registered group sets without the rights of a " .. state .. " role", function()
                 local function projected(expected, step)
                     test.is_nil(select(2, trigger.trigger()))
