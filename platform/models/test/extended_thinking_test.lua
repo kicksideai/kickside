@@ -13,6 +13,7 @@ local claude_generate = require("claude_generate")
 local CLAUDE = "wippy.llm.claude:provider"
 local OPENAI = "wippy.llm.openai:provider"
 local PROFILE = "extended-thinking-profile"
+local OTHER_PROFILE = "extended-thinking-other-profile"
 local CARD = "extended-thinking-model"
 
 local function listed(types: any): any
@@ -36,13 +37,18 @@ local BUDGET_ONLY = listed({
     adaptive = {supported = false}, disabled = {supported = true}, enabled = {supported = true},
 })
 
+-- The metadata discovery stores with a card.
+local function stored(discovered: any, provider_id: string): any
+    return {discovered = discovered, discovery_provider = provider_id, discovery_profile_id = PROFILE}
+end
+
 local function with_card(provider_id: string, discovered: any, options: any, run: () -> ())
     assert(models_repo.create_profile({id = PROFILE, name = "Extended thinking", provider_id = provider_id,
         api_key = "fixture-cache-secret"}))
     local ok, err = pcall(function()
         assert(models_repo.upsert_card({name = CARD, provider_profile_id = PROFILE, provider_id = provider_id,
             provider_model = "wire-model", capabilities = {"generate"}, options = options, source = "discovered",
-            metadata = {discovered = discovered}, enabled = true}))
+            metadata = stored(discovered, provider_id), enabled = true}))
         run()
     end)
     local _, delete_err = models_repo.delete_profile(PROFILE)
@@ -51,13 +57,13 @@ local function with_card(provider_id: string, discovered: any, options: any, run
 end
 
 -- The body the vendor receives for a call of the saved card, through the resolver,
--- the llm library, the managed driver and the vendor driver.
-local function request_body(call_options: any): any
+-- the llm library, the managed driver and the vendor driver, and the caller's response.
+local function send(call_options: any): (any, any)
     local client = claude_generate._client
     local saved_open, saved_context = fixture.open, context.context
     local saved_ctx, saved_env, saved_http = client._ctx, client._env, client._http_client
     local saved_providers = llm._providers
-    local sent = nil
+    local sent, answered = nil, nil
     local ok, err = pcall(function()
         llm._providers = setmetatable({
             open = function(_, route_context)
@@ -85,12 +91,23 @@ local function request_body(call_options: any): any
         local response, call_err = llm.generate("hello", options)
         test.is_nil(call_err, tostring(call_err))
         test.not_nil(response)
+        answered = response
     end)
     fixture.open, context.context = saved_open, saved_context
     client._ctx, client._env, client._http_client = saved_ctx, saved_env, saved_http
     llm._providers = saved_providers
     assert(ok, tostring(err))
-    return assert(sent, "no request was sent")
+    return assert(sent, "no request was sent"), answered
+end
+
+local function request_body(call_options: any): any
+    local body = send(call_options)
+    return body
+end
+
+local function revision(): string
+    local _, response = send({})
+    return assert(response.metadata.managed_dispatch, "the call reports no managed dispatch").revision
 end
 
 local function define_tests()
@@ -147,6 +164,38 @@ local function define_tests()
             other.id = "other-model"
             with_card(CLAUDE, other, {}, function()
                 test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+            end)
+        end)
+
+        test.it("ignores what discovery declared for the profile the card used before", function()
+            with_card(CLAUDE, ADAPTIVE_ONLY, {}, function()
+                assert(models_repo.create_profile({id = OTHER_PROFILE, name = "Other profile", provider_id = CLAUDE,
+                    api_key = "fixture-cache-secret"}))
+                assert(models_repo.upsert_card({name = CARD, provider_profile_id = OTHER_PROFILE}))
+                local body = request_body({thinking_effort = 50})
+                local _, delete_err = models_repo.delete_profile(OTHER_PROFILE)
+                test.is_nil(delete_err, tostring(delete_err))
+                test.eq(body.thinking.type, "enabled")
+                test.is_nil(body.thinking.display)
+            end)
+        end)
+
+        test.it("ignores what discovery declared for another provider", function()
+            with_card(CLAUDE, ADAPTIVE_ONLY, {}, function()
+                assert(models_repo.upsert_card({name = CARD, metadata = stored(ADAPTIVE_ONLY, OPENAI)}))
+                test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+            end)
+        end)
+
+        test.it("reports another dispatch revision when discovery changes the thinking a call uses", function()
+            with_card(CLAUDE, ADAPTIVE_AND_BUDGET, {}, function()
+                local budget = revision()
+                assert(models_repo.upsert_card({name = CARD, metadata = stored(BUDGET_ONLY, CLAUDE)}))
+                test.eq(revision(), budget)
+                assert(models_repo.upsert_card({name = CARD, metadata = stored(ADAPTIVE_ONLY, CLAUDE)}))
+                local adaptive = revision()
+                test.is_true(adaptive ~= budget)
+                test.eq(revision(), adaptive)
             end)
         end)
 
