@@ -80,6 +80,21 @@ describe('model editor', () => {
     expect(payload.provider_id).toBeUndefined()
   })
 
+  it('shows the provider of the chosen connection and lets it be typed only without one', async () => {
+    const wrapper = connected()
+    await wrapper.find('.km-adv-toggle').trigger('click')
+    const field = () => wrapper.findAllComponents({ name: 'FormField' })
+      .find(item => item.props('label') === 'Provider id')!.find('input').element as HTMLInputElement
+    const select = wrapper.findComponent({ name: 'SelectField' })
+    expect([field().value, field().disabled]).toEqual(['first.provider', true])
+    await select.vm.$emit('update:modelValue', 'second')
+    await wrapper.vm.$nextTick()
+    expect([field().value, field().disabled]).toEqual(['second.provider', true])
+    await select.vm.$emit('update:modelValue', '')
+    await wrapper.vm.$nextTick()
+    expect(field().disabled).toBe(false)
+  })
+
   it('keeps numeric thinking effort numeric', async () => {
     const wrapper = mount(ModelEditor, {
       props: {

@@ -68,6 +68,9 @@ const providerProfileOptions = computed(() => [
   ...props.profiles.map(p => ({ label: p.name, value: p.id })),
 ])
 
+// A connected model calls the provider of its connection.
+const connectedProvider = computed(() => props.profiles.find(p => p.id === form.provider_profile_id)?.provider_id)
+
 function submit() {
   localError.value = ''
   const disconnected = !!props.model?.provider_profile_id && !form.provider_profile_id
@@ -170,7 +173,10 @@ function submit() {
       </button>
       <div v-if="showAdvanced" class="km-adv-body">
         <div class="km-form-grid">
-          <FormField label="Provider id"><TextInput v-model="form.provider_id" :disabled="saving" /></FormField>
+          <FormField label="Provider id">
+            <TextInput v-if="form.provider_profile_id" :model-value="connectedProvider ?? form.provider_id" disabled />
+            <TextInput v-else v-model="form.provider_id" :disabled="saving" />
+          </FormField>
           <FormField label="Source"><TextInput v-model="form.source" :disabled="saving" /></FormField>
           <FormField label="Priority"><TextInput v-model="form.priority" type="number" :disabled="saving" /></FormField>
           <FormField label="Dimensions"><TextInput v-model="form.dimensions" type="number" placeholder="Unknown" :min="1" :disabled="saving" /></FormField>
