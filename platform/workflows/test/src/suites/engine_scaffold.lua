@@ -1,5 +1,7 @@
 -- Shared scaffold for the live-engine execution suites. Each suite builds one
 -- instance with its own imported modules; no mutable state is shared.
+local inspection = require("inspection")
+
 type Map = { [string]: any }
 
 local function new(deps: any): Map
@@ -275,6 +277,8 @@ local function new(deps: any): Map
         test.is_true(found, "Await arm declaration and node.yield must persist atomically before arming")
     end
 
+    -- Waits until the Await can be answered: its node exists from the start of the
+    -- run, its pending signal once it parks.
     local function wait_await_signal(dataflow_id: string): Map
         local last_status = "missing"
         local last_nodes = ""
@@ -295,13 +299,16 @@ local function new(deps: any): Map
                 }, ":")
                 if tostring(row.type or "") == "kickside.blocks:await" then
                     last_status = tostring(row.status or "")
-                    return { signal_id = tostring(cfg.signal_id or row.node_id), node_id = row.node_id }
+                    local signal_id = tostring(cfg.signal_id or row.node_id)
+                    local pending, pending_err = inspection.pending_signal(dataflow_id, signal_id, row.type)
+                    if pending then return { signal_id = signal_id, node_id = row.node_id } end
+                    test.is_true(errors.is(pending_err, errors.NOT_FOUND), tostring(pending_err))
                 end
             end
             last_nodes = table.concat(summaries, ",")
             time.sleep("100ms")
         end
-        error("workflow Await signal correlation not recorded for dataflow " .. dataflow_id ..
+        error("workflow Await does not wait for its signal for dataflow " .. dataflow_id ..
             " await_status=" .. tostring(last_status) .. " nodes=" .. last_nodes)
     end
 

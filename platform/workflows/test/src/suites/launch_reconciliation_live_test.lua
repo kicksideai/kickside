@@ -727,7 +727,7 @@ local function define_capacity_tests()
         test.it("native terminal proof survives retention and 25 lost callbacks admit the 26th", function()
             local id, version = published()
             local trigger = uuid.v4()
-            local cli, client_err = client.new()
+            local cli, client_err = caller_first.new()
             test.is_nil(client_err)
             local rows = {}
             for count = 1, 25 do
@@ -738,6 +738,7 @@ local function define_capacity_tests()
                 local result, execute_err = cli:execute(row.dataflow_id, {})
                 test.is_nil(execute_err)
                 test.is_true(result.success)
+                test.eq(select(1, cli:get_status(row.dataflow_id)), "completed")
                 test.eq(read_row(row.run_id).admission_state, "unadmitted")
             end
             local full = reserve(id, version, {count = 26}, nil, trigger)

@@ -40,11 +40,12 @@ return {run = test.run_cases(function()
                 end
             end
         end
-        test.it("a committed change logs its failed notification with the cause", function()
+        test.it("a committed change logs and reports its failed notification with the cause", function()
             for _, stage in ipairs({"call", ""}) do
                 fixture.reset(stage, errors.new({kind = errors.UNAVAILABLE, message = "node is not available", retryable = true}), nil)
                 local change = {kind = "events_appended", thread_ids = {"thread"}}
-                notifier.notify_committed(change)
+                local err = notifier.notify_committed(change)
+                if stage == "call" then check(err, fixture.source) else test.is_nil(err) end
                 test.eq(fixture.calls, 1)
                 test.eq(fixture.sent_data, change)
                 test.eq(#fixture.warnings, stage == "call" and 1 or 0)

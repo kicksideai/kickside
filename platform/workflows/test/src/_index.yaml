@@ -34,6 +34,8 @@ entries:
       environment: test
       comment: Shared scaffold for the live-engine execution suites.
     source: file://suites/engine_scaffold.lua
+    imports:
+      inspection: userspace.dataflow:inspection
   - name: admission_scaffold
     kind: library.lua
     meta:

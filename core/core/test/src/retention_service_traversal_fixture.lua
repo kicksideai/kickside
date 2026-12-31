@@ -2,6 +2,9 @@
 local native = require("native")
 local seed = require("prune_scaffold")
 local time = require("time")
+local process = require("process")
+local channel = require("channel")
+local notifier = require("notifier")
 
 local M = { candidates = 0, candidate_rows = 0, hooks = 0, continuations = 0,
     before_candidate = nil, before_select = nil, continuation = nil }
@@ -17,6 +20,22 @@ end
 
 M.MILLISECOND, M.RFC3339, M.utc, M.parse = time.MILLISECOND, time.RFC3339, time.utc, time.parse
 M.new = native.new
+
+-- Stands in for the running service's mailbox while run(mailbox) executes.
+function M.with_mailbox(run: (any) -> ()): ()
+    local mailbox = assert(process.listen(notifier.TOPIC))
+    assert(process.registry.register(notifier.NAME, nil, process.registry.CONSISTENT))
+    local ok, failure = pcall(run, mailbox)
+    process.registry.unregister(notifier.NAME, process.registry.CONSISTENT)
+    process.unlisten(mailbox)
+    if not ok then error(failure) end
+end
+
+function M.receive_wake(mailbox: any): table
+    local selected = channel.select({mailbox:case_receive(), time.after("2s"):case_receive()})
+    if selected.channel ~= mailbox then error("a committed eligibility change sends a retention wake") end
+    return selected.value
+end
 
 function M.now(): any return M.at or time.now() end
 

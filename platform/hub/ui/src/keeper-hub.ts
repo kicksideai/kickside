@@ -6,7 +6,7 @@ import { moduleIdentityKeys } from './moduleIdentity.ts'
 
 export interface Api {
   get: <T = unknown>(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: T; status?: number }>
-  post: <T = unknown>(url: string, body?: unknown) => Promise<{ data: T; status?: number }>
+  post: <T = unknown>(url: string, body?: unknown, config?: { adapter: 'fetch'; fetchOptions: { keepalive: boolean } }) => Promise<{ data: T; status?: number }>
   delete: <T = unknown>(url: string) => Promise<{ data: T; status?: number }>
 }
 
@@ -533,8 +533,11 @@ export function keeperHub(api: Api) {
       return unwrap<FirstBootInstallStatus>(api.get('/api/v1/hub/first-boot'))
     },
 
+    // The server cancels a request whose client disconnects, also before the run is recorded. Keepalive holds the
+    // request open when the page that sent it is torn down. The endpoint takes at most 16 KiB; keepalive allows 64.
     startInstallRun(modules: InstallRunRequest[]) {
-      return unwrap<{ success: boolean; id: string }>(api.post('/api/v1/hub/install-run', { modules }))
+      return unwrap<{ success: boolean; id: string }>(api.post('/api/v1/hub/install-run', { modules },
+        { adapter: 'fetch', fetchOptions: { keepalive: true } }))
     },
 
     installRunStatus() {

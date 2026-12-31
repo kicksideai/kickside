@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: kickside.automation
+entries:
+- name: pin_notification_deny
+  kind: security.policy
+  meta:
+    comment: Refuses the retention notification in a pin advance's frame.
+  policy:
+    resources: kickside.core.retention:notify
+    actions: funcs.call
+    effect: deny
+- name: pin_advance_probe
+  kind: function.lua
+  meta:
+    type: test_helper
+    comment: Advances one drive's retention pin in the caller's frame.
+  source: file://pin_advance_probe.lua
+  method: run
+  imports:
+    automation: kickside.automation:automation
+- name: round_pin_notification_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: kickside_automation_round
+    comment: A pin advance whose retention notification fails is repeated by the dispatcher at its stored deadline.
+    timeout: 120s
+  source: file://pin_notification_test.lua
+  method: run
+  modules: [funcs, process, channel, time, security]
+  imports:
+    test: wippy.test:test
+    drive: kickside.automation:drive
+    retention_pin: kickside.core.retention:pin
+    notifier: kickside.core.retention:notifier
+    round_harness: kickside.automation:round_harness

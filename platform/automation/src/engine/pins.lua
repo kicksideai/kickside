@@ -376,12 +376,14 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if not core then
             raise_err = core_err or automation_error("core database unavailable", errors.UNAVAILABLE)
         else
-            local _, err = (dependencies.retention_pin :: any).pin_raise(core, {
+            local _, err, notify_err = (dependencies.retention_pin :: any).pin_raise(core, {
                 thread_id = d.source_thread_id, consumer_key = "drive:" .. tostring(d.automation_id) .. ":" .. tostring(d.drive_key),
                 expected_pin_generation = d.pin_generation, new_cursor = d.pin_advance_cursor,
             })
             core:release()
-            raise_err = err
+            -- Pinned events arm no retention timer, so the intent stays until the
+            -- retention service is told of the advance.
+            raise_err = err or notify_err
         end
         local sql_null = (dependencies.sql :: any).NULL
         local next_at: any = sql_null
@@ -391,10 +393,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             local encoded, encode_err = (dependencies.json :: any).encode(classified)
             if encode_err then return nil, encode_err end
             detail = encoded
-            local parsed, parse_err = (dependencies.time :: any).parse((dependencies.time :: any).RFC3339, now)
-            if parse_err or not parsed then return nil, parse_err end
-            next_at = parsed:utc():add(math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0))
-                * (dependencies.time :: any).MILLISECOND):format((dependencies.time :: any).RFC3339)
+            next_at = (dependencies.drive :: any).retry_deadline(
+                math.max(retry_ms, math.floor(tonumber(classified.retry_after_ms) or 0)))
         end
         local _, record_err = in_automation_tx(function(tx: any): (any?, any)
             return tx:execute("UPDATE kickside_automation_drive SET pin_advance_cursor=$1,pin_next_at=$2,pin_error_json=$3"
