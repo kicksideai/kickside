@@ -69,6 +69,25 @@ local function wait_for_working_step(workflow_id: string): Map?
     return nil
 end
 
+-- The run ends with this status, and the step after the slow one stays unstarted.
+local function expect_no_further_step(id: string, row: Map, status: string)
+    -- The slow step works for two seconds; a step after it would start by now.
+    time.sleep("2500ms")
+    local run, run_err = runs.get_run(id, row.run_id)
+    test.is_nil(run_err)
+    test.eq((run :: Map).status, status)
+    local after = nodes_by_def(tostring(row.dataflow_id)).after
+    test.is_true(after == nil or (after :: Map).status == "pending" or (after :: Map).status == "cancelled",
+        "the step after the stop has status " .. tostring(after and (after :: Map).status))
+    local db = sql.get("app:db")
+    local results, results_err = (db :: any):query(
+        "SELECT node_id FROM dataflow_data WHERE dataflow_id = $1 AND type = 'node.result'",
+        { row.dataflow_id })
+    ;(db :: any):release()
+    test.is_nil(results_err)
+    test.eq(#results, 0)
+end
+
 local function define_tests()
     test.describe("Workflow compiler live dataflow execution: branches, Awaits and items", function()
 
@@ -118,7 +137,7 @@ local function define_tests()
                 local done = channel.new(1)
                 coroutine.spawn(function()
                     local launched, launch_err = call_as("engine-live-test", {
-                        op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync",
+                        op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync", owner = "caller",
                     })
                     done:send({ launched = launched, err = launch_err })
                 end)
@@ -137,44 +156,37 @@ local function define_tests()
                 test.eq(result.pending, false)
                 test.eq(result.status, status)
 
-                -- The slow step works for two seconds; a step after it would start by now.
-                time.sleep("2500ms")
-                local run, run_err = runs.get_run(id, row.run_id)
-                test.is_nil(run_err)
-                test.eq((run :: Map).status, status)
-                local after = nodes_by_def(tostring(row.dataflow_id)).after
-                test.is_true(after == nil or (after :: Map).status == "pending" or (after :: Map).status == "cancelled",
-                    "the step after the stop has status " .. tostring(after and (after :: Map).status))
-                local db = sql.get("app:db")
-                local results, results_err = (db :: any):query(
-                    "SELECT node_id FROM dataflow_data WHERE dataflow_id = $1 AND type = 'node.result'",
-                    { row.dataflow_id })
-                ;(db :: any):release()
-                test.is_nil(results_err)
-                test.eq(#results, 0)
+                expect_no_further_step(id, row, status)
             end)
         end
 
-        test.it("a cancelled run answers its waiting caller when the overseer starts it before the caller", function()
+        test.it("a run the overseer starts answers its caller as running, and a cancel ends it", function()
             local id = wid()
-            apply_and_publish(id, { fn("slow", { ref = "app:engine_slow_linear" }) }, {})
-            local done = channel.new(1)
-            coroutine.spawn(function()
-                local launched, launch_err = call_as("engine-live-test", {
-                    op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync", overseer_first = true,
-                })
-                done:send({ launched = launched, err = launch_err })
-            end)
+            apply_and_publish(id, {
+                fn("slow", { ref = "app:engine_slow_linear" }),
+                fn("after", { ref = "app:engine_linear" }),
+            }, { e("next", "slow", "after") })
+
+            local launched, launch_err = call_as("engine-live-test", {
+                op = "launch", workflow_id = id, input = { text = "slow" }, mode = "sync", owner = "overseer",
+            })
+            test.is_nil(launch_err)
+            test.eq((launched :: Map).success, true, tostring((launched :: Map).error))
+            local result = (launched :: Map).result :: Map
+            test.eq(result.status, "running")
+            test.eq(result.success, true)
+            test.eq(result.pending, true)
+            test.eq(result.passivated, false)
+
             local row = wait_for_working_step(id) or {}
+            test.eq(row.run_id, result.run_id)
             local stopped, stop_err = call_as("engine-live-test", { op = "cancel", dataflow_id = row.dataflow_id })
-            local finished = done:receive() :: Map
             test.is_nil(stop_err)
             test.eq((stopped :: Map).success, true, tostring((stopped :: Map).error))
-            test.is_nil(finished.err)
-            test.eq((finished.launched :: Map).success, true, tostring((finished.launched :: Map).error))
-            local result = (finished.launched :: Map).result :: Map
-            test.eq(tostring(result.status) .. " success=" .. tostring(result.success)
-                .. " pending=" .. tostring(result.pending), "cancelled success=false pending=false")
+            local observed, observe_err = call_as("engine-live-test", { op = "observe_run", run_id = row.run_id })
+            test.is_nil(observe_err)
+            test.eq((observed :: Map).success, true, tostring((observed :: Map).error))
+            expect_no_further_step(id, row, "cancelled")
         end)
 
         test.it("runs a for_each body and emits an ordered result array", function()

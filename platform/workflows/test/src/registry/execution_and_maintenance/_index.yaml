@@ -348,6 +348,19 @@ entries:
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
 
+  - name: engine_owned_orchestrator
+    kind: process.lua
+    meta:
+      type: test_helper
+      private: true
+      environment: test
+      comment: Test-only orchestrator that holds its workflow's name before the activation exists.
+      default_host: app:processes
+    source: file://../../suites/engine_owned_orchestrator.lua
+    method: run
+    imports:
+      orchestrator: userspace.dataflow.runner:orchestrator
+
   - name: engine_execution_seam
     kind: function.lua
     meta:
@@ -357,7 +370,7 @@ entries:
       comment: Actor-bound live engine helper for Await node execution tests.
     source: file://../../suites/engine_execution_test_seams.lua
     method: seam
-    modules: [sql, json, funcs, uuid, time, security, process]
+    modules: [sql, json, funcs, uuid, time, security, process, channel]
     imports:
       test: wippy.test:test
       workflow: kickside.workflows:workflow
@@ -374,6 +387,7 @@ entries:
       node_reader: userspace.dataflow.persist:node_reader
       commit_repo: userspace.dataflow.persist:commit_repo
       engine_scaffold: app:engine_scaffold
+      maintenance: kickside.workflows.runs:maintenance
       run_state: kickside.workflows.runs:run_state
 
   - name: coverage_gauntlet_builders
