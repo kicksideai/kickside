@@ -93,7 +93,7 @@ local function handler()
                 res:write_json(error_response.body(update_err))
                 return
             end
-            res:set_status(http.STATUS.UNAUTHORIZED)
+            res:set_status(http.STATUS.BAD_REQUEST)
             res:write_json({ success = false, error = "current password is incorrect" })
             return
         end
