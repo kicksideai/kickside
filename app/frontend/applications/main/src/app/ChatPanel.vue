@@ -1,3 +1,12 @@
+<script lang="ts">
+import { shallowRef } from 'vue'
+
+const emptyStateTag = 'kickside-chat-empty-state'
+// Shared by every panel, so a screen that never loads keeps no panel alive.
+const emptyStateLoaded = shallowRef(false)
+void customElements.whenDefined(emptyStateTag).then(() => { emptyStateLoaded.value = true })
+</script>
+
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { bindChatDraftComposer, type ChatDrafts } from '@widgets/chatDraftComposer'
@@ -44,7 +53,6 @@ const configurableEmptyState = ref(false)
  * replaces, so a blank chat offers none of them until the wait ends.
  */
 const emptyStatePending = ref(false)
-const emptyStateTag = 'kickside-chat-empty-state'
 let emptyState: HTMLElement | undefined
 
 function sessionIdFromEvent(event: Event): string {
@@ -164,13 +172,8 @@ function attachEmptyState(chat: HTMLElement) {
 
 function attachEmptyStateWhenReady(chat: HTMLElement) {
   emptyStatePending.value = true
-  void waitForCustomElement(emptyStateTag, 5000).then(() => attachEmptyState(chat), () => {
-    // The inline start serves the page meanwhile. A configured screen that loads
-    // later takes its place, at the next new chat when the person is writing here.
-    void customElements.whenDefined(emptyStateTag).then(() => {
-      const writing = !!initialMessage.value || panel.value?.contains(document.activeElement)
-      if (!writing) attachEmptyState(chat)
-    })
+  void waitForCustomElement(emptyStateTag, 5000).then(() => attachEmptyState(chat)).catch(() => {
+    // The inline start serves the page until the configured screen loads.
   }).finally(() => {
     if (element === chat) emptyStatePending.value = false
   })
@@ -239,6 +242,12 @@ watch(
   },
 )
 watch(initialMessage, syncAttributes)
+// A configured screen that loads late takes the place of the inline start, at the
+// next new chat when the person is writing here.
+watch(emptyStateLoaded, () => {
+  const writing = !!initialMessage.value || panel.value?.contains(document.activeElement)
+  if (element && !writing) attachEmptyState(element)
+})
 
 onBeforeUnmount(() => { attempt++; detach() })
 </script>
