@@ -14,13 +14,15 @@ function M.notify(change: table): (boolean?, error?)
     return delivered == true, nil
 end
 
--- The commit is the caller's answer. Each retention pass reads every thread and
--- receipt, so the next pass covers a change whose delivery fails.
-function M.notify_committed(change: table): ()
+-- The commit is the caller's answer. A change whose delivery fails waits for a
+-- later full rotation, which starts with a timer, another change or a restart.
+-- A caller that keeps a retry of its own repeats it on the returned error.
+function M.notify_committed(change: table): error?
     local _, err = M.notify(change)
     if err then
         logger:warn("retention notification failed after a commit", { kind = change.kind, error = tostring(err) })
     end
+    return err
 end
 
 function M.deliver(change: table): (boolean?, error?)

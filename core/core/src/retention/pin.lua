@@ -506,12 +506,12 @@ function pin.pin_fence(db: sql.DB, request: any): (any?, error?)
     return in_tx(db, function(tx) return pin.fence_tx(tx, request) end)
 end
 
-function pin.pin_raise(db: sql.DB, request: any): ({ cursor_seq: integer, pin_generation: integer }?, error?)
+-- The third value is the failed retention notification of a committed raise.
+-- Repeating the raise repeats the notification.
+function pin.pin_raise(db: sql.DB, request: any): ({ cursor_seq: integer, pin_generation: integer }?, error?, error?)
     local result, err = in_tx(db, function(tx) return pin.raise_tx(tx, request) end)
-    if not err and type(request) == "table" then
-        retention_notifier.notify_committed({ kind = "pin_advanced", thread_id = request.thread_id })
-    end
-    return result, err
+    if err then return nil, err end
+    return result, nil, retention_notifier.notify_committed({ kind = "pin_advanced", thread_id = request.thread_id })
 end
 
 function pin.pin_release(db: sql.DB, request: any): ({ released: boolean, tombstone_generation: integer }?, error?)
