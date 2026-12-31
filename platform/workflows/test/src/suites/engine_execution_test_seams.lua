@@ -223,11 +223,6 @@ local function seam(args: any): any
         else state, err = run_state.read_run(a.run_id) end
         if err then return { success = false, error = tostring(err), not_found = errors.is(err, errors.NOT_FOUND) } end
         return { success = true, state = state, text = run_state.text(state :: Map) }
-    elseif a.op == "run_detail" then
-        restore_real_engine()
-        local detail, err = runs.debug_detail(tostring(a.workflow_id or ""), tostring(a.run_id or ""))
-        if err or not detail then return { success = false, error = tostring(err or "run not found") } end
-        return { success = true, nodes = (detail :: Map).nodes }
     elseif a.op == "run_state_step" then
         local step, err = run_state.step(a.dataflow_id, a.node_id)
         if err then return { success = false, error = tostring(err), not_found = errors.is(err, errors.NOT_FOUND) } end

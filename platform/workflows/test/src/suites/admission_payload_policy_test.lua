@@ -207,7 +207,7 @@ local function define_tests()
                         }, nil, true
                     end,
                     dataflow_get = function(_id: string): (any, any)
-                        return { dataflow_id = "df-1", status = "completed", metadata = {}, actor_id = assert(security.actor()):id() }, nil
+                        return { dataflow_id = "df-1", status = "completed", metadata = {} }, nil
                     end,
                     apply_live_status = function(_run: any, _flow: any): () end,
                     decode_json = function(s: string): (any, any) return json.decode(s) end,
@@ -378,7 +378,7 @@ local function debug_route_probe(args: any): (any?, error?)
             }, nil, true
         end,
         dataflow_get = function(_id: string): (any, any)
-            return { dataflow_id = "df-1", status = "running", metadata = {}, actor_id = assert(security.actor()):id() }, nil
+            return { dataflow_id = "df-1", status = "running", metadata = {} }, nil
         end,
         apply_live_status = function(_run: any, _flow: any): () end,
         decode_json = function(s: string): (any, any) return json.decode(s) end,

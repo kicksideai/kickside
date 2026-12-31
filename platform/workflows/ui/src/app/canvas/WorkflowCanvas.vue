@@ -23,7 +23,7 @@ import { idleRunState, type RunState } from '../runs/run-overlay'
 import { humanTitle } from '../domain/labels'
 import type { CatalogItem } from '../catalog/catalog'
 import * as C from '../api/commands'
-import { applyCommands, getRun, getRunNodeData, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { applyCommands, getRunNodeData, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
 import { buildNodeInspection } from '../runs/run-detail'
 import { useCanvasConnect } from './canvas-connect'
 import { useCanvasPlacement } from './canvas-placement'
@@ -785,7 +785,7 @@ const {
   runsOpen, runRows, runsLoading, runsError,
   simOpen, simBusy, simInput, simInputKey, simError, simInputValid,
   startInputSchema, startHasFields, canRunSimulate,
-  stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
+  stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
   engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
 })
@@ -1025,16 +1025,11 @@ function showSuggestedNode(kind: string) {
 
 // A route that names a run (Open run in a chat) shows that run once the canvas has loaded.
 let shownRunId = ''
-watch(loading, async (busy) => {
+watch(loading, (busy) => {
   const runId = props.runId || ''
   if (busy || !runId || runId === shownRunId || error.value) return
   shownRunId = runId
-  try {
-    const { run } = await getRun(props.workflowId, runId)
-    void viewRun(run)
-  } catch (e) {
-    error.value = humanError(e, 'Couldn’t load this run.')
-  }
+  void openRun(runId)
 })
 
 useWorkflowCanvasRealtime({

@@ -69,10 +69,7 @@ local function engine_snapshot(run: Map, has_engine: boolean?): (Map?, error?, a
     -- export on that same identity boundary even though generic Keeper detail has it.
     safe_flow.actor_id = nil
     safe_flow.actor_context = nil
-    return {
-        dataflow = safe_flow, nodes = safe_copy(nodes), data = safe_copy(data),
-        caller_answers = wait_answers.caller_answers((flow :: Map).actor_id),
-    }, nil, input, error_routed
+    return { dataflow = safe_flow, nodes = safe_copy(nodes), data = safe_copy(data) }, nil, input, error_routed
 end
 
 local function execution_identity(run: Map, snapshot: any): Map?
@@ -155,7 +152,7 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local status = tostring(node.status or "")
         local started_at = status ~= "pending" and (input_at[node_id] or node.created_at) or nil
         local route, route_err = nil, nil
-        if (snapshot :: Map).caller_answers and dataflow_id ~= "" then
+        if dataflow_id ~= "" then
             route, route_err = wait_answers.route_for_node(node, dataflow_id, I.registry)
             if route_err then return nil, route_err end
         end

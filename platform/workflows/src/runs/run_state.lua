@@ -19,7 +19,6 @@ local consts = require("consts")
 local node_types = require("node_types")
 local run_time = require("run_time")
 local runs_completion = require("runs_completion")
-local wait_answers = require("wait_answers")
 
 type Map = { [string]: any }
 
@@ -270,10 +269,12 @@ local function load(dataflow_id: any): (Map?, error?)
     return { flow = flow, run = run, title = title }, nil
 end
 
--- Where the caller answers the run's parked steps, by node id; none for a caller who does not.
+-- Where the caller answers the run's parked steps, by node id. The person who started the run
+-- answers them; anyone else who can read the run gets none.
 local function answers_for(flow: Map, nodes: { Map }): (Map, error?)
     local out: Map = {}
-    if not wait_answers.caller_answers(flow.actor_id) then return out, nil end
+    local actor = security.actor()
+    if not actor or str(flow.actor_id) ~= tostring(actor:id()) then return out, nil end
     local waiting: { string } = {}
     for _, node in ipairs(nodes) do
         if str(node.status) == "waiting" then waiting[#waiting + 1] = str(node.node_id) end

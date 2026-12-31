@@ -6,7 +6,6 @@
 
 local registry = require("registry")
 local funcs = require("funcs")
-local security = require("security")
 local node_reader = require("node_reader")
 local consts = require("consts")
 
@@ -40,13 +39,6 @@ local function route_of(arm_id: string, dataflow_id: string, signal_id: string, 
     if route == "" then return nil, nil end
     local ids: { [string]: string } = { dataflow_id = dataflow_id, signal_id = signal_id }
     return (route:gsub("{([%w_]+)}", ids)), nil
-end
-
--- caller_answers(flow_actor_id) -> whether the caller answers the waits of a run. The person
--- who started it does; anyone else who can read the run does not.
-function M.caller_answers(flow_actor_id: any): boolean
-    local actor = security.actor()
-    return actor ~= nil and str(flow_actor_id) == tostring(actor:id())
 end
 
 -- route_for_node(node, dataflow_id[, reg]) -> app route for one waiting node, the

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
+import { getRun } from '../api/api'
 import RunNodeOutput from '../runs/RunNodeOutput.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
@@ -23,7 +24,7 @@ vi.mock('../api/api', async (importOriginal) => ({
   })),
   listWorkflowVersions: vi.fn(async () => []),
   listRuns: vi.fn(async () => [RUN]),
-  getRun: vi.fn(async () => ({ run: RUN, nodes: [] })),
+  getRun: vi.fn(),
 }))
 vi.mock('@iconify/vue', () => ({ Icon: { template: '<i />' } }))
 vi.mock('../share', () => ({ mountWorkflowShare: vi.fn() }))
@@ -49,13 +50,13 @@ const WorkflowCanvas = (await import('./WorkflowCanvas.vue')).default
 interface Model {
   viewRun: (row: typeof RUN) => Promise<void>
   select: (kind: 'node', id: string) => void
-  viewingRun: unknown
+  viewingRun: typeof RUN | null
 }
 
 let wrapper: VueWrapper
 let workflow = 0
 
-async function viewRun(width: number): Promise<Model> {
+async function openCanvas(width: number, runId = ''): Promise<Model> {
   vi.stubGlobal('ResizeObserver', class {
     constructor(private callback: ResizeObserverCallback) {}
     observe() { this.callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver) }
@@ -63,13 +64,16 @@ async function viewRun(width: number): Promise<Model> {
     unobserve() {}
   })
   wrapper = mount(WorkflowCanvas, {
-    props: { workflowId: `wf-panel-${++workflow}` },
+    props: { workflowId: `wf-view-${++workflow}`, runId },
     attachTo: document.body,
     shallow: true,
     global: { stubs: { WorkflowCanvasView: false, Drawer: false, Portal: false, teleport: false, transition: false } },
   })
   await flushPromises()
-  const model = wrapper.findComponent(WorkflowCanvasView).props('model') as Model
+  return wrapper.findComponent(WorkflowCanvasView).props('model') as Model
+}
+async function viewRun(width: number): Promise<Model> {
+  const model = await openCanvas(width)
   await model.viewRun(RUN)
   await flushPromises()
   return model
@@ -86,7 +90,12 @@ async function escape(target: EventTarget) {
   await flushPromises()
 }
 
-beforeEach(() => localStorage.clear())
+const answer = (id: string) => ({ run: { ...RUN, run_id: id }, nodes: [] }) as unknown as Awaited<ReturnType<typeof getRun>>
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.mocked(getRun).mockReset().mockImplementation(async (_workflow, id) => answer(id))
+})
 afterEach(() => { wrapper.unmount(); vi.unstubAllGlobals() })
 
 describe.each([
@@ -141,4 +150,22 @@ it('a press beside the panel on a phone closes it with a step selected', async (
   document.querySelector('.p-drawer-mask')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
   await flushPromises()
   expect(panel().exists()).toBe(false)
+})
+
+describe('a run named by the route', () => {
+  it('is read once and shown', async () => {
+    const model = await openCanvas(1440, 'run-9')
+    expect(model.viewingRun?.run_id).toBe('run-9')
+    expect(getRun).toHaveBeenCalledOnce()
+  })
+
+  it('does not replace a run picked before it answers', async () => {
+    let late!: () => void
+    vi.mocked(getRun).mockImplementationOnce(() => new Promise((resolve) => { late = () => resolve(answer('run-9')) }))
+    const model = await openCanvas(1440, 'run-9')
+    void model.viewRun(RUN)
+    late()
+    await flushPromises()
+    expect(model.viewingRun?.run_id).toBe('run-1')
+  })
 })
