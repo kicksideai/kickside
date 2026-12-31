@@ -18,6 +18,7 @@ local scope_store = require("scope_store")
 
 local OLD, MEMBER, CUSTOM = "test:former_members", "test:member", "test:restricted_role"
 local BASE = "app.security:user"
+local NARROW_BASE = "app.security:run_as_membership_baseline"
 local SLUG = "membership_upgrade_role"
 local ROLE = "kickside.security.scopes:" .. SLUG
 
@@ -61,6 +62,16 @@ local function set_aliases(aliases)
     local membership = assert(registry.get("kickside.users:membership_config"))
     local changes = assert(registry.snapshot()):changes()
     changes:update({id = membership.id, kind = membership.kind, meta = {aliases = aliases}, data = membership.data})
+    test.is_nil(select(2, changes:apply()))
+end
+
+local function set_baseline(group: string)
+    local baseline = assert(registry.get("kickside.users.env:baseline_group_id"))
+    local data = {}
+    for key, value in pairs(baseline.data) do data[key] = value end
+    data.default = group
+    local changes = assert(registry.snapshot()):changes()
+    changes:update({id = baseline.id, kind = baseline.kind, meta = baseline.meta, data = data})
     test.is_nil(select(2, changes:apply()))
 end
 
@@ -260,14 +271,15 @@ return test.run_cases(function()
         }) do
             test.it(case.title, function()
                 fixture(function(account)
+                    set_baseline(NARROW_BASE)
                     set_aliases({[OLD] = ROLE})
                     save_role(true)
                     local id = account("replacement", {case.stored, CUSTOM})
-                    local enabled = {[ROLE] = true, [OLD] = true, [CUSTOM] = true, [BASE] = true}
+                    local enabled = {[ROLE] = true, [OLD] = true, [CUSTOM] = true, [NARROW_BASE] = true}
                     local granted = {["app:member_upgrade"] = "allow", ["app:restricted_upgrade"] = "allow"}
                     holds(id, enabled, granted, "while the replacement is enabled")
                     save_role(false)
-                    local groups_left = {[CUSTOM] = true, [BASE] = true}
+                    local groups_left = {[CUSTOM] = true, [NARROW_BASE] = true}
                     for group, held in pairs(case.disabled) do groups_left[group] = held end
                     holds(id, groups_left, {["app:member_upgrade"] = case.access, ["app:restricted_upgrade"] = "allow"},
                         "while the replacement is disabled")
@@ -279,11 +291,12 @@ return test.run_cases(function()
 
         test.it("keeps everyone signed in when a former id of the baseline role is disabled", function()
             fixture(function(account)
-                set_aliases({[ROLE] = BASE})
+                set_baseline(NARROW_BASE)
+                set_aliases({[ROLE] = NARROW_BASE})
                 save_role(true)
                 local id = account("baseline_alias", {CUSTOM})
                 save_role(false)
-                holds(id, {[BASE] = true, [CUSTOM] = true, [ROLE] = false}, {["app:restricted_upgrade"] = "allow"},
+                holds(id, {[NARROW_BASE] = true, [CUSTOM] = true, [ROLE] = false}, {["app:restricted_upgrade"] = "allow"},
                     "while the former id is disabled")
             end)
         end)
@@ -291,13 +304,7 @@ return test.run_cases(function()
         test.it("answers a retryable error for an active person while the baseline role is missing", function()
             fixture(function(account)
                 local id = account("missing_baseline", {CUSTOM})
-                local baseline = assert(registry.get("kickside.users.env:baseline_group_id"))
-                local data = {}
-                for key, value in pairs(baseline.data) do data[key] = value end
-                data.default = "test:missing_baseline"
-                local changes = assert(registry.snapshot()):changes()
-                changes:update({id = baseline.id, kind = baseline.kind, meta = baseline.meta, data = data})
-                test.is_nil(select(2, changes:apply()))
+                set_baseline("test:missing_baseline")
                 local live, live_err = directory.groups({id = id})
                 local minted, mint_err = session.mint(assert(groups.get_user_with_groups(id)))
                 test.is_nil(live)
