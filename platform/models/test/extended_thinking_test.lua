@@ -9,6 +9,8 @@ local fixture = require("fixture")
 local context = require("context")
 local resolver = require("resolver")
 local claude_generate = require("claude_generate")
+local model_discovery = require("model_discovery")
+local reference_registry = require("reference_registry")
 
 local CLAUDE = "wippy.llm.claude:provider"
 local OPENAI = "wippy.llm.openai:provider"
@@ -110,6 +112,41 @@ local function revision(): string
     return assert(response.metadata.managed_dispatch, "the call reports no managed dispatch").revision
 end
 
+-- Runs discovery on the profile while its provider lists these models.
+local function discover(profile_id: string, models: { any })
+    local adapter_for, lookup = model_discovery.adapter_for, reference_registry.lookup
+    model_discovery.adapter_for = function() return {fetch = function() return models end} end
+    reference_registry.lookup = function() return nil end
+    local result, err = model_discovery.discover(profile_id)
+    model_discovery.adapter_for, reference_registry.lookup = adapter_for, lookup
+    test.is_nil(err, tostring(err))
+    test.eq(result.count, #models)
+end
+
+-- Runs `run` while a second Anthropic profile exists.
+local function with_other_profile(run: () -> ())
+    assert(models_repo.create_profile({id = OTHER_PROFILE, name = "Other profile", provider_id = CLAUDE,
+        api_key = "fixture-cache-secret"}))
+    local ok, err = pcall(run)
+    local _, delete_err = models_repo.delete_profile(OTHER_PROFILE)
+    test.is_nil(delete_err, tostring(delete_err))
+    assert(ok, tostring(err))
+end
+
+local function saved_card(): any
+    for _, card in ipairs(assert(models_repo.list_card_overlays())) do
+        if card.name == CARD then return card end
+    end
+    error("the card is not stored")
+end
+
+local function assert_adaptive()
+    local thinking = request_body({thinking_effort = 50}).thinking
+    test.eq(thinking.type, "adaptive")
+    test.is_nil(thinking.budget_tokens)
+    test.eq(thinking.display, "summarized")
+end
+
 local function define_tests()
     test.describe("Extended thinking on discovered models", function()
         test.it("asks a model that takes no budget to think adaptively and return the text", function()
@@ -177,6 +214,76 @@ local function define_tests()
                 test.is_nil(delete_err, tostring(delete_err))
                 test.eq(body.thinking.type, "enabled")
                 test.is_nil(body.thinking.display)
+            end)
+        end)
+
+        test.it("asks a moved card's model to think as its new profile's discovery declares", function()
+            with_card(CLAUDE, BUDGET_ONLY, {}, function()
+                with_other_profile(function()
+                    assert(models_repo.upsert_card({name = CARD, provider_profile_id = OTHER_PROFILE}))
+                    test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+                    discover(OTHER_PROFILE, {ADAPTIVE_ONLY})
+                    assert_adaptive()
+                    discover(OTHER_PROFILE, {BUDGET_ONLY})
+                    test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+                end)
+            end)
+        end)
+
+        test.it("uses what the new profile's discovery declared before the card moved, and the old one's after it moves back", function()
+            with_card(CLAUDE, BUDGET_ONLY, {}, function()
+                with_other_profile(function()
+                    discover(OTHER_PROFILE, {ADAPTIVE_ONLY})
+                    test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+                    assert(models_repo.upsert_card({name = CARD, provider_profile_id = OTHER_PROFILE}))
+                    assert_adaptive()
+                    assert(models_repo.upsert_card({name = CARD, title = "Renamed"}))
+                    discover(OTHER_PROFILE, {ADAPTIVE_AND_BUDGET})
+                    test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+                    discover(PROFILE, {ADAPTIVE_ONLY})
+                    assert(models_repo.upsert_card({name = CARD, provider_profile_id = PROFILE}))
+                    assert_adaptive()
+                end)
+            end)
+        end)
+
+        test.it("uses what discovery declared for the model the card is changed to", function()
+            local other = listed(ADAPTIVE_ONLY.capabilities.thinking.types)
+            other.id = "other-model"
+            with_card(CLAUDE, BUDGET_ONLY, {}, function()
+                discover(PROFILE, {BUDGET_ONLY, other})
+                test.eq(request_body({thinking_effort = 50}).thinking.type, "enabled")
+                assert(models_repo.upsert_card({name = CARD, provider_model = "other-model"}))
+                assert_adaptive()
+            end)
+        end)
+
+        test.it("keeps the values saved on a moved card and reads the unset limits of its new model", function()
+            with_card(CLAUDE, BUDGET_ONLY, {temperature = 1, thinking_display = "omitted"}, function()
+                with_other_profile(function()
+                    local metadata = stored(BUDGET_ONLY, CLAUDE)
+                    metadata.note = "kept"
+                    assert(models_repo.upsert_card({name = CARD, provider_profile_id = OTHER_PROFILE, title = "Mine",
+                        classes = {"fast"}, priority = 7, output_tokens = 1000, pricing = {prompt = "3"},
+                        capabilities = {"generate", "vision"}, metadata = metadata}))
+                    local item = listed(ADAPTIVE_ONLY.capabilities.thinking.types)
+                    item.context_length, item.max_output_tokens, item.pricing = 200000, 64000, {prompt = "9"}
+                    discover(OTHER_PROFILE, {item})
+                    local card = saved_card()
+                    test.eq(card.title, "Mine")
+                    test.eq(card.class[1], "fast")
+                    test.eq(card.priority, 7)
+                    test.eq(card.output_tokens, 1000)
+                    test.eq(card.max_tokens, 200000)
+                    test.eq(card.pricing.prompt, "3")
+                    test.eq(table.concat(card.capabilities, ","), "generate,vision")
+                    test.eq(card.providers[1].options.temperature, 1)
+                    test.eq(card.metadata.note, "kept")
+                    test.eq(card.metadata.discovery_profile_id, OTHER_PROFILE)
+                    local thinking = request_body({thinking_effort = 50}).thinking
+                    test.eq(thinking.type, "adaptive")
+                    test.eq(thinking.display, "omitted")
+                end)
             end)
         end)
 
