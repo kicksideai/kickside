@@ -112,6 +112,7 @@ local function define_tests()
             local native = source("app:current_resource")
             native.data.policy.actions = {"access", "registry.get"}
             native.data.policy.resources = {"app:current_resource", "app:other_resource"}
+            native.data.policy.extra = {}
             local group = "app:shape_group"
             local scopes = {[group] = {SOURCE}}
             local created, created_err = policy_groups.plan(scopes, {find = function() return {native} end})
@@ -128,20 +129,22 @@ local function define_tests()
 
             local metadata = created.creates[1].meta.scope_metadata and created.creates[1] or created.creates[2]
             local binding = metadata == created.creates[1] and created.creates[2] or created.creates[1]
-            local wrong_shape = {
-                id = metadata.id, kind = metadata.kind,
-                meta = metadata.meta,
-                data = {groups = metadata.data.groups, policy = {actions = metadata.data.policy.actions,
-                    resources = metadata.data.policy.resources, effect = metadata.data.policy.effect,
-                    conditions = canonical_json.object({})}},
-            }
-            local corrected, corrected_err = policy_groups.plan(scopes, {find = function() return {
-                native, wrong_shape, binding,
-            } end})
-            test.is_nil(corrected_err)
-            test.eq(#corrected.creates, 0)
-            test.eq(#corrected.updates, 1)
-            test.eq(corrected.updates[1].id, metadata.id)
+            for _, case in ipairs({{shape = "array", extra = {}, updates = 0},
+                {shape = "object", extra = canonical_json.object({}), updates = 1}}) do
+                local policy = {}
+                for key, value in pairs(binding.data.policy) do policy[key] = value end
+                policy.extra = case.extra
+                local stored = {id = binding.id, kind = binding.kind, meta = binding.meta,
+                    data = {groups = binding.data.groups, policy = policy}}
+                local result, result_err = policy_groups.plan(scopes, {find = function() return {
+                    native, metadata, stored,
+                } end})
+                test.is_nil(result_err, case.shape)
+                test.eq(#result.creates, 0, case.shape)
+                test.eq(#result.deletes, 0, case.shape)
+                test.eq(#result.updates, case.updates, case.shape)
+                if case.updates == 1 then test.eq(result.updates[1].id, binding.id) end
+            end
         end)
         test.it("retains canonical errors for a projected binding beyond the hash wrapper depth", function()
             local native = source("app:deep_resource")
