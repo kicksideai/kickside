@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- The engine's orchestrator in a process that holds the workflow's name before
 -- the activation exists, the order of a named spawn.
 local orchestrator = require("orchestrator")
