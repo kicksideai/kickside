@@ -336,6 +336,20 @@ describe('KickSide updates across the Keeper safety floor', () => {
     })
   })
 
+  it.each(['one module', 'all modules'] as const)('keeps the restart message on the Keeper row through a new attempt, updating %s', async (which) => {
+    const f = appFixture('0.5.115', which === 'all modules')
+    const restart = 'The update is installed, but these services are not running: keeper.logger:service. Restart the application to complete it.'
+    f.hub.install.mockImplementationOnce(async () => {
+      f.state.modules[0].version = '0.5.116'
+      throw new KeeperHubError('SERVICES_STOPPED', restart, 500, { installed: true })
+    }).mockRejectedValueOnce(new KeeperHubError('PLAN_OUTDATED', 'registry changed', 409))
+    const update = () => which === 'one module' ? f.updates.updateInstalledDependency(f.app) : f.updates.updateAllAvailable()
+    await update()
+    await update()
+    expect(f.updates.updateScan.value['kickside/kickside'].status).toBe('updated')
+    expect(f.updates.updateScan.value['keeper/keeper']).toMatchObject({ status: 'updated', message: restart })
+  })
+
   it('shows a restart message once when the Keeper and the App step report the same one', async () => {
     const f = appFixture('0.5.115')
     const restart = 'The update is installed, but these services are not running: example:worker. Restart the application to complete it.'
