@@ -131,6 +131,33 @@ describe('MatrixTests', () => {
     assertModules(['core/base', 'platform/other'])
   })
 
+  it('a build that reads test files of another module keeps its dependents', () => {
+    fx.write('core/base/test/shared/value.ts', 'export const value = 1')
+    fx.write('platform/middle/ui/src/read.ts', "import {value} from '../../../../core/base/test/shared/value.ts'\n")
+    fx.base = fx.commit()
+    fx.write('core/base/test/shared/value.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('a link to a test directory selects the module that holds the link', () => {
+    fx.write('core/base/ui/tests/fixture.ts', 'export const value = 1')
+    const link = path.join(fx.root, 'platform/other/test/shared')
+    fs.mkdirSync(path.dirname(link), { recursive: true })
+    fs.symlinkSync('../../../core/base/ui/tests', link, 'dir')
+    fx.base = fx.commit()
+    fx.write('core/base/ui/tests/fixture.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(['core/base', 'platform/other'])
+  })
+
+  it('tests next to the code they test select only their module', () => {
+    fx.write('core/base/ui/src/app/Page.spec.ts', 'export {}')
+    fx.write('core/base/ui/src/app/page.test.mjs', 'export {}')
+    fx.commit()
+    assertModules(['core/base'])
+  })
+
   it('dependencies use manifest identity and terminate on cycles', () => {
     fx.write('platform/other/wippy.yaml', 'organization: example\nmodule: renamed\n')
     fx.dependency('platform/middle', 'renamed')

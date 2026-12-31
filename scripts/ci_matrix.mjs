@@ -43,6 +43,7 @@ function testSource(relPath) {
   return (
     parts[0].startsWith('test') ||
     parts[parts.length - 1].startsWith('vitest.config.') ||
+    /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(relPath) ||
     parts.slice(0, -1).some(part => part === 'test' || part === 'tests' || part === '__tests__')
   )
 }
@@ -91,8 +92,9 @@ export function dependencyGraph(repository, modules) {
   }
   const consumers = new Map(modules.map(m => [m, new Set()]))
   const harnessConsumers = new Map(modules.map(m => [m, new Set()]))
-  // Modules that read the test files of another module.
+  // Modules whose build or harness reads the test files of another module.
   const testConsumers = new Map(modules.map(m => [m, new Set()]))
+  const testHarnessConsumers = new Map(modules.map(m => [m, new Set()]))
   const external = new Map([...modules, null].map(m => [m, new Set()]))
   const resolved = new Map([...modules, null].map(m => [m, new Set()]))
 
@@ -106,7 +108,10 @@ export function dependencyGraph(repository, modules) {
       const dep = target === null ? null : owner(target + '/', modules)
       if (!dep) return null
       deps.add(dep)
-      if (dep !== mod && testSource(target.slice(dep.length + 1))) testConsumers.get(dep).add(mod)
+      const inside = target.slice(dep.length + 1)
+      if (dep !== mod && (testSource(inside) || testSource(inside + '/'))) {
+        (harness ? testHarnessConsumers : testConsumers).get(dep).add(mod)
+      }
       return dep
     }
 
@@ -171,7 +176,7 @@ export function dependencyGraph(repository, modules) {
       for (const dep of modules) consumers.get(dep).add(mod)
     }
   }
-  return { consumers, harnessConsumers, testConsumers }
+  return { consumers, harnessConsumers, testConsumers, testHarnessConsumers }
 }
 
 export function selectMatrix(repository, eventName, event) {
@@ -194,18 +199,18 @@ export function selectMatrix(repository, eventName, event) {
     matrixModules = changedMatrixModules(repo, base, pr.head.sha)
     if (!matrixModules) return matrix
   }
-  const { consumers, harnessConsumers, testConsumers } = dependencyGraph(repo, modules)
+  const { consumers, harnessConsumers, testConsumers, testHarnessConsumers } = dependencyGraph(repo, modules)
   // A module's own test files are read by its own gate, not by the modules that depend on it.
   const testFile = (file) => testSource(file.slice(owner(file, modules).length + 1))
-  const pending = [...new Set(nonMatrixChanged.filter(p => !testFile(p)).map(p => owner(p, modules)))]
-  const sources = new Set(pending)
-  for (const mod of selected) {
-    if (sources.has(mod)) continue
+  const sources = new Set(nonMatrixChanged.filter(p => !testFile(p)).map(p => owner(p, modules)))
+  for (const mod of [...selected]) {
     for (const consumer of testConsumers.get(mod)) {
       if (consumer === null) return matrix
-      selected.add(consumer)
+      sources.add(consumer)
     }
+    for (const consumer of testHarnessConsumers.get(mod)) selected.add(consumer)
   }
+  const pending = [...sources]
   while (pending.length > 0) {
     const current = pending.pop()
     for (const consumer of consumers.get(current) || []) {

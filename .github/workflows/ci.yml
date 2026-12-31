@@ -79,6 +79,8 @@ jobs:
       run: node --test tests/permission_descriptions.test.mjs
     - name: Check dependency floors
       run: node --test scripts/dependency-floors.test.mjs
+    - name: Check repository contracts and source conventions
+      run: node --test scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
     - name: Check provider boundaries
       env:
         PROVIDER_BOUNDARY_BASE: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || '' }}
@@ -316,7 +318,7 @@ jobs:
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
       timeout-minutes: 20
-      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
       timeout-minutes: 20
       run: node --test tests/release_*.test.mjs
@@ -364,7 +366,7 @@ jobs:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Test missing and incomplete application bundles
-      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs scripts/repo-contracts.test.mjs scripts/source-conventions.test.mjs
+      run: node --test app/scripts/check-app-bundle.test.mjs app/scripts/app-runtime.test.mjs app/scripts/generated-plugin.test.mjs
     - name: Test release commit resolution, artifact ordering and recovery
       run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
