@@ -103,7 +103,11 @@ const pe = {
         try {
           const { data: a } = await L.put("/api/v1/user/me", e);
           if (!a?.success) throw new Error(a?.error || "save failed");
-          e.full_name && (o.value.full_name = e.full_name), c.value = !1, g("updated", { full_name: o.value.full_name }), e.password ? (o.value.current_password_required = !0, le()) : N.toast?.({ severity: "success", summary: "Profile updated", detail: E.value });
+          if (c.value = !1, a.reauthentication_required) {
+            le();
+            return;
+          }
+          e.full_name && (o.value.full_name = e.full_name), g("updated", { full_name: o.value.full_name }), N.toast?.({ severity: "success", summary: "Profile updated", detail: E.value });
         } catch (a) {
           p.value = F(a) || S(a, "save failed");
         } finally {
