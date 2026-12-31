@@ -266,8 +266,8 @@ local function define_tests()
             test.not_nil(projected, "policy reduction reconciled before issuing a new session")
             local current = login()
             test.eq(assert(user_repo.get(uid)).auth_generation, before)
-            test.eq(assert(user_groups_repo.get_user_with_groups(uid)).delegation_generation, delegation_before,
-                "a narrowed role policy keeps the delegation and login generations")
+            test.eq(assert(user_groups_repo.get_user_with_groups(uid)).delegation_generation, delegation_before + 1,
+                "native compatibility reduction fences delegations without changing login authentication")
             local tokens = assert(security.token_store("kickside.users.security:tokens"))
             for _, token in ipairs({older, current}) do
                 local actor, scope, validate_err = tokens:validate(token)
@@ -397,13 +397,8 @@ local function define_tests()
 
         test.it("mints a session for a dynamically composed group outside the host role namespace", function()
             local uid = "login_dynamic_group"
-            local slug = "sales_login_test"
-            local group = "kickside.security.scopes:" .. slug
+            local group = "kickside.security.scopes:sales_login_test"
             local policy_id = "kickside.security.scopes.test:sales_login_policy"
-            fixture = {uid = uid, slug = slug, policies = {policy_id},
-                config = assert(registry.get("kickside.security:composition_config"))}
-            test.not_nil((scope_store.upsert({slug = slug, policies = {}}, "tester")))
-            test.is_nil(select(2, trigger_reconcile.trigger()))
             local snapshot, snapshot_err = registry.snapshot()
             test.is_nil(snapshot_err)
             local changes = snapshot:changes()

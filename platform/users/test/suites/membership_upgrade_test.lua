@@ -14,14 +14,9 @@ local sql = require("sql")
 local uuid = require("uuid")
 local funcs = require("funcs")
 local users = require("user_repo")
-local scope_store = require("scope_store")
-local trigger_reconcile = require("trigger_reconcile")
 
 local OLD, MEMBER, CUSTOM = "test:former_members", "test:member", "test:restricted_role"
 local BASE = "app.security:user"
-local NARROW_BASE = "app.security:run_as_membership_baseline"
-local SLUG = "membership_upgrade_role"
-local ROLE = "kickside.security.scopes:" .. SLUG
 
 local function fixture(run)
     local membership = assert(registry.get("kickside.users:membership_config"))
@@ -59,47 +54,8 @@ local function fixture(run)
     if not ok then error(failure) end
 end
 
-local function configure(aliases)
-    local membership = assert(registry.get("kickside.users:membership_config"))
-    local baseline = assert(registry.get("kickside.users.env:baseline_group_id"))
-    local data = {}
-    for key, value in pairs(baseline.data) do data[key] = value end
-    data.default = NARROW_BASE
-    local changes = assert(registry.snapshot()):changes()
-    changes:update({id = membership.id, kind = membership.kind, meta = {aliases = aliases}, data = membership.data})
-    changes:update({id = baseline.id, kind = baseline.kind, meta = baseline.meta, data = data})
-    test.is_nil(select(2, changes:apply()))
-end
-
-local function save_role(enabled: boolean)
-    test.is_nil(select(2, scope_store.upsert({slug = SLUG, policies = {}, enabled = enabled}, "tester")))
-    test.is_nil(select(2, trigger_reconcile.trigger()))
-end
-
--- decides checks the same access in the live lookup and in a new sign-in.
-local function decides(id, expected, step)
-    local live = lookup.lookup({subject_id = id, authority_only = true})
-    test.is_nil(live.error, step)
-    local policies = {}
-    for _, policy in ipairs(live.scope_policy_ids) do policies[#policies + 1] = assert(security.policy(policy)) end
-    local minted, mint_err = session.mint(assert(groups.get_user_with_groups(id)))
-    test.is_nil(mint_err, step)
-    for _, seen in ipairs({
-        {actor = assert(security.new_actor(id, live.meta)), scope = assert(security.new_scope(policies))},
-        {actor = minted.actor, scope = minted.scope},
-    }) do
-        for resource, decision in pairs(expected) do
-            test.eq(seen.scope:evaluate(seen.actor, "access", resource), decision, step .. ": " .. resource)
-        end
-    end
-end
-
 return test.run_cases(function()
     test.describe("default role consolidation", function()
-        test.after_each(function()
-            test.is_nil(select(2, scope_store.delete(SLUG)))
-            test.is_nil(select(2, trigger_reconcile.trigger()))
-        end)
         test.it("keeps a deferred credential's access to signed-in shares after consolidation", function()
             fixture(function(account)
                 local id = account("deferred", {OLD, MEMBER, BASE})
@@ -241,43 +197,6 @@ return test.run_cases(function()
                 if not ok then error(failure) end
             end)
         end)
-
-        for _, case in ipairs({
-            {title = "a role", stored = ROLE, aliases = {}, former = "undefined"},
-            {title = "a former role id", stored = OLD, aliases = {[OLD] = ROLE}, former = "allow"},
-            {title = "the replacement of a former role id", stored = ROLE, aliases = {[OLD] = ROLE}, former = "allow"},
-        }) do
-            for _, named in ipairs({false, true}) do
-                test.it("follows the state of " .. case.title .. (named and " that a policy names" or ""), function()
-                    fixture(function(account)
-                        configure(case.aliases)
-                        save_role(true)
-                        if named then
-                            local changes = assert(registry.snapshot()):changes()
-                            changes:create({id = "app:member_upgrade_extra", kind = "security.policy", data = {
-                                groups = {ROLE}, policy = {actions = "access", resources = "app:role_record", effect = "allow"}}})
-                            test.is_nil(select(2, changes:apply()))
-                        end
-                        local id = account("state", {case.stored, CUSTOM})
-                        local enabled = {["app:member_upgrade"] = case.former, ["app:restricted_upgrade"] = "allow",
-                            ["app:role_record"] = named and "allow" or "undefined"}
-                        decides(id, enabled, "while the role is enabled")
-                        save_role(false)
-                        if named then
-                            decides(id, {["app:member_upgrade"] = case.former, ["app:restricted_upgrade"] = "allow",
-                                ["app:role_record"] = "undefined"}, "while the role is disabled")
-                        else
-                            local live = lookup.lookup({subject_id = id, authority_only = true})
-                            test.is_false(live.success)
-                            test.eq(live.error.kind, errors.NOT_FOUND)
-                            test.is_nil((session.mint(assert(groups.get_user_with_groups(id)))))
-                        end
-                        save_role(true)
-                        decides(id, enabled, "after the role is enabled again")
-                    end)
-                end)
-            end
-        end
 
         test.it("refuses a replacement that would drop an old role's extra authority", function()
             fixture(function(account)

@@ -355,7 +355,19 @@ local function define_tests()
             })
             test.is_nil(plan_err, tostring(plan_err))
             test.not_nil(result)
-            test.is_true(type(result.ops) == "table")
+            local members = {}
+            for _, op in ipairs(result.ops) do
+                local meta = op.entry.meta or {}
+                if meta.type == "kickside.security.scope_projection" and meta.target == "app:declared_members" then
+                    test.is_true(op.kind == "entry.create" or op.kind == "entry.update", op.kind)
+                    for _, policy in ipairs(op.entry.data.policies) do members[policy] = true end
+                end
+            end
+            for index = 1, 12000 do
+                if not members["app:before_apply_barrier_" .. index] then
+                    error("the member projection lacks app:before_apply_barrier_" .. index)
+                end
+            end
         end)
 
         test.it("propagates a deleted-role clean-up failure to the request that names the role", function()

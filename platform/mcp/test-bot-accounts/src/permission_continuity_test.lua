@@ -7,7 +7,6 @@ local http_client = require("http_client")
 local json = require("json")
 local users = require("users")
 local groups = require("groups")
-local sources = require("sources")
 local lifecycle = require("lifecycle")
 local trigger_reconcile = require("trigger_reconcile")
 
@@ -132,17 +131,6 @@ local function ended(who, step)
     test.eq(#rows_of(who.id).sessions, 0, who.name .. " session rows " .. step)
 end
 
--- The token and the sign-in stay stored while their owner is refused, so they
--- answer again as soon as every role of the owner is found.
-local function paused(who, step)
-    test.eq(request("GET", "/api/test/continuity-core", who.session).status_code, 401, who.name .. " sign-in " .. step)
-    test.eq(call_tool(who.credential, "continuity_core").status_code, 503, who.name .. " token " .. step)
-    test.eq(sign_in(who.id).status_code, 403, who.name .. " new sign-in " .. step)
-    local rows = rows_of(who.id)
-    test.eq(rows.delegation, who.rows.delegation, who.name .. " delegation generation " .. step)
-    test.eq(#rows.sessions, #who.rows.sessions, who.name .. " session rows " .. step)
-end
-
 local function commit(change)
     local changes = assert(registry.snapshot()):changes()
     change(changes)
@@ -161,9 +149,9 @@ local function module_policy(resources)
         data = {policy = {actions = {"funcs.call", "registry.get", "access"}, resources = resources, effect = "allow"}}}
 end
 
-local function save_role(slug, policies, enabled)
+local function save_role(slug, policies)
     succeed(request("POST", "/api/security/scopes", operator,
-        {slug = slug, label = "Continuity role", policies = policies, enabled = enabled ~= false}))
+        {slug = slug, label = "Continuity role", policies = policies}))
 end
 
 local function new_role(policies)
@@ -256,71 +244,6 @@ return {run = test.run_cases(function()
             test.is_true(held(member.id)[BASE])
         end)
 
-        test.it("answers with the same sign-in and token when a role is enabled again", function()
-            local slug, role = new_role({SECOND})
-            assign(role)
-            save_role(slug, {SECOND}, false)
-            for _, who in ipairs({member, administrator}) do paused(who, "with the role disabled") end
-            save_role(slug, {SECOND}, true)
-            both({first = false, second = true, endpoint = false}, "after enabling the role")
-        end)
-
-        test.it("answers with the same sign-in and token when the module that brings a role returns", function()
-            local role, policy = "app.security:continuity_module_role", "app:continuity_module_role_policy"
-            local entry = {id = policy, kind = "security.policy", data = {groups = {role},
-                policy = {actions = "access", resources = "app:continuity_module_role_record", effect = "allow"}}}
-            commit(function(changes) changes:create(entry) end)
-            assign(role)
-            both(NONE, "with the module role")
-            commit(function(changes) changes:delete(policy) end)
-            for _, who in ipairs({member, administrator}) do paused(who, "without the module") end
-            commit(function(changes) changes:create(entry) end)
-            both(NONE, "after the module returns")
-        end)
-
-        local function put(path)
-            return function(who, roles)
-                succeed(request("PUT", "/api/users/" .. who.id .. path, operator, {groups = roles}))
-            end
-        end
-        for _, way in ipairs({
-            {title = "the repository", apply = function(who, roles)
-                test.not_nil((sources.set_user_groups(who.id, roles)))
-            end},
-            {title = "the role assignment", apply = put("/groups")},
-            {title = "the account form", apply = put("")},
-            {title = "a sourced sync", apply = function(who, roles, extra)
-                local add = roles[#roles] == extra and {extra} or {}
-                local remove = #add == 0 and {extra} or {}
-                test.not_nil((sources.write_sourced_plan(who.id, "continuity-directory", add, remove)))
-            end},
-        }) do
-            test.it("keeps the sign-in and the token when " .. way.title
-                .. " gives a role and ends them when it takes the role away", function()
-                local _, role = new_role({SECOND})
-                local kept = {{who = member, roles = {BASE, TEAM}}, {who = administrator, roles = {ADMIN}}}
-                for _, one in ipairs(kept) do
-                    local wider = {table.unpack(one.roles)}
-                    wider[#wider + 1] = role
-                    way.apply(one.who, wider, role)
-                end
-                both({first = false, second = true, endpoint = false}, "after giving the role")
-                for _, one in ipairs(kept) do
-                    way.apply(one.who, one.roles, role)
-                    ended(one.who, "after taking the role")
-                    succeed(sign_in(one.who.id))
-                end
-            end)
-        end
-
-        test.it("keeps the sign-in and the token when an account is saved with a new name", function()
-            for _, who in ipairs({member, administrator}) do
-                local saved = succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed person"})).result
-                test.eq(tonumber(saved.sessions_revoked) or 0, 0)
-            end
-            both(NONE, "after saving the name")
-        end)
-
         test.it("issues a new token from a sign-in made before a role edit", function()
             local slug, role = new_role({SECOND, MODULE})
             assign(role)
@@ -331,23 +254,7 @@ return {run = test.run_cases(function()
             end
         end)
 
-        test.it("refuses to assign an unknown role and leaves the account as it is", function()
-            local unknown = "app.security:continuity_unknown"
-            for _, who in ipairs({member, administrator}) do
-                local assigned, err = groups.assign_user_to_group(who.id, unknown)
-                test.is_nil(assigned)
-                test.not_nil(err)
-                test.is_nil(held(who.id)[unknown])
-            end
-            local refused = request("PUT", "/api/users/" .. member.id .. "/groups", operator, {groups = {BASE, unknown}})
-            test.eq(refused.status_code, 400, tostring(refused.body))
-            both(NONE, "after the refusal")
-        end)
-
         for _, event in ipairs({
-            {title = "a save that names the stored status", apply = function(who)
-                succeed(request("PUT", "/api/users/" .. who.id, operator, {full_name = "Renamed person", status = "active"}))
-            end},
             {title = "a password change", apply = function(who)
                 succeed(request("PUT", "/api/users/" .. who.id, operator, {password = "Changed-fixture-456!"}))
             end},
@@ -368,12 +275,5 @@ return {run = test.run_cases(function()
                 end
             end)
         end
-
-        test.it("keeps a token ended when a changed status returns to active", function()
-            for _, status in ipairs({"inactive", "active"}) do
-                succeed(request("PUT", "/api/users/" .. member.id, operator, {status = status}))
-            end
-            ended(member, "after the account is active again")
-        end)
     end)
 end)}

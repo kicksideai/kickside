@@ -81,13 +81,8 @@ local function compute(snap: any): (any?, error?)
     local function snapshot_get(id: string): (any?, any?)
         return snap:get(id)
     end
-    local enabled, rerr = store.list_enabled()
+    local rows, rerr = store.list_enabled()
     if rerr then return nil, rerr end
-    local available = composition.available_groups(enabled)
-    local rows = {}
-    for _, row in ipairs(enabled) do
-        if available(scope_entry_id(row)) then rows[#rows + 1] = row end
-    end
 
     local existing, existing_err = snap:find({ [".kind"] = consts.SCOPE_KIND })
     if existing_err then return nil, existing_err end
@@ -113,7 +108,7 @@ local function compute(snap: any): (any?, error?)
     local direct_policies = {}
     local scope_sources = {}
 
-    local declared, declared_err = composition.group_compositions(snap, available)
+    local declared, declared_err = composition.group_compositions(snap)
     if declared_err then return nil, declared_err end
     group_policies, group_sources = declared.policies, declared.groups
 
@@ -143,11 +138,7 @@ local function compute(snap: any): (any?, error?)
     local set_names = {}
     for _, set in ipairs(registered) do
         set_names[#set_names + 1] = set.scope_name
-        local sources = {}
-        for _, group in ipairs(set.groups) do
-            if available(group) then sources[#sources + 1] = group end
-        end
-        group_sources[set.scope_name] = sources
+        group_sources[set.scope_name] = set.groups
         group_rows[set.scope_name] = {slug = set.scope_name:match(":(.+)$"), internal = true, label = "Group set"}
     end
     local native, native_err = composition.native_group_policies(snap)
