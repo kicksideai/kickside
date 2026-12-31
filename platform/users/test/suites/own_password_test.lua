@@ -54,6 +54,18 @@ local function define_tests()
             test.eq(request("POST", "/api/public/user/token", {user_id = id, password = PASSWORD}).status_code, 200)
         end)
 
+        test.it("says why it refuses a replacement password that is too short", function()
+            local response, body = request("PUT", "/api/user/me",
+                {password = "short", current_password = PASSWORD, full_name = "New Name"}, token)
+            test.eq(response.status_code, 400, tostring(response.body))
+            test.is_false(body.success)
+            test.eq(body.error, "Password must be at least 8 characters")
+            test.eq(body.code, "INVALID_FIELD_VALUE")
+            local current, me = request("GET", "/api/user/me", nil, token)
+            test.eq(current.status_code, 200)
+            test.neq(me.user.full_name, "New Name")
+        end)
+
         test.it("answers 401 without a session", function()
             local response = request("PUT", "/api/user/me", {password = REPLACEMENT, current_password = PASSWORD})
             test.eq(response.status_code, 401, tostring(response.body))
