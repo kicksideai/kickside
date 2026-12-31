@@ -17,7 +17,6 @@ jobs:
     runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 10
     outputs:
       app_created: ${{ steps.release.outputs['app--release_created'] }}
       app_version: ${{ steps.release.outputs['app--version'] }}
@@ -31,6 +30,7 @@ jobs:
       actions: write
     steps:
     - id: release
+      timeout-minutes: 10
       uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
       with:
         token: ${{ github.token }}
@@ -42,6 +42,7 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
     - name: Resolve released commit
+      timeout-minutes: 10
       id: release-commit
       if: steps.release.outputs.paths_released != '' && steps.release.outputs.paths_released != '[]'
       env:
@@ -49,6 +50,7 @@ jobs:
       run: node scripts/resolve-release-commit.mjs --repository .
     # Events from GITHUB_TOKEN do not start workflows, so start CI on the release PR branch.
     - name: Run CI on the release PR
+      timeout-minutes: 10
       if: ${{ steps.release.outputs.prs_created == 'true' }}
       env:
         GH_TOKEN: ${{ github.token }}
@@ -64,7 +66,6 @@ jobs:
     runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -81,6 +82,7 @@ jobs:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Publish companion artifacts from their release tags
+      timeout-minutes: 30
       env:
         RELEASE_PATHS_JSON: ${{ needs.release-please.outputs.released_paths }}
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
@@ -96,7 +98,6 @@ jobs:
     runs-on: kickside-k3s-publish
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -113,6 +114,7 @@ jobs:
         version: 0.3.79a
         hub-url: https://hub.wippy.ai
     - name: Verify companion module artifacts
+      timeout-minutes: 20
       env:
         RELEASE_PATHS_JSON: ${{ needs.release-please.outputs.released_paths }}
         WIPPY_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
@@ -121,6 +123,7 @@ jobs:
         unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         make -C app release-dependencies WIPPY=wippy
     - name: Build and verify application package
+      timeout-minutes: 20
       env:
         APP_VERSION: ${{ needs.release-please.outputs.app_version }}
       run: |
@@ -128,6 +131,7 @@ jobs:
         unset WIPPY_REGISTRY WIPPY_REGISTRY_URL
         make -C app release-check VERSION="$APP_VERSION" WIPPY_BIN=wippy
     - name: Publish verified application release
+      timeout-minutes: 20
       env:
         APP_VERSION: ${{ needs.release-please.outputs.app_version }}
         WIPPY_HUB_TOKEN: ${{ secrets.WIPPY_HUB_TOKEN }}
