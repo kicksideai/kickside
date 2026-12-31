@@ -89,6 +89,10 @@ entries:
       # allows full details. Private tools and sensitive fields stay hidden.
       - name: wippy.session:session_show_tool_details
         value: full
+      # The chat shows the model's thinking in full, live and from history.
+      # wippy/session stores and sends none of it unless the app allows it.
+      - name: wippy.session:session_show_thinking
+        value: full
       # A tool approval no chat window can show (bot, channel, automation
       # conversations) becomes an Approve / Reject item in the owner's Inbox.
       - name: wippy.session:approval_delivery

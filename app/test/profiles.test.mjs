@@ -63,3 +63,11 @@ test('core host and storage entries gate boot via meta.depends_on without mutati
     'app:gateway lifecycle.depends_on must remain unchanged from <=0.2.111 for live updates',
   )
 })
+
+test('the chat shows tool details and the model\'s thinking in full', () => {
+  const { entries } = load('src/app/deps/registry/framework_dependencies/_index.yaml')
+  const { parameters } = entries.find((entry) => entry.component === 'wippy/session')
+  const session = Object.fromEntries(parameters.map(({ name, value }) => [name, value]))
+  assert.equal(session['wippy.session:session_show_tool_details'], 'full')
+  assert.equal(session['wippy.session:session_show_thinking'], 'full')
+})
