@@ -7,7 +7,7 @@ import { u as D, a as I } from "./wc-runtime-BGqR6wyP.js";
 import { r as N } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
 import { _ as J } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
 import { h as P } from "./node-policy-DPNYAcJ6.js";
-import { g as z, b as F } from "./versions-CVLFf3ig.js";
+import { g as z, b as F } from "./versions-CXDRgYPz.js";
 import { _ as K } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-T5TwY71E.js";
 const se = /* @__PURE__ */ O({
   __name: "WorkflowPicker",
