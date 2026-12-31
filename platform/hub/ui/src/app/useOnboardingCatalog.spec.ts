@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import type { keeperHub } from '../keeper-hub.ts'
 import { ONBOARDING_PROFILE_TYPE } from '../onboardingProfiles.ts'
 import { useOnboardingCatalog } from './useOnboardingCatalog.ts'
@@ -122,7 +123,7 @@ describe('onboarding catalog', () => {
     await catalog.load()
     expect(catalog.availability('example/work')).toBe('checking')
     official.resolve([{ full_name: 'example/reflection', visibility: 'public', latest_version: '1.0.0' }])
-    await catalog.whenCatalogReady()
+    await flushPromises()
 
     expect(catalog.catalogReady.value).toBe(true)
     expect(catalog.availability('example/work')).toBe('available')
