@@ -72,11 +72,14 @@ it('unlinks an account and reads the list again', async () => {
   expect(page.text()).toContain('No accounts linked yet.')
 })
 
-it('shows an account that was linked while the person was away', async () => {
+it('shows an account that was linked while the person was away, and no longer the code', async () => {
   links = []
   const page = await render()
+  await page.get('[data-testid=identity-generate]').trigger('click')
+  await flushPromises()
   links = [linked]
   await mocks.refresh!()
   await flushPromises()
   expect(page.text()).toContain('ann')
+  expect(page.text()).not.toContain('ABCD2345')
 })

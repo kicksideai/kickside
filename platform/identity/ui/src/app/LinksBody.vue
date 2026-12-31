@@ -108,7 +108,9 @@ async function unlink(l: ExternalLink) {
 }
 
 // An account is linked in the chat app, so the list is read again on every return.
+// A code from before is used or runs out, so it goes.
 useHostVisibilityRefresh(async () => {
+  code.value = ''
   await loadLinks()
   await loadAgents()
 })
