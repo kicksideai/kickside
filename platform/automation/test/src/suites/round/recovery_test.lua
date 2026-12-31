@@ -14,6 +14,7 @@ local claim = require("round_claim")
 local round = require("round_runner")
 local round_write = require("round_write")
 local h = require("round_harness")
+local retry_clock = require("retry_clock")
 
 type Map = { [string]: any }
 
@@ -32,6 +33,7 @@ local function define_tests(group: integer)
         local run: (string, string, any?, any?) -> (Map?, any) = function(_: string, _k: string, _run_as: any?, _recover: any?): (Map?, any) return nil, nil end
         local last_completion: () -> Map = function(): Map return {} end
 
+        test.after_each(retry_clock.release)
         test.before_each(function()
             env = h.setup("round_recovery")
             automation_id, thread_id = env.automation_id, env.thread_id
@@ -140,6 +142,19 @@ local function define_tests(group: integer)
             test.is_nil(err, tostring(err))
             test.eq(stamped.state, claim.STATE.PARKED)
             test.is_nil(read_drive(automation_id, "raced").round_token)
+        end)
+
+        test.it("rearms a drive held by a pending command after the whole retry delay", function()
+            event_drive("short_held")
+            set_drive(automation_id, "short_held", "pending_command_id = 'held'", {})
+            local now = drive.utc_now()
+            retry_clock.fix(now)
+            env.policy = retry_clock.policy().policy
+            local _, run_err = run(automation_id, "short_held", nil, function(): (Map?, any)
+                return { state = "pending", stamp = false }, nil
+            end)
+            test.is_nil(run_err, tostring(run_err))
+            test.eq(last_completion().options.rearm, retry_clock.next_second(now))
         end)
 
         test.it("holds the stamp while the drive's command is pending and parks a removed drive", function()

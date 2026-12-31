@@ -389,7 +389,7 @@ function M.setup(prefix: string, kind: string?): Map
                     phase = M.read_drive(id, drive_key).phase, completions = #env.completions }
                 return { success = true }, nil
             end,
-            policy = runtime_policy.policy, logger = {
+            policy = env.policy or runtime_policy.policy, logger = {
                 named = function(_self: any, name: string): Map
                     local log = logger:named(name)
                     return { warn = function(_log: any, message: string, fields: Map): ()
