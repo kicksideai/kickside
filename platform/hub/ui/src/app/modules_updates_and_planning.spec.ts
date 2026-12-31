@@ -337,6 +337,68 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('closes a finished install at once while the catalogue is still being read', async () => {
+    let catalogueReads = 0
+    let slowCatalogue = false
+    const slow = deferred<{ success: boolean, items: unknown[], total: number }>()
+    const api = makeApi({
+      __get: (url: string) => {
+        if (url !== '/api/v1/keeper/hub/browse') return undefined
+        catalogueReads++
+        return slowCatalogue ? slow.promise : undefined
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    const row = w.findAll('.inst-row').find(r => r.text().includes('kickside/core'))!
+    await row.findAll('button').find(b => b.attributes('aria-label')?.includes('update planner'))!.trigger('click')
+    await flushPromises()
+    slowCatalogue = true
+    catalogueReads = 0
+    w.findComponent({ name: 'InstallDialog' }).vm.$emit('changed')
+    await flushPromises()
+    expect(w.findComponent({ name: 'InstallDialog' }).exists()).toBe(false)
+    expect(catalogueReads).toBe(1)
+    slow.resolve({ success: true, items: [], total: 0 })
+    await flushPromises()
+    w.unmount()
+  })
+
+  it('shows the open module as installed from the local inventory while the catalogue is still being read', async () => {
+    let done = false
+    const slow = deferred<{ success: boolean, items: unknown[], total: number }>()
+    const api = makeApi({
+      __get: (url: string) => {
+        if (!done) return undefined
+        if (url === '/api/v1/keeper/hub/browse') return slow.promise
+        if (url === '/api/v1/keeper/hub/dependencies') return { success: true,
+          dependencies: [{ id: 'app.deps:tools', component: 'acme/tools', version: '1.0.1', is_root: true, source: 'hub' }],
+          modules: [{ name: 'acme/tools', version: '1.0.1', is_root: true, source: 'hub' }] }
+        return undefined
+      },
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.findAll('.mod-card, .feat-card').find(card => card.text().includes('Acme Tools'))!.trigger('click')
+    await flushPromises()
+    const actions = () => w.get('.d-hero-actions').findAll('button').map(b => b.text())
+    expect(actions()).toEqual(['Install'])
+    await w.get('.d-hero-actions button').trigger('click')
+    await flushPromises()
+    done = true
+    w.findComponent({ name: 'InstallDialog' }).vm.$emit('changed')
+    await flushPromises()
+    expect(w.findComponent({ name: 'InstallDialog' }).exists()).toBe(false)
+    expect(actions()).toEqual(['Update', 'Uninstall'])
+    expect(w.get('.d-hero .badge-installed').text()).toBe('installed')
+    expect(w.get('.d-hero-head').text()).toContain('1.0.1')
+    slow.resolve({ success: true, items: [], total: 0 })
+    await flushPromises()
+    w.unmount()
+  })
+
   it('opens a manual update at latest instead of re-submitting the installed version', async () => {
     const api = makeApi({
       __get: (url: string, config?: any) => {

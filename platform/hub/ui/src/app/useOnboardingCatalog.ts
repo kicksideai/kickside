@@ -36,7 +36,6 @@ export function useOnboardingCatalog({ hub, prompt, browseQuery, selectedTags }:
   const installedDependencies = ref<HubListDependenciesResponse['dependencies']>([])
   const installedModules = ref<NonNullable<HubListDependenciesResponse['modules']>>([])
   const organizations = ref<HubOrg[]>([])
-  let background: Promise<void> = Promise.resolve()
 
   const tokens = computed(() => searchTokens(prompt.value, new Set()))
   const browseTokens = computed(() => searchTokens(browseQuery.value, new Set()))
@@ -227,7 +226,7 @@ async function load() {
     catalogError.value = apiMessage(cause, 'Installed modules could not be read.')
   })
   const profilesLoad = loadProfiles().finally(() => { profilesLoading.value = false })
-  background = Promise.all([profilesLoad, installedLoad])
+  void Promise.all([profilesLoad, installedLoad])
     .then(() => loadCatalog(official, auth))
     .catch(cause => {
       catalogError.value = apiMessage(cause, 'The Hub catalog could not be read.')
@@ -236,16 +235,12 @@ async function load() {
   await profilesLoad
 }
 
-function whenCatalogReady(): Promise<void> {
-  return background
-}
-
   return {
     profilesLoading, profileError, error, catalogReady, catalogError, installedKnown, profiles,
     candidates, installed, installedState, installedDependencies, installedModules, organizations,
     tokens, browseTokens, available, selectableCandidates, catalogTags, catalogGroups,
     matchingGroups, browseGroups, browseResultCount, workspaceComponents,
     apiMessage, candidateKey, candidateById, queuedLabel, availability, mergeCandidates,
-    loadInstalled, load, whenCatalogReady,
+    loadInstalled, load,
   }
 }
