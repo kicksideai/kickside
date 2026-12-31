@@ -27,8 +27,9 @@ Successful `llm.generate` and `llm.embed` calls whose `metadata.route.provider_i
 `provider_id` and `provider_model` identify the card, native adapter and wire model
 that executed the request, including a successful fallback. `revision` identifies
 that method's managed routing configuration. It covers the saved profile settings
-and credentials, native binding ID and defaults, and merged route options. It stays
-stable across a cache reload with the same configuration and installation key.
+and credentials, native binding ID and defaults, merged route options, and the thinking
+mode and display that discovery declares for the route. It stays stable across a cache
+reload with the same configuration and installation key.
 Without the Models encryption key, the field is absent.
 
 Compare revisions together with the actual rendered request when auditing repeated
