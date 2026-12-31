@@ -15,6 +15,7 @@ local uuid = require("uuid")
 local funcs = require("funcs")
 local users = require("user_repo")
 local scope_store = require("scope_store")
+local trigger_reconcile = require("trigger_reconcile")
 
 local OLD, MEMBER, CUSTOM = "test:former_members", "test:member", "test:restricted_role"
 local BASE = "app.security:user"
@@ -77,6 +78,7 @@ end
 
 local function save_role(enabled: boolean)
     test.is_nil(select(2, scope_store.upsert({slug = SLUG, policies = {}, enabled = enabled}, "tester")))
+    test.is_nil(select(2, trigger_reconcile.trigger()))
 end
 
 -- holds checks the sharing groups and rights of a person in the live lookup and in a new sign-in.
@@ -102,7 +104,10 @@ end
 
 return test.run_cases(function()
     test.describe("default role consolidation", function()
-        test.after_each(function() test.is_nil(select(2, scope_store.delete(SLUG))) end)
+        test.after_each(function()
+            test.is_nil(select(2, scope_store.delete(SLUG)))
+            test.is_nil(select(2, trigger_reconcile.trigger()))
+        end)
         test.it("keeps a deferred credential's access to signed-in shares after consolidation", function()
             fixture(function(account)
                 local id = account("deferred", {OLD, MEMBER, BASE})

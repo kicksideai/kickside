@@ -11,6 +11,7 @@ local lifecycle = require("user_lifecycle_repo")
 local session = require("session")
 local index = require("session_index")
 local scope_store = require("scope_store")
+local trigger_reconcile = require("trigger_reconcile")
 
 local ADMIN_GROUP = "app:guard_administrators"
 local MANAGER_GROUP = "app:guard_users_management"
@@ -106,6 +107,7 @@ end
 
 local function save_custom_administrators(enabled: boolean)
     test.is_nil(select(2, scope_store.upsert({slug = CUSTOM_SLUG, policies = {}, enabled = enabled}, "tester")))
+    test.is_nil(select(2, trigger_reconcile.trigger()))
 end
 
 local function administrators(extra)
@@ -188,6 +190,7 @@ local function define_tests()
                 execute("DELETE FROM app_user_bot_audit WHERE user_id=$1", {id})
             end
             test.is_nil(select(2, scope_store.delete(CUSTOM_SLUG)))
+            test.is_nil(select(2, trigger_reconcile.trigger()))
             test.is_nil(select(2, registry.apply_version(original)))
             owned, tokens = {}, {}
         end)
