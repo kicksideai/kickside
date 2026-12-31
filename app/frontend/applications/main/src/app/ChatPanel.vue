@@ -1,3 +1,12 @@
+<script lang="ts">
+import { shallowRef } from 'vue'
+
+const emptyStateTag = 'kickside-chat-empty-state'
+// Shared by every panel, so a screen that never loads keeps no panel alive.
+const emptyStateLoaded = shallowRef(false)
+void customElements.whenDefined(emptyStateTag).then(() => { emptyStateLoaded.value = true })
+</script>
+
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { bindChatDraftComposer, type ChatDrafts } from '@widgets/chatDraftComposer'
@@ -21,6 +30,7 @@ const emit = defineEmits<{
 }>()
 
 const host = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement>()
 /** Mount-time only: there is no chat to show, so replacing the body is right. */
 const failure = ref('')
 /**
@@ -43,7 +53,6 @@ const configurableEmptyState = ref(false)
  * replaces, so a blank chat offers none of them until the wait ends.
  */
 const emptyStatePending = ref(false)
-const emptyStateTag = 'kickside-chat-empty-state'
 let emptyState: HTMLElement | undefined
 
 function sessionIdFromEvent(event: Event): string {
@@ -150,19 +159,21 @@ function syncEmptyState() {
   }
 }
 
+function attachEmptyState(chat: HTMLElement) {
+  if (element !== chat) return
+  const constructor = customElements.get(emptyStateTag) as (CustomElementConstructor & {
+    wippyConfig?: { propsSchema?: { properties?: Record<string, unknown> } }
+  }) | undefined
+  // The released Sessions module can still supply the older drawer-only element.
+  if (!constructor?.wippyConfig?.propsSchema?.properties?.surface) return
+  configurableEmptyState.value = true
+  syncEmptyState()
+}
+
 function attachEmptyStateWhenReady(chat: HTMLElement) {
   emptyStatePending.value = true
-  void waitForCustomElement(emptyStateTag, 5000).then(() => {
-    if (element !== chat) return
-    const constructor = customElements.get(emptyStateTag) as (CustomElementConstructor & {
-      wippyConfig?: { propsSchema?: { properties?: Record<string, unknown> } }
-    }) | undefined
-    // The released Sessions module can still supply the older drawer-only element.
-    if (!constructor?.wippyConfig?.propsSchema?.properties?.surface) return
-    configurableEmptyState.value = true
-    syncEmptyState()
-  }).catch(() => {
-    // An older Sessions module can still use the Host's original inline start.
+  void waitForCustomElement(emptyStateTag, 5000).then(() => attachEmptyState(chat)).catch(() => {
+    // The inline start serves the page until the configured screen loads.
   }).finally(() => {
     if (element === chat) emptyStatePending.value = false
   })
@@ -224,16 +235,25 @@ watch(
     const repeatedBlankReset = generation !== previousGeneration
       && !sessionId && !startToken && !previousSessionId && !previousStartToken
     if (repeatedBlankReset) resetBlankChat()
-    else syncAttributes()
+    else {
+      if (element) attachEmptyState(element)
+      syncAttributes()
+    }
   },
 )
 watch(initialMessage, syncAttributes)
+// A configured screen that loads late takes the place of the inline start, at the
+// next new chat when the person is writing here.
+watch(emptyStateLoaded, () => {
+  const writing = !!initialMessage.value || panel.value?.contains(document.activeElement)
+  if (element && !writing) attachEmptyState(element)
+})
 
 onBeforeUnmount(() => { attempt++; detach() })
 </script>
 
 <template>
-  <section class="chat-panel" aria-label="Chat">
+  <section ref="panel" class="chat-panel" aria-label="Chat">
     <div class="chat-panel__body" :class="{
       'chat-panel__body--blank': blankChat && !failure,
       'chat-panel__body--configured': blankChat && !failure && configurableEmptyState,
