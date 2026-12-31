@@ -961,9 +961,7 @@ function writer.register_projection(db: sql.DB, thread_id: string, params: table
     local _, notify_err = jobs_wake.nudge_workers(db, dbtype)
     if notify_err then return nil, committed_error.new(notify_err) end
     if params.reset == true then
-        local _, retention_notify_err = retention_notifier.notify({ kind = "projection_eligibility_changed",
-            thread_id = thread_id })
-        if retention_notify_err then return nil, committed_error.new(retention_notify_err) end
+        retention_notifier.notify_committed({ kind = "projection_eligibility_changed", thread_id = thread_id })
     end
     return result :: RegisterResult, nil
 end

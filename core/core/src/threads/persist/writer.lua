@@ -250,9 +250,7 @@ function writer.ingest_multi(db: DB, writes: { table }, actor_id: string?, syste
         return nil, errors.wrap(committed_error.new(commit_err), "failed to commit multi ingest")
     end
     if #wake_keys > 0 then
-        local notified, retention_err = retention_notifier.notify({ kind = "events_appended", thread_ids = wake_keys })
-        if not retention_err and type(notified) ~= "boolean" then retention_err = response_error("notification") end
-        if retention_err then return nil, committed_error.new(retention_err) end
+        retention_notifier.notify_committed({ kind = "events_appended", thread_ids = wake_keys })
         if runnable then
             local nudged, nudge_err = jobs_wake.nudge_workers(db, dt)
             if not nudge_err then

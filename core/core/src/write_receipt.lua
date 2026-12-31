@@ -373,8 +373,7 @@ function M.resolve_pending(params: table): (table?, any)
                 refs :: table, outcome :: table, completed_at :: string)
         end)
         if not settle_err then
-            local _, notify_err = retention_notifier.notify({ kind = "receipt_resolution" })
-            if notify_err then return nil, notify_err end
+            retention_notifier.notify_committed({ kind = "receipt_resolution" })
         end
         return settled, settle_err
     end
@@ -383,8 +382,7 @@ function M.resolve_pending(params: table): (table?, any)
             return settle_absent(db, sink :: string, key :: string, row :: table)
         end)
         if not settle_err then
-            local _, notify_err = retention_notifier.notify({ kind = "receipt_resolution" })
-            if notify_err then return nil, notify_err end
+            retention_notifier.notify_committed({ kind = "receipt_resolution" })
         end
         return settled, settle_err
     end

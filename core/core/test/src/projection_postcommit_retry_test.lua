@@ -41,6 +41,11 @@ return {run = test.run_cases(function()
                         if close_err then error(close_err) end
                         test.eq(#rows, 1)
                         test.eq(rows[1].component_id, id .. "x")
+                        if stage == "retention" then
+                            test.is_nil(err)
+                            test.not_nil(result)
+                            return
+                        end
                         test.is_nil(result)
                         if not err then error(errors.new({kind = errors.INTERNAL, retryable = false, message = "resource retry guard requires an error"})) end
                         test.is_true(errors.is(err, kind))
