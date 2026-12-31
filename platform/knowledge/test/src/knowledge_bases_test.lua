@@ -46,7 +46,7 @@ local function define_tests()
     end)
 
     test.describe("knowledge_bases delete", function()
-        for _, mode in ipairs({"child", "nested", "denied", "failed", "partial", "empty"}) do
+        for _, mode in ipairs({"child", "nested", "denied", "failed", "partial", "empty", "large"}) do
             test.it("deletes dependents children-first or reports the blocking child: " .. mode, function()
                 local policies = {security.policy("app:user")}
                 if mode == "denied" then policies[#policies + 1] = security.policy("kickside.knowledge.registry:deny_child") end
@@ -71,7 +71,7 @@ local function define_tests()
                     test.is_nil(result.delete_error, tostring(result.delete_error))
                     test.is_false(result.kb_present)
                     test.eq(result.children_remaining, 0)
-                    test.eq(result.cleaned, mode == "nested" and 2 or (mode == "child" and 1 or 0))
+                    test.eq(result.cleaned, mode == "large" and 999 or (mode == "nested" and 2 or (mode == "child" and 1 or 0)))
                     test.is_true(result.children_first)
                 end
             end)
