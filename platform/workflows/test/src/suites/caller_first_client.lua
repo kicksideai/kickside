@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 -- A Dataflow client whose caller owns every run it executes: the orchestrator
 -- holds the workflow's name before the activation exists, so every safety scan
 -- finds the owner.
