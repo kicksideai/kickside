@@ -6,7 +6,7 @@ import { shallowRef } from 'vue'
 import PrimeVue from 'primevue/config'
 import { createAppRouter } from '../router'
 import { SHELL_ACCOUNT_KEY } from '../app/shellAccount'
-import type { TabDef } from '../app/tabbedPage'
+import { DRAFT_QUESTION_KEY, type DraftQuestion, type TabDef } from '../app/tabbedPage'
 import Profile from './profile.vue'
 
 const mocks = vi.hoisted(() => ({ confirm: vi.fn(), loadByTagName: vi.fn() }))
@@ -31,6 +31,7 @@ const TABS = [tab('details', 'Details', 10), tab('linked-accounts', 'Linked acco
 const refresh = vi.fn()
 const tabs = shallowRef<TabDef[] | null>(TABS)
 const loadError = shallowRef('')
+const draftQuestion = shallowRef<DraftQuestion | null>(null)
 
 let wrapper: ReturnType<typeof mount> | undefined
 beforeEach(() => {
@@ -49,7 +50,7 @@ async function render(path: string) {
   const router = createAppRouter(path, { on: null })
   await router.push(path)
   const view = mount(Profile, {
-    global: { plugins: [router, PrimeVue], provide: { [SHELL_ACCOUNT_KEY as symbol]: { tabs, loadError, refresh } } },
+    global: { plugins: [router, PrimeVue], provide: { [SHELL_ACCOUNT_KEY as symbol]: { tabs, loadError, refresh }, [DRAFT_QUESTION_KEY as symbol]: draftQuestion } },
   })
   wrapper = view
   await flushPromises()
@@ -169,4 +170,21 @@ it('reads the person again when a tab changed their details', async () => {
   const { view } = await render('/profile')
   send(view.get('test-details').element, 'updated', { full_name: 'Ann' })
   expect(refresh).toHaveBeenCalledOnce()
+})
+
+it('asks its question about a draft before the person signs out', async () => {
+  const { view } = await render('/profile/details')
+  expect(draftQuestion.value).toBeNull()
+  const element = view.get('test-details').element
+  send(element, 'dirty-change', { dirty: true })
+
+  mocks.confirm.mockResolvedValueOnce(false)
+  expect(await draftQuestion.value!()).toBe(false)
+  expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ header: 'Discard unsaved changes?' }))
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+
+  mocks.confirm.mockResolvedValueOnce(true)
+  expect(await draftQuestion.value!()).toBe(true)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+  expect(draftQuestion.value).toBeNull()
 })

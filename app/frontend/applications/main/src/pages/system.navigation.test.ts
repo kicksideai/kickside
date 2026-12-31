@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import PrimeVue from 'primevue/config'
 import { createAppRouter } from '../router'
+import { DRAFT_QUESTION_KEY, type DraftQuestion } from '../app/tabbedPage'
 import System from './system.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -51,6 +52,7 @@ mocks.loadByTagName.mockImplementation(async (tag: string) => {
   if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {})
 })
 
+const draftQuestion = shallowRef<DraftQuestion | null>(null)
 let wrapper: ReturnType<typeof mount> | undefined
 afterEach(() => {
   wrapper?.unmount()
@@ -60,7 +62,7 @@ afterEach(() => {
 async function render(path: string) {
   const router = createAppRouter(path, { on: null })
   await router.push(path)
-  const view = mount(System, { global: { plugins: [router, PrimeVue] } })
+  const view = mount(System, { global: { plugins: [router, PrimeVue], provide: { [DRAFT_QUESTION_KEY as symbol]: draftQuestion } } })
   wrapper = view
   await flushPromises()
   return { router, view }
@@ -162,4 +164,21 @@ it('keeps a draft when only the query changes', async () => {
   expect(mocks.confirm).not.toHaveBeenCalled()
   expect(view.get('test-work-admin').element).toBe(admin)
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+it('asks its question about a draft before the person signs out', async () => {
+  const { view } = await render('/system/work')
+  expect(draftQuestion.value).toBeNull()
+  const element = view.get('test-work-admin').element
+  childEvent(element, 'dirty-change', { dirty: true })
+
+  mocks.confirm.mockResolvedValueOnce(false)
+  expect(await draftQuestion.value!()).toBe(false)
+  expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ header: 'Discard unsaved changes?' }))
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+
+  mocks.confirm.mockResolvedValueOnce(true)
+  expect(await draftQuestion.value!()).toBe(true)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+  expect(draftQuestion.value).toBeNull()
 })

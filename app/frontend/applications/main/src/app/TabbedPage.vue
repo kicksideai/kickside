@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { shallowRef, computed, defineAsyncComponent, onUnmounted, watch, type Component } from 'vue'
+import { shallowRef, computed, defineAsyncComponent, inject, onUnmounted, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import Tab from 'primevue/tab'
@@ -10,7 +10,7 @@ import { useHost } from '../composables/useWippy'
 import { hasRenderer, loadRenderer } from '../composables/useSurfaces'
 import WcSurface from './WcSurface.vue'
 import { useSurfaceActivity } from './surfaceActivity'
-import type { TabDef } from './tabbedPage'
+import { DRAFT_QUESTION_KEY, type TabDef } from './tabbedPage'
 
 // A page of tabs that modules declare in the registry: the header, the tab strip,
 // the address of each tab and the question before a draft is lost. A tab renders
@@ -98,8 +98,7 @@ function keepsDraft(to: string, from: string) {
 }
 
 let confirming = false
-const stopGuard = router.beforeEach(async (to, from) => {
-  if (!surfaceActive.value || !dirty.value || keepsDraft(to.path, from.path)) return
+async function confirmDiscard() {
   if (confirming) return false
   confirming = true
   try {
@@ -114,6 +113,15 @@ const stopGuard = router.beforeEach(async (to, from) => {
   } finally {
     confirming = false
   }
+}
+async function discardBeforeSignOut() {
+  const discard = await confirmDiscard()
+  if (discard) dirty.value = false
+  return discard
+}
+
+const stopGuard = router.beforeEach((to, from) => {
+  if (surfaceActive.value && dirty.value && !keepsDraft(to.path, from.path)) return confirmDiscard()
 })
 const stopAfterNavigation = router.afterEach((to, from, failure) => {
   if (failure || keepsDraft(to.path, from.path)) return
@@ -127,7 +135,14 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
   event.returnValue = true
 }
 
+const draftQuestion = inject(DRAFT_QUESTION_KEY, null)
+function leaveQuestion() {
+  if (draftQuestion?.value === discardBeforeSignOut) draftQuestion.value = null
+}
+
 watch(() => surfaceActive.value && dirty.value, warn => {
+  if (!warn) leaveQuestion()
+  else if (draftQuestion) draftQuestion.value = discardBeforeSignOut
   if (warn) window.addEventListener('beforeunload', warnBeforeUnload)
   else window.removeEventListener('beforeunload', warnBeforeUnload)
 }, { flush: 'sync' })
@@ -158,6 +173,7 @@ watch([active, navTabs, surfaceActive], () => {
 onUnmounted(() => {
   stopGuard()
   stopAfterNavigation()
+  leaveQuestion()
   window.removeEventListener('beforeunload', warnBeforeUnload)
 })
 </script>

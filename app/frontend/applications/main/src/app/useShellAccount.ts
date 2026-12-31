@@ -10,6 +10,8 @@ export interface AccountItem {
   label: string
   icon: string
   component_tag: string
+  /** The same entry is a tab of the Profile page. */
+  tab?: boolean
 }
 
 export function useShellAccount(
@@ -17,6 +19,7 @@ export function useShellAccount(
   host: ReturnType<typeof useHost>,
   instance: ReturnType<typeof useWippy>,
   navigate: (path: string) => unknown,
+  mayLeave: () => Promise<boolean>,
 ) {
   const currentUser = ref<{ id: string; email: string; full_name: string } | null>(null)
   const popupItems = ref<AccountItem[]>([])
@@ -26,7 +29,7 @@ export function useShellAccount(
   // tabs leave the menu; entries that only have a popup stay.
   const hasProfilePage = computed(() => !!accountTabs.value?.some(tab => tab.component_tag === PROFILE_TAG))
   const accountItems = computed(() => hasProfilePage.value
-    ? popupItems.value.filter(item => !accountTabs.value?.some(tab => tab.key === item.key))
+    ? popupItems.value.filter(item => !item.tab)
     : popupItems.value)
   const profileWcOpen = ref(false)
   const profileWcHost = ref<HTMLElement | null>(null)
@@ -129,6 +132,7 @@ export function useShellAccount(
   }
 
   async function logout() {
+    if (!await mayLeave()) return
     try {
       await api.post('/api/v1/user/logout')
     } catch (error: unknown) {

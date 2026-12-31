@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useShellAccount } from './useShellAccount'
 
-function setup(post: () => Promise<unknown>, loadByTagName: (tag: string) => Promise<void> = vi.fn(async () => {})) {
+function setup(post: () => Promise<unknown>, loadByTagName: (tag: string) => Promise<void> = vi.fn(async () => {}), mayLeave = async () => true) {
   const order: string[] = []
   const api = {
     get: vi.fn(async () => ({ data: { success: true, user: { id: 'u1', email: 'a@b.com', full_name: 'A B' } } })),
@@ -16,7 +16,7 @@ function setup(post: () => Promise<unknown>, loadByTagName: (tag: string) => Pro
   }
   const instance = { loadByTagName }
   const navigate = vi.fn()
-  const account = useShellAccount(api as never, host as never, instance as never, navigate)
+  const account = useShellAccount(api as never, host as never, instance as never, navigate, mayLeave)
   return { account, api, host, instance, navigate, order }
 }
 
@@ -27,6 +27,12 @@ describe('Sign out', () => {
     expect(api.post).toHaveBeenCalledWith('/api/v1/user/logout')
     expect(order).toEqual(['post', 'host.logout'])
     expect(host.toast).not.toHaveBeenCalled()
+  })
+
+  it('keeps the session when the person keeps a draft', async () => {
+    const { account, order } = setup(async () => ({ data: { success: true } }), undefined, async () => false)
+    await account.logout()
+    expect(order).toEqual([])
   })
 
   it('tells the person and still signs out locally when revocation fails', async () => {
@@ -50,7 +56,8 @@ describe('Account menu', () => {
   const tab = (key: string, component_tag: string) => ({ ...popup(key, component_tag), render: 'component' })
   const LINKS = 'kickside-identity-links'
   const TRANSFER = 'kickside-transfer'
-  const both = [popup('linked-accounts', LINKS), popup('export-import', TRANSFER)]
+  const withTab = (key: string, component_tag: string) => ({ ...popup(key, component_tag), tab: true })
+  const both = [withTab('linked-accounts', LINKS), withTab('export-import', TRANSFER)]
 
   async function menu(answer: object) {
     const context = setup(async () => ({}))
@@ -72,8 +79,13 @@ describe('Account menu', () => {
     },
     {
       name: 'a module only has a popup',
-      answer: { items: both, tabs: [tab('details', 'kickside-profile'), tab('linked-accounts', LINKS)] },
+      answer: { items: [both[0], popup('export-import', TRANSFER)], tabs: [tab('details', 'kickside-profile'), tab('linked-accounts', LINKS)] },
       entries: ['export-import'], page: true,
+    },
+    {
+      name: 'a popup of another module has the key of a tab',
+      answer: { items: [popup('details', 'other-details')], tabs: [tab('details', 'kickside-profile')] },
+      entries: ['details'], page: true,
     },
     {
       name: 'the users module has no Details tab',
@@ -98,7 +110,8 @@ describe('Account menu', () => {
     await account.loadAccountItems()
     expect(account.accountError.value).toBe('')
     expect(account.accountTabs.value).toHaveLength(1)
-    expect(account.accountItems.value).toHaveLength(2)
+    expect(account.accountItems.value).toEqual([])
+    expect(account.accountTabs.value?.[0].key).toBe('details')
   })
 })
 

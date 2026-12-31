@@ -375,15 +375,15 @@ question with the System page (`app/TabbedPage.vue`). A module adds a tab with a
 ```
 
 `GET /api/v1/account/items` returns entries with `tab_tag` as `tabs` and entries
-with `component_tag` as `items`. An item that is also a tab stays out of the
-account menu; an item without a tab opens from the menu as a popup.
+with `component_tag` as `items`; the item of an entry with both has `tab: true`
+and stays out of the account menu. Any other item opens from the menu as a popup.
 
 The component is a normal `view.component` and declares `base-path` and `route`
 in its props. With `base-path` it fills the page; without it it draws its own
 dialog and emits `close`. `/profile` opens the first tab, and
 `/profile/<key>/<more>` reaches the component as `route`. A component with
 unsaved input emits `dirty-change` with `{ dirty }`, and the page asks before it
-leaves. A module that supports only versions with the Profile page leaves out
+leaves and before the person signs out. A module that supports only versions with the Profile page leaves out
 `component_tag` and needs no dialog.
 
 ## Custom Settings Components
