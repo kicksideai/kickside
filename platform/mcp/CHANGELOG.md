@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.34](https://github.com/kicksideai/kickside/compare/mcp-v0.2.33...mcp-v0.2.34) (2026-12-31)
+
+
+### Bug Fixes
+
+* **security:** apply permission changes live without ending sign-ins ([#1683](https://github.com/kicksideai/kickside/issues/1683)) ([dfc5afd](https://github.com/kicksideai/kickside/commit/dfc5afd84c30dbfb806c3c3f1b3f39cc34547454))
+
 ## [0.2.33](https://github.com/kicksideai/kickside/compare/mcp-v0.2.32...mcp-v0.2.33) (2026-12-30)
 
 
