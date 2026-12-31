@@ -137,15 +137,23 @@ export async function exportRun(id: string, runId: string): Promise<unknown> {
 // node.input, …), the branch discriminator (result.success / result.error), when it was
 // written, and its decoded content. JSON content arrives as a string and is parsed so
 // callers read a value, not raw text.
-// The data rows a node produced within a run, ordered oldest-first. def_node_id maps to
+// Every data row a node produced within a run, ordered oldest-first. def_node_id maps to
 // the definition node the canvas keys on. Feeds edge assist the upstream node's real
 // output and the run inspector its per-node I/O, error and timing. Decoding lives in
 // run-detail so the mapping is unit-tested without this module's proxy dependency.
 export async function getRunNodeData(id: string, runId: string, defNodeId: string): Promise<RunNodeDataRow[]> {
   if (!id || !runId || !defNodeId) return []
-  const data = await get(`/api/v1/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}/nodes/${encodeURIComponent(defNodeId)}/data`)
-  const rows = Array.isArray(data.data) ? (data.data as Record<string, unknown>[]) : []
-  return decodeRunNodeRows(rows)
+  const path = `/api/v1/workflows/${encodeURIComponent(id)}/runs/${encodeURIComponent(runId)}/nodes/${encodeURIComponent(defNodeId)}/data`
+  const rows: Record<string, unknown>[] = []
+  let offset = 0
+  while (true) {
+    const page = await get(offset ? `${path}?offset=${offset}` : path)
+    if (Array.isArray(page.data)) rows.push(...(page.data as Record<string, unknown>[]))
+    if (page.next_offset == null) return decodeRunNodeRows(rows)
+    const next = Number(page.next_offset)
+    if (!Number.isSafeInteger(next) || next <= offset) throw new Error('The server returns an invalid step data offset.')
+    offset = next
+  }
 }
 
 function asRunRow(r: Record<string, unknown>): RunRow {

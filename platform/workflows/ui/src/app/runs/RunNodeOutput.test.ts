@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { loadByTagName } from '@wippy-fe/proxy'
+import { api, loadByTagName } from '@wippy-fe/proxy'
 import RunNodeOutput from './RunNodeOutput.vue'
 import { getRunNodeData } from '../api/api'
 import type { RunRow } from '../api/api'
@@ -126,4 +126,14 @@ it('keeps the data of the open step when the read of an earlier step fails late'
   await flushPromises()
   expect(wrapper!.text()).toContain('kept')
   expect(wrapper!.text()).not.toContain('Couldn’t load')
+})
+
+it('asks for no tool titles when the step data arrives after the panel closes', async () => {
+  let answer!: (rows: Awaited<ReturnType<typeof getRunNodeData>>) => void
+  vi.mocked(getRunNodeData).mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  await open(run(), node('flow'))
+  wrapper!.unmount()
+  answer([{ data_id: 'd1', node_id: 'n1', type: 'agent.action', content: { tool_calls: [{ name: 'data', registry_id: 'test:data' }] } }])
+  await flushPromises()
+  expect(api.get).not.toHaveBeenCalled()
 })

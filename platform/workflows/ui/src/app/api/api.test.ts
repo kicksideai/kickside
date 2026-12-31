@@ -192,6 +192,19 @@ describe('workflow api client', () => {
     expect(rows[0].content).toEqual({ success: true, data_ids: ['target-input'], output: { passages: 'found' } })
   })
 
+  it('reads every page of a step\'s data, up to its newest output', async () => {
+    const row = (n: number) => ({ data_id: `d${n}`, node_id: 'step', type: 'node.output', content: `output ${n}` })
+    get.mockResolvedValueOnce({ data: { success: true, data: Array.from({ length: 100 }, (_, n) => row(n)), next_offset: 100 } })
+    get.mockResolvedValueOnce({ data: { success: true, data: [row(100)] } })
+    const rows = await getRunNodeData('wf-3', 'run', 'agent')
+    expect(rows).toHaveLength(101)
+    expect(rows[100].content).toBe('output 100')
+    expect(get.mock.calls.map(([url]) => url)).toEqual([
+      '/api/v1/workflows/wf-3/runs/run/nodes/agent/data',
+      '/api/v1/workflows/wf-3/runs/run/nodes/agent/data?offset=100',
+    ])
+  })
+
   it('lists published versions newest-first and drops any version-0 row', async () => {
     get.mockResolvedValueOnce({
       data: {

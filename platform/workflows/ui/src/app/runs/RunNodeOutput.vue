@@ -7,7 +7,7 @@ import Tag from 'primevue/tag'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
 import Tabs from 'primevue/tabs'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { api, host, loadByTagName } from '@wippy-fe/proxy'
 import type { RunNodeHeader, RunRow } from '../api/api'
@@ -109,6 +109,7 @@ async function load() {
   }
 }
 watch([() => props.run.run_id, () => props.node?.id, () => props.nodeStatus], load, { immediate: true })
+onBeforeUnmount(() => { loadGeneration++ })
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => { /* no-op */ }) })
 
 const stepTitle = computed(() => humanTitle(props.node?.title, props.node?.ref) || 'Step')
