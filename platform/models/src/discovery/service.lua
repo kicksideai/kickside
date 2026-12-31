@@ -70,6 +70,17 @@ local function discovery_adapter(provider_id: string): any?
     }
 end
 
+-- Discovery stores with a card the provider and profile it routes the card to, and names
+-- the card after the profile and the model. A card that calls anything else was changed.
+local function route_changed(card: any, provider_model: string): boolean
+    local metadata = card.metadata
+    if type(metadata) ~= "table" or metadata.discovery_profile_id == nil then return false end
+    local route = card.providers[1]
+    return card.provider_profile_id ~= metadata.discovery_profile_id
+        or route.id ~= metadata.discovery_provider
+        or route.provider_model ~= provider_model
+end
+
 function M.discover(profile_id: string): (any?, any?, any?)
     local profile, profile_err = models_repo.get_profile(profile_id)
     if profile_err then return nil, profile_err end
@@ -152,7 +163,11 @@ function M.discover(profile_id: string): (any?, any?, any?)
                 source = models_types.SOURCE_DISCOVERED,
                 metadata = metadata,
             }
-            local card, save_err = models_repo.upsert_card(card_input, nil, capabilities)
+            local inferred: any = capabilities
+            if existing and route_changed(existing, provider_model) then
+                card_input, inferred = { name = name, metadata = metadata }, nil
+            end
+            local card, save_err = models_repo.upsert_card(card_input, nil, inferred)
             if save_err then return nil, save_err end
             table.insert(saved, card)
         end
