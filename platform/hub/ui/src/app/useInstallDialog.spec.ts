@@ -451,6 +451,31 @@ describe('install dialog submits the plan Keeper made', () => {
     wrapper.unmount()
   })
 
+  it('offers no other version or migration policy while it installs and once it is done', async () => {
+    mockHub(keeperPlanner([]))
+    hub.listVersions.mockResolvedValue({ items: [{ version: '0.0.2' }, { version: '0.0.1' }] })
+    let refuse!: (error: unknown) => void
+    hub.install.mockImplementationOnce(() => new Promise((_resolve, reject) => { refuse = reject }))
+    const wrapper = mount(InstallDialog, {
+      props: { open: true, mode: 'install', component: ROOT, version: '0.0.1' },
+      global: { stubs: { NativeDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: true } },
+    })
+    const button = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)!
+    const choices = () => [wrapper.get('[role="combobox"][aria-label="Version"]'), button('Pin 0.0.1'), button('Track updates'),
+      wrapper.get('[role="combobox"][aria-label="Migration policy"]')].map(control => control.attributes('disabled') === undefined)
+    await vi.waitFor(() => expect(button('Review scan choice').attributes('disabled')).toBeUndefined())
+    await button('Review scan choice').trigger('click')
+    await button('Skip scan').trigger('click')
+    expect(choices()).toEqual([true, true, true, true])
+    await button('Install').trigger('click')
+    await vi.waitFor(() => expect(hub.install).toHaveBeenCalledOnce())
+    expect(choices()).toEqual([false, false, false, false])
+    refuse(new KeeperHubError('SERVICES_STOPPED', 'Restart the application to complete it.', 500, { installed: true }))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Changes applied successfully.'))
+    expect(choices()).toEqual([false, false, false, false])
+    wrapper.unmount()
+  })
+
   it('tracks live step progress events and auto-refreshes plan on PLAN_OUTDATED during update', async () => {
     const hubHandlers: Array<(msg: unknown) => void> = []
     proxyOn.mockImplementationOnce((_topic: string, cb: (msg: unknown) => void) => {
