@@ -66,7 +66,7 @@ async function viewRun(width: number): Promise<Model> {
     props: { workflowId: `wf-panel-${++workflow}` },
     attachTo: document.body,
     shallow: true,
-    global: { stubs: { WorkflowCanvasView: false, Drawer: false, Portal: false, transition: false } },
+    global: { stubs: { WorkflowCanvasView: false, Drawer: false, Portal: false, teleport: false, transition: false } },
   })
   await flushPromises()
   const model = wrapper.findComponent(WorkflowCanvasView).props('model') as Model
@@ -117,6 +117,18 @@ describe.each([
     await leave()
     expect(panel().exists()).toBe(false)
   })
+})
+
+it('Escape on a selected step leaves the keyboard with the canvas', async () => {
+  const model = await viewRun(1440)
+  const root = wrapper.get<HTMLElement>('.wf-canvas-root').element
+  const step = root.appendChild(document.createElement('button'))
+  model.select('node', 'start')
+  step.focus()
+  await escape(step)
+  expect(document.activeElement).toBe(root)
+  await escape(document.activeElement!)
+  expect(panel().exists()).toBe(false)
 })
 
 it('a press beside the panel on a phone closes it with a step selected', async () => {

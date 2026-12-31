@@ -94,7 +94,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       @remove="model.removeEdge"
     />
 
-    <RunsPanel v-if="model.runsOpen" :rows="model.runRows" :loading="model.runsLoading" :error="model.runsError" @select="model.viewRun" @close="model.closeRuns" />
+    <RunsPanel v-if="model.runsOpen" :rows="model.runRows" :loading="model.runsLoading" :error="model.runsError" @select="(row) => { model.closeRuns(); model.viewRun(row) }" @close="model.closeRuns" />
     <RunWithInputDialog
       v-if="model.simOpen"
       :schema="model.startInputSchema"

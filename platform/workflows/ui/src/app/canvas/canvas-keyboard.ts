@@ -110,7 +110,12 @@ export function useCanvasKeyboard(ctx: KeyboardCtx) {
     else if (action === 'zoom-selection') { if (zoomSelection && hasSelection.value) { consume(e); zoomSelection() } }
     else if (action === 'escape') {
       if (dismissOpenMenu?.()) { consume(e) }
-      else if (hasSelection.value) { consume(e); clearSelection() }
+      else if (hasSelection.value) {
+        consume(e)
+        clearSelection()
+        // The canvas drops focus from a deselected step; the canvas root keeps the keyboard.
+        rootEl.value?.focus({ preventScroll: true })
+      }
       else if (leaveInspectorLevel?.()) { consume(e) }
     }
   }
