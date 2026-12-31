@@ -181,7 +181,7 @@ describe('the data of the selected step of a test run', () => {
     nodes: [{ engine_node_id: 'n-1', def_node_id: 'work', type: 'func', status, title: 'Work' }],
   }) as unknown as Awaited<ReturnType<typeof getRun>>
   type Rows = Awaited<ReturnType<typeof getRunNodeData>>
-  const output = (text: string) => [{ type: 'node.result', content: { output: { text } } }] as unknown as Rows
+  const output = (text: string) => [{ type: 'node.output', content: { text } }] as unknown as Rows
   const refresh = async () => {
     for (const [topic, handler] of vi.mocked(on).mock.calls) if (topic === '@reconnect') (handler as () => void)()
     await flushPromises()
