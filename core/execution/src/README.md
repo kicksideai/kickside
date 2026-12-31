@@ -29,9 +29,9 @@ deletion transactions. Changes to a person's roles and to the policies of a role
 module leave them unchanged.
 Deletion retains generation tombstones. Normal logout-all remains independent of
 durable MCP credentials. Resolution of a workload or of a credential with an authority
-snapshot passes the optional `authority_only` hint: Users then leaves the signed-in
-baseline role out for a bot account. Status, memberships and policies are resolved live
-with and without it.
+snapshot passes the optional `authority_only` hint. In a deferred resolution of a bot
+principal, Users then leaves the signed-in baseline role out. Status, memberships and
+policies are resolved live with and without it.
 No runtime-private session record is rewritten.
 
 `execution_identity.authorize(identity, opts)` validates a declared principal through
