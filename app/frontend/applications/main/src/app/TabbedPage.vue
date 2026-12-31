@@ -64,9 +64,15 @@ const location = computed<{ path: string; tab: string }>(previous =>
     ? { path: route.path, tab: String(route.params.tab || '') }
     : previous ?? { path: props.basePath, tab: '' })
 const requestedTab = computed(() => location.value.tab)
-const activeTab = computed(() => requestedTab.value
-  ? navTabs.value.find(t => t.key === requestedTab.value)
-  : navTabs.value[0])
+// An address without a tab opens the first one. That tab stays selected while it exists,
+// also when a module puts another one before it.
+const selection = computed<{ path: string; tab?: TabDef }>(previous => {
+  const { path, tab: requested } = location.value
+  const key = requested || (previous?.path === path ? previous.tab?.key : undefined)
+  const tab = navTabs.value.find(t => t.key === key)
+  return { path, tab: requested ? tab : tab ?? navTabs.value[0] }
+})
+const activeTab = computed(() => selection.value.tab)
 const active = computed(() => activeTab.value?.key ?? '')
 const unavailableTab = computed(() => props.tabs !== null && !!requestedTab.value && !activeTab.value)
 const activeTag = computed(() =>

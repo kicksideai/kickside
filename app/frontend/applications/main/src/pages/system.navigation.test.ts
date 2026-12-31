@@ -36,7 +36,7 @@ vi.mock('@wippy-fe/router', async () => {
   }
 })
 vi.mock('../composables/useWippy', () => ({
-  useApi: () => ({ get: async () => ({ data: { success: true, tabs: mocks.tabs } }) }),
+  useApi: () => ({ get: async () => ({ data: { success: true, tabs: [...mocks.tabs] } }) }),
   useHost: () => ({ confirm: mocks.confirm }),
   useWippy: () => ({ loadByTagName: mocks.loadByTagName }),
 }))
@@ -162,6 +162,22 @@ it('keeps a draft when only the query changes', async () => {
   await router.push('/system')
   await flushPromises()
   expect(mocks.confirm).not.toHaveBeenCalled()
+  expect(view.get('test-work-admin').element).toBe(admin)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+it('keeps the selected tab and its draft at /system when a new tab comes before it', async () => {
+  const { view } = await render('/system')
+  const admin = view.get('test-work-admin').element
+  childEvent(admin, 'dirty-change', { dirty: true })
+  mocks.tabs.unshift({ key: 'overview', label: 'Overview', render: 'component', component_tag: 'test-overview' })
+  try {
+    window.dispatchEvent(new CustomEvent('kickside:registry-changed'))
+    await vi.waitFor(() => expect(view.findAll('[role=tab]').map(item => item.text())).toEqual(['Overview', 'Work', 'Catalogs']))
+  } finally {
+    mocks.tabs.shift()
+  }
+  expect(view.get('[aria-selected=true]').text()).toBe('Work')
   expect(view.get('test-work-admin').element).toBe(admin)
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
 })

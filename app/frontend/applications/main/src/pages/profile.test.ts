@@ -157,6 +157,37 @@ it('keeps a draft when the tabs are read again', async () => {
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
 })
 
+it('keeps the selected tab and its draft at /profile when a new tab comes before it', async () => {
+  const { router, view } = await render('/profile')
+  const details = view.get('test-details').element
+  send(details, 'dirty-change', { dirty: true })
+  tabs.value = [tab('overview', 'Overview', 5), ...TABS]
+  await flushPromises()
+  expect(view.findAll('[role=tab]').map(item => item.text())).toEqual(['Overview', 'Details', 'Linked accounts'])
+  expect(view.get('[aria-selected=true]').text()).toBe('Details')
+  expect(view.get('test-details').element).toBe(details)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+
+  await router.push('/profile?source=menu')
+  await flushPromises()
+  expect(view.get('test-details').element).toBe(details)
+  expect(mocks.confirm).not.toHaveBeenCalled()
+})
+
+it('opens the first tab at /profile again when the selected one is gone', async () => {
+  const { view } = await render('/profile')
+  tabs.value = [tab('linked-accounts', 'Linked accounts', 40)]
+  await flushPromises()
+  expect(view.get('[aria-selected=true]').text()).toBe('Linked accounts')
+})
+
+it('opens the first tab when the person goes from another tab to /profile', async () => {
+  const { router, view } = await render('/profile/linked-accounts')
+  await router.push('/profile')
+  await flushPromises()
+  expect(view.get('[aria-selected=true]').text()).toBe('Details')
+})
+
 it('keeps its tab while another page is in front', async () => {
   const { router, view } = await render('/profile/linked-accounts')
   const element = view.get('test-linked-accounts').element
