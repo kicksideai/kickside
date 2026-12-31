@@ -67,6 +67,31 @@ local function define_tests()
             test.is_nil((routes :: Map)[steps.Tick])
         end)
 
+        test.it("names the caller's places by the rule that accepts the answer", function()
+            local me = assert(security.actor()):id()
+            local function behind(person: string): Map
+                return { actor_meta = { execution_identity = { authorized_by = { kind = "user", id = person } } } }
+            end
+            local arm = { get = function(): (any, any)
+                return { meta = { answer_route = "/answers/{dataflow_id}/{signal_id}" } }, nil
+            end }
+            for _, case in ipairs({
+                { name = "starter", actor_id = me, link = true },
+                { name = "human behind a bot", actor_id = "bot", actor_context = behind(me), link = true },
+                { name = "human behind a bot, stored as text", actor_id = "bot", actor_context = json.encode(behind(me)), link = true },
+                { name = "another reader", actor_id = "bot", actor_context = behind("someone"), link = false },
+                { name = "assignee", actor_id = "bot", assignee = me, link = true },
+                { name = "starter of a step assigned to another", actor_id = me, assignee = "someone", link = false },
+            }) do
+                local routes, err = wait_answers.routes_for_caller(
+                    { dataflow_id = "df-1", actor_id = case.actor_id, actor_context = case.actor_context },
+                    { { node_id = "n-1", status = "waiting",
+                        config = { arm_id = "app:arm", block_config = { assignee = case.assignee } } } }, arm)
+                test.is_nil(err)
+                test.eq((routes :: Map)["n-1"] == "/answers/df-1/n-1", case.link, case.name)
+            end
+        end)
+
         test.it("names nothing for a run that waits nowhere", function()
             local routes, err = wait_answers.routes(uuid.v4())
             test.is_nil(err)

@@ -14,8 +14,9 @@ entries:
     kind: library.lua
     meta: { comment: "Which waiting steps of a run a person ends, and the app route where they answer (meta.answer_route of the step's arm)." }
     source: file://wait_answers.lua
-    modules: [registry, funcs]
+    modules: [registry, funcs, security]
     imports: &wait_answers_imports
+      review_signal: kickside.blocks:review_signal
       node_reader: userspace.dataflow.persist:node_reader
       consts: userspace.dataflow:consts
 
@@ -37,8 +38,9 @@ entries:
     kind: library.lua
     meta: { comment: "One run's state (status, timing, result, steps with reasons) for the chat card and its text form for the agent." }
     source: file://run_state.lua
-    modules: [json, security, registry]
+    modules: [json, security]
     imports:
+      wait_answers: kickside.workflows.runs:wait_answers
       types: kickside.workflows:types
       store: kickside.workflows.store:store
       workflow_repo: kickside.workflows.repo:repo
@@ -245,7 +247,7 @@ entries:
     security:
       policies:
         - kickside.workflows.security:maintenance_db
-    modules: [registry, funcs]
+    modules: [registry, funcs, security]
     imports: *wait_answers_imports
 
   - name: maintenance_completion_output

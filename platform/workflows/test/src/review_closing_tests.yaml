@@ -24,10 +24,20 @@ entries:
       inbox_resolve: kickside.inbox:inbox_resolve
       maintenance: kickside.workflows.runs:maintenance
       client: userspace.dataflow:client
+      run_state: kickside.workflows.runs:run_state
+      runs_debug: kickside.workflows.runs:runs_debug
+      resume_decision: kickside.inbox:resume_decision_lib
   - name: review_closing_exercise
     kind: function.lua
     source: file://review_closing_test.lua
     method: exercise
+    meta: {type: test_helper, private: true}
+    modules: [uuid, security, funcs, json, time, sql]
+    imports: *imports
+  - name: review_closing_reader
+    kind: function.lua
+    source: file://review_closing_test.lua
+    method: read_as_caller
     meta: {type: test_helper, private: true}
     modules: [uuid, security, funcs, json, time, sql]
     imports: *imports

@@ -336,6 +336,17 @@ local function define_tests()
             test.eq((before_identity.authorized_by :: Map).id, authorizer_id)
             local before_json = json.encode(before_identity)
 
+            local reader_id = "await-reader-" .. uuid_v4()
+            for _, person in ipairs({ authorizer_id, reader_id }) do
+                change_component_access(bot_id, id, "workflow_component_grant", person, "user")
+            end
+            local answered_at = "/answers/" .. dataflow_id .. "/" .. tostring(signal.signal_id)
+            for person, link in pairs({ [authorizer_id] = answered_at, [bot_id] = answered_at, [reader_id] = "" }) do
+                local in_state, in_detail = sc.answer_links(person, launched :: Map, id)
+                test.eq(in_state or "", link, person)
+                test.eq(in_detail or "", link, person)
+            end
+
             local payload: Map = { outcome = "continue", delegated = true }
             apply_policies(function(changes: any)
                 changes:delete(delegation_policy_id)

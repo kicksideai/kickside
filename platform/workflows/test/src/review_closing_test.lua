@@ -20,6 +20,9 @@ local inbox_reader = require("inbox_reader")
 local inbox_resolve = require("inbox_resolve")
 local maintenance = require("maintenance")
 local client = require("client")
+local run_state = require("run_state")
+local runs_debug = require("runs_debug")
+local resume_decision = require("resume_decision")
 
 type Map = { [string]: any }
 
@@ -267,12 +270,68 @@ function CASES.parked_capacity(): ()
     for _, run in ipairs(parked) do cancel(run) end
 end
 
+-- The links the caller reads for the run's review, in the run's state and in its detail, and
+-- the refusal of an answer the caller gives with the ids of the review.
+local function read_as_caller(args: Map): Map
+    local state, state_err = run_state.read(args.dataflow_id)
+    test.is_nil(state_err, tostring(state_err))
+    local detail, detail_err = runs_debug.debug_detail(args.workflow_id, args.run_id)
+    test.is_nil(detail_err, tostring(detail_err))
+    local out: Map = {}
+    for _, step in ipairs(state.steps) do
+        if step.status == "waiting" then out.waiting, out.state = true, step.answer_route end
+    end
+    for _, node in ipairs(detail.nodes) do
+        if node.status == "waiting" then out.detail = node.answer_route end
+    end
+    if args.answer then
+        local _, refusal = resume_decision.resume({ action = "approve",
+            item = { metadata = { dataflow_id = args.dataflow_id, signal_id = args.signal_id } } })
+        out.refusal = tostring(refusal)
+    end
+    return out
+end
+
+function CASES.answer(): ()
+    local run = start_run({ prompt = "Approve?" })
+    local item = review_item(run.run_id, is_pending)
+    wait_dataflow_status(run.dataflow_id, "waiting")
+    local workflow_id = query("SELECT workflow_id FROM workflow_runs WHERE run_id=$1", { run.run_id })[1].workflow_id
+    local ids: Map = { workflow_id = workflow_id, run_id = run.run_id, dataflow_id = run.dataflow_id,
+        signal_id = item.metadata.signal_id }
+    local link = "/inbox/workflow-decision:" .. run.dataflow_id .. ":" .. item.metadata.signal_id
+    local own = read_as_caller(ids)
+    test.eq(own.state, link)
+    test.eq(own.detail, link)
+
+    local reader = "review-reader-" .. uuid.v4()
+    local service = assert(component.get_service())
+    local granted, grant_err = service:grant_subtree({ root_component_id = workflow_id,
+        subject = { subject_id = reader, subject_type = "user" }, access_mask = component.ACCESS.READ })
+    test.is_nil(grant_err, tostring(grant_err))
+    test.is_true(granted.success)
+    ids.answer = true
+    local other, other_err = funcs.new():with_actor(assert(security.new_actor(reader, {})))
+        :with_scope(assert(security.scope())):call("app:review_closing_reader", ids)
+    test.is_nil(other_err, tostring(other_err))
+    test.is_true(other.waiting)
+    test.is_nil(other.state)
+    test.is_nil(other.detail)
+    test.contains(other.refusal, "review signal access denied")
+
+    local approved, approve_err = inbox_resolve.apply(item.id, "approve")
+    test.is_nil(approve_err, tostring(approve_err))
+    test.eq(approved.status, "approved")
+    wait_dataflow_status(run.dataflow_id, "completed")
+end
+
 local function exercise(args: { case: string }): ()
     local case = assert(CASES[args.case], "unknown case " .. args.case)
     case()
 end
 
 local TITLES = {
+    { case = "answer", title = "links and accepts the person who answers a review, and refuses another reader" },
     { case = "timeout", title = "closes a review that times out and says so" },
     { case = "cancel", title = "closes the review of a cancelled run and says so" },
     { case = "failure", title = "closes the review of a failed run and says so" },
@@ -281,7 +340,7 @@ local TITLES = {
     { case = "parked_capacity", title = "keeps delivering past 25 unanswered review cards on one automation trigger" },
 }
 
-return { exercise = exercise, run = test.run_cases(function()
+return { exercise = exercise, read_as_caller = read_as_caller, run = test.run_cases(function()
     test.describe("Inbox review of an ended run", function()
         for _, row in ipairs(TITLES) do
             test.it(row.title, function()

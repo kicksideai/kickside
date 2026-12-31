@@ -170,6 +170,24 @@ local function new(deps: any): Map
         }
     end
 
+    -- answer_links(actor_id, launched, workflow_id) -> the answer link of the run's one waiting
+    -- step as this person reads it in the run's state and in the run's detail.
+    local function answer_links(actor_id: string, launched: Map, workflow_id: string): (string?, string?)
+        local state, state_err = call_as(actor_id, { op = "run_state", dataflow_id = launched.dataflow_id })
+        test.is_nil(state_err)
+        test.is_true(state.success, tostring(state.error))
+        local detail, detail_err = call_as(actor_id, { op = "run_detail", workflow_id = workflow_id, run_id = launched.run_id })
+        test.is_nil(detail_err)
+        test.is_true(detail.success, tostring(detail.error))
+        local function link_of(steps: { Map }): string?
+            for _, step in ipairs(steps) do
+                if step.status == "waiting" then return step.answer_route end
+            end
+            error("no step of the run waits")
+        end
+        return link_of(state.state.steps), link_of(detail.nodes)
+    end
+
     local function launch_as(actor_id: string, workflow_id: string, input: any, mode: string?, actor_meta: any?): (any, any)
         local launched, launch_err = call_as(actor_id, {
             op = "launch", workflow_id = workflow_id, input = input, mode = mode,
@@ -358,6 +376,7 @@ local function new(deps: any): Map
         suite_scope = suite_scope,
         call_as = call_as,
         actor_client = actor_client,
+        answer_links = answer_links,
         launch_as = launch_as,
         launch = launch,
         simulate = simulate,

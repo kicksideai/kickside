@@ -34,7 +34,7 @@ local function all(query: any): (any?, error?)
     return type(rows) == "table" and rows or {}, nil
 end
 
-local function engine_snapshot(run: Map, has_engine: boolean?): (Map?, error?, any?, boolean)
+local function engine_snapshot(run: Map, has_engine: boolean?): (Map?, error?, any?, boolean, Map?)
     if not has_engine then return nil, nil, nil, false end
     local dataflow_id = tostring(run.dataflow_id)
     local flow, flow_err = I.dataflow_get(dataflow_id)
@@ -45,6 +45,8 @@ local function engine_snapshot(run: Map, has_engine: boolean?): (Map?, error?, a
     if not nodes_query then return nil, errors.new({ kind = errors.INTERNAL, message = "node reader unavailable" }), nil, false end
     local nodes, nerr = all(nodes_query:fetch_options({ config = true, metadata = true }))
     if nerr then return nil, nerr, nil, false end
+    local answers, answers_err = wait_answers.routes_for_caller(flow :: Map, nodes, I.registry)
+    if answers_err then return nil, answers_err, nil, false end
     local data_query = I.data_reader().with_dataflow(dataflow_id):fetch_options({
         content = true, metadata = true, resolve_references = true,
     }):order_by("created_at", "ASC")
@@ -69,7 +71,7 @@ local function engine_snapshot(run: Map, has_engine: boolean?): (Map?, error?, a
     -- export on that same identity boundary even though generic Keeper detail has it.
     safe_flow.actor_id = nil
     safe_flow.actor_context = nil
-    return { dataflow = safe_flow, nodes = safe_copy(nodes), data = safe_copy(data) }, nil, input, error_routed
+    return { dataflow = safe_flow, nodes = safe_copy(nodes), data = safe_copy(data) }, nil, input, error_routed, answers
 end
 
 local function execution_identity(run: Map, snapshot: any): Map?
@@ -102,7 +104,7 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         end
         if days > 0 then run.step_data_retention_days = days end
     end
-    local snapshot, serr, input, error_routed = engine_snapshot(run :: Map, has_engine)
+    local snapshot, serr, input, error_routed, answers = engine_snapshot(run :: Map, has_engine)
     if serr then return nil, serr end
     local execution: Map = {
         dataflow_id = (run :: Map).dataflow_id,
@@ -143,7 +145,6 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
             end
         end
     end
-    local dataflow_id = tostring((run :: Map).dataflow_id or "")
     local nodes: { any } = {}
     for _, raw in ipairs(type(snapshot) == "table" and (((snapshot :: Map).nodes :: any) or {}) or {}) do
         local node = type(raw) == "table" and (raw :: Map) or {}
@@ -151,11 +152,6 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
         local node_id = tostring(node.node_id or "")
         local status = tostring(node.status or "")
         local started_at = status ~= "pending" and (input_at[node_id] or node.created_at) or nil
-        local route, route_err = nil, nil
-        if dataflow_id ~= "" then
-            route, route_err = wait_answers.route_for_node(node, dataflow_id, I.registry)
-            if route_err then return nil, route_err end
-        end
         nodes[#nodes + 1] = {
             engine_node_id = node.node_id,
             parent_engine_node_id = node.parent_node_id,
@@ -166,7 +162,7 @@ function M.debug_detail(workflow_id: any, run_id: any): (Map?, error?)
             created_at = node.created_at,
             updated_at = node.updated_at,
             started_at = started_at,
-            answer_route = route,
+            answer_route = answers and answers[node_id] or nil,
         }
     end
     return { run = run, execution = execution, nodes = nodes, snapshot = snapshot, input = input, error_routed = error_routed }, nil

@@ -6,8 +6,10 @@
 
 local registry = require("registry")
 local funcs = require("funcs")
+local security = require("security")
 local node_reader = require("node_reader")
 local consts = require("consts")
+local review_signal = require("review_signal")
 
 type Map = { [string]: any }
 
@@ -56,6 +58,23 @@ function M.route_for_node(node: Map, dataflow_id: string, reg: any?): (string?, 
     if err and errors.is(err, errors.PERMISSION_DENIED) then return nil, nil end
     if err then return nil, err end
     return route, nil
+end
+
+-- routes_for_caller(flow, nodes[, reg]) -> { [node_id] = app route } of the waiting nodes the
+-- caller answers. The rule that accepts an answer decides who that is.
+function M.routes_for_caller(flow: Map, nodes: { Map }, reg: any?): (Map?, error?)
+    local out: Map = {}
+    local actor = security.actor()
+    if not actor then return out, nil end
+    local caller_id = tostring(actor:id())
+    for _, node in ipairs(nodes) do
+        if review_signal.may_answer(flow, map(node.config).block_config, caller_id) then
+            local route, err = M.route_for_node(node, str(flow.dataflow_id), reg)
+            if err then return nil, err end
+            out[str(node.node_id)] = route
+        end
+    end
+    return out, nil
 end
 
 -- ended_by_person(arm_id) -> whether a person ends the waits this arm opens. An arm the

@@ -32,6 +32,16 @@ local function flow_authorizer_id(flow: any): string
     if authorizer and str(authorizer.kind) == "user" then return str(authorizer.id) end
     return ""
 end
+-- may_answer(flow, block_config, person_id) -> whether this person answers the wait: its
+-- assignee, or without one the actor of the Flow and the user who authorized that actor.
+function M.may_answer(flow: any, block_config: any, person_id: string): boolean
+    if person_id == "" then return false end
+    local block = type(block_config) == "table" and block_config or {}
+    local assignee = str(block.assignee)
+    if assignee ~= "" then return assignee == person_id end
+    if type(flow) ~= "table" then return false end
+    return str(flow.actor_id) == person_id or flow_authorizer_id(flow) == person_id
+end
 -- authorize(...) -> whether the reviewer may answer, an error, and whether the wait
 -- has ended for good. A wait that has not parked yet has not ended.
 function M.authorize(dataflow_id: string, signal_id: string, reviewer_id: string): (boolean?, any?, boolean?)
@@ -52,16 +62,7 @@ function M.authorize(dataflow_id: string, signal_id: string, reviewer_id: string
         local recorded_signal = str(config.signal_id) ~= "" and str(config.signal_id) or str(node.node_id)
         if recorded_signal == signal_id and node.type == "kickside.blocks:await"
             and config.arm_id == "kickside.inbox:arm_decision" then
-            local block = type(config.block_config) == "table" and config.block_config or {}
-            local assignee = str(block.assignee)
-            if assignee ~= "" then
-                authorized = assignee == reviewer_id
-            elseif type(flow) == "table" then
-                local actor_id = str(flow.actor_id)
-                local authorizer_id = flow_authorizer_id(flow)
-                authorized = (actor_id ~= "" and actor_id == reviewer_id)
-                    or (authorizer_id ~= "" and authorizer_id == reviewer_id)
-            end
+            authorized = M.may_answer(flow, config.block_config, reviewer_id)
             ended = ended or ENDED[str(node.status)] == true
         end
     end
