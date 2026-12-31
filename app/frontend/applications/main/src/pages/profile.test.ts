@@ -118,6 +118,44 @@ it('asks before a draft is lost and drops the draft once the person agrees', asy
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
 })
 
+it('keeps a draft when only the query changes', async () => {
+  const { router, view } = await render('/profile?source=menu')
+  const details = view.get('test-details').element
+  send(details, 'dirty-change', { dirty: true })
+  await router.push('/profile')
+  await flushPromises()
+  expect(mocks.confirm).not.toHaveBeenCalled()
+  expect(view.get('test-details').element).toBe(details)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+it('asks before Back and before a reload lose a draft', async () => {
+  const { router, view } = await render('/profile/linked-accounts')
+  await router.push('/profile/details')
+  await flushPromises()
+  const details = view.get('test-details').element
+  send(details, 'dirty-change', { dirty: true })
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+
+  mocks.confirm.mockResolvedValueOnce(false)
+  router.back()
+  await flushPromises()
+  expect(mocks.confirm).toHaveBeenCalledOnce()
+  expect(router.currentRoute.value.path).toBe('/profile/details')
+  expect(view.get('test-details').element).toBe(details)
+})
+
+it('keeps a draft when the tabs are read again', async () => {
+  const { view } = await render('/profile/details')
+  const details = view.get('test-details').element
+  send(details, 'dirty-change', { dirty: true })
+  tabs.value = [tab('details', 'Details', 10), tab('export-import', 'Export / Import', 50)]
+  await flushPromises()
+  expect(view.findAll('[role=tab]').map(item => item.text())).toEqual(['Details', 'Export / Import'])
+  expect(view.get('test-details').element).toBe(details)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
 it('keeps its tab while another page is in front', async () => {
   const { router, view } = await render('/profile/linked-accounts')
   const element = view.get('test-linked-accounts').element

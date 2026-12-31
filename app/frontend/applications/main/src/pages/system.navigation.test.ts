@@ -152,3 +152,14 @@ it.each([
   expect(admin.attributes('route')).toBe(next)
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
 })
+
+it('keeps a draft when only the query changes', async () => {
+  const { router, view } = await render('/system?source=menu')
+  const admin = view.get('test-work-admin').element
+  childEvent(admin, 'dirty-change', { dirty: true })
+  await router.push('/system')
+  await flushPromises()
+  expect(mocks.confirm).not.toHaveBeenCalled()
+  expect(view.get('test-work-admin').element).toBe(admin)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})

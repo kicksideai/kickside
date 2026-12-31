@@ -92,10 +92,14 @@ function entityPath(path: string) {
   return path.split('/').slice(0, 4).join('/')
 }
 
+// The tab and its record stay; only the query or the place inside the record changes.
+function keepsDraft(to: string, from: string) {
+  return to === from || (isInTab(to) && entityPath(to) === entityPath(from))
+}
+
 let confirming = false
 const stopGuard = router.beforeEach(async (to, from) => {
-  if (!surfaceActive.value || !dirty.value || to.path === from.path) return
-  if (isInTab(to.path) && entityPath(to.path) === entityPath(from.path)) return
+  if (!surfaceActive.value || !dirty.value || keepsDraft(to.path, from.path)) return
   if (confirming) return false
   confirming = true
   try {
@@ -112,11 +116,9 @@ const stopGuard = router.beforeEach(async (to, from) => {
   }
 })
 const stopAfterNavigation = router.afterEach((to, from, failure) => {
-  if (failure) return
-  const inTab = isInTab(to.path)
-  if (inTab && entityPath(to.path) === entityPath(from.path)) return
+  if (failure || keepsDraft(to.path, from.path)) return
   // The shell keeps the page mounted, so a new component replaces the one that holds the discarded draft.
-  if (!inTab && dirty.value) discarded.value++
+  if (!isInTab(to.path) && dirty.value) discarded.value++
   dirty.value = false
 })
 
