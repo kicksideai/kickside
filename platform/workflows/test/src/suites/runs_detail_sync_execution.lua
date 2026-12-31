@@ -414,6 +414,53 @@ local function define_tests()
             test.eq((result :: Map).passivated, true)
         end)
 
+        for _, status in ipairs({ "cancelled", "terminated" }) do
+            for title, execution in pairs({
+                ["another owner answers its caller"] = { success = true, pending = true, passivated = false },
+                ["its orchestrator loads the workflow"] = { success = false, pending = false, passivated = false,
+                    error = "Workflow failed" },
+            }) do
+                test.it("answers " .. status .. " for a run stopped before " .. title, function()
+                    local id = wid()
+                    publishable(id)
+                    local flows: Map = {}
+                    runs._client_new = function()
+                        return {
+                            create_workflow = function(_self: any, _commands: any, options: Map)
+                                flows[tostring(options.dataflow_id)] = "pending"
+                                return tostring(options.dataflow_id), nil
+                            end,
+                            get_status = function(_self: any, dataflow_id: string)
+                                if not flows[dataflow_id] then return nil, "Workflow not found" end
+                                return flows[dataflow_id], nil
+                            end,
+                            activate = function(_self: any, dataflow_id: string)
+                                return { dataflow_id = dataflow_id, terminal = false, generation = 1 }, nil
+                            end,
+                            release = function() error("unexpected asynchronous start") end,
+                            output = function() return {}, nil end,
+                            wait = function(_self: any, activation: any)
+                                flows[activation.dataflow_id] = status
+                                return execution, nil
+                            end,
+                        }, nil
+                    end
+                    runs._update_public_meta = function(_c, _p) end
+
+                    local result, err = runs.launch(id, { version = 1, input = {}, mode = "sync" })
+
+                    test.is_nil(err)
+                    test.eq((result :: Map).status, status)
+                    test.eq((result :: Map).success, false)
+                    test.eq((result :: Map).pending, false)
+                    test.eq((result :: Map).passivated, false)
+                    local run, run_err = runs.get_run(id, (result :: Map).run_id)
+                    test.is_nil(run_err)
+                    test.eq((run :: Map).status, status)
+                end)
+            end
+        end
+
 
 
     end)
