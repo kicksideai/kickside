@@ -179,6 +179,14 @@ local function held(id)
     return set
 end
 
+local function memberships(id)
+    local ids = {}
+    for _, row in ipairs(query("SELECT group_id FROM app_user_groups WHERE user_id=$1 ORDER BY group_id", {id})) do
+        ids[#ids + 1] = row.group_id
+    end
+    return table.concat(ids, ",")
+end
+
 return {run = test.run_cases(function()
     test.describe("live permission changes keep tokens and sign-ins", function()
         test.before_each(function()
@@ -341,13 +349,16 @@ return {run = test.run_cases(function()
         test.it("refuses to assign an unknown role and leaves the account as it is", function()
             local unknown = "app.security:continuity_unknown"
             for _, who in ipairs({member, administrator}) do
+                local before = memberships(who.id)
                 local assigned, err = groups.assign_user_to_group(who.id, unknown)
                 test.is_nil(assigned)
                 test.not_nil(err)
-                test.is_nil(held(who.id)[unknown])
+                test.eq(memberships(who.id), before)
             end
+            local before = memberships(member.id)
             local refused = request("PUT", "/api/users/" .. member.id .. "/groups", operator, {groups = {BASE, unknown}})
             test.eq(refused.status_code, 400, tostring(refused.body))
+            test.eq(memberships(member.id), before)
             both(NONE, "after the refusal")
         end)
 
