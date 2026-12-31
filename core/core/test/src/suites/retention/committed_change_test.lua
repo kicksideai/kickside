@@ -73,10 +73,14 @@ local function commit(args: table): (any, error?)
 end
 
 -- Runs the service process over the given threads; before_select stands at its wait.
+-- A pass publishes pending identity audits, whose own notifications are discarded first.
 local function serve(threads: { string }, before_select: (integer?, any) -> any): ()
     fixture.isolated_ids = threads
     fixture.with_mailbox(function(mailbox)
-        fixture.before_select = function(delay: integer?): any return before_select(delay, mailbox) end
+        fixture.before_select = function(delay: integer?): any
+            repeat until channel.select({mailbox:case_receive(), default = true}).default
+            return before_select(delay, mailbox)
+        end
         local _, err = service.main()
         test.is_nil(err, tostring(err))
     end)

@@ -21,11 +21,9 @@ end
 M.MILLISECOND, M.RFC3339, M.utc, M.parse = time.MILLISECOND, time.RFC3339, time.utc, time.parse
 M.new = native.new
 
--- Stands in for the running service's mailbox while run(mailbox) executes. Suites
--- share the test process, so messages queued before the registration are discarded.
+-- Stands in for the running service's mailbox while run(mailbox) executes.
 function M.with_mailbox(run: (any) -> ()): ()
     local mailbox = assert(process.listen(notifier.TOPIC))
-    repeat until channel.select({mailbox:case_receive(), default = true}).default
     assert(process.registry.register(notifier.NAME, nil, process.registry.CONSISTENT))
     local ok, failure = pcall(run, mailbox)
     process.registry.unregister(notifier.NAME, process.registry.CONSISTENT)
