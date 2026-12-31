@@ -15,9 +15,19 @@ type Map = { [string]: any }
 local TOOL = "kickside.automation.agent:recurring_tasks"
 local PORT = "kickside.automation.recurring.fixture:action"
 
-local function empty_settings_cache(): ()
+local SNAPSHOT = "snapshot-v2"
+
+local function settings_cached(): boolean
     local cache = assert(store.get("kickside.settings:cache"))
-    assert(cache:delete("snapshot-v2"))
+    local held = cache:has(SNAPSHOT)
+    cache:release()
+    return held == true
+end
+
+local function empty_settings_cache(): ()
+    if not settings_cached() then return end
+    local cache = assert(store.get("kickside.settings:cache"))
+    assert(cache:delete(SNAPSHOT))
     cache:release()
 end
 
@@ -41,6 +51,7 @@ return { run = test.run_cases(function()
     test.describe("automation commands while the Settings cache is empty", function()
         test.it("creates, edits, pauses and deletes a recurring task", function()
             local env = h.setup("cold_settings")
+            test.is_true(settings_cached(), "the installed fixture leaves the Settings snapshot cached")
             local function call(args: Map): (any, any) return env.caller:call(TOOL, args) end
             local created = completes("create", function(): (any, any)
                 return call({ action = "create", title = "Cold settings", schedule = { type = "interval", expression = "1h" },
