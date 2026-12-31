@@ -298,17 +298,17 @@ return {run = test.run_cases(function()
             test.it("keeps the sign-in and the token when " .. way.title
                 .. " gives a role and ends them when it takes the role away", function()
                 local _, role = new_role({SECOND})
-                local kept = {[member] = {BASE, TEAM}, [administrator] = {ADMIN}}
-                for who, roles in pairs(kept) do
-                    local wider = {table.unpack(roles)}
+                local kept = {{who = member, roles = {BASE, TEAM}}, {who = administrator, roles = {ADMIN}}}
+                for _, one in ipairs(kept) do
+                    local wider = {table.unpack(one.roles)}
                     wider[#wider + 1] = role
-                    way.apply(who, wider, role)
+                    way.apply(one.who, wider, role)
                 end
                 both({first = false, second = true, endpoint = false}, "after giving the role")
-                for who, roles in pairs(kept) do
-                    way.apply(who, roles, role)
-                    ended(who, "after taking the role")
-                    succeed(sign_in(who.id))
+                for _, one in ipairs(kept) do
+                    way.apply(one.who, one.roles, role)
+                    ended(one.who, "after taking the role")
+                    succeed(sign_in(one.who.id))
                 end
             end)
         end
