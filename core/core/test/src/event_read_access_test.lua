@@ -2292,6 +2292,9 @@ local function instrument_load(cursor_id: string, topics: LoadTopics): ()
         ]])
         insert_after(data, '                    -- Notices only schedule a read. Replies prove committed state.',
             '                    notices = notices + 1; noticed = true')
+        -- The offer is made among many waiting writers, and as many arrive after it.
+        hold(data, "if cohort and not cohort.wake_until then",
+            "if cohort and not cohort.wake_until and registered >= " .. LOAD_CALLERS // 2 .. " then")
         insert_after(data, '                        cohort.wake_leader, cohort.wake_until = writer.request_id, deadline',
             '                        wakes = wakes + 1; report("wake")')
         insert_after(data, '        add(request, now)', string.format([[
@@ -2567,7 +2570,7 @@ M.run_load = test.run_cases(function()
                     test.is_nil(slot_state(registration.job_id).dispatch_requested_at)
                 else
                     seen.follow(function(): boolean
-                        test.is_true(seen.last.reads < 2 or seen.last.wakes > 0, "a read offers the wake to a writer")
+                        test.is_true(seen.last.reads < parked.reads + 2 or seen.last.wakes > 0, "a read offers the wake to a writer")
                         return seen.wakes_finished > 0
                     end)
                     test.eq(seen.wake_transactions, 1)
