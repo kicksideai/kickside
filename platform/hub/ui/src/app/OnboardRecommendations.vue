@@ -36,7 +36,7 @@ const {
   profilesLoading, profileError, error, catalogReady, catalogError, profiles, installed, installedState,
   tokens, catalogTags, catalogGroups, matchingGroups, browseGroups,
   browseResultCount, workspaceComponents, apiMessage, candidateKey, candidateById, queuedLabel,
-  availability, mergeCandidates, loadInstalled, load, whenCatalogReady,
+  availability, mergeCandidates, loadInstalled, load,
 } = catalog
 const exploreTags = computed(() => catalogTags.value.slice(0, 7))
 const modelCapabilities = useModelCapabilities(emit)
@@ -84,7 +84,8 @@ const action = computed<ReviewAction>(() => {
   if (showRun.value && runFailed.value.length) return { label: 'Retry failed', icon: 'tabler:refresh', disabled: false }
   if (installable.value.length) {
     const count = installable.value.length
-    return { label: `Install ${count} module${count === 1 ? '' : 's'}`, icon: 'tabler:download', disabled: false }
+    const checking = installable.value.some(row => row.availability === 'checking')
+    return { label: `Install ${count} module${count === 1 ? '' : 's'}`, icon: 'tabler:download', disabled: checking }
   }
   return { label: 'Continue', icon: 'tabler:arrow-right', disabled: profilesLoading.value }
 })
@@ -100,10 +101,10 @@ function change(next: OnboardingSelection) {
   if (run.value?.id) dismissed.value = run.value.id
 }
 
+// The request leaves with the click, because leaving setup tears this page down and ends whatever it still waits for.
 async function install() {
   if (busy.value) return
   dismissed.value = null
-  await whenCatalogReady()
   await installRun.start(installable.value.map(row => {
     const parameters = plannedParameters.value.get(row.component.toLowerCase())
     return parameters?.length ? { component: row.component, parameters } : { component: row.component }
