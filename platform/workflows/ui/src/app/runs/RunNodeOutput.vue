@@ -108,7 +108,7 @@ async function load() {
     loading.value = false
   }
 }
-watch(() => [props.run.run_id, props.node?.id, props.nodeStatus], load, { immediate: true })
+watch([() => props.run.run_id, () => props.node?.id, () => props.nodeStatus], load, { immediate: true })
 onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).catch(() => { /* no-op */ }) })
 
 const stepTitle = computed(() => humanTitle(props.node?.title, props.node?.ref) || 'Step')

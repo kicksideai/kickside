@@ -342,6 +342,32 @@ local function define_tests()
             end)
         end)
 
+        test.it("takes a connected card off its profile when the document has it without one", function()
+            scenario(function()
+                local function link()
+                    assert(models_repo.upsert_card({ name = "io-unbound-card", provider_profile_id = "io-env-gateway" }))
+                end
+                local function linked_profile(): any
+                    return find(assert(models_repo.list_card_overlays()), "name", "io-unbound-card").provider_profile_id
+                end
+                link()
+                assert(models_repo.upsert_card({ name = "io-unbound-card", provider_profile_id = "" }))
+                local doc = export_document()
+                link()
+                local status, result = post_import(doc)
+                test.eq(status, 200, "import failed: " .. tostring(result and result.error))
+                test.eq(table.concat(result.cards.updated, ","), "io-unbound-card")
+                test.is_nil(linked_profile())
+
+                link()
+                find(doc.cards, "name", "io-unbound-card").provider_profile_id = nil
+                status, result = post_import(doc)
+                test.eq(status, 200, "import failed: " .. tostring(result and result.error))
+                test.eq(#result.cards.updated, 0)
+                test.eq(linked_profile(), "io-env-gateway", "a document without the field keeps the profile")
+            end)
+        end)
+
         test.it("changes nothing when the same document is imported again", function()
             scenario(function()
                 seed_legacy_card()

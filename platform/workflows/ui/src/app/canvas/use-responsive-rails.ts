@@ -6,6 +6,7 @@ interface ResponsiveRailsCtx {
   paletteOpen: Ref<boolean>
   hasSelection: Ref<boolean>
   viewingRun: Ref<unknown | null>
+  clearSelection: () => void
   reframe: () => void
 }
 
@@ -13,7 +14,7 @@ interface ResponsiveRailsCtx {
 // open a rail; this module enforces mutual exclusion and reframes only after flex layout
 // and VueFlow's own ResizeObserver have settled.
 export function useResponsiveRails(ctx: ResponsiveRailsCtx) {
-  const { rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, reframe } = ctx
+  const { rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, clearSelection, reframe } = ctx
   const compact = ref(false)
   const narrow = ref(false)
   const inspectorVisible = computed(() => panelOpen.value && (hasSelection.value || !!viewingRun.value))
@@ -37,6 +38,14 @@ export function useResponsiveRails(ctx: ResponsiveRailsCtx) {
     panelOpen.value = true
   }
   function closeInspector() { panelOpen.value = false }
+  // The run inspector has two levels: a selected step, then the run overview. Its close
+  // button and Escape leave one level at a time. Reports whether there was one to leave.
+  function leaveInspectorLevel(): boolean {
+    if (!inspectorVisible.value) return false
+    if (viewingRun.value && hasSelection.value) clearSelection()
+    else closeInspector()
+    return true
+  }
   // Fit/Auto layout must operate on the canvas the user will actually keep. At the compact
   // tier the palette is an overlay over much of that surface, so close it deliberately and
   // let the existing double-rAF reframe run after the canvas regains its full width.
@@ -82,5 +91,5 @@ export function useResponsiveRails(ctx: ResponsiveRailsCtx) {
     observer = null
   })
 
-  return { compact, narrow, inspectorVisible, togglePalette, openInspector, closeInspector, prepareCanvasAction }
+  return { compact, narrow, inspectorVisible, togglePalette, openInspector, closeInspector, leaveInspectorLevel, prepareCanvasAction }
 }

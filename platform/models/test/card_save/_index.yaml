@@ -41,7 +41,7 @@ entries:
       suite: kickside_models_card_save
       comment: Saving a card keeps registry provider options and route fields.
     source: file://card_save_contract_test.lua
-    modules: [json]
+    modules: [json, sql]
     method: run
     imports:
       test: wippy.test:test
