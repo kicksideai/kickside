@@ -43,7 +43,7 @@ function testSource(relPath) {
   return (
     parts[0].startsWith('test') ||
     parts[parts.length - 1].startsWith('vitest.config.') ||
-    /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(relPath) ||
+    /\.(?:spec|test)(?:\.[cm]?[jt]sx?)?$/.test(relPath) ||
     parts.slice(0, -1).some(part => part === 'test' || part === 'tests' || part === '__tests__')
   )
 }

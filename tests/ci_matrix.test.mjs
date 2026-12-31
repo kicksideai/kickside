@@ -140,6 +140,15 @@ describe('MatrixTests', () => {
     assertModules(fx.paths.slice(0, 3))
   })
 
+  it('an import without a file extension reads the test file next to the code', () => {
+    fx.write('core/base/ui/src/value.spec.ts', 'export const value = 1')
+    fx.write('platform/middle/ui/src/read.ts', "import {value} from '../../../../core/base/ui/src/value.spec'\n")
+    fx.base = fx.commit()
+    fx.write('core/base/ui/src/value.spec.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
   it('a link to a test directory selects the module that holds the link', () => {
     fx.write('core/base/ui/tests/fixture.ts', 'export const value = 1')
     const link = path.join(fx.root, 'platform/other/test/shared')
