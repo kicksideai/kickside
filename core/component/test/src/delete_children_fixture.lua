@@ -2,24 +2,23 @@
 local time = require("time")
 local M: any = {}
 function M.reset(options)
-    M.options, M.clock, M.reads, M.deleted, M.absent, M.polls = options or {}, 0, 0, {}, {}, 0
+    M.options, M.clock, M.reads, M.deleted, M.absent, M.unreadable, M.polls = options or {}, 0, 0, {}, {}, {}, 0
 end
 function M.now()
     local stamp = M.clock
     return {add = function(_, duration) return stamp + assert(time.parse_duration(duration)):seconds() end, before = function(_, deadline) return stamp < deadline end}
 end
 function M.sleep(_) end
+function M.db_id() return "app:db" end
+function M.get(_) return {release = function() return true, nil end}, nil end
+function M.is_self_or_descendant(_, ancestor, id) return ancestor == "parent" and id ~= M.options.moved, nil end
 function M.validate_access(...) return true, nil end
 function M.current_runtime_identity() return {id = function() return "caller" end}, {}, nil end
 function M.get_component_service()
     return {delete = function(_, args)
-        assert(args.expected_ancestor == "parent")
         if args.component_id == M.options.revoked then
+            M.unreadable[args.component_id] = true
             return {success = false, error = "Component not found or insufficient access to delete", kind = errors.PERMISSION_DENIED}, nil
-        end
-        if args.component_id == M.options.moved then
-            return {success = false, error = "component is outside the expected tree", kind = errors.CONFLICT, retryable = true,
-                details = {code = "component_outside_tree"}}, nil
         end
         M.deleted[#M.deleted + 1] = args.component_id
         if args.component_id == M.options.fail then return nil, errors.new({message = "teardown refuses", kind = errors.CONFLICT, retryable = false, details = {code = "fixture_delete_refused"}}) end
@@ -62,6 +61,7 @@ function M.new()
         if self.scoped and self.id == M.options.denied then
             if self.mask == 4 or not M.options.visible then return nil, nil end
         end
+        if self.scoped and M.unreadable[self.id] then return nil, nil end
         if M.absent[self.id] then
             if M.options.expire_after_removed then M.clock = M.options.expire_after_removed end
             return nil, nil
