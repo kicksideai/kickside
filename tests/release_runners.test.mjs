@@ -104,18 +104,23 @@ test('external fork pull requests never run on self-hosted k3s runners', () => {
   }
 })
 
-test('time limits on cluster jobs cover the work and leave the wait for a machine out', () => {
-  let checked = 0
-  for (const file of ['ci.yml', 'release.yml']) {
+const LIMITS = {
+  'ci.yml': { modules: 30, 'app-release-assets': 20 },
+  'release.yml': { 'release-please': 10, 'publish-modules': 30, 'publish-app': 20 },
+}
+
+test('time limits on cluster jobs cover every step and leave the wait for a machine out', () => {
+  for (const [file, limits] of Object.entries(LIMITS)) {
     const workflow = load(fs.readFileSync(path.join(path.dirname(WORKFLOW), file), 'utf8'))
-    for (const [name, job] of Object.entries(workflow.jobs)) {
-      if (!String(job['runs-on'] ?? '').includes('kickside-k3s')) continue
-      checked += 1
+    const cluster = Object.entries(workflow.jobs).filter(([, job]) => String(job['runs-on'] ?? '').includes('kickside-k3s'))
+    assert.deepEqual(cluster.map(([name]) => name).sort(), Object.keys(limits).sort(), file)
+    for (const [name, job] of cluster) {
       assert.equal(job['timeout-minutes'], undefined, `${file} ${name}`)
-      assert.ok(job.steps.some(step => step['timeout-minutes'] > 0), `${file} ${name} limits its working steps`)
+      for (const step of job.steps) {
+        assert.equal(step['timeout-minutes'], limits[name], `${file} ${name}: ${step.name ?? step.uses ?? step.id}`)
+      }
     }
   }
-  assert.ok(checked > 0)
 })
 
 test('the install scripts are tested on every system when one of their files changes', () => {
@@ -124,6 +129,13 @@ test('the install scripts are tested on every system when one of their files cha
   const files = ['install.sh', 'install.ps1', 'scripts/install-scripts.test.mjs', '.github/workflows/install-scripts.yml']
   for (const event of ['push', 'pull_request']) assert.deepEqual(workflow.on[event].paths, files, event)
   for (const file of files) assert.ok(fs.existsSync(path.join(root, file)), file)
-  const systems = workflow.jobs['install-scripts'].strategy.matrix.include.map(row => row.os)
-  assert.deepEqual(systems, ['ubuntu-latest', 'macos-latest', 'windows-latest'])
+  const job = workflow.jobs['install-scripts']
+  assert.equal(job['runs-on'], '${{ matrix.os }}')
+  assert.deepEqual(job.strategy.matrix.include.map(row => [row.os, row.require]), [
+    ['ubuntu-latest', 'sh,bash,pwsh'],
+    ['macos-latest', 'sh,bash'],
+    ['windows-latest', 'pwsh,powershell'],
+  ])
+  const run = job.steps.find(step => step.run === 'node --test scripts/install-scripts.test.mjs')
+  assert.equal(run?.env?.INSTALL_TEST_REQUIRE, '${{ matrix.require }}')
 })
