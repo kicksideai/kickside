@@ -7,6 +7,7 @@ local nav_providers = require("nav_providers")
 local function run(args)
     local cancelled = { fast = false, other = false }
     local port = {
+        declared = function() return { items = {}, categories = {} }, nil end,
         bindings = function()
             return { { id = "fast", priority = 100 }, { id = "other", priority = 0 } }, nil
         end,

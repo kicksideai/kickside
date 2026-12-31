@@ -1,5 +1,6 @@
 local process = require("process")
 local funcs = require("funcs")
+local logger = require("logger"):named("kickside.core.retention")
 local M = {}
 M.NAME = "kickside.core.retention.service:sweeper_process"
 M.TOPIC = "kickside.core.retention.changed"
@@ -11,6 +12,15 @@ function M.notify(change: table): (boolean?, error?)
     local delivered, call_err = funcs.call(M.DELIVER, change)
     if call_err then return nil, call_err end
     return delivered == true, nil
+end
+
+-- The commit is the caller's answer. Each retention pass reads every thread and
+-- receipt, so the next pass covers a change whose delivery fails.
+function M.notify_committed(change: table): ()
+    local _, err = M.notify(change)
+    if err then
+        logger:warn("retention notification failed after a commit", { kind = change.kind, error = tostring(err) })
+    end
 end
 
 function M.deliver(change: table): (boolean?, error?)

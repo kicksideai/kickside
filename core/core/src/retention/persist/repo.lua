@@ -151,8 +151,7 @@ function repo.upsert(db: sql.DB, thread_id: string, input: table?): (Policy?, er
         return nil, errors.new({message = "retention policy write returned no result", kind = errors.INTERNAL,
             retryable = false, details = {code = "retention_policy_response", field = "execute"}})
     end
-    local _, notify_err = retention_notifier.notify({ kind = "thread_policy_changed", thread_id = thread_id })
-    if notify_err then return nil, notify_err end
+    retention_notifier.notify_committed({ kind = "thread_policy_changed", thread_id = thread_id })
     return p, nil
 end
 

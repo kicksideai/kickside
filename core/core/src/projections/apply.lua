@@ -248,9 +248,9 @@ local function notify_progress(snapshot: table, last: number, progressed: boolea
     local _, err = cursor_waiters.notify_cursor(snapshot.id, last, "active", snapshot.generation)
     if err then return err end
     if progressed then
-        _, err = retention_notifier.notify({ kind = "projection_eligibility_changed", thread_id = snapshot.thread_id })
+        retention_notifier.notify_committed({ kind = "projection_eligibility_changed", thread_id = snapshot.thread_id })
     end
-    return err
+    return nil
 end
 
 -- Component adoption locks its row before updating the private identity.
