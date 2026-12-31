@@ -16,6 +16,7 @@ local model_catalog = require("model_catalog")
 
 local REGISTRY_PROVIDER = "ckc.test:provider"
 local REGISTRY_MODEL = "ckc-reg-model"
+local PROFILE_PROVIDER = "wippy.llm.openai_compat:provider"
 
 -- PUT /models/cards with a table (encoded) or a raw JSON string.
 local function save(body: any): any
@@ -91,7 +92,7 @@ local function registry_cards(): { any }
             pricing = {},
             providers = {
                 {
-                    id = REGISTRY_PROVIDER,
+                    id = name == "ckc-profile" and PROFILE_PROVIDER or REGISTRY_PROVIDER,
                     provider_model = REGISTRY_MODEL,
                     options = {
                         reasoning_effort = "low",
@@ -346,7 +347,7 @@ local function define_tests()
                 local profile, perr = models_repo.create_profile({
                     id = "ckc-profile-link",
                     name = "Card Save Profile",
-                    provider_id = "wippy.llm.openai_compat:provider",
+                    provider_id = PROFILE_PROVIDER,
                     base_url = "http://localhost:11434/v1",
                 })
                 test.is_nil(perr)
