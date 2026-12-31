@@ -42,6 +42,7 @@ function open() {
   const ctx = {
     engine: { doc }, workflowId: 'wf-1', rev: ref(0), runState: ref(idleRunState()), viewingRun: ref<RunRow | null>(null),
     viewingNodeHeaders: ref<RunNodeHeader[]>([]), rebuild: vi.fn(), clearSelection: vi.fn(), error: ref(''), panelOpen: ref(false), historyOpen: ref(false),
+    requireSavedEdits: async () => {},
   } as unknown as RunCtx
   let canvas!: ReturnType<typeof useCanvasRun>
   const page = mount(defineComponent({ setup() { canvas = useCanvasRun(ctx); return () => null } }))

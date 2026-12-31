@@ -20,8 +20,8 @@ import { diffHasChanges, graphDeltaItems, interfaceChangeLabel } from './version
 // version — published history is immutable, and time-travel/restore is out of scope. It only
 // lists, and fetches one version's interface summary. definitionEditSeq is the canvas's current
 // marker-excluded edit head, used only to tell whether the draft carries edits beyond the latest version.
-const props = defineProps<{ workflowId: string; definitionEditSeq: number }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'restore', id: string): void }>()
+const props = defineProps<{ workflowId: string; definitionEditSeq: number; requireSavedEdits: () => Promise<void> }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'restore', id: string, title: string): void }>()
 
 const loading = ref(false)
 const error = ref('')
@@ -109,7 +109,9 @@ async function restoreAsDraft() {
   restoring.value = true
   restoreError.value = ''
   try {
-    emit('restore', restoredDraftRoute(await restoreWorkflowVersion(props.workflowId, selected.value)))
+    await props.requireSavedEdits()
+    const draft = await restoreWorkflowVersion(props.workflowId, selected.value)
+    emit('restore', restoredDraftRoute(draft.id), draft.title)
   } catch (e) {
     restoreError.value = humanError(e, 'Couldn’t restore this version as a new draft.')
   } finally {

@@ -20,6 +20,7 @@ export interface RunCtx {
   error: Ref<string>
   panelOpen: Ref<boolean>
   historyOpen: Ref<boolean>
+  requireSavedEdits: () => Promise<void>
 }
 
 export function useCanvasRun(ctx: RunCtx) {
@@ -222,6 +223,7 @@ export function useCanvasRun(ctx: RunCtx) {
     simBusy.value = true
     const asked = shown
     try {
+      await ctx.requireSavedEdits()
       const launched = await simulateWorkflow(workflowId, opts)
       if (shown !== asked) return
       shown = { id: launched, viewed: false }

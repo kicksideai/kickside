@@ -54,7 +54,7 @@ import type { NodePortEdgeSummary } from '../panels/NodeConfigPanel.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
 const props = defineProps<{ workflowId: string; workflowTitle?: string; workflowFolder?: string; runId?: string }>()
-const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
+const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string, title: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
 
 const fetchedTitle = ref('')
 const fetchedFolder = ref('')
@@ -305,6 +305,7 @@ const {
   publishIssues,
   rebuild,
   select,
+  requireSavedEdits,
   published: (version) => emit('published', {kind: 'flow', id: props.workflowId, version}),
 })
 
@@ -629,6 +630,7 @@ async function loadWorkflowIdentity() {
 }
 onMounted(() => { void loadWorkflowIdentity() })
 
+let saveFailure = ''
 const saveEdits = workflowEdits({
   checkpoint: commands => {
     if (!journal) throw new Error('Workflow edits are not ready to save.')
@@ -642,13 +644,18 @@ const saveEdits = workflowEdits({
   },
   rebuild,
   recover: async (cause) => {
-    const msg = humanError(cause, 'Couldn’t save the change.')
+    saveFailure = humanError(cause, 'Couldn’t save the change.')
     await load()
-    error.value = msg
+    error.value = saveFailure
   },
 })
 
 useWorkflowEditLifecycle(saveEdits, () => writerKey)
+
+// The server runs, publishes and restores what it has stored.
+async function requireSavedEdits(): Promise<void> {
+  if (!await saveEdits.flush()) throw new Error(saveFailure)
+}
 
 async function leaveCanvas(action: () => void) {
   if (await saveEdits.flush()) action()
@@ -787,7 +794,7 @@ const {
   startInputSchema, startHasFields, canRunSimulate,
   stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
-  engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
+  engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen, requireSavedEdits,
 })
 
 onMounted(() => { void seedLatestRun() })
@@ -1057,7 +1064,7 @@ const viewModel = proxyRefs({
   runRows, runsLoading, runsError, viewRun, closeRuns,
   simOpen, startInputSchema, simInput, simInputKey, startHasFields, simInputValid, simError,
   canRunSimulate, closeRunDialog, runSimulate, onSimInput, onSimValid,
-  definitionEditSeq, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
+  definitionEditSeq, requireSavedEdits, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
   dropPicker, catalog, dropPickerPick, closeDropPicker,
   paneMenu, paneMenuEl, closePaneMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
   nodeMenu, nodeMenuEl, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
@@ -1090,6 +1097,6 @@ const viewModel = proxyRefs({
     :workflow-id="props.workflowId"
     :model="viewModel"
     @back="leaveCanvas(() => emit('back'))"
-    @open-workflow="(id) => leaveCanvas(() => emit('open-workflow', id))"
+    @open-workflow="(id, title) => leaveCanvas(() => emit('open-workflow', id, title))"
   />
 </template>

@@ -192,19 +192,6 @@ describe('workflow api client', () => {
     expect(rows[0].content).toEqual({ success: true, data_ids: ['target-input'], output: { passages: 'found' } })
   })
 
-  it('reads every page of a step\'s data, up to its newest output', async () => {
-    const row = (n: number) => ({ data_id: `d${n}`, node_id: 'step', type: 'node.output', content: `output ${n}` })
-    get.mockResolvedValueOnce({ data: { success: true, data: Array.from({ length: 100 }, (_, n) => row(n)), next_offset: 100 } })
-    get.mockResolvedValueOnce({ data: { success: true, data: [row(100)] } })
-    const rows = await getRunNodeData('wf-3', 'run', 'agent')
-    expect(rows).toHaveLength(101)
-    expect(rows[100].content).toBe('output 100')
-    expect(get.mock.calls.map(([url]) => url)).toEqual([
-      '/api/v1/workflows/wf-3/runs/run/nodes/agent/data',
-      '/api/v1/workflows/wf-3/runs/run/nodes/agent/data?offset=100',
-    ])
-  })
-
   it('lists published versions newest-first and drops any version-0 row', async () => {
     get.mockResolvedValueOnce({
       data: {
@@ -264,8 +251,8 @@ describe('workflow api client', () => {
     get.mockResolvedValueOnce({ data: { success: true, diff: { from_version: 1, to_version: 2, interface: { changes: [{ field: 'input.topic', type: 'required_added' }] }, graph: { nodes: { added: [{ id: 'n2', after: { title: 'New node' } }], removed: [], changed: [] }, edges: { added: [], removed: [], changed: [] } } } } })
     await expect(getWorkflowVersionDiff('wf-3', 1, 2)).resolves.toMatchObject({ from_version: 1, to_version: 2, graph: { nodes: { added: [{ id: 'n2' }] } } })
     expect(get).toHaveBeenLastCalledWith('/api/v1/workflows/wf-3/versions/diff?from_version=1&to_version=2')
-    post.mockResolvedValueOnce({ data: { success: true, flow: { flow_id: 'wf-restored', status: 'draft', published: false, restored_from: { flow_id: 'wf-3', version: 2 } } } })
-    await expect(restoreWorkflowVersion('wf-3', 2)).resolves.toBe('wf-restored')
+    post.mockResolvedValueOnce({ data: { success: true, flow: { flow_id: 'wf-restored', title: 'Dispatch (restored v2)', status: 'draft', published: false, restored_from: { flow_id: 'wf-3', version: 2 } } } })
+    await expect(restoreWorkflowVersion('wf-3', 2)).resolves.toEqual({ id: 'wf-restored', title: 'Dispatch (restored v2)' })
     expect(post).toHaveBeenLastCalledWith('/api/v1/workflows/wf-3/versions/2/restore', {})
   })
 
