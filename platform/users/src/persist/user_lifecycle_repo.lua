@@ -98,7 +98,7 @@ function M.update_in(db, user_id, update_data)
     local revoked = 0
     if update_data.password or (update_data.status and update_data.status ~= stored.status) then
         local invalidated, invalidate_err = session_index.invalidate_user_in(db, user_id, {revoke_delegations = true})
-        if invalidate_err then return nil, invalidate_err end
+        if invalidate_err then return nil, consts.propagate_error(invalidate_err, consts.ERROR_CODE.DB_OPERATION_FAILED, consts.ERROR.DB_OPERATION_FAILED) end
         revoked = invalidated.revoked
     end
 

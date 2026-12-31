@@ -15,7 +15,7 @@ override:
   "app:sql_transient_first:file": "${sqlite_path}.native_transient"
   "app:sql_transient_second:file": "${sqlite_path}.native_transient"
   "kickside.core.projections:policy:meta.apply.batch_size": 23
-  # The freshness load test holds 10,000 callers against fixed time limits. CI runs it in rows of its own on a larger runner and leaves
+  # The freshness load test holds 10,000 waiting callers in memory at once. CI runs it in rows of its own on a larger runner and leaves
   # it out of the module rows with load_suite_type=load; every other run includes it.
   "event.read.test:freshness_load_test:meta.type": "${load_suite_type}"
   "kickside.core.projections:policy:meta.proc.max_execution": 11m

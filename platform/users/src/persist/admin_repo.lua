@@ -141,7 +141,7 @@ function M.update(identifier, update_data, groups)
         local sessions_revoked = 0
         if next(update_data) ~= nil then
             local updated, update_err = user_lifecycle_repo.update_in(tx, current.user_id, update_data)
-            if update_err then return abort(db, tx, update_err) end
+            if update_err or not updated then return abort(db, tx, update_err) end
             sessions_revoked = updated.sessions_revoked
         end
         local group_result = nil
@@ -149,6 +149,7 @@ function M.update(identifier, update_data, groups)
             local replace_err
             group_result, replace_err = user_group_sources_repo.replace_in(tx, current.user_id, groups, group_preflight)
             if replace_err then return abort(db, tx, replace_err) end
+            sessions_revoked = sessions_revoked + group_result.sessions_revoked
         end
 
         local ok, commit_err = finish(db, tx)

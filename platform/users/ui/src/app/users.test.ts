@@ -144,26 +144,6 @@ it('shows two roles and a +N chip listing the rest, the administrator role first
   expect(chips[2].attributes('title')).toBe('Role r3, Role r4, Role r5, Role r6')
 })
 
-it.each([
-  { change: 'name', field: '[aria-label="Full name"]', value: 'Renamed Admin', sent: { full_name: 'Renamed Admin' }, status: false },
-  { change: 'status', field: '[aria-label="Status"]', value: 'inactive', sent: { status: 'inactive' }, status: true },
-])('sends the account status only when it changes: $change', async ({ field, value, sent, status }) => {
-  const view = await mountWith(true)
-  vi.mocked(api.put).mockResolvedValue({ data: { success: true } } as Awaited<ReturnType<typeof api.put>>)
-  await view.get('button[aria-label="Edit Sam Admin"]').trigger('click')
-  await flushPromises()
-  const input = document.body.querySelector<HTMLInputElement | HTMLSelectElement>(field)!
-  input.value = value
-  input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input'))
-  const save = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
-    .find(button => /^save/i.test(button.textContent?.trim() ?? ''))!
-  save.click()
-  await flushPromises()
-  const body = vi.mocked(api.put).mock.calls[0][1] as Record<string, unknown>
-  expect(body).toMatchObject(sent)
-  expect('status' in body).toBe(status)
-})
-
 it('shows the server reason when a save is refused', async () => {
   const view = await mountWith(true)
   const reason = 'The last active administrator cannot be removed, deactivated or deleted'
@@ -222,4 +202,37 @@ it('percent-encodes user ids on PUT and DELETE requests', async () => {
   await view.get('button[aria-label="Delete Encoded User"]').trigger('click')
   await flushPromises()
   expect(api.delete).toHaveBeenCalledWith('/api/v1/users/ns%3Aid%2Fa%3Fb%23c')
+})
+
+it.each([
+  { change: 'only the name', toggled: [], groups: undefined },
+  { change: 'a role that is taken away and given back', toggled: ['host:members', 'host:members'], groups: undefined },
+  { change: 'a role that is taken away', toggled: ['host:members'], groups: ['host:administrators'] },
+  { change: 'a role that is added', toggled: ['host:auditors'], groups: ['host:members', 'host:administrators', 'host:auditors'] },
+])('sends the roles of an account only when they differ: $change', async ({ toggled, groups }) => {
+  const account = { ...user, security_groups: ['host:members', 'host:administrators'] }
+  vi.mocked(api.get).mockImplementation(async (url: string) => ({
+    data: url.endsWith('/assignable-scopes')
+      ? { success: true, scopes: [...scopes, { id: 'host:auditors', label: 'Auditors' }] }
+      : { success: true, users: [account] },
+  }) as Awaited<ReturnType<typeof api.get>>)
+  vi.mocked(api.put).mockResolvedValueOnce({ data: { success: true } } as Awaited<ReturnType<typeof api.put>>)
+  const view = wrapper = mount(Users, { global: { plugins: [PrimeVue] } })
+  await flushPromises()
+  await view.get('button[aria-label="Edit Riley Chen"]').trigger('click')
+  await flushPromises()
+
+  const name = document.body.querySelector<HTMLInputElement>('#account-name')!
+  name.value = 'Riley Stone'
+  name.dispatchEvent(new Event('input'))
+  for (const id of toggled) {
+    Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(box => box.value === id)!.click()
+    await flushPromises()
+  }
+  Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'))
+    .find(button => /^save/i.test(button.textContent?.trim() ?? ''))!.click()
+  await flushPromises()
+
+  const fields = { email: 'riley@example.test', full_name: 'Riley Stone', status: 'active' }
+  expect(vi.mocked(api.put).mock.calls).toEqual([['/api/v1/users/riley', groups ? { ...fields, groups } : fields]])
 })

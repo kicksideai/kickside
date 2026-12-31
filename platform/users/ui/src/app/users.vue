@@ -69,6 +69,9 @@ const saving = ref(false)
 
 const showEdit = ref(false)
 const editForm = ref({ user_id: '', email: '', full_name: '', status: '', password: '', groups: [] as string[] })
+const storedGroups = ref<string[]>([])
+const groupsChanged = computed(() => editForm.value.groups.length !== storedGroups.value.length
+  || editForm.value.groups.some(id => !storedGroups.value.includes(id)))
 
 const editorOpen = computed({
   get: () => showCreate.value || showEdit.value,
@@ -200,6 +203,7 @@ async function createUser() {
 function openEdit(user: User) {
   showCreate.value = false
   editingBot.value = user.bot_account === true
+  storedGroups.value = [...user.security_groups]
   editForm.value = {
     user_id: user.user_id,
     email: user.email,
@@ -228,12 +232,11 @@ async function saveUser() {
   error.value = ''
   try {
     const updateData: Record<string, string> = {}
-    const stored = users.value.find((user) => user.user_id === userId)
     if (!editingBot.value && editForm.value.email) updateData.email = editForm.value.email
     if (editForm.value.full_name) updateData.full_name = editForm.value.full_name
-    if (editForm.value.status && editForm.value.status !== stored?.status) updateData.status = editForm.value.status
+    if (editForm.value.status) updateData.status = editForm.value.status
     if (!editingBot.value && editForm.value.password) updateData.password = editForm.value.password
-    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${encodeURIComponent(userId)}`, { ...updateData, groups: editForm.value.groups })
+    const { data } = await api.put<{ success?: boolean; error?: string; reauthentication_required?: boolean }>(`/api/v1/users/${encodeURIComponent(userId)}`, { ...updateData, ...(groupsChanged.value ? { groups: editForm.value.groups } : {}) })
     if (data.success) {
       showEdit.value = false
       if (data.reauthentication_required) {
