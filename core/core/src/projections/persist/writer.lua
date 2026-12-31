@@ -357,9 +357,7 @@ function M.remove_projection(db: sql.DB, thread_id: string, params: table): (tab
         return true, revocation.notify_cancellations(db, raw_type :: string, result.revoked or {})
     end, cursor_notify_err, "projection cancellation notification failed")
     if notify_err then return nil, committed_error.new(notify_err) end
-    local _, retention_notify_err = retention_notifier.notify({ kind = "projection_eligibility_changed",
-        thread_id = thread_id })
-    if retention_notify_err then return nil, committed_error.new(retention_notify_err) end
+    retention_notifier.notify_committed({ kind = "projection_eligibility_changed", thread_id = thread_id })
     result.revoked = nil
     result.cursor_ids = nil
     return result, nil

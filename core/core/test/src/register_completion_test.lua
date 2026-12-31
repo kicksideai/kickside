@@ -24,7 +24,13 @@ return {run = test.run_cases(function()
                                 details = {code = "register_completion_primary"}})
                             fixture.reset(dialect, stage == "rollback" and "query_1" or stage, stage == "rollback" and primary or cause, false)
                             if stage == "rollback" then fixture.rollback_source = cause end
-                            local value, err = invoke(); test.is_nil(value); local actual = required(err)
+                            local value, err = invoke()
+                            if stage == "retention" then
+                                test.is_nil(err); test.is_true(value.created)
+                                test.eq(fixture.commits, 1); test.eq(fixture.notifications, 1); test.eq(fixture.retention_notifications, 1)
+                                return
+                            end
+                            test.is_nil(value); local actual = required(err)
                             test.eq(actual:kind(), cause:kind()); test.eq(actual:details().code, "register_completion_dependency")
                             test.eq(actual:details().nested.stage, stage)
                             if stage == "type" or stage == "begin" then test.eq(actual:retryable(), cause:retryable())
@@ -34,7 +40,7 @@ return {run = test.run_cases(function()
                                 test.eq(actual:details().cause.details.code, "register_completion_dependency")
                             end
                             if stage == "rollback" then test.eq(actual:details().operation_error.details.code, "register_completion_primary") end
-                            test.eq(fixture.commits, (stage == "commit" or stage == "nudge" or stage == "retention") and 1 or 0)
+                            test.eq(fixture.commits, (stage == "commit" or stage == "nudge") and 1 or 0)
                             test.eq(fixture.rollbacks, stage == "rollback" and 1 or 0)
                         end)
                     end

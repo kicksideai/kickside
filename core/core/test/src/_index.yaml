@@ -2127,12 +2127,25 @@ entries:
     imports:
       fixture: app:retention_notifier_native_fixture
 
+  - name: retention_notifier_native_funcs_adapter
+    kind: library.lua
+    source: file://retention_notifier_native_funcs_adapter.lua
+    imports:
+      fixture: app:retention_notifier_native_fixture
+
+  - name: retention_notifier_native_log_adapter
+    kind: library.lua
+    source: file://retention_notifier_native_log_adapter.lua
+    imports:
+      fixture: app:retention_notifier_native_fixture
+
   - name: retention_notifier_native_source
     kind: library.lua
     source: file://retention_notifier_native_source.lua
-    modules: [funcs]
     imports:
       process: app:retention_notifier_native_process_adapter
+      funcs: app:retention_notifier_native_funcs_adapter
+      logger: app:retention_notifier_native_log_adapter
 
   - name: retention_notifier_native_test
     kind: function.lua

@@ -509,8 +509,7 @@ end
 function pin.pin_raise(db: sql.DB, request: any): ({ cursor_seq: integer, pin_generation: integer }?, error?)
     local result, err = in_tx(db, function(tx) return pin.raise_tx(tx, request) end)
     if not err and type(request) == "table" then
-        local _, notify_err = retention_notifier.notify({ kind = "pin_advanced", thread_id = request.thread_id })
-        if notify_err then return nil, notify_err end
+        retention_notifier.notify_committed({ kind = "pin_advanced", thread_id = request.thread_id })
     end
     return result, err
 end
@@ -518,8 +517,7 @@ end
 function pin.pin_release(db: sql.DB, request: any): ({ released: boolean, tombstone_generation: integer }?, error?)
     local result, err = in_tx(db, function(tx) return pin.release_tx(tx, request) end)
     if not err and type(request) == "table" then
-        local _, notify_err = retention_notifier.notify({ kind = "pin_released", thread_id = request.thread_id })
-        if notify_err then return nil, notify_err end
+        retention_notifier.notify_committed({ kind = "pin_released", thread_id = request.thread_id })
     end
     return result, err
 end

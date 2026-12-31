@@ -1,6 +1,6 @@
--- GET /nav/list — the effective navigation: the surfaces every bound nav_provider
--- contributes (the declared ui.nav_item entries among them) merged with the admin
--- system controls (kickside.ui settings), grouped into ordered categories with the
+-- GET /nav/list — the effective navigation: the declared ui.nav_item entries and
+-- the surfaces every bound nav_provider contributes, merged with the admin system
+-- controls (kickside.ui settings), grouped into ordered categories with the
 -- chosen layout. The SPA renders this verbatim; it holds no knowledge of which
 -- surfaces or categories exist.
 
@@ -11,6 +11,7 @@ local security = require("security")
 local logger = require("logger"):named("kickside.ui.nav")
 local nav = require("nav")
 local nav_providers = require("nav_providers")
+local registry_nav = require("registry_nav")
 local nav_badges = require("nav_badges")
 local splash = require("splash")
 local ui_types = require("ui_types")
@@ -78,7 +79,7 @@ local function nav_provider_port(): (any, any?)
         return future, nil
     end
 
-    return { bindings = bindings, start = start }, nil
+    return { declared = registry_nav.list, bindings = bindings, start = start }, nil
 end
 
 local function caller_locale(): string

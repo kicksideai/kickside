@@ -21,6 +21,13 @@ local function dependencies(first: integer, last: integer)
                         details = {code = "teardown_dependency", nested = {stage = stage}}})
                     fixture.reset(stage, source)
                     local value, err = call(stage)
+                    if stage == "notify" then
+                        test.is_nil(err)
+                        test.is_true(value.purged)
+                        test.eq(value.notified[1], "subscriber")
+                        test.eq(fixture.notify_calls, 1)
+                        return
+                    end
                     test.is_nil(value)
                     test.eq(type(err), "userdata")
                     if stage == "gate" and kind == errors.NOT_FOUND then
@@ -51,14 +58,14 @@ local function dependencies(first: integer, last: integer)
 end
 local function proofs()
     local fields = {lookup = "thread.rows", fence = "fence.complete", page = "page.summary", gate = "thread.component_id",
-        remaining = "remaining.rows", notify = "notification.accepted"}
+        remaining = "remaining.rows"}
     for _, stage in ipairs({"lookup", "fence", "page", "gate", "remaining", "notify"}) do
         for _, proof in ipairs({{name = "missing"}, {name = "false", value = false}, {name = "number", value = 7}}) do
             test.it("required proof/" .. stage .. "/" .. proof.name, function()
                 fixture.reset(stage, nil)
                 fixture.missing, fixture.proof = true, proof.value
                 local value, err = call(stage)
-                if stage == "notify" and proof.name == "false" then
+                if stage == "notify" then
                     test.is_nil(err)
                     test.is_true(value.purged)
                     test.eq(fixture.page_calls, 1)

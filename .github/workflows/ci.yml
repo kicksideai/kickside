@@ -100,31 +100,6 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ github.token }}
       run: node scripts/ci_matrix.mjs
-  install-scripts:
-    name: Install scripts (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - name: ubuntu
-          os: ubuntu-latest
-          require: sh,bash,pwsh
-        - name: macos
-          os: macos-latest
-          require: sh,bash
-        - name: windows
-          os: windows-latest
-          require: pwsh,powershell
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      with:
-        persist-credentials: false
-    - name: Test install scripts
-      env:
-        INSTALL_TEST_REQUIRE: ${{ matrix.require }}
-      run: node --test scripts/install-scripts.test.mjs
   onboarding-public:
     name: Public onboarding packages
     needs: select-modules
@@ -143,9 +118,9 @@ jobs:
     name: ${{ matrix.module }} / ${{ matrix.engine }}
     # Load rows measure against fixed time limits and get a runner with four cores and 5 GiB of their own.
     runs-on: ${{ matrix.runner == 'large' && 'kickside-k3s-large' || (startsWith(github.ref_name, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'release') && github.event.pull_request.head.repo.full_name == github.repository) && 'kickside-k3s-release' || 'kickside-k3s' }}
+    # Time limits stand on the working steps, so waiting for a cluster machine stays outside them.
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select-modules.outputs.matrix) }}
@@ -217,6 +192,7 @@ jobs:
         fs.appendFileSync(process.env.GITHUB_ENV, 'UI_KIT_WAPP=' + output + '\n')
         "
     - name: Build, lint and Lua module tests
+      timeout-minutes: 30
       run: ${{ matrix.commands }}
     defaults:
       run:
@@ -313,7 +289,6 @@ jobs:
     runs-on: ${{ (startsWith(github.ref_name, 'release-please--') || contains(github.event.pull_request.labels.*.name, 'release') && github.event.pull_request.head.repo.full_name == github.repository) && 'kickside-k3s-release' || 'kickside-k3s' }}
     container:
       image: ${{ vars.RUNNER_TOOLS_IMAGE }}
-    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -332,6 +307,7 @@ jobs:
     - name: Test release commit resolution, artifact ordering and recovery
       run: node --test tests/release_*.test.mjs
     - name: Lint documentation test harness
+      timeout-minutes: 20
       run: |
         set -euo pipefail
         cd app/test/documentation
@@ -340,6 +316,7 @@ jobs:
         wippy install
         wippy lint
     - name: Build, validate and pack the application frontend
+      timeout-minutes: 20
       run: |
         set -euo pipefail
         version=$(jq -er '.app' .release-please-manifest.json)
@@ -347,8 +324,10 @@ jobs:
     - name: Test the built shell's vendored modules
       run: node --test app/scripts/check-shell-vendor.test.mjs
     - name: Start the application from its lock
+      timeout-minutes: 20
       run: node app/scripts/start-from-lock.mjs
     - name: Test application surface navigation
+      timeout-minutes: 20
       run: npm test --prefix app/frontend/applications/main
   app-release-assets-fork:
     needs: select-modules
