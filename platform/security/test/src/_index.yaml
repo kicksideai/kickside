@@ -143,19 +143,13 @@ entries:
     kind: function.lua
     source: file://invalidate_sessions.lua
     method: run
-    modules: [store, security, time]
-
-    imports:
-      source_scope: app:source_scope
+    modules: [store, time]
 
   - name: fence_delegations
     kind: function.lua
     source: file://invalidate_sessions.lua
     method: fence
-    modules: [store, security, time]
-
-    imports:
-      source_scope: app:source_scope
+    modules: [store, time]
 
   - name: declared_group
     kind: registry.entry

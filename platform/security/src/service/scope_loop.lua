@@ -142,7 +142,7 @@ function M.run(dependencies: any?)
         elseif sync_ch and result.channel == sync_ch then
             local notice = result.value
             if type(notice) == "table" and tostring(notice.origin or "") ~= self_pid then
-                local _, peer_err, peer_applied = projection.reconcile(nil, notice.scope_slugs)
+                local _, peer_err, peer_applied = projection.reconcile(notice.scope_slugs)
                 if peer_err then
                     projected = nil
                     logger:error("peer scope sync reconcile failed", { error = peer_err })
@@ -186,7 +186,7 @@ function M.run(dependencies: any?)
                 take(queued)
             end
 
-            local answered, fences, scope_slugs = {}, {}, {}
+            local answered, scope_slugs = {}, {}
             for _, message in ipairs(requests) do
                 if type(message) ~= "table" or type(message.reply_pid) ~= "string" or type(message.reply_topic) ~= "string" then
                     logger:warn("scope reconcile request rejected: it names no reply destination")
@@ -195,7 +195,7 @@ function M.run(dependencies: any?)
                     if plan_err then
                         reply_to(message, failed_reply(plan_err))
                     else
-                        reply_to(message, { success = true, ops = planned.ops, deferred = planned.deferred })
+                        reply_to(message, { success = true, ops = planned.ops })
                     end
                 elseif message.groups ~= nil then
                     local set, set_err = projection.group_set(message.groups)
@@ -213,7 +213,6 @@ function M.run(dependencies: any?)
                         end
                     end
                 else
-                    for _, group in ipairs(message.fence_groups or {}) do fences[#fences + 1] = group end
                     if type(message.slug) == "string" and message.slug ~= "" then
                         scope_slugs[#scope_slugs + 1] = message.slug
                     end
@@ -229,7 +228,7 @@ function M.run(dependencies: any?)
                 end
             end
             -- A commit this service applied itself needs no further pass.
-            local needs_pass = not projected or #fences > 0
+            local needs_pass = not projected
             for _, pending in ipairs(answered) do
                 if pending.require_pass then needs_pass = true; break end
             end
@@ -241,7 +240,7 @@ function M.run(dependencies: any?)
             local rerr
             local applied
             if needs_pass then
-                stats, rerr, applied = projection.reconcile(fences, scope_slugs)
+                stats, rerr, applied = projection.reconcile(scope_slugs)
             end
             if rerr then
                 projected = nil

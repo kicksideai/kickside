@@ -266,8 +266,8 @@ local function define_tests()
             test.not_nil(projected, "policy reduction reconciled before issuing a new session")
             local current = login()
             test.eq(assert(user_repo.get(uid)).auth_generation, before)
-            test.eq(assert(user_groups_repo.get_user_with_groups(uid)).delegation_generation, delegation_before + 1,
-                "native compatibility reduction fences delegations without changing login authentication")
+            test.eq(assert(user_groups_repo.get_user_with_groups(uid)).delegation_generation, delegation_before,
+                "a narrowed role policy keeps the delegation and login generations")
             local tokens = assert(security.token_store("kickside.users.security:tokens"))
             for _, token in ipairs({older, current}) do
                 local actor, scope, validate_err = tokens:validate(token)
