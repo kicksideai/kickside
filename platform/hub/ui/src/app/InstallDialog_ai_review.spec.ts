@@ -79,6 +79,18 @@ describe('Hub AI review', () => {
     expect(calls.at(-1)?.[1]).toMatchObject({ parameters: [{ name: key, value: 'host:members' }],
       ...(mode === 'update' ? { id: 'app:tools' } : {}) })
   })
+  it('offers no AI resolution once the install is done', async () => {
+    seed([{ ...row, required: false, missing: false }])
+    const w = mount(InstallDialog, { props }); await flushPromises()
+    expect(button(w, 'Resolve with AI').attributes('disabled')).toBeUndefined()
+    await button(w, 'Skip scan').trigger('click')
+    vi.mocked(api.post).mockRejectedValueOnce({ response: { status: 500, data: { success: false, code: 'SERVICES_STOPPED',
+      error: 'Restart the application to complete it.', details: { installed: true } } } })
+    await button(w, 'Install').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Changes applied successfully.')
+    expect(button(w, 'Resolve with AI').attributes('disabled')).toBeDefined()
+  })
   it('rejects a proposal without changing the binding', async () => {
     const w = mount(InstallDialog, { props }); await flushPromises(); respond(w)
     await button(w, 'Resolve with AI').trigger('click'); await flushPromises()
