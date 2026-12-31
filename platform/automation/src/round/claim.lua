@@ -118,7 +118,7 @@ end
 -- rearm?, captured?, acquire?, reason? }. lease = { token }; the stamp holds
 -- the drive until its applied policy's round timeout. A drive without a
 -- resolved policy is blocked on its declaration.
-function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Map, now: string, retention: Map): (Map?, error?)
+function M.stamp_tx(tx: any, automation_id: string, drive_key: string, lease: Map, now: string, retention: round_abandon.Retention): (Map?, error?)
     local locked, lock_err = drive.lock_tx(tx, automation_id, { drive_key })
     if lock_err then
         if errors.is(lock_err, errors.NOT_FOUND) then return { state = M.STATE.MISSING }, nil end

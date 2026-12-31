@@ -391,7 +391,7 @@ end
 
 -- settle_tx(tx, round, failure, retention) -> { committed }. failure = { phase, error =
 -- { kind, message }, error_kind?, attempts, next_run_at? }.
-function M.settle_tx(tx: any, round: Map, failure: Map, retention: Map): (Map?, error?)
+function M.settle_tx(tx: any, round: Map, failure: Map, retention: round_abandon.Retention): (Map?, error?)
     local d, fence_err = fenced_drive(tx, round)
     if fence_err then return nil, fence_err end
     if not d then return { committed = false }, nil end

@@ -498,9 +498,10 @@ local function define_tests()
             test.eq(#events(paused, paused_key), 1)
 
             local _, fenced, fenced_key = reserved_send()
-            exec("UPDATE kickside_automation_drive SET source_thread_id=$1 WHERE automation_id=$2 AND drive_key='main'", { "deleted-source", fenced })
+            local source = uuid.v7()
+            exec("UPDATE kickside_automation_drive SET source_thread_id=$1 WHERE automation_id=$2 AND drive_key='main'", { source, fenced })
             h.completes_uncached("source deletion", function(): (any, any)
-                return funcs.call(SOURCE_FENCE, { source_thread_id = "deleted-source", consumer_key = "drive:" .. fenced .. ":main" })
+                return funcs.call(SOURCE_FENCE, { source_thread_id = source, consumer_key = "drive:" .. fenced .. ":main" })
             end)
             test.eq(#events(fenced, fenced_key), 1)
 

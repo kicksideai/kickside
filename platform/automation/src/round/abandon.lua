@@ -13,6 +13,7 @@ local history = require("round_history")
 local M = {}
 type Map = { [string]: any }
 type Retention = history.Retention
+M.Retention = Retention
 
 local function internal(message: string, cause: any): error
     return errors.new({kind=errors.INTERNAL,retryable=true,message=message .. ": " .. tostring(cause)})

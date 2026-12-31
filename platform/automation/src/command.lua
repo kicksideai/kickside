@@ -75,7 +75,7 @@ type Reservation = {
     drive_keys: { string },
     -- round_history.retention(), resolved before the transaction: how long the
     -- history keeps what a fenced round left unconfirmed.
-    history_retention: Map?,
+    history_retention: round_abandon.Retention?,
     step: string?,
     next_attempt_at: string?,
     require_authority_failure: boolean?,
