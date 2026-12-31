@@ -173,25 +173,25 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return result, nil
     end
 
-    -- reserve_pin_release_tx(tx, pending, releases, remove_drives) reserves,
+    -- reserve_pin_release_tx(tx, pending, releases, remove_drives, history_retention) reserves,
     -- over the pending command's drives, the command that releases the given
     -- retention pins (design v5 §4.9; CONTRACTS §19 pin tombstone). Its higher
     -- generation fences every delayed pin step of the command it follows.
     -- remove_drives also removes the drives once the pins are released.
-    local function reserve_pin_release_tx(tx: any, pending: Map, releases: { Map }, remove_drives: boolean): (Map?, any)
+    local function reserve_pin_release_tx(tx: any, pending: Map, releases: { Map }, remove_drives: boolean, history_retention: Map): (Map?, any)
         local command = dependencies.command :: any
         local request_id = PIN_RELEASE .. ":" .. tostring(pending.request_id)
         return command.reserve_tx(tx, {
             automation_id = pending.automation_id, request_id = request_id, digest = request_id, kind = PIN_RELEASE,
             input = { releases = releases, terminal_op_id = pending.request_id, remove_drives = remove_drives },
-            drive_keys = pending.drive_keys,
+            drive_keys = pending.drive_keys, history_retention = history_retention,
         })
     end
 
     -- reserve_install_pin_release_tx reserves the release of the pins a failed
     -- install lowered, removing its drives after. Returns nil when the install
     -- lowered no pin.
-    local function reserve_install_pin_release_tx(tx: any, pending: Map): (Map?, any)
+    local function reserve_install_pin_release_tx(tx: any, pending: Map, history_retention: Map): (Map?, any)
         local command = dependencies.command :: any
         local op, op_err = command.read_op(tx, pending.automation_id, pending.request_id)
         if op_err then return nil, op_err end
@@ -206,7 +206,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             end
         end
         if #releases == 0 then return nil, nil end
-        return reserve_pin_release_tx(tx, pending, releases, true)
+        return reserve_pin_release_tx(tx, pending, releases, true, history_retention)
     end
 
     -- The pin release step (recoverable): each pin is deleted behind a core

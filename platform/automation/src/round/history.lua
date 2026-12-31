@@ -72,6 +72,17 @@ local function check_row(row: Map, owner: string): error?
     return row_limit.check(encoded,"delivery_history",owner)
 end
 
+-- A retention period read from live Settings, or the failure of that read.
+type Retention = { ms: integer?, err: error? }
+M.Retention = Retention
+
+-- retention() -> the live history retention. A caller resolves it before it
+-- opens its transaction: live Settings need a database connection of their own.
+function M.retention(): Retention
+    local policy,err=runtime_policy.policy()
+    return {ms=policy and policy.history_ms or nil,err=err}
+end
+
 function M.cutoff(): (string?,error?)
     local policy,err=runtime_policy.policy()
     if err then return nil,err end
@@ -155,25 +166,19 @@ function M.record_tx(tx: any, round: Map, outcomes: {Map}, deliveries: {Map}?, p
     return nil
 end
 
--- uncertain_tx(tx, event) appends the uncertain event of a delivery whose round
--- lost the ability to commit. The event names the abandoned round, so it is
--- written once.
-function M.uncertain_tx(tx: any, event: Map): error?
-    local expires_at=event.expires_at
-    if expires_at == nil then
-        -- A reservation stored without a deadline takes the configured retention:
-        -- live Settings read the database, which the open transaction holds.
-        local configured,policy_err=runtime_policy.runtime()
-        if policy_err or not configured then return policy_err end
-        expires_at=drive.utc_after(configured.history_ms)
-    end
+-- uncertain_tx(tx, event, retention) appends the uncertain event of a delivery
+-- whose round lost the ability to commit. The event names the abandoned round,
+-- so it is written once, and is kept for the retention from now.
+function M.uncertain_tx(tx: any, event: Map, retention: Retention): error?
+    if retention.err then return retention.err end
+    if not retention.ms then return internal("delivery history uncertain event fails","missing retention") end
     local failure,encode_err=json.encode({code="uncertain",
         message="Run started; the result was not confirmed.",retriable=false,attempts=event.attempts})
     if encode_err then return internal("delivery history error encoding fails",encode_err) end
     local row: Map={automation_id=event.automation_id,drive_key=event.drive_key,round_token=event.round_token,
         source_port=event.source_port,item_key=event.item_key,identity_key=event.identity_key,state="uncertain",
         execution_identity_json=event.execution_identity_json,error_json=failure,
-        round_at=event.round_at,expires_at=expires_at}
+        round_at=event.round_at,expires_at=drive.utc_after(retention.ms)}
     local bound_err=check_row(row,tostring(event.automation_id))
     if bound_err then return bound_err end
     local _,write_err=tx:execute("INSERT INTO " .. TABLE .. " (" .. KEY

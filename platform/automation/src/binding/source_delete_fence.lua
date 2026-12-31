@@ -2,6 +2,7 @@ local sql = require("sql")
 local automation_db = require("automation_db")
 local drive = require("drive")
 local round_abandon = require("round_abandon")
+local round_history = require("round_history")
 
 local M = {}
 
@@ -22,6 +23,7 @@ function M.fence(request: any): (any?, error?)
     if not owner or not drive_key then
         return nil, (errors.new({ message = "unrecognized retention consumer: " .. key, kind = errors.CONFLICT }) :: error)
     end
+    local history_retention = round_history.retention()
     return automation_db.in_tx(function(tx: any): (any?, error?)
         local dialect, dialect_err = tx:db_type()
         if dialect_err or not dialect then return nil, failure("source fence dialect unavailable", dialect_err) end
@@ -40,7 +42,7 @@ function M.fence(request: any): (any?, error?)
         end
         local locked, lock_err = drive.lock_tx(tx, owner, { drive_key })
         if lock_err or not locked then return nil, failure("source fence drive lock failed", lock_err or "missing row") end
-        local _, abandon_err = round_abandon.record_tx(tx, (locked :: any)[drive_key], drive.utc_now())
+        local _, abandon_err = round_abandon.record_tx(tx, (locked :: any)[drive_key], drive.utc_now(), history_retention)
         if abandon_err then return nil, abandon_err end
         local result, update_err = tx:execute("UPDATE kickside_automation_drive SET phase='blocked_source_deleted',"
             .. " enabled=$1, revision=revision+1, round_token=NULL, round_until=NULL,"

@@ -12,14 +12,16 @@ local history = require("round_history")
 -- drive's uncertain_count exactly once.
 local M = {}
 type Map = { [string]: any }
+type Retention = history.Retention
 
 local function internal(message: string, cause: any): error
     return errors.new({kind=errors.INTERNAL,retryable=true,message=message .. ": " .. tostring(cause)})
 end
 
--- record_tx(tx, d, now) -> the number of deliveries made uncertain. d is the
--- locked drive row whose round token is being discarded.
-function M.record_tx(tx: any, d: Map, now: string): (integer?, error?)
+-- record_tx(tx, d, now, retention) -> the number of deliveries made uncertain.
+-- d is the locked drive row whose round token is being discarded; retention is
+-- history.retention(), resolved before the transaction.
+function M.record_tx(tx: any, d: Map, now: string, retention: Retention): (integer?, error?)
     local token = d.round_token
     if type(token) ~= "string" or token == "" then return 0, nil end
     local owner, port = tostring(d.automation_id), ledger.source_port(d)
@@ -34,8 +36,7 @@ function M.record_tx(tx: any, d: Map, now: string): (integer?, error?)
         if type(reservation) == "table" and reservation.round == token and reservation.recorded ~= true then
             local event_err = history.uncertain_tx(tx, { automation_id = owner, drive_key = d.drive_key, round_token = token,
                 source_port = port, item_key = row.item_key, identity_key = row.identity_key,
-                execution_identity_json = row.execution_identity_json, attempts = tonumber(row.attempts) or 1, round_at = now,
-                expires_at = reservation.history_expires_at })
+                execution_identity_json = row.execution_identity_json, attempts = tonumber(row.attempts) or 1, round_at = now }, retention)
             if event_err then return nil, event_err end
             reservation.recorded = true
             local encoded, encode_err = json.encode(item)
@@ -55,17 +56,17 @@ function M.record_tx(tx: any, d: Map, now: string): (integer?, error?)
     return recorded, nil
 end
 
--- fence_for_command_tx(tx, automation_id, drive_keys, command_id, generation)
--- fences the drives under a command and records what their abandoned rounds
+-- fence_for_command_tx(tx, automation_id, drive_keys, command_id, generation,
+-- retention) fences the drives under a command and records what their abandoned rounds
 -- left unconfirmed. The drives are locked by the caller.
-function M.fence_for_command_tx(tx: any, automation_id: string, drive_keys: {string}, command_id: string, generation: integer): error?
+function M.fence_for_command_tx(tx: any, automation_id: string, drive_keys: {string}, command_id: string, generation: integer, retention: Retention): error?
     local locked, lock_err = drive.lock_tx(tx, automation_id, drive_keys)
     if lock_err then return lock_err end
     local now = drive.utc_now()
     for _, key in ipairs(drive.sorted_keys(drive_keys)) do
         local row = (locked :: {[string]: Map})[key]
         if row then
-            local _, record_err = M.record_tx(tx, row, now)
+            local _, record_err = M.record_tx(tx, row, now, retention)
             if record_err then return record_err end
         end
     end

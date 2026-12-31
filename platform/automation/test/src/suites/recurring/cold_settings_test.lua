@@ -36,7 +36,7 @@ return { run = test.run_cases(function()
             test.eq(#h.query("SELECT automation_id FROM kickside_automation_drive WHERE automation_id=$1", { id }), 0)
         end)
 
-        test.it("discards an unconfirmed item", function()
+        test.it("discards an unconfirmed item, and repeats its answer while Settings is unreadable", function()
             local env = h.setup("cold_discard")
             h.new_drive({ automation_id = env.automation_id, drive_key = "cold", source_kind = "event",
                 source_thread_id = env.thread_id, action = { source_ref = "fixture:cold", event_type = h.EVENT_TYPE } })
@@ -45,12 +45,27 @@ return { run = test.run_cases(function()
             local items = h.query("SELECT item_key FROM kickside_trigger_item_ledger WHERE owner_id=$1 AND source_port=$2 AND state='uncertain'",
                 { env.automation_id, "fixture:cold" })
             test.eq(#items, 1)
-            local discarded = h.completes_uncached("discard", function(): (any, any)
+            local function discard(request_id: string, key: string): (any, any)
                 return env.caller:call(MANAGE_TOOL, { action = "control", id = env.automation_id, control = "discard",
-                    drive_key = "cold", request_id = "cold-discard", keys = { items[1].item_key } })
-            end)
+                    drive_key = "cold", request_id = request_id, keys = { key } })
+            end
+            local item_key = tostring(items[1].item_key)
+            local refused, refused_err = h.without_settings(function(): (any, any) return discard("refused-discard", item_key) end)
+            test.is_nil(refused)
+            test.not_nil(refused_err)
+            test.eq(h.read_drive(env.automation_id, "cold").uncertain_count, 1)
+
+            local discarded = h.completes_uncached("discard", function(): (any, any) return discard("cold-discard", item_key) end)
             test.eq(discarded.outcome.discarded, 1)
             test.eq(h.read_drive(env.automation_id, "cold").uncertain_count, 0)
+
+            local repeated, repeated_err = h.without_settings(function(): (any, any) return discard("cold-discard", item_key) end)
+            test.is_nil(repeated_err, tostring(repeated_err))
+            test.eq(repeated.generation, discarded.generation)
+            test.eq(repeated.outcome.discarded, 1)
+            local changed, changed_err = h.without_settings(function(): (any, any) return discard("cold-discard", "other-item") end)
+            test.is_nil(changed)
+            test.contains(tostring(changed_err), "different input")
         end)
     end)
 end) }

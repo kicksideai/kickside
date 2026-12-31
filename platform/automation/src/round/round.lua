@@ -164,7 +164,7 @@ end
 local function settle(ctx: Map, round: Map, failure: Map, error_kind: string?, prior_attempts: integer, rp: Map): (Map?, error?)
     local recorded = round_failure(failure, error_kind, prior_attempts, rp)
     local settled, settle_err = in_tx(function(tx: any): (any?, error?)
-        return commit.settle_tx(tx, round, recorded)
+        return commit.settle_tx(tx, round, recorded, ctx.history_retention)
     end)
     if settle_err then return nil, settle_err end
     logger(ctx.deps):warn("round failed", { automation_id = round.automation_id, drive_key = round.drive_key, phase = recorded.phase,
@@ -215,6 +215,7 @@ local function run(deps: Map, input: any): (Map?, error?)
     local policy, policy_err = deps.policy()
     if policy_err or not policy then return nil, policy_err end
     local p = policy :: Map
+    ctx.history_retention = { ms = p.history_ms }
 
     -- The locked stamp read already tells us whether this drive has a pending
     -- command. A normal round needs no separate recovery read/transaction.
@@ -225,7 +226,8 @@ local function run(deps: Map, input: any): (Map?, error?)
     for attempt = 1, 2 do
         if attempt > 1 then now = drive.utc_now() end
         local stamped, stamp_err = in_tx(function(tx: any): (any?, error?)
-            return claim.stamp_tx(tx, automation_id, drive_key, { token = job.lease_token, deadline = job.deadline }, now)
+            return claim.stamp_tx(tx, automation_id, drive_key, { token = job.lease_token, deadline = job.deadline }, now,
+                ctx.history_retention)
         end)
         if stamp_err then
             local failure = classify(stamp_err)
