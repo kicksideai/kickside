@@ -23,9 +23,8 @@ describe('the timeline of a run', () => {
     const wrapper = await open()
     expect(wrapper.text().split('database is unavailable')).toHaveLength(2)
     expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
-    const asked = get.mock.calls.length
     await flushPromises()
-    expect(get).toHaveBeenCalledTimes(asked)
+    expect(get).toHaveBeenCalledTimes(1)
     expect(wrapper.emitted('read-failed')).toBeUndefined()
     wrapper.unmount()
   })
@@ -41,9 +40,8 @@ describe('the timeline of a run', () => {
     expect(alerts).toEqual([])
     expect(wrapper.text()).not.toContain('Try again')
     expect(wrapper.text()).not.toContain('No activity was recorded')
-    const asked = get.mock.calls.length
     await flushPromises()
-    expect(get).toHaveBeenCalledTimes(asked)
+    expect(get).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 })
