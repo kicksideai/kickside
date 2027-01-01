@@ -18,7 +18,7 @@ apply cleanly through `.wippy.yaml` or `wippy run -o`.
 ### Dataflow (`wippy/dataflow`) — Host / `.wippy.yaml` / `-o`
 
 - `userspace.dataflow:retention_enabled`: **`true`** — enables the native Dataflow retention service.
-- `userspace.dataflow:diagnostic_retention_days`: **`"2"`** — days to keep intermediate step inputs, outputs, and `iteration.result` / `iteration.error` diagnostics (`"0"` disables).
+- `userspace.dataflow:diagnostic_retention_days`: **`"0"`** — step inputs, outputs, and `iteration.result` / `iteration.error` diagnostics stay until their run is deleted; a positive number of days deletes them earlier.
 - `userspace.dataflow:finished_retention_days`: **`"3"`** — days to keep unowned finished Dataflow families (`"0"` disables).
 - `userspace.dataflow:retention_interval_seconds`: **`"300"`** (`60..86400`) — seconds between retention passes (5 minutes by default).
 - `userspace.dataflow:retention_batch_size`: **`"1000"`** (`1..1000`) — maximum rows or roots per candidate page.

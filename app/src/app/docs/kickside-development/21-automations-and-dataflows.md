@@ -110,12 +110,14 @@ its owner; it is never repaired by an app-side polling loop.
 Kickside enables Dataflow retention by default, including after an
 application update and restart. The dependency parameters set
 `userspace.dataflow:retention_enabled` to `true`,
-`userspace.dataflow:diagnostic_retention_days` to `"2"`,
+`userspace.dataflow:diagnostic_retention_days` to `"0"`,
 `userspace.dataflow:finished_retention_days` to `"3"`,
 `userspace.dataflow:retention_interval_seconds` to `"300"` (5 minutes), and
 `userspace.dataflow:retention_batch_size` to `"1000"`.
-When every member of a terminal flow family has its last update older than the
-diagnostic window, the engine deletes expired intermediate diagnostics
+With `"0"` the step details of a run stay until the run itself is deleted, so a
+run in the list always opens with its steps. A host that sets a positive window
+gets a shorter life for them: when every member of a terminal flow family has its
+last update older than that window, the engine deletes expired intermediate diagnostics
 (including node inputs, iteration results/errors, and referenced step outputs)
 and eligible applied commits. Public flow inputs and final outputs, flow and
 node summaries, durable results, agent evidence, pending commits and the commit
