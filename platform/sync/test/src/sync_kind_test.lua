@@ -884,6 +884,81 @@ local function define_tests()
             test.eq((read_drive(reconciled.id, "main") :: Map).applied.declaration.title, "Records to store")
         end)
 
+        test.it("edits a sync whose source withdrew its key listing and keeps the cleanup choice", function()
+            local port = "app.fixture:keyed_records"
+            local offered = (assert(registry.get(port)) :: Map).data.reconcile
+            local function offer_keys(reconcile: Map?): ()
+                local entry = assert(registry.get(port)) :: Map
+                entry.data.reconcile = reconcile
+                local changes = assert(registry.snapshot()):changes()
+                changes:update(entry)
+                assert(changes:apply())
+            end
+            local function keyed(expression: string): Map
+                return { v = 2, source = port, schedule = { type = "interval", expression = expression }, backfill = "all" }
+            end
+            local reconciled = install_ok(declaration({ trigger = keyed("1h"), reconcile = true })) :: Map
+            local plain = install_ok(declaration({ trigger = keyed("1h") })) :: Map
+            local other = { v = 2, source = "app.fixture:records", schedule = { type = "interval", expression = "1h" }, backfill = "all" }
+            local function edit(id: string, overrides: Map): (any, any)
+                return exec:call(MANAGE, { action = "reconfigure", id = id, input = declaration(overrides) })
+            end
+            local cleanup = read_drive(reconciled.id, "reconcile") :: Map
+            local db, db_err = sql.get(DB)
+            test.is_nil(db_err)
+            local _, block_err = db:execute("UPDATE kickside_automation_drive SET phase = $1, last_error_json = $2"
+                .. " WHERE automation_id = $3 AND drive_key = 'reconcile'",
+                { drive.PHASE.BLOCKED_DECLARATION, json.encode({ message = "no listing" }), reconciled.id })
+            db:release()
+            test.is_nil(block_err)
+
+            offer_keys(nil)
+            local edited, edit_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, title = "Edited" })
+            local dropped, drop_err = edit(reconciled.id, { trigger = keyed("3h"), title = "Dropped" })
+            local added, add_err = edit(plain.id, { trigger = keyed("1h"), reconcile = true })
+            local moved, move_err = edit(reconciled.id, { trigger = other, reconcile = true })
+            local installed, install_err = exec:call(MANAGE, { action = "install", type = "kickside.sync:sync",
+                input = declaration({ trigger = keyed("1h"), reconcile = true }) })
+            local parked = read_drive(reconciled.id, "reconcile") :: Map
+            local _, pause_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, enabled = false })
+            local paused = read_drive(reconciled.id, "reconcile") :: Map
+            local _, resume_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true })
+            local resumed = read_drive(reconciled.id, "reconcile") :: Map
+            offer_keys(offered)
+            local again, again_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, title = "Edited" })
+
+            test.is_nil(edit_err, tostring(edit_err))
+            test.is_true((edited :: Map).success)
+            test.is_nil(pause_err, tostring(pause_err))
+            test.eq(paused.phase, drive.PHASE.PAUSED)
+            test.is_nil(resume_err, tostring(resume_err))
+            test.eq(resumed.phase, drive.PHASE.BLOCKED_DECLARATION)
+            local main = read_drive(reconciled.id, "main") :: Map
+            test.eq(main.phase, drive.PHASE.ACTIVE)
+            test.eq(main.action.source_ref, port)
+            test.eq(main.action.schedule.expression, "3h")
+            test.eq(main.applied.declaration.title, "Edited")
+            test.is_true(main.applied.declaration.reconcile)
+            test.is_true((automations_lib.read_state(reconciled.id) :: Map).reconcile)
+            test.eq(parked.action.pull_keys, cleanup.action.pull_keys)
+            test.eq(parked.action.source_ref, port)
+            test.eq(parked.phase, drive.PHASE.BLOCKED_DECLARATION, "an edit does not restart a cleanup without a listing")
+            test.contains(tostring(parked.last_error_json), "no listing")
+            test.is_nil(again_err, tostring(again_err))
+            test.is_true((again :: Map).success)
+            test.eq((read_drive(reconciled.id, "reconcile") :: Map).phase, drive.PHASE.ACTIVE, "an edit restarts it once the listing is back")
+
+            test.is_nil(dropped)
+            test.contains(tostring(drop_err), "reconcile")
+            test.is_nil(added)
+            test.contains(tostring(add_err), "reconcile")
+            test.is_nil(read_drive(plain.id, "reconcile"))
+            test.is_nil(moved)
+            test.contains(tostring(move_err), "reconcile")
+            test.is_true(type(installed) ~= "table" or (installed :: Map).success ~= true)
+            test.contains(tostring(install_err or (installed :: Map).error), "reconcile")
+        end)
+
         test.it("reconfigures the read_config declaration of a reconcile sync with only a transform change", function()
             local transform = { kind = "func", ["function"] = "app.fixture:round_transform",
                 resource_id = uuid.v7(), config = { step = "first" } }
