@@ -175,7 +175,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg-warn { background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); color: var(--kx-ink-warn); }
 .km-msg-warn > .p-button { margin-left: auto; }
 .km-elapsed { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85; }
-.inst-progress { margin-top: 0; }
 .km-progress-card { flex-direction: column; align-items: stretch; gap: 8px; }
 .km-progress-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; }
 .km-progress-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
