@@ -133,7 +133,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
                         elseif input.enabled == false then
                             fields.phase = drive.PHASE.PAUSED
                         elseif enabled and key == drive_plan.RECONCILE and update and update.keeps_listing == true then
-                            fields.phase = drive.PHASE.BLOCKED_DECLARATION
+                            if row.phase ~= drive.PHASE.BLOCKED_DECLARATION then
+                                fields.phase = drive.PHASE.BLOCKED_DECLARATION
+                                fields.last_error_json = (dependencies.sql :: any).NULL
+                                fields.next_run_at = (dependencies.sql :: any).NULL
+                            end
                         elseif row.phase == drive.PHASE.BLOCKED_DECLARATION then
                             fields.phase = enabled and drive.PHASE.ACTIVE or drive.PHASE.PAUSED
                             fields.last_error_json = (dependencies.sql :: any).NULL

@@ -933,6 +933,8 @@ local function define_tests()
             test.eq(paused.phase, drive.PHASE.PAUSED)
             test.is_nil(resume_err, tostring(resume_err))
             test.eq(resumed.phase, drive.PHASE.BLOCKED_DECLARATION)
+            test.is_nil(resumed.last_error_json)
+            test.is_nil(resumed.next_run_at)
             local main = read_drive(reconciled.id, "main") :: Map
             test.eq(main.phase, drive.PHASE.ACTIVE)
             test.eq(main.action.source_ref, port)
