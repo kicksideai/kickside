@@ -132,6 +132,27 @@ local function define_tests()
             test.is_nil(job_row(job_id :: string))
         end)
 
+        test.it("purges a slot with several pages of settled runs in one call", function()
+            local owner = uuid.v7()
+            new_drive(owner, "main")
+            local job_id, enqueue_err = slot.enqueue(owner, "main", nil)
+            test.is_nil(enqueue_err, tostring(enqueue_err))
+            local now = drive.utc_now()
+            local db = open_db()
+            for i = 1, 205 do
+                local _, run_err = db:execute([[INSERT INTO kickside_job_run
+                    (id,job_id,owner_kind,owner_id,job_type,attempt_no,execution_seq,status,started_at,finished_at)
+                    VALUES ($1,$2,'automation',$3,'test.slot',$4,$5,'success',$6,$6)]],
+                    { uuid.v7(), job_id, owner, i, 2100000000 + i, now })
+                test.is_nil(run_err, tostring(run_err))
+            end
+            db:release()
+            local removed, purge_err = slot.purge(owner, "main")
+            test.is_nil(purge_err, tostring(purge_err))
+            test.eq(removed, 1)
+            test.is_nil(job_row(job_id :: string))
+        end)
+
         test.it("reclaims a slot enqueued after owner deletion fenced its drive", function()
             local owner = uuid.v7()
             new_drive(owner, "main")
