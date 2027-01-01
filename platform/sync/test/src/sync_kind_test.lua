@@ -888,7 +888,7 @@ local function define_tests()
             local port = "app.fixture:keyed_records"
             local offered = (assert(registry.get(port)) :: Map).data.reconcile
             local function offer_keys(reconcile: Map?): ()
-                local entry = assert(registry.get(port)) :: Map
+                local entry = assert(registry.get(port)) :: any
                 entry.data.reconcile = reconcile
                 local changes = assert(registry.snapshot()):changes()
                 changes:update(entry)

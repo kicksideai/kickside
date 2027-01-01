@@ -299,18 +299,18 @@ local function define_tests()
 
         -- withdraw_keys drops the key listing the fixture port declares.
         local function withdraw_keys(): ()
-            local entry = assert(registry.get(RECORDS)) :: Map
+            local entry = assert(registry.get(RECORDS)) :: any
             entry.data.reconcile = nil
             change_registry(function(changes: any): () changes:update(entry) end)
         end
 
         test.describe("when the source withdraws its key listing", function()
-            local port: Map = {}
+            local port: any = nil
             local owner_env: Map = {}
             local owner = ""
 
             test.before_each(function()
-                port = assert(registry.get(RECORDS)) :: Map
+                port = assert(registry.get(RECORDS)) :: any
                 owner_env = h.setup("round_reconcile_withdrawn")
                 owner = owner_env.automation_id
                 h.exec([[INSERT INTO kickside_automation_receipt
