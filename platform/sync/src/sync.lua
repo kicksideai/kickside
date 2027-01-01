@@ -359,7 +359,8 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     if type(current) ~= "table" then return nil, invalid("automation state not found") end
     local cur = current :: Map
     local reconciled_port: string? = nil
-    if cur.reconcile == true and type(cur.source) == "table" then reconciled_port = trim((cur.source :: Map).port) end
+    -- State from earlier releases holds the reconcile pass record in place of the flag.
+    if cur.reconcile and type(cur.source) == "table" then reconciled_port = trim((cur.source :: Map).port) end
     local p, plan_err = plan(input, false, reconciled_port)
     if plan_err or not p then return nil, plan_err end
     local s = p.state :: Map
