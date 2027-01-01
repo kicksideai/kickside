@@ -10040,7 +10040,7 @@ const Iu = { class: "km-2p-head-icon" }, $u = { class: "km-2p-head-text" }, xu =
   class: "km-list"
 }, cv = { class: "km-controls km-sec-bar-toolbar" }, pv = { class: "km-actions" }, mv = { class: "km-actions-note" }, fv = {
   key: 0,
-  class: "km-msg km-msg-info km-progress-card inst-progress"
+  class: "km-msg km-msg-info km-progress-card"
 }, vv = { class: "km-progress-head" }, hv = {
   class: "km-progress-live",
   role: "status",
@@ -10902,4 +10902,4 @@ const Iu = { class: "km-2p-head-icon" }, $u = { class: "km-2p-head-text" }, xu =
 export {
   qh as mountConfig
 };
-//# sourceMappingURL=lazy-mount-Bv0HQnRZ.js.map
+//# sourceMappingURL=lazy-mount-CpqeJfvn.js.map
