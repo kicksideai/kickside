@@ -73,52 +73,66 @@ local function group_member_ids(group_id: string): ({ string }?, error?)
 end
 
 -- The user ids that should receive a notification for this component at the
--- required access level, resolved live from every direct grant that reaches it
--- (on the component and on each ancestor). A user is a recipient when the union
--- of its own grants and its groups' grants carries the required bits. Each group
--- is expanded once per notification; service subjects never
--- receive realtime. Nothing is cached: a revoked grant or membership stops
--- notifications on the next event.
+-- required access level, resolved live from every direct grant/deny that
+-- reaches it (on the component and on each ancestor). A user is a recipient
+-- when the union of its own grants and its groups' grants, minus any explicit
+-- deny on the user or any of its groups, carries the required bits. Each group
+-- is expanded once per notification; service subjects never receive realtime.
+-- Nothing is cached: a revoked grant, explicit deny, or membership change
+-- stops notifications on the next event.
 function M.resolve_recipients(component_id: string, required_access: integer): ({ string }?, error?)
     local grants, grants_err = ops.reaching_grants(component_id)
     if grants_err then return nil, grants_err end
 
     local candidates: { string } = {}
-    local effective: { [string]: integer } = {}
-    local function accumulate(user_id: any, access_mask: integer)
+    local allowed: { [string]: integer } = {}
+    local denied: { [string]: integer } = {}
+    local function accumulate(user_id: any, access_mask: integer, deny_mask: integer)
         if type(user_id) ~= "string" or user_id == "" then return end
-        if effective[user_id] == nil then
+        if allowed[user_id] == nil then
             table.insert(candidates, user_id)
+            allowed[user_id] = 0
+            denied[user_id] = 0
         end
-        effective[user_id] = access_policy.combine(effective[user_id], access_mask)
+        allowed[user_id] = access_policy.combine(allowed[user_id], access_mask)
+        denied[user_id] = access_policy.combine(denied[user_id], deny_mask)
     end
 
-    local group_masks: { [string]: integer } = {}
+    local group_allow: { [string]: integer } = {}
+    local group_deny: { [string]: integer } = {}
     local groups: { string } = {}
     for _, row in ipairs(grants or {}) do
         local subject_id = type(row.subject_id) == "string" and row.subject_id or ""
         local access_mask = (tonumber(row.access_mask) or 0) :: integer
+        local deny_mask = (tonumber(row.deny_mask) or 0) :: integer
         if subject_id ~= "" then
             if row.subject_type == component_types.SUBJECT_TYPES.USER then
-                accumulate(subject_id, access_mask)
+                accumulate(subject_id, access_mask, deny_mask)
             elseif row.subject_type == component_types.SUBJECT_TYPES.GROUP then
-                if group_masks[subject_id] == nil then table.insert(groups, subject_id) end
-                group_masks[subject_id] = access_policy.combine(group_masks[subject_id], access_mask)
+                if group_allow[subject_id] == nil then
+                    table.insert(groups, subject_id)
+                    group_allow[subject_id] = 0
+                    group_deny[subject_id] = 0
+                end
+                group_allow[subject_id] = access_policy.combine(group_allow[subject_id], access_mask)
+                group_deny[subject_id] = access_policy.combine(group_deny[subject_id], deny_mask)
             end
         end
     end
     for _, group_id in ipairs(groups) do
-        local group_mask = group_masks[group_id]
-        if group_mask ~= nil then
-            local members, members_err = group_member_ids(group_id)
-            if members_err then return nil, members_err end
-            for _, uid in ipairs(members) do accumulate(uid, group_mask) end
+        local members, members_err = group_member_ids(group_id)
+        if members_err then return nil, members_err end
+        local allow_mask = group_allow[group_id] or 0
+        local deny_mask = group_deny[group_id] or 0
+        for _, uid in ipairs(members) do
+            accumulate(uid, allow_mask, deny_mask)
         end
     end
 
     local users: { string } = {}
     for _, user_id in ipairs(candidates) do
-        if access_policy.has_all(effective[user_id], required_access) then
+        local effective = access_policy.subtract(allowed[user_id], denied[user_id])
+        if access_policy.has_all(effective, required_access) then
             table.insert(users, user_id)
         end
     end

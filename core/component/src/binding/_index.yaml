@@ -359,7 +359,12 @@ entries:
   - name: set_placement_func
     kind: function.lua
     security:
-      policies: [kickside.component:kind_declaration_call]
+      policies:
+        - kickside.component:kind_declaration_call
+        - kickside.component:share_directory_contracts
+        - kickside.component:share_directory_implementations
+        - kickside.component:share_directory_security
+        - kickside.component:share_directory_methods
     meta:
       comment: Re-parent and/or reorder a component within the hierarchy
       tags:
@@ -420,6 +425,12 @@ entries:
   # kickside.component.binding:grant_subtree_func
   - name: grant_subtree_func
     kind: function.lua
+    security:
+      policies:
+        - kickside.component:share_directory_contracts
+        - kickside.component:share_directory_implementations
+        - kickside.component:share_directory_security
+        - kickside.component:share_directory_methods
     meta:
       comment: Grant access to a component and all its descendants
       tags:
@@ -441,6 +452,12 @@ entries:
   # kickside.component.binding:revoke_subtree_func
   - name: revoke_subtree_func
     kind: function.lua
+    security:
+      policies:
+        - kickside.component:share_directory_contracts
+        - kickside.component:share_directory_implementations
+        - kickside.component:share_directory_security
+        - kickside.component:share_directory_methods
     meta:
       comment: Revoke a subject's access from a component and all its descendants
       tags:

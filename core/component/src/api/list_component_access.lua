@@ -21,7 +21,15 @@ local function new(dependencies: any?): any
         if context_err then return nil, context_err end
         res:set_content_type(http.CONTENT.JSON)
 
-        local actor = security.actor()
+        local actor, actor_err = security.actor()
+        if actor_err then
+            local status = http_errors.classify(actor_err)
+            local payload = http_errors.response(actor_err)
+            if status < 500 then payload.error = tostring(actor_err) end
+            res:set_status(status)
+            res:write_json(payload)
+            return
+        end
         if not actor then
             res:set_status(http.STATUS.UNAUTHORIZED)
             res:write_json({ success = false, error = "authentication required" })
@@ -35,7 +43,7 @@ local function new(dependencies: any?): any
             return
         end
 
-        local access, owner, err = component.list_access(component_id)
+        local access, owner, err, inherited_grants = component.list_access(component_id)
         if not err then access, err = error_envelope.binding(access, nil, nil, "list component access", "component_http_operation_response") end
         if err then
             local status = http_errors.classify(err)
@@ -46,8 +54,12 @@ local function new(dependencies: any?): any
             return
         end
 
+        local payload: { [string]: any } = { success = true, count = #access, access = access, owner = owner }
+        if inherited_grants ~= nil then
+            payload.inherited_grants = inherited_grants
+        end
         res:set_status(http.STATUS.OK)
-        res:write_json({ success = true, count = #access, access = access, owner = owner })
+        res:write_json(payload)
     end
 
     return { handler = handler }

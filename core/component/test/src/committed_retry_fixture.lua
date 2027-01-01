@@ -42,6 +42,14 @@ function M.actor() return {id = function() return "11111111-1111-4111-8111-11111
 function M.created() return nil end
 function M.committed() return M.stage == "notify" and M.source or nil end
 function M.check_user_access(...) return true, nil end
+function M.lock_tree(...) return nil end
+function M.is_access_admin(...) return false, nil end
+function M.has_admin_access(...) return true, nil end
+function M.has_write_access(...) return true, nil end
+function M.component_parent(...) return "previous-parent", nil end
+function M.component_parent_tx(...) return "previous-parent", nil end
+function M.prepare_reparent_check(...) return nil, nil end
+function M.check_reparent_access_tx(...) return nil end
 function M.set_public_meta(tx, ...)
     local _, err = tx:execute("UPDATE native_component_effect SET n=n+1 WHERE id=$1", {"effect"})
     if err then return nil, nil, err end
@@ -51,7 +59,7 @@ function M.component_summary_tx(...) return {impl_id = "implementation"}, nil en
 function M.public_meta_tx(...) return {label = "kept"}, nil end
 function M.updated(...) return nil end
 function M.call(...) return {success = true}, M.stage == "audience" and M.source or nil end
-M.ACCESS = {WRITE = 2}
+M.ACCESS = {WRITE = 2, ADMIN = 8}
 function M.check_context_revision(...) return nil end
 function M.context_revision_tx(...) return 9, nil end
 M.COMMAND_TYPES = {CREATE_COMPONENT = "create", SET_CONTEXT = "set_context", PATCH_CONTEXT = "patch_context", SET_META = "set_meta", SET_PLACEMENT = "set_placement"}

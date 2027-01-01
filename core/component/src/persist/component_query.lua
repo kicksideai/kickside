@@ -95,6 +95,7 @@ local function apply_access_join(query_builder: any, subjects: any, prefixes: {s
         .. " AS access_mask FROM (" .. reach .. ") x" .. metadata_join
         .. " GROUP BY x.component_id) ca ON c.component_id = ca.component_id"
     query_builder = query_builder:inner_join(join_sql, unpack(args))
+    query_builder = query_builder:where("ca.access_mask > 0")
 
     if access_mask_filter then
         query_builder = query_builder:where("(ca.access_mask & ?) = ?", access_mask_filter, access_mask_filter)
@@ -230,12 +231,14 @@ end
 
 -- Build the shared access and filter portion of component reads. Callers add
 -- projection, ordering, or aggregation after this point.
-local function filtered_query(state: ReaderState, fields: { string }): any
+local function filtered_query(state: ReaderState, fields: { string }): (any?, error?)
     local query_builder = sql.builder.select(unpack(fields)):from(component_types.TABLES.COMPONENTS .. " c")
     local meta_key: string? = nil
     if state._user_id then
-        local subjects = access_subjects.resolve(state._user_id)
-        local prefixes = access_subjects.access_filter(state._user_id)
+        local subjects, subject_err = access_subjects.resolve(state._user_id)
+        if subject_err then return nil, subject_err end
+        local prefixes, filter_err = access_subjects.access_filter(state._user_id)
+        if filter_err then return nil, filter_err end
         local meta_value: string?
         -- One metadata join lets the index scope the grant aggregation without
         -- growing the join list with the number of caller-supplied filters.
@@ -243,7 +246,7 @@ local function filtered_query(state: ReaderState, fields: { string }): any
         query_builder = apply_access_join(query_builder, subjects, prefixes, access_component_ids(state),
             state._access_mask_filter, meta_key, meta_value)
     end
-    return apply_filters(state, query_builder, meta_key)
+    return apply_filters(state, query_builder, meta_key), nil
 end
 
 M.filtered_query = filtered_query
@@ -268,7 +271,10 @@ function M.select(state: ReaderState): (any?, error?)
         table.insert(select_fields, "ca.access_mask")
     end
 
-    local query_builder = filtered_query(state, select_fields)
+    local query_builder, query_err = filtered_query(state, select_fields)
+    if query_err then
+        return nil, query_err
+    end
 
     if state._order_by_position then
         query_builder = query_builder:order_by("c.position ASC")
@@ -296,12 +302,12 @@ M.in_clause = create_in_clause
 
 -- implementation_candidates(state) selects only implementation ids reachable
 -- through the same grants and filters as a reader, before ordering/pagination.
-function M.implementation_candidates(state: ReaderState): any
+function M.implementation_candidates(state: ReaderState): (any?, error?)
     return filtered_query(state, { "DISTINCT c.impl_id" })
 end
 
 -- count(state) -> the COUNT query for a reader state.
-function M.count(state: ReaderState): any
+function M.count(state: ReaderState): (any?, error?)
     return filtered_query(state, { "COUNT(DISTINCT c.component_id) as count" })
 end
 

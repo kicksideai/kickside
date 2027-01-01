@@ -254,6 +254,8 @@ entries:
         path: .meta.target_db
       - entry: kickside.component.migrations:21_workload_identity
         path: .meta.target_db
+      - entry: kickside.component.migrations:22_explicit_deny
+        path: .meta.target_db
       - entry: kickside.component.migrations:15_delete_intent
         path: .meta.target_db
       - entry: kickside.component:db_config
@@ -281,6 +283,7 @@ entries:
     source: file://access_policy.lua
     imports:
       component_types: kickside.component:types
+      execution_identity: kickside.execution:execution_identity
 
   - name: envelope
     kind: library.lua
@@ -421,6 +424,54 @@ entries:
       private: true
     policy:
       resources: [members, notify]
+      actions: contract.call
+      effect: allow
+
+  # Component sharing (grant_subtree / revoke_subtree) and reparenting
+  # (set_placement) validate share subjects, resolve email aliases, and inspect
+  # live group memberships under these private function-scoped policies after
+  # verifying caller ADMIN / component.access.admin authority.
+  - name: share_directory_contracts
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting look up the principal directory and security scopes contracts.
+    policy:
+      resources: [kickside.contract:directory, kickside.contract:security_scopes]
+      actions: contract.get
+      effect: allow
+
+  - name: share_directory_implementations
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting open the bound principal directory and security scopes implementations.
+    policy:
+      resources: '*'
+      actions: contract.open
+      effect: allow
+
+  - name: share_directory_security
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting bind caller actor and scope onto the security scopes catalog.
+    policy:
+      resources: security
+      actions: contract.security
+      effect: allow
+
+  - name: share_directory_methods
+    kind: security.policy
+    meta:
+      private: true
+      service_only: true
+      comment: Lets component sharing and reparenting validate principals, resolve aliases, and read group memberships.
+    policy:
+      resources: [exists, resolve, groups, list]
       actions: contract.call
       effect: allow
 

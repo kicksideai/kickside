@@ -379,6 +379,10 @@ entries:
       resources: '*'
       actions: '*'
       effect: allow
+      conditions:
+        - field: action
+          operator: nin
+          value: [component.access.admin]
 
   - name: restricted_base_policy
     kind: security.policy
@@ -390,6 +394,10 @@ entries:
       resources: '*'
       actions: '*'
       effect: allow
+      conditions:
+        - field: action
+          operator: nin
+          value: [component.access.admin]
 
   - name: runtime_meta_base_policy
     kind: security.policy
@@ -2419,6 +2427,7 @@ entries:
       contract: app:access_subject_native_fixture
       component_types: kickside.component:types
       execution_identity: kickside.execution:execution_identity
+      access_policy: kickside.component:access_policy
 
   - name: access_subject_native_test
     kind: function.lua

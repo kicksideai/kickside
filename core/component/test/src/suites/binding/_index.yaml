@@ -194,3 +194,48 @@ entries:
       component: kickside.component:component
       deletion_worker: app:deletion_test_worker
       test: wippy.test:test
+
+  - name: component_access_admin_policy
+    kind: security.policy
+    policy:
+      actions: [component.access.admin]
+      resources: [kickside.component:components]
+      effect: allow
+
+  - name: no_directory_caller_policy
+    kind: security.policy
+    policy:
+      actions: [db.get, registry.get, contract.get, contract.open, contract.call, contract.security, funcs.call]
+      resources:
+        - app:db
+        - kickside.component:db_config
+        - kickside.test:acl_hardening
+        - kickside.component:component_service
+        - kickside.component.binding:component_service_impl
+        - grant_subtree
+        - revoke_subtree
+        - list_access
+        - get
+        - set_placement
+      effect: allow
+
+  - name: acl_hardening_test
+    kind: function.lua
+    meta:
+      title: Component ACL Hardening Test
+      type: test
+      suite: component_acl_hardening
+      comment: Explicit deny, site-admin override, inherited grants, move share-bypass guard, typed owner checks, query error propagation, and phantom subject validation.
+    source: file://acl_hardening_test.lua
+    method: run
+    modules: [sql, uuid, json, http, contract, security, registry]
+    imports:
+      test: wippy.test:test
+      component: kickside.component:component
+      component_ops: kickside.component.persist:component_ops
+      access_subjects: kickside.component.persist:access_subjects
+      component_query: kickside.component.persist:component_query
+      component_reader: kickside.component.persist:component_reader
+      meta_service: kickside.component:meta_service
+      share_component_api: kickside.component.api:share_component
+      list_component_access_api: kickside.component.api:list_component_access

@@ -4,7 +4,8 @@ M.KIND = {USER = "user"}
 M.actor_id = "11111111-1111-4111-8111-111111111111"
 function M.reset(operation, stage, source)
     M.operation, M.stage, M.source = operation, stage, source
-    M.opens, M.begins, M.accesses, M.effects, M.commits, M.rollbacks, M.releases = 0, 0, 0, 0, 0, 0, 0
+    M.opens, M.begins, M.accesses, M.effects, M.commits, M.rollbacks, M.releases, M.prepares = 0, 0, 0, 0, 0, 0, 0, 0
+    M.stale_remaining = 0
     M.rollback_source, M.release_source, M.denied, M.permission, M.confined, M.maintenance = nil, nil, false, true, false, false
 end
 function M.result(stage, value)
@@ -37,8 +38,24 @@ function M.check_user_access()
     if M.denied then return false, nil end
     return M.result("access", true)
 end
+function M.lock_tree() return nil end
+function M.is_access_admin() return false, nil end
+function M.has_admin_access() return true, nil end
+function M.prepare_subtree_access_check()
+    M.prepares = M.prepares + 1
+    return nil, nil
+end
 function M.work()
     M.effects = M.effects + 1
+    if M.stale_remaining and M.stale_remaining > 0 then
+        M.stale_remaining = M.stale_remaining - 1
+        return nil, errors.new({
+            kind = errors.CONFLICT,
+            retryable = true,
+            message = "stale access snapshot",
+            details = { code = "component_access_check_stale" },
+        })
+    end
     return M.result("work", {component_id = "component", affected = 3, changes_made = true,
         adopted_by = {kind = "user", id = M.actor_id}, identity_generation = 2, request_id = "request", prior_access = {}})
 end

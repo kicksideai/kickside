@@ -29,18 +29,22 @@
 local security = require("security")
 local component_types = require("component_types")
 local execution_identity = require("execution_identity")
+local access_policy = require("access_policy")
 local contract = require("contract")
 
 local M = {}
 
--- The union is the OR of per-bit MAXes over the declared capability bits: SQLite
--- has no BIT_OR aggregate, and this evaluates identically on SQLite and
--- PostgreSQL. Aggregate expression over access_mask rows; NULL when no row matches.
+-- Effective access is per-bit deny-overrides-allow across all matching rows
+-- (direct + strict ancestors, user + groups): a bit is granted iff at least one
+-- row grants it and NO matching row explicitly denies it. SQLite has no BIT_OR
+-- aggregate, and this evaluates identically on SQLite and PostgreSQL. Returns
+-- NULL when no row matches.
 local function effective_mask_expr(): string
     local parts: { string } = {}
     local bit = 1
     while bit <= component_types.ACCESS.FULL do
-        parts[#parts + 1] = "MAX(access_mask & " .. tostring(bit) .. ")"
+        local b = tostring(bit)
+        parts[#parts + 1] = "(CASE WHEN MAX(deny_mask & " .. b .. ") > 0 THEN 0 ELSE MAX(access_mask & " .. b .. ") END)"
         bit = bit * 2
     end
     return "(" .. table.concat(parts, " | ") .. ")"
@@ -157,6 +161,41 @@ local function directory_groups(user_id: string): ({ string }?, error?)
     return ((answer :: any).groups or {}) :: { string }, nil
 end
 
+-- directory_user_groups(user_id) -> live directory groups for a user, failing
+-- closed on directory faults while treating an unbound directory (NOT_FOUND)
+-- as an empty group list so standalone deployments without a users module work.
+function M.directory_user_groups(user_id: string): ({ string }?, error?)
+    if type(user_id) ~= "string" or user_id == "" then return {}, nil end
+    local def, def_err = contract.get(DIRECTORY_CONTRACT)
+    if def_err then
+        if errors.is(def_err, errors.NOT_FOUND) then return {}, nil end
+        return nil, errors.wrap(def_err, "principal directory unavailable")
+    end
+    if not def then return {}, nil end
+    local directory, open_err = (def :: any):open()
+    if open_err then
+        if errors.is(open_err, errors.NOT_FOUND) then return {}, nil end
+        return nil, errors.wrap(open_err, "principal directory open failed")
+    end
+    if not directory then return {}, nil end
+    local answer, call_err = (directory :: any):groups({ id = user_id })
+    if call_err then return nil, call_err end
+    if type(answer) ~= "table" then
+        return nil, (errors.new({ message = "principal directory groups response is invalid", kind = errors.UNAVAILABLE, retryable = true }) :: error)
+    end
+    if (answer :: any).active ~= true then return {}, nil end
+    local out: { string } = {}
+    local raw = (answer :: any).groups
+    if type(raw) == "table" then
+        for _, g in ipairs(raw) do
+            if type(g) == "string" and g ~= "" then
+                out[#out + 1] = g
+            end
+        end
+    end
+    return out, nil
+end
+
 -- Typed principal checks use live Users directory memberships, independently
 -- of the transport actor. Ordinary session ACLs use resolve's minted snapshot.
 function M.principal_subjects(principal: any): ({ Subject }, error?)
@@ -200,9 +239,9 @@ function M.reach_rows(subjects: { Subject }, component_ids: { string }?): (strin
         reach_filter = " AND a.component_id IN (" .. M.placeholders(component_ids) .. ")"
         for _, id in ipairs(component_ids) do id_args[#id_args + 1] = id end
     end
-    local sql_text = "SELECT g.component_id AS component_id, g.access_mask AS access_mask FROM "
+    local sql_text = "SELECT g.component_id AS component_id, g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM "
         .. component_types.TABLES.ACCESS .. " g WHERE " .. clause .. own_filter
-        .. " UNION ALL SELECT a.component_id AS component_id, g.access_mask AS access_mask FROM "
+        .. " UNION ALL SELECT a.component_id AS component_id, g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM "
         .. component_types.TABLES.ACCESS .. " g JOIN " .. component_types.TABLES.ANCESTOR
         .. " a ON a.ancestor_id = g.component_id AND a.depth > 0 WHERE " .. clause .. reach_filter
     local args: { any } = {}
@@ -219,9 +258,9 @@ end
 function M.effective_mask_query(subjects: { Subject }, component_id: string): (string, { any })
     local clause, clause_args = M.subject_clause(subjects, "g")
     local text = "SELECT " .. M.EFFECTIVE_MASK .. " AS access_mask FROM ("
-        .. "SELECT g.access_mask AS access_mask FROM " .. component_types.TABLES.ACCESS .. " g"
+        .. "SELECT g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM " .. component_types.TABLES.ACCESS .. " g"
         .. " WHERE g.component_id = ? AND " .. clause
-        .. " UNION ALL SELECT g.access_mask AS access_mask FROM " .. component_types.TABLES.ANCESTOR .. " a"
+        .. " UNION ALL SELECT g.access_mask AS access_mask, g.deny_mask AS deny_mask FROM " .. component_types.TABLES.ANCESTOR .. " a"
         .. " JOIN " .. component_types.TABLES.ACCESS .. " g ON g.component_id = a.ancestor_id"
         .. " WHERE a.component_id = ? AND a.depth > 0 AND " .. clause .. ") x"
     local args: { any } = { component_id }
@@ -285,6 +324,28 @@ function M.access_filter(user_id: any, resolved_actor: any?): ({ string }?, erro
         end
     end
     return prefixes, nil
+end
+
+-- Whether actor_id is an unconfined, direct user principal whose frame holds
+-- the instance-wide component.access.admin capability on AUTHZ.COMPONENTS_RESOURCE.
+function M.is_access_admin(actor_id: any, resolved_actor: any?): (boolean, error?)
+    if type(actor_id) ~= "string" or actor_id == "" then
+        return false, nil
+    end
+    local sec = security_module()
+    if type(sec) ~= "table" then
+        return false, nil
+    end
+    local actor = resolved_actor
+    if actor == nil then
+        local actor_err: error?
+        actor, actor_err = sec.actor()
+        if actor_err then return false, snapshot_failure(actor_err) end
+    end
+    if actor == nil then
+        return false, nil
+    end
+    return access_policy.is_site_admin_actor(sec, actor, actor_id)
 end
 
 -- Build a parameterized "?,?,..." placeholder string for a subject list.

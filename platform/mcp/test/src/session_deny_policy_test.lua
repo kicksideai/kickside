@@ -28,7 +28,7 @@ local function define_tests()
             test.is_nil(err)
             test.not_nil(policy)
             local actor = security.new_actor("mcp-session-principal", {})
-            for _, action in ipairs({ "component.adopt", "list_all", "view_all", "realtime.broadcast" }) do
+            for _, action in ipairs({ "component.adopt", "component.access.admin", "list_all", "view_all", "realtime.broadcast" }) do
                 test.eq(policy:evaluate(actor, action, "kickside.component:components", nil), "deny", action)
             end
             test.eq(policy:evaluate(actor, "contract.call", "kickside.component:components", nil), "undefined")

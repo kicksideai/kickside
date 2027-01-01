@@ -359,7 +359,12 @@ function methods.all(self: Reader): (ComponentResult[]?, error?)
     if build_err then
         return nil, build_err
     end
-    local candidate_query = self._user_id and component_query.implementation_candidates(self) or nil
+    local candidate_query: any = nil
+    if self._user_id then
+        local cand_err: error?
+        candidate_query, cand_err = component_query.implementation_candidates(self)
+        if cand_err then return nil, cand_err end
+    end
 
     local db, db_err = get_db()
     if db_err then
@@ -410,7 +415,12 @@ function methods.one(self: Reader): (ComponentResult?, error?)
     if build_err then
         return nil, build_err
     end
-    local candidate_query = self._user_id and component_query.implementation_candidates(self) or nil
+    local candidate_query: any = nil
+    if self._user_id then
+        local cand_err: error?
+        candidate_query, cand_err = component_query.implementation_candidates(self)
+        if cand_err then return nil, cand_err end
+    end
 
     local db, db_err = get_db()
     if db_err then
@@ -452,8 +462,16 @@ end
 -- Count matching components.
 function methods.count(self: Reader): (integer?, error?)
     if no_identity_match(self) then return 0, nil end
-    local query_builder = component_query.count(self)
-    local candidate_query = self._user_id and component_query.implementation_candidates(self) or nil
+    local query_builder, build_err = component_query.count(self)
+    if build_err then
+        return nil, build_err
+    end
+    local candidate_query: any = nil
+    if self._user_id then
+        local cand_err: error?
+        candidate_query, cand_err = component_query.implementation_candidates(self)
+        if cand_err then return nil, cand_err end
+    end
 
     local db, db_err = get_db()
     if db_err then

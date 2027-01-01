@@ -73,9 +73,11 @@ local function define_tests()
             test.contains(tostring(res.error or ""), "admin")
         end)
 
-        -- Positive cases: the guard must not block when a second admin exists.
+        -- Positive cases: the guard must not block revoking/downgrading a non-owner
+        -- admin when another admin exists, while domain-layer owner protection still
+        -- prevents revoking/downgrading the recorded owner.
 
-        test.it("revoke_subtree succeeds when a second admin exists", function()
+        test.it("revoke_subtree succeeds on a non-owner admin when another admin exists", function()
             local cid = new_component()
             local second = "admin2-" .. suffix
             local g = as_owner(GRANT_SUBTREE, {
@@ -85,14 +87,22 @@ local function define_tests()
             })
             test.is_true(g.success, "grant second admin: " .. tostring(g.error))
 
-            local res = run_as(second, {}, REVOKE_SUBTREE, {
+            -- Second admin cannot revoke the owner (domain-layer owner protection).
+            local owner_rev = run_as(second, {}, REVOKE_SUBTREE, {
                 root_component_id = cid,
                 subject = { subject_id = owner, subject_type = "user" },
+            })
+            test.is_false(owner_rev.success == true, "co-admin must not revoke owner")
+
+            -- Owner can revoke the second admin since owner remains admin.
+            local res = as_owner(REVOKE_SUBTREE, {
+                root_component_id = cid,
+                subject = { subject_id = second, subject_type = "user" },
             })
             test.is_true(res.success == true, "revoke allowed when another admin exists: " .. tostring(res.error))
         end)
 
-        test.it("grant_subtree downgrade succeeds when a second admin exists", function()
+        test.it("grant_subtree downgrade succeeds on a non-owner admin when another admin exists", function()
             local cid = new_component()
             local second = "admin3-" .. suffix
             local g = as_owner(GRANT_SUBTREE, {
@@ -102,9 +112,18 @@ local function define_tests()
             })
             test.is_true(g.success, "grant second admin: " .. tostring(g.error))
 
-            local res = run_as(second, {}, GRANT_SUBTREE, {
+            -- Second admin cannot downgrade the owner (domain-layer owner protection).
+            local owner_down = run_as(second, {}, GRANT_SUBTREE, {
                 root_component_id = cid,
                 subject = { subject_id = owner, subject_type = "user" },
+                access_mask = ACCESS.READ,
+            })
+            test.is_false(owner_down.success == true, "co-admin must not downgrade owner")
+
+            -- Owner can downgrade the second admin since owner remains admin.
+            local res = as_owner(GRANT_SUBTREE, {
+                root_component_id = cid,
+                subject = { subject_id = second, subject_type = "user" },
                 access_mask = ACCESS.READ,
             })
             test.is_true(res.success == true, "downgrade allowed when another admin exists: " .. tostring(res.error))
