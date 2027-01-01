@@ -21201,7 +21201,6 @@ const h4 = {
       N || i("close");
     }
     return (N, x) => (w(), C(de, null, [
-      V(f(xp), { group: "version-restore" }),
       V(f(Ut), {
         visible: !0,
         modal: "",
@@ -21403,7 +21402,8 @@ const h4 = {
           ], 64))
         ]),
         _: 1
-      })
+      }),
+      V(f(xp), { group: "version-restore" })
     ], 64));
   }
 }), V4 = { class: "wf-sim-hint" }, F4 = {
