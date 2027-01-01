@@ -62,8 +62,11 @@ age. Collection mappings stay available to their live drive for reconciliation.
 Aged orphan receipts with recorded provenance expire after recovery obligations clear.
 
 Uncertain and parked deliveries retain their replay evidence until settlement
-or owner deletion. Explicitly discarded prepared output expires when no delivery
-or active round still references it.
+or owner deletion. When a source stops offering its reconcile, the cleanup is
+retired with the deletes it still held: they are discarded and their records stay
+at the destination. A source that offers its reconcile again does not bring the
+cleanup back; the automation is reinstalled to choose it. Explicitly discarded
+prepared output expires when no delivery or active round still references it.
 
 Delivery history expires at its stored deadline or the current history window,
 whichever arrives first. Automation deletion removes its history in bounded

@@ -14,7 +14,9 @@
 -- attempt reads it back, and a run after a refused attempt starts a new one.
 -- The main drive keeps its source; a legacy retry delay carried into
 -- trigger.delivery is re-declared on the main drive's action, so its policy
--- applies the configured delay.
+-- applies the configured delay. An automation whose installed source no longer
+-- declares reconcile is re-declared without it: its reconcile drive retires and
+-- the main drive goes on.
 --
 -- Stored rollback upgrade: brings every automation's stored rollback chain to
 -- the current cleanup targets through the rollback writer, which retires the
@@ -51,11 +53,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end)
     end
 
-    -- main_source_with_retry(component_id, retry_after_ms) -> the main drive's
-    -- current source with delivery.retry_after_ms declared, and its reconcile
-    -- over the same pull keys when the automation holds a reconcile drive.
-    local function main_source_with_retry(component_id: string, retry_after_ms: any): (Map?, any)
-        local drives, drives_err = with_automation_db(function(db: any): (any?, any)
+    -- held_drives(component_id) -> { main?, reconcile? }, the automation's
+    -- source drives.
+    local function held_drives(component_id: string): (Map?, any)
+        return with_automation_db(function(db: any): (any?, any)
             local drive = dependencies.drive :: any
             local main, main_err = drive.get(db, component_id, drive_plan.MAIN)
             if main_err then return nil, main_err end
@@ -63,21 +64,28 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if reconcile_err then return nil, reconcile_err end
             return { main = main, reconcile = reconcile }, nil
         end)
-        if drives_err or not drives then return nil, drives_err end
-        local main = (drives :: Map).main
+    end
+
+    -- held_source(component_id, drives, retry_after_ms?) -> the main drive's
+    -- current source, with delivery.retry_after_ms declared when given, and its
+    -- reconcile over the same pull keys when drives holds a reconcile drive.
+    local function held_source(component_id: string, drives: Map, retry_after_ms: any): (Map?, any)
+        local main = drives.main
         if type(main) ~= "table" then
             return nil, automation_error("automation " .. component_id .. " holds no main drive", errors.INVALID)
         end
         local action = type(main.action) == "table" and (main.action :: Map) or {}
         local source: Map = { source_kind = main.source_kind, source_thread_id = main.source_thread_id }
-        for _, field in ipairs({ "source_ref", "event_type", "config", "schedule", "round" }) do
+        for _, field in ipairs({ "source_ref", "event_type", "config", "scope_identity", "schedule", "round", "delivery" }) do
             source[field] = action[field]
         end
-        local delivery: Map = {}
-        for key, value in pairs(type(action.delivery) == "table" and (action.delivery :: Map) or {}) do delivery[key] = value end
-        delivery.retry_after_ms = retry_after_ms
-        source.delivery = delivery
-        local reconcile = (drives :: Map).reconcile
+        if retry_after_ms ~= nil then
+            local delivery: Map = {}
+            for key, value in pairs(type(action.delivery) == "table" and (action.delivery :: Map) or {}) do delivery[key] = value end
+            delivery.retry_after_ms = retry_after_ms
+            source.delivery = delivery
+        end
+        local reconcile = drives.reconcile
         if type(reconcile) == "table" then
             local reconcile_action = type(reconcile.action) == "table" and (reconcile.action :: Map) or {}
             source.reconcile = { pull_keys = reconcile_action.pull_keys }
@@ -97,12 +105,24 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local stored = (ctx :: Map)[PORTABLE_INPUT_KEY]
         if type(stored) ~= "table" then return { changes = { removed = {} } }, nil end
         local trigger, changes = declaration_mod.upgrade_trigger((stored :: Map).trigger)
+        local drives, drives_err = held_drives(component_id)
+        if drives_err or not drives then return nil, drives_err end
+        local retires, retires_err = P.reconcile_withdrawn((drives :: Map).reconcile)
+        if retires_err then return nil, retires_err end
+        if retires then changes.removed[#changes.removed + 1] = "reconcile" end
         if #changes.removed == 0 then return { changes = changes }, nil end
         if (base :: Map).pending_request_id ~= nil then
             return { changes = changes, pending_request_id = (base :: Map).pending_request_id }, nil
         end
         local upgraded = support.portable_copy(stored) :: Map
         upgraded.trigger = trigger
+        local state: Map?, public_meta: Map? = nil, nil
+        if retires then
+            upgraded.reconcile = nil
+            state = { reconcile = false }
+            public_meta = { reconcile_enabled = false }
+            drives.reconcile = nil
+        end
         local input_err = schema.validate_install_input(inputs, upgraded)
         if input_err then return nil, input_err end
         local identity = (ctx :: Map)[EXECUTION_IDENTITY_KEY]
@@ -110,8 +130,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return nil, automation_error("automation " .. component_id .. " has no execution identity", errors.INVALID)
         end
         local main_source: Map? = nil
-        if changes.retry_after_ms ~= nil then
-            local source, source_err = main_source_with_retry(component_id, changes.retry_after_ms)
+        if changes.retry_after_ms ~= nil or retires then
+            local source, source_err = held_source(component_id, drives :: Map, changes.retry_after_ms)
             if source_err or not source then return nil, source_err end
             main_source = source
         end
@@ -132,6 +152,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             schema = inputs,
             declaration = upgraded,
             main_source = main_source,
+            state = state,
+            public_meta = public_meta,
             writer = "kickside.automation:declaration_writer_apply",
             writer_args = {},
         })
@@ -183,7 +205,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     report.upgraded[#report.upgraded + 1] = { id = id, removed = changes.removed,
                         generation = result.generation, retry_after_ms = changes.retry_after_ms,
                         superseded_retry_after_ms = changes.superseded_retry_after_ms }
-                    log:info("stored declaration upgraded to the current trigger spec", { automation_id = id,
+                    log:info("stored declaration upgraded", { automation_id = id,
                         type_id = type_id, removed = table.concat(changes.removed, ","), generation = result.generation,
                         retry_after_ms = changes.retry_after_ms })
                     if changes.superseded_retry_after_ms ~= nil then

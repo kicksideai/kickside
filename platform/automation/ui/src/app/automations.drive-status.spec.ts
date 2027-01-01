@@ -78,6 +78,29 @@ describe('drive status wording', () => {
     expect(driveProblem({ drives: [drive({})] })).toBe('')
   })
 
+  it('names the stored reason and the part that stopped', () => {
+    const message = 'source key listing: a start date is required'
+    expect(driveProblem({ drives: [drive({ phase: 'blocked_declaration', last_error: { message } })] }))
+      .toBe(`This automation's settings need to be fixed. ${message}`)
+    expect(driveProblem({ drives: [drive({}), drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration', last_error: { message } })] }))
+      .toBe(`Removing deleted items has stopped; new items still arrive. This automation's settings need to be fixed. ${message}`)
+    expect(driveProblem({ drives: [drive({ phase: 'blocked_access' }), drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_access' })] }))
+      .toBe('This automation lost access to something it uses.')
+  })
+
+  it('claims new items still arrive only while the main work runs', () => {
+    const cleanup = drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration' })
+    for (const main of [drive({ phase: 'degraded' }), drive({ phase: 'backpressure' }), drive({ phase: 'paused', enabled: false })]) {
+      expect(driveProblem({ drives: [main, cleanup] }))
+        .toBe('Removing deleted items has stopped. This automation\'s settings need to be fixed.')
+    }
+  })
+
+  it('reports an automation whose source was deleted', () => {
+    const status = { drives: [drive({ source_kind: 'event', phase: 'blocked_source_deleted', last_error: { message: 'source thread was deleted' } })] }
+    expect(drivePill(status)).toEqual({ kind: 'warn', label: 'Needs attention' })
+    expect(driveProblem(status)).toBe('The source this automation watches was deleted.')
+  })
 
   it('lists the next run and the items waiting to retry', () => {
     const facts = driveFacts({ drives: [

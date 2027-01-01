@@ -238,9 +238,11 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
     return source, nil
 end
 
--- plan(input) -> { state, source, source_endpoint } for a declaration, or its
--- refusal.
-local function plan(input: Map, installing: boolean?): (Map?, error?)
+-- plan(input, installing?, reconciled_port?) -> { state, source, source_endpoint }
+-- for a declaration, or its refusal. reconciled_port is the source port of an
+-- installed sync that holds a reconcile: keeping that port, it loses the
+-- reconcile once the source declares none.
+local function plan(input: Map, installing: boolean?, reconciled_port: string?): (Map?, error?)
     local state, normalize_err = normalize_input(input)
     if normalize_err then return nil, normalize_err end
     local s = state :: Map
@@ -260,6 +262,7 @@ local function plan(input: Map, installing: boolean?): (Map?, error?)
     if serr then return nil, (errors.wrap(serr, "sink resolve") :: error) end
     if not sink_endpoint then return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
         message = "sink resolution returns no endpoint", details = {code = "sync_endpoint_missing", field = "sink_port"}}) :: error) end
+    if s.reconcile and reconciled_port == (s.source :: Map).port and (endpoint :: Map).reconcile == nil then s.reconcile = false end
     local source, source_err = main_source(endpoint :: Map, input.trigger :: Map, s, time.now())
     if source_err then return nil, source_err end
     local schema_config = copy((s.source :: Map).config)
@@ -328,7 +331,7 @@ end
 -- main source, product state, public meta and enabled drives through one
 -- declaration command. The destination and reconcile choice are fixed at install:
 -- the engine holds the installed reconcile mode as the reconcile drive and
--- refuses a declaration that adds or drops it.
+-- refuses a declaration that adds it, or drops it while the source offers it.
 function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local input = type(args) == "table" and (args :: Map) or {}
     local id = trim(ctx.get("component_id"))
@@ -354,10 +357,13 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
         current = state
     end
     if type(current) ~= "table" then return nil, invalid("automation state not found") end
-    local p, plan_err = plan(input)
+    local cur = current :: Map
+    local reconciled_port: string? = nil
+    -- State from earlier releases holds the reconcile pass record in place of the flag.
+    if cur.reconcile and type(cur.source) == "table" then reconciled_port = trim((cur.source :: Map).port) end
+    local p, plan_err = plan(input, false, reconciled_port)
     if plan_err or not p then return nil, plan_err end
     local s = p.state :: Map
-    local cur = current :: Map
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}
     if cur_sink.port ~= (s.sink :: Map).port then return nil, invalid("destination changes require reinstalling the data sync") end
     local cur_source = type(cur.source) == "table" and (cur.source :: Map) or {}
@@ -393,8 +399,10 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local declaration = copy(input)
     declaration.confirm_scope_narrowing = nil
     declaration.component_id = nil
+    declaration.reconcile = s.reconcile and true or nil
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title
+    meta.reconcile_enabled = s.reconcile
     local applied, apply_err = automations_lib.update_portable_input(id, declaration, {
         source = p.source,
         expected_revision = expected,

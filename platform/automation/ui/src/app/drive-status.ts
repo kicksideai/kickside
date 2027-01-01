@@ -78,6 +78,7 @@ const BLOCKED_PROBLEM: Record<string, string> = {
   blocked_identity: 'The account this automation runs as needs to be confirmed.',
   blocked_access: 'This automation lost access to something it uses.',
   blocked_declaration: 'This automation\'s settings need to be fixed.',
+  blocked_source_deleted: 'The source this automation watches was deleted.',
 }
 
 // The drives that acquire work; a drive with no source only carries state.
@@ -113,20 +114,29 @@ export function drivePill(status?: DriveStatus | null): StatusPill | null {
   return { kind: 'on', label: 'Active' }
 }
 
-// driveProblem -> what keeps the automation from running, in the reader's
-// words; a retrying drive reports its last failure.
+function failureOf(d: DriveSummary): string {
+  return typeof d.last_error?.message === 'string' ? d.last_error.message.trim() : ''
+}
+
+// driveProblem -> what keeps the automation from running: what has to be
+// corrected, with the stored reason. A stopped cleanup is named when the main
+// work goes on; a retrying drive reports its last failure.
 export function driveProblem(status?: DriveStatus | null): string {
   const failure = status?.delivery_failures?.last_error
   if (failure) return `${failure.code}: ${failure.message}`
   const drives = sourceDrives(status)
-  for (const d of drives) {
-    const blocked = BLOCKED_PROBLEM[d.phase || '']
-    if (blocked) return blocked
+  const stopped = drives.filter(d => (d.phase || '') in BLOCKED_PROBLEM)
+  const blocked = stopped.find(d => d.source_kind !== 'reconcile') || stopped[0]
+  if (blocked) {
+    const running = drives.every(d => d.source_kind === 'reconcile' || (!isPaused(d) && d.phase !== 'degraded' && d.phase !== 'backpressure'))
+    const part = blocked.source_kind !== 'reconcile' ? ''
+      : running ? 'Removing deleted items has stopped; new items still arrive.' : 'Removing deleted items has stopped.'
+    const reason = blocked.phase === 'blocked_source_deleted' ? '' : failureOf(blocked)
+    return [part, BLOCKED_PROBLEM[blocked.phase || ''], reason].filter(Boolean).join(' ')
   }
   for (const d of drives) {
     if (d.phase !== 'degraded') continue
-    const message = typeof d.last_error?.message === 'string' ? d.last_error.message.trim() : ''
-    return message || 'The last run failed; it is retrying.'
+    return failureOf(d) || 'The last run failed; it is retrying.'
   }
   return ''
 }

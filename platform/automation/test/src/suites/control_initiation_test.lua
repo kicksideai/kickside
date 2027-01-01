@@ -432,6 +432,92 @@ local function define_tests()
             test.eq(#page.entries, 1)
             test.is_nil(page.entries[1].initiation)
         end)
+
+        test.it("keeps a cleanup's retirement pending while its job runs and completes it on recovery", function()
+            local id = uuid.v7()
+            local PORT = "fixture:withdrawn"
+            local schedule = {type = "interval", expression = "1h"}
+            cf.seed_drive(id, "main", {source_kind = "collection", action = {source_ref = PORT, schedule = schedule}})
+            cf.seed_drive(id, "reconcile", {source_kind = "reconcile", action = {source_ref = PORT, pull_keys = "fixture:keys"}})
+            local component = cf.component_stub({sets = {}, access = {}}, {[id] = 15})
+            component.list_system = function(filter: Map): (any?, any)
+                if (filter.offset or 0) > 0 then return {}, nil end
+                return {{component_id = id, impl_id = "kickside.test:upgrade_kind", meta = {}}}, nil
+            end
+            component.get_private_context = function(): (any?, any)
+                return {
+                    _portable_input = {title = "Cleanup", reconcile = true, trigger = {v = 2, source = PORT, schedule = schedule}},
+                    _execution_identity = {version = 2, principal = {kind = "user", id = "owner"},
+                        authorized_by = {kind = "user", id = "owner"}, component_id = id, captured_at = "2026-10-10T00:00:00Z"},
+                }, nil
+            end
+            local running = true
+            local attempts = 0
+            local purged: {string} = {}
+            local system = cf.engine_with(nil, component, {
+                registry = {
+                    get = function(type_id: string): (any?, any) return {id = type_id, meta = {inputs = {}}}, nil end,
+                    find = function(filter: Map): (any?, any)
+                        if filter[".kind"] == "contract.binding" then
+                            return {{id = "fixture:source", kind = "contract.binding", meta = {},
+                                data = {contracts = {{contract = "kickside.data:pullable", methods = {pull = "fixture:pull"}}}}}}, nil
+                        end
+                        return {{id = PORT, kind = "registry.entry", meta = {type = "kickside.automation.port"},
+                            data = {binding = "fixture:source"}}}, nil
+                    end,
+                },
+                funcs = {new = function(): (any?, any)
+                    return {call = function(): (any?, any) return {component_id = id, changes_made = true}, nil end}, nil
+                end},
+                slot = {
+                    ensure_dispatcher = function(): (any?, any) return "dispatcher", nil end,
+                    wake_dispatcher = function(): (any?, any) return {woken = true}, nil end,
+                    purge = function(_automation_id: string, drive_key: string): (any?, any)
+                        attempts = attempts + 1
+                        if running then
+                            return nil, errors.new({message = "slot cleanup awaits the running lease", kind = errors.CONFLICT,
+                                retryable = true, details = {cleanup_pending = true, wait_for = "lease_release"}})
+                        end
+                        purged[#purged + 1] = drive_key
+                        return 1, nil
+                    end,
+                },
+            })
+            local function held(key: string): any
+                local db = cf.open_db()
+                local row, err = drive.get(db, id, key)
+                db:release()
+                test.is_nil(err, tostring(err))
+                return row
+            end
+
+            local import = held("main")
+            local report, upgrade_err = system.upgrade_declarations("kickside.test:upgrade_kind")
+            test.is_nil(upgrade_err, tostring(upgrade_err))
+            test.eq(#report.upgraded, 0)
+            test.not_nil(cf.pending(id), "the command waits for the running job")
+            test.not_nil(held("reconcile"))
+
+            local before = attempts
+            local own, own_err = system.recover_drive(id, "reconcile")
+            test.is_nil(own_err, tostring(own_err))
+            test.is_false(own.stamp)
+            test.eq(own.state, "removed", "the cleanup's own round stops for good, which frees its job")
+            test.eq(attempts, before, "a running job never purges itself")
+            test.not_nil(cf.pending(id))
+
+            running = false
+            local recovered, recover_err = system.recover_command(id)
+            test.is_nil(recover_err, tostring(recover_err))
+            test.eq(recovered.state, "succeeded")
+            test.eq(table.concat(purged, ","), "reconcile")
+            test.is_nil(held("reconcile"))
+            local kept = held("main")
+            test.is_true(kept.enabled)
+            test.eq(kept.phase, import.phase)
+            test.eq(kept.rewind_generation, import.rewind_generation)
+            test.is_nil(cf.pending(id))
+        end)
     end)
 end
 

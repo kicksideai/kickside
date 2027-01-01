@@ -24,6 +24,7 @@
 local automation_types = require("types")
 local support = require("engine_support")
 local slot_repair = require("engine_slot_repair")
+local drive_plan = require("engine_drive_plan")
 local errors = require("errors")
 
 type Map = { [string]: any }
@@ -60,7 +61,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
     -- once no command is pending on it. state is "none" (nothing was pending),
     -- the step's result ("succeeded", or "failed" with the terminal error it
     -- recorded), "pending" (deferred or not a writer step: hold the stamp until
-    -- next_attempt_at) or "removed" (its failed install removed the drive, so
+    -- next_attempt_at) or "removed" (its failed install or its retirement removes the drive, so
     -- the slot has no drive to run).
     function M.recover_drive(automation_id: string, drive_key: string): (Map?, any)
         if type(automation_id) ~= "string" or automation_id == "" or type(drive_key) ~= "string" or drive_key == "" then
@@ -76,6 +77,19 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return nil, automation_error("drive " .. automation_id .. "/" .. drive_key .. " not found", errors.NOT_FOUND)
         end
         if (current :: Map).pending_command_id == nil then return { stamp = true, state = "none" }, nil end
+        -- A command that retires the reconcile drive deletes its job, which only
+        -- an idle job allows: the drive's own round stops and leaves the command
+        -- to the main drive and the dispatcher.
+        if drive_key == drive_plan.RECONCILE then
+            local pending, pending_err = with_automation_db(function(db: any): (any?, any)
+                return (dependencies.command :: any).pending(db, automation_id)
+            end)
+            if pending_err then return nil, pending_err end
+            local input = pending and type((pending :: Map).input) == "table" and ((pending :: Map).input :: Map) or {}
+            if type(input.source_update) == "table" and (input.source_update :: Map).retires_reconcile then
+                return { stamp = false, state = "removed" }, nil
+            end
+        end
 
         local executed, execute_err = P.execute_pending(automation_id, nil)
         local terminal: any = nil

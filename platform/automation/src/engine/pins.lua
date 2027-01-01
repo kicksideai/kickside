@@ -273,6 +273,20 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return { state = "succeeded", request_id = pending.request_id, generation = pending.generation, outcome = outcome }, nil
     end
 
+    -- reconcile_withdrawn(reconciler) -> whether the installed source of a held
+    -- reconcile drive declares no reconcile. A source that is not installed
+    -- answers false: its automation keeps its drives until the source is back.
+    local function reconcile_withdrawn(reconciler: Map?): (boolean?, any)
+        if type(reconciler) ~= "table" then return false, nil end
+        local action = type(reconciler.action) == "table" and (reconciler.action :: Map) or {}
+        local port, port_err = M.resolve_source(tostring(action.source_ref or ""))
+        if port_err then
+            if errors.is(port_err, errors.INVALID) then return false, nil end
+            return nil, port_err
+        end
+        return type(port) == "table" and port.reconcile == nil, nil
+    end
+
     -- plan_source_update(automation_id, main_source) -> how a reconfigure
     -- re-declares the main drive's source: the new action, and whether the
     -- source moved (another kind, thread or port). A moved source restarts the
@@ -291,7 +305,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end)
         if reconcile_err then return nil, reconcile_err end
         local declares_reconcile = type(main_source.reconcile) == "table"
-        if (reconciler ~= nil) ~= declares_reconcile then
+        local retires = false
+        if reconciler ~= nil and not declares_reconcile then
+            local withdrawn, withdrawn_err = reconcile_withdrawn(reconciler :: Map)
+            if withdrawn_err then return nil, withdrawn_err end
+            retires = withdrawn == true
+        end
+        if (reconciler ~= nil) ~= declares_reconcile and not retires then
             return nil, automation_error("reconcile mode changes require reinstalling the automation", errors.INVALID)
         end
         local d = current :: Map
@@ -315,7 +335,27 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local reconcile_action = declares_reconcile and drive_plan.reconcile_drive(main_source, nil).action or nil
         return { changed = changed, cadence_changed = cadence_changed, start_seq = start_seq, source_kind = planned.source_kind,
             source_thread_id = planned.source_thread_id, action = planned.action,
-            reconcile_action = reconcile_action, old_pin = old_pin }, nil
+            reconcile_action = reconcile_action, retires_reconcile = retires or nil, old_pin = old_pin }, nil
+    end
+
+    -- retire_reconcile_tx removes the reconcile drive of an automation whose
+    -- source withdrew its reconcile, and settles the deletes it still held:
+    -- they resolve as discarded and expire with the resolved ledger items.
+    local function retire_reconcile_tx(tx: any, automation_id: string, resolved_retention: Map): error?
+        local drive = dependencies.drive :: any
+        local ledger = dependencies.round_ledger :: any
+        local locked, lock_err = drive.lock_tx(tx, automation_id, { drive_plan.RECONCILE })
+        if lock_err then return lock_err end
+        if resolved_retention.err then return resolved_retention.err end
+        local d = (locked :: { [string]: Map })[drive_plan.RECONCILE]
+        local now = drive.utc_now()
+        local _, settle_err = tx:execute("UPDATE " .. ledger.TABLE
+            .. " SET state='resolved',envelope_json='{}',error_code='discarded',next_attempt_at=NULL,resolved_at=$1,expires_at=$2,updated_at=$1"
+            .. " WHERE owner_id=$3 AND source_port=$4 AND state<>'resolved'",
+            { now, drive.utc_after(resolved_retention.ms), automation_id, ledger.source_port(d) })
+        if settle_err then return automation_error("failed to settle the retired cleanup's deletes", errors.INTERNAL, settle_err) end
+        local _, delete_err = drive.delete_tx(tx, automation_id, drive_plan.RECONCILE)
+        return delete_err
     end
 
     -- apply_source_update_tx writes a fenced reconfigure's main source onto
@@ -428,6 +468,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     end
 
     P.plan_source_update = plan_source_update
+    P.reconcile_withdrawn = reconcile_withdrawn
+    P.retire_reconcile_tx = retire_reconcile_tx
     P.apply_source_update_tx = apply_source_update_tx
     P.install_pins = install_pins
     P.start_position = start_position
