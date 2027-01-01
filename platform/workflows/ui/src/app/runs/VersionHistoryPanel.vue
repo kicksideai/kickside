@@ -138,7 +138,6 @@ function onVisibleChange(visible: boolean) {
 </script>
 
 <template>
-  <ConfirmDialog group="version-restore" />
   <Dialog
     :visible="true"
     modal
@@ -238,4 +237,5 @@ function onVisibleChange(visible: boolean) {
       </template>
     </template>
   </Dialog>
+  <ConfirmDialog group="version-restore" />
 </template>

@@ -787,6 +787,22 @@ const EMBEDDED_ELEMENTS = [
   },
 ]
 
+test('Restoring a version asks above the version history', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  try {
+    await mountRealElement(page, { entry: 'index', tag: 'kickside-workflow-builder', props: { route: `/${WF_ID}` } })
+    const root = page.locator('kickside-workflow-builder')
+    await root.locator('button[aria-label="Versions"]').click()
+    await root.locator('.wf-vers-pop').getByRole('button', { name: 'Restore as new draft' }).click()
+    const confirmation = root.getByRole('alertdialog', { name: 'Restore as new draft' })
+    await confirmation.getByRole('button', { name: 'Create new draft' }).click({ trial: true, timeout: 5000 })
+    await confirmation.getByRole('button', { name: 'Cancel' }).click({ timeout: 5000 })
+    await confirmation.waitFor({ state: 'detached', timeout: 5000 })
+  } finally {
+    await page.close()
+  }
+})
+
 for (const el of EMBEDDED_ELEMENTS) {
   for (const theme of ['light', 'dark']) {
     test(`Real <${el.name}> WebComponent maintains symmetric padding and zero overflow (${theme})`, async () => {
