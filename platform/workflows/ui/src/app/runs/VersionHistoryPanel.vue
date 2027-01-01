@@ -104,13 +104,13 @@ async function loadDiff() {
   }
 }
 
-async function restoreAsDraft() {
-  if (selected.value == null || restoring.value) return
+async function restoreAsDraft(version: number) {
+  if (restoring.value) return
   restoring.value = true
   restoreError.value = ''
   try {
     await props.requireSavedEdits()
-    const draft = await restoreWorkflowVersion(props.workflowId, selected.value)
+    const draft = await restoreWorkflowVersion(props.workflowId, version)
     emit('restore', restoredDraftRoute(draft.id), draft.title)
   } catch (e) {
     restoreError.value = humanError(e, 'Couldn’t restore this version as a new draft.')
@@ -120,15 +120,16 @@ async function restoreAsDraft() {
 }
 
 function confirmRestore() {
-  if (selected.value == null || restoring.value) return
+  const version = selected.value
+  if (version == null || restoring.value) return
   const confirmation = {
     group: 'version-restore',
     header: 'Restore as new draft',
-    message: restoreDraftMessage(selected.value),
+    message: restoreDraftMessage(version),
     rejectLabel: 'Cancel',
     rejectProps: { severity: 'secondary', outlined: true },
     acceptLabel: 'Create new draft',
-    accept: () => { void restoreAsDraft() },
+    accept: () => { void restoreAsDraft(version) },
   }
   confirm.require(confirmation)
 }

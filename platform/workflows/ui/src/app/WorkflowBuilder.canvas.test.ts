@@ -8,7 +8,7 @@ import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
 import { ref } from 'vue'
-import { applyCommands, getState, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
+import { applyCommands, getState, listWorkflowVersions, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
 import WorkflowCanvasView from './canvas/WorkflowCanvasView.vue'
 import WorkflowList from './list/WorkflowList.vue'
 
@@ -31,7 +31,7 @@ vi.mock('./api/api', async (importOriginal) => ({
   getRun: vi.fn(async (_workflow: string, id: string) => ({ run: { run_id: id, status: 'completed' }, nodes: [] })),
   getWorkflowVersion: vi.fn(async (_workflow: string, version: number) => ({ version, def_seq: 2, interface: null })),
   listRuns: vi.fn(async () => []),
-  listWorkflows: vi.fn(async () => []),
+  listWorkflows: vi.fn(async () => [{ id: 'original', title: 'Dispatch' }]),
   listWorkflowVersions: vi.fn(async (id: string) => id === 'original' ? [{ version: 1, def_seq: 2 }] : []),
   publishWorkflow: vi.fn(async () => ({ version: 1 })),
   restoreWorkflowVersion: vi.fn(async () => ({ id: 'draft', title: 'Dispatch (restored v1)' })),
@@ -115,6 +115,13 @@ describe('a version restored as a new draft', () => {
     expect(wrapper.get('.wf-top-title').text()).toBe('Dispatch (restored v1)')
   })
 
+  it('leaves the original its own title when a person goes back', async () => {
+    props.value = { route: 'original' }
+    await flushPromises()
+    expect(getState).toHaveBeenLastCalledWith('original')
+    expect(wrapper.get('.wf-top-title').text()).toBe('Dispatch')
+  })
+
   it('is what Run starts', async () => {
     await press('Run')
     await press('Run')
@@ -141,18 +148,19 @@ describe.each([
   { action: 'Restore as new draft', act: restore, request: restoreWorkflowVersion },
 ])('$action with edits still being saved', ({ act, request }) => {
   it('waits until the server has every edit', async () => {
-    let acknowledge!: () => void
-    vi.mocked(applyCommands).mockReturnValueOnce(new Promise((resolve) => { acknowledge = () => resolve(saved) }))
+    const acknowledge: (() => void)[] = []
+    vi.mocked(applyCommands).mockImplementation(() => new Promise((resolve) => { acknowledge.push(() => resolve(saved)) }))
     await edit()
     await edit()
-    expect(applyCommands).toHaveBeenCalledOnce()
     await act()
-    expect(request).not.toHaveBeenCalled()
-    acknowledge()
-    await flushPromises()
+    for (const save of [0, 1]) {
+      expect(applyCommands).toHaveBeenCalledTimes(save + 1)
+      expect(request).not.toHaveBeenCalled()
+      acknowledge[save]()
+      await flushPromises()
+    }
     expect(applyCommands).toHaveBeenCalledTimes(2)
     expect(request).toHaveBeenCalledOnce()
-    expect(vi.mocked(request).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(applyCommands).mock.invocationCallOrder[1])
   })
 
   it('stops and says why when an edit cannot be saved', async () => {
@@ -162,4 +170,23 @@ describe.each([
     expect(request).not.toHaveBeenCalled()
     expect(wrapper.findAllComponents(Message).map((message) => message.text())).toContain('The workflow is read-only.')
   })
+})
+
+it('restores the version a person confirmed, whatever version they look at while edits are being saved', async () => {
+  const versions = [{ version: 2, def_seq: 3 }, { version: 1, def_seq: 2 }] as Awaited<ReturnType<typeof listWorkflowVersions>>
+  vi.mocked(listWorkflowVersions).mockResolvedValueOnce(versions)
+  let acknowledge!: () => void
+  vi.mocked(applyCommands).mockReturnValueOnce(new Promise((resolve) => { acknowledge = () => resolve(saved) }))
+  await edit()
+  await press('Versions')
+  const look = (version: number) => wrapper.findAllComponents(Button)
+    .filter((button) => button.classes('wf-vers-row'))[versions.findIndex((row) => row.version === version)].trigger('click')
+  await look(1)
+  await flushPromises()
+  await press('Restore as new draft')
+  await press('Create new draft')
+  await look(2)
+  acknowledge()
+  await flushPromises()
+  expect(vi.mocked(restoreWorkflowVersion).mock.calls).toEqual([['original', 1]])
 })
