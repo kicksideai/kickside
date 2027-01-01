@@ -33,7 +33,7 @@ const y = /^(failed|failure|error|node failed|step failed)\.?$/i, f = "This step
 function p(t) {
   return !!t && typeof t == "object" && !Array.isArray(t);
 }
-function g(...t) {
+function m(...t) {
   for (const e of t) if (typeof e == "string" && e.trim()) return e.trim();
 }
 function D(t) {
@@ -44,7 +44,7 @@ function D(t) {
 }
 function E(t) {
   if (!p(t)) return { message: f, hasDetail: !1 };
-  const e = g(t.code), n = g(t.message);
+  const e = m(t.code), n = m(t.message);
   return { message: n || f, code: e, detail: t, hasDetail: !!n };
 }
 function F(t) {
@@ -61,7 +61,7 @@ function I(t) {
     }
 }
 function h(t) {
-  const e = g(t.code), n = g(t.message);
+  const e = m(t.code), n = m(t.message);
   return n && !y.test(n) ? { message: n, code: e, generic: !1 } : { message: f, code: e, generic: !0 };
 }
 function M(t) {
@@ -76,7 +76,7 @@ function N(t) {
   const e = M(t);
   return e.generic ? "" : e.message;
 }
-function w(t) {
+function T(t) {
   const e = [];
   for (const n of t) {
     if (n.type !== "agent.action" || n.content == null) continue;
@@ -89,7 +89,7 @@ function w(t) {
   }
   return e;
 }
-function T(t) {
+function w(t) {
   let e = Number.POSITIVE_INFINITY, n = Number.NEGATIVE_INFINITY, r, i;
   for (const o of t) {
     if (!o.created_at) continue;
@@ -135,8 +135,8 @@ function P(t, e = {}) {
     input: R(t),
     output: A(t),
     error: n,
-    agentActions: w(t),
-    timing: T(t)
+    agentActions: T(t),
+    timing: w(t)
   };
 }
 function v(t) {
@@ -184,7 +184,7 @@ function z(t) {
   const e = (t.origin || "").toLowerCase();
   return e === "automation" || t.automation_ref ? "Automation" : e === "simulation" || e === "draft" ? "Draft" : e === "published" ? "Manual" : "";
 }
-const k = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
+const L = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
 function b(t) {
   return t && typeof t == "object" && !Array.isArray(t) ? t : {};
 }
@@ -193,14 +193,14 @@ function X(t, e) {
   const n = b(t), r = b(n.data), i = Object.keys(r).length ? r : n, o = String(i.thread_id || n.thread_id || ""), a = String(n.topic || i.topic || "");
   return String(i.event_type || n.event_type || "") === "events.appended" && (o === e || !o && a === `kickside.thread.${e}`);
 }
-function L(t) {
-  return !k.has(t.toLowerCase());
+function k(t) {
+  return !L.has(t.toLowerCase());
 }
-function C(t) {
+function j(t) {
   const e = t.toLowerCase();
   return e === "completed" || e === "complete" || e === "done" || e === "success" || e === "succeeded" ? "completed" : e === "failed" || e === "error" || e === "cancelled" || e === "canceled" || e === "terminated" ? "failed" : e === "running" || e === "active" || e === "executing" || e === "started" ? "running" : e === "pending" || e === "queued" || e === "waiting" || e === "blocked" || e === "ready" ? "pending" : "idle";
 }
-function j(t, e) {
+function C(t, e) {
   if (typeof t.duration_ms == "number" && Number.isFinite(t.duration_ms) && t.duration_ms >= 0)
     return Math.round(t.duration_ms);
   if (e !== "completed" && e !== "failed") return;
@@ -211,14 +211,14 @@ function j(t, e) {
     return Math.round(o - i);
 }
 function K(t, e, n, r = !1) {
-  const i = n.toLowerCase(), o = L(i), a = {}, m = {}, _ = {};
+  const i = n.toLowerCase(), o = k(i), a = {}, g = {}, _ = {};
   for (const s of Object.keys(t.nodes)) a[s] = "idle";
   for (const s of e) {
     if (!s.def_node_id || !(s.def_node_id in t.nodes)) continue;
-    let c = C(s.status);
+    let c = j(s.status);
     o && s.status.toLowerCase() === "waiting" && S(t.nodes[s.def_node_id].kind, t.nodes[s.def_node_id].ref) && (c = "awaiting"), a[s.def_node_id] = c;
-    const u = j(s, c);
-    u !== void 0 && (m[s.def_node_id] = u), c === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
+    const u = C(s, c);
+    u !== void 0 && (g[s.def_node_id] = u), c === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
   }
   for (const s of Object.values(t.nodes))
     s.kind === "start" && n ? a[s.id] = "completed" : s.kind === "finish" ? i === "completed" ? a[s.id] = "completed" : o && (a[s.id] = "pending") : s.kind === "error" && i === "failed" && r && (a[s.id] = "failed");
@@ -227,7 +227,7 @@ function K(t, e, n, r = !1) {
     const c = a[s.source_id] || "idle", u = a[s.target_id] || "idle";
     c === "completed" && (u === "completed" || u === "failed") || c === "failed" && u === "failed" ? l[s.id] = "done" : c === "completed" && (u === "running" || u === "pending" || u === "awaiting") ? l[s.id] = "active" : l[s.id] = "idle";
   }
-  return { active: o, node: a, edge: l, durationMs: m, answerRoute: _ };
+  return { active: o, node: a, edge: l, durationMs: g, answerRoute: _ };
 }
 function Q() {
   return { active: !1, node: {}, edge: {}, durationMs: {}, answerRoute: {} };
@@ -239,7 +239,7 @@ function O(t) {
   const e = t;
   return Number(e?.response?.status ?? e?.status ?? 0);
 }
-const tt = "Cleaned up", et = "Information about this run is no longer kept, which is normal because finished runs are removed after a while.";
+const tt = "Not available", et = "Information about this run was not found. This is normal: finished runs are removed after a while.";
 function nt(t) {
   return O(t) === 404;
 }
@@ -249,7 +249,7 @@ export {
   q as b,
   H as c,
   K as d,
-  L as e,
+  k as e,
   x as f,
   nt as g,
   Q as h,
@@ -258,7 +258,7 @@ export {
   W as k,
   B as l,
   P as m,
-  C as n,
+  j as n,
   J as o,
   M as p,
   z as q,
