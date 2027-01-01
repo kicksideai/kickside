@@ -192,12 +192,12 @@ describe('kickside-run-state', () => {
     expect(proxy.get).toHaveBeenCalledTimes(2)
   })
 
-  const CLEANED_UP = 'Information about this run is no longer kept, which is normal because finished runs are removed after a while.'
+  const NOT_FOUND = 'Information about this run was not found. This is normal: finished runs are removed after a while.'
   const gone = { response: { status: 404, data: { error: 'run not found' } } }
-  const expectCleanedUp = (wrapper: Awaited<ReturnType<typeof mountCard>>) => {
+  const expectNotAvailable = (wrapper: Awaited<ReturnType<typeof mountCard>>) => {
     expect(wrapper.get('.rs-title').text()).toBe('Weekly report')
-    expect(wrapper.get('.rs-chip').text()).toBe('Cleaned up')
-    expect(wrapper.get('.rs-main').text()).toBe(CLEANED_UP)
+    expect(wrapper.get('.rs-chip').text()).toBe('Not available')
+    expect(wrapper.get('.rs-main').text()).toBe(NOT_FOUND)
     expect(wrapper.get('.rs').classes()).toContain('rs--gone')
     expect(wrapper.get('.rs').classes()).not.toContain('rs--running')
     expect(wrapper.get('.rs').attributes('data-run-status')).toBe('gone')
@@ -209,28 +209,28 @@ describe('kickside-run-state', () => {
     expect(wrapper.find('.rs-fold').exists()).toBe(false)
   }
 
-  it('shows a cleaned-up run as a quiet state of its own', async () => {
+  it('shows a run that is not found as a quiet state of its own', async () => {
     proxy.get.mockRejectedValue(gone)
-    expectCleanedUp(await mountCard())
+    expectNotAvailable(await mountCard())
   })
 
-  it('turns a card that shows a run into the cleaned-up state, and stops its clock', async () => {
+  it('turns a card that shows a run into the not-available state, and stops its clock', async () => {
     const wrapper = await mountCard()
     proxy.get.mockRejectedValue(gone)
     for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
     await flushPromises()
-    expectCleanedUp(wrapper)
+    expectNotAvailable(wrapper)
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('turns to the cleaned-up state when a person opens a step of a removed run', async () => {
+  it('turns to the not-available state when a person opens a step of a removed run', async () => {
     serve(FINISHED)
     const wrapper = await mountCard()
     await wrapper.get('.rs-toggle').trigger('click')
     proxy.get.mockRejectedValue(gone)
     await wrapper.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
     await flushPromises()
-    expectCleanedUp(wrapper)
+    expectNotAvailable(wrapper)
   })
 
   it('keeps a server failure an error', async () => {

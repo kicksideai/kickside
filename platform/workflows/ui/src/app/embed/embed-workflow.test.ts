@@ -68,7 +68,7 @@ describe('EmbedWorkflow mount', () => {
     wrapper.unmount()
   })
 
-  it('shows a run that is removed as cleaned up, without an error look', async () => {
+  it('shows a run that is not found as not available, without an error look', async () => {
     propsRef.value = { flowId: 'wf-1' }
     get.mockReset()
     get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id: 'wf-1', title: 'Lead score', published_version: 3 } as unknown] } })
@@ -78,8 +78,8 @@ describe('EmbedWorkflow mount', () => {
     await flushPromises()
     await wrapper.get('.wf-embed-actions .wf-embed-action').trigger('click')
     await flushPromises()
-    expect(wrapper.get('.wf-run-gone').text()).toContain('Cleaned up')
-    expect(wrapper.get('.wf-run-gone').text()).toContain('Information about this run is no longer kept, which is normal because finished runs are removed after a while.')
+    expect(wrapper.get('.wf-run-gone').text()).toContain('Not available')
+    expect(wrapper.get('.wf-run-gone').text()).toContain('Information about this run was not found. This is normal: finished runs are removed after a while.')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Failed')
     expect(wrapper.text()).not.toContain('run not found')

@@ -195,11 +195,11 @@ local function define_tests()
             end
         end)
 
-        test.it("tells the agent that a removed run is no longer kept", function()
+        test.it("tells the agent that information about a run was not found", function()
             local err = call_error("run-gone-" .. uuid_v4(), READ_TOOL, { action = "run_state", run_id = uuid_v4() })
             test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
-            test.contains(tostring(err), "run not found. Information about this run is no longer kept, "
-                .. "which is normal because finished runs are removed after a while.")
+            test.contains(tostring(err), "Information about this run was not found. "
+                .. "This is normal: finished runs are removed after a while.")
         end)
 
         test.it("pages full catalog records and selects the same record by catalog_id", function()

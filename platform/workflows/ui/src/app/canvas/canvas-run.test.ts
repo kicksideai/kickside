@@ -228,7 +228,7 @@ describe('the run on the canvas', () => {
 describe('a run the canvas no longer finds', () => {
   const gone = { response: { status: 404, data: { error: 'run not found' } } }
 
-  it('leaves a run link with the cleaned-up state and no error', async () => {
+  it('leaves a run link with the not-available state and no error', async () => {
     const { ctx, canvas } = open()
     relay.getRun.mockRejectedValue(gone)
     await canvas.openRun('run-1')
@@ -251,7 +251,7 @@ describe('a run the canvas no longer finds', () => {
     expect(ctx.error.value).toBe('')
   })
 
-  it('drops the cleaned-up state when another run opens', async () => {
+  it('drops the not-available state when another run opens', async () => {
     const { canvas } = open()
     relay.getRun.mockRejectedValueOnce(gone).mockResolvedValue(detail('completed', 'completed'))
     await canvas.openRun('run-0')
