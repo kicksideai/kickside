@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, markRaw, nextTick, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
 import { host } from '@wippy-fe/proxy'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -54,7 +54,7 @@ import type { NodePortEdgeSummary } from '../panels/NodeConfigPanel.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
 const props = defineProps<{ workflowId: string; workflowTitle?: string; workflowFolder?: string; runId?: string }>()
-const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
+const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string, title: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
 
 const fetchedTitle = ref('')
 const fetchedFolder = ref('')
@@ -567,6 +567,8 @@ let refitDue = false
 let journal: WorkflowEditJournal | null = null
 let writerKey = ''
 const documentReady = ref(false)
+let closed = false
+onBeforeUnmount(() => { closed = true })
 
 async function readDocument() {
   try {
@@ -580,6 +582,7 @@ async function readDocument() {
       journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
     }
     const state = await getState(props.workflowId)
+    if (closed) return
     engine.reset(state)
     if (!documentReady.value) {
       const pending = journal.read(engine.doc)
@@ -1089,6 +1092,6 @@ const viewModel = proxyRefs({
     :workflow-id="props.workflowId"
     :model="viewModel"
     @back="leaveCanvas(() => emit('back'))"
-    @open-workflow="(id) => leaveCanvas(() => emit('open-workflow', id))"
+    @open-workflow="(id, title) => leaveCanvas(() => emit('open-workflow', id, title))"
   />
 </template>

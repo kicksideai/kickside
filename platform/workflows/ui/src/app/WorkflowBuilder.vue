@@ -28,7 +28,7 @@ const emit = useEvents<{
 
 // ─── Builder view ────────────────────────────────────────────────────────
 const localRoute = ref<string | null>(null)
-const selectedTitle = ref<string>('')
+const selected = ref({ id: '', title: '' })
 watch(
   () => props.value?.route,
   () => {
@@ -40,16 +40,17 @@ const route = computed(() => localRoute.value ?? props.value?.route ?? '')
 const parts = computed(() => route.value.replace(/^\//, '').split('/'))
 const returnRoute = computed(() => parts.value[1] === 'return' ? decodeURIComponent(parts.value[2] || '') : '')
 
-const workflowId = computed(() => {
-  const m = /^\/?([^/]+)(?:\/(?:return|runs)\/[^/]+)?\/?$/.exec(route.value.trim())
+function workflowOf(to: string): string {
+  const m = /^\/?([^/]+)(?:\/(?:return|runs)\/[^/]+)?\/?$/.exec(to.trim())
   const id = m ? m[1] : ''
   return id && id !== '/' ? id : ''
-})
+}
+const workflowId = computed(() => workflowOf(route.value))
+const workflowTitle = computed(() => selected.value.id === workflowId.value ? selected.value.title : '')
 const runId = computed(() => parts.value[1] === 'runs' ? decodeURIComponent(parts.value[2] || '') : '')
 
 function navigate(to: string, title?: string) {
-  if (title !== undefined) selectedTitle.value = title
-  else if (!to) selectedTitle.value = ''
+  if (title !== undefined) selected.value = { id: workflowOf(to), title }
   localRoute.value = to
   emit('navigate', { route: to })
 }
@@ -69,7 +70,7 @@ const isPreview = computed(() => props.value?.mode === 'preview')
 <template>
   <div ref="rootEl" class="wf">
     <WorkflowPreview v-if="isPreview && workflowId" :workflow-id="workflowId" />
-    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" :workflow-title="selectedTitle" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
+    <WorkflowCanvas v-else-if="workflowId" :key="workflowId" :workflow-id="workflowId" :workflow-title="workflowTitle" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
     <WorkflowList v-else @open="(id: string, title?: string) => navigate(id, title)" />
   </div>
 </template>

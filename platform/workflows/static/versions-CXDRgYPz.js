@@ -51,7 +51,7 @@ async function k(o, e, n) {
 async function I(o, e) {
   const n = await p(`/api/v1/workflows/${encodeURIComponent(o)}/versions/${encodeURIComponent(String(e))}/restore`, {}), r = s(n.flow), t = String(r.flow_id || "");
   if (!t) throw new Error("the server did not return the restored Workflow draft");
-  return t;
+  return { id: t, title: String(r.title || "") };
 }
 class l extends Error {
   issues;

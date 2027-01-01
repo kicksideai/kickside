@@ -42,7 +42,7 @@ const nodeMenuEl = toRef(model, 'nodeMenuEl')
 function closeOnMask(event: MouseEvent) {
   if (event.target === event.currentTarget) model.closeInspector()
 }
-const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string): void }>()
+const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string, title: string): void }>()
 </script>
 
 <template>
@@ -110,7 +110,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       @update:model-value="model.onSimInput"
       @valid="model.onSimValid"
     />
-    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" @close="model.closeHistory" @restore="(id) => emit('open-workflow', id)" />
+    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" @close="model.closeHistory" @restore="(id, title) => emit('open-workflow', id, title)" />
 
     <AddTriggerPanel v-if="model.addTriggerOpen" :workflow-id="workflowId" :published-version="model.publishedVersion" @close="model.closeAddTrigger" />
     <div v-if="model.shareOpen" ref="shareHost"></div>

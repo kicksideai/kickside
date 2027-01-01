@@ -21,7 +21,7 @@ import { diffHasChanges, graphDeltaItems, interfaceChangeLabel } from './version
 // lists, and fetches one version's interface summary. definitionEditSeq is the canvas's current
 // marker-excluded edit head, used only to tell whether the draft carries edits beyond the latest version.
 const props = defineProps<{ workflowId: string; definitionEditSeq: number }>()
-const emit = defineEmits<{ (e: 'close'): void; (e: 'restore', id: string): void }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'restore', id: string, title: string): void }>()
 
 const loading = ref(false)
 const error = ref('')
@@ -109,7 +109,8 @@ async function restoreAsDraft() {
   restoring.value = true
   restoreError.value = ''
   try {
-    emit('restore', restoredDraftRoute(await restoreWorkflowVersion(props.workflowId, selected.value)))
+    const draft = await restoreWorkflowVersion(props.workflowId, selected.value)
+    emit('restore', restoredDraftRoute(draft.id), draft.title)
   } catch (e) {
     restoreError.value = humanError(e, 'Couldn’t restore this version as a new draft.')
   } finally {
@@ -137,7 +138,6 @@ function onVisibleChange(visible: boolean) {
 </script>
 
 <template>
-  <ConfirmDialog group="version-restore" />
   <Dialog
     :visible="true"
     modal
@@ -237,4 +237,5 @@ function onVisibleChange(visible: boolean) {
       </template>
     </template>
   </Dialog>
+  <ConfirmDialog group="version-restore" />
 </template>
