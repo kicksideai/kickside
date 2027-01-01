@@ -3,6 +3,7 @@
 import { config, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Button from 'primevue/button'
+import Message from 'primevue/message'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
@@ -96,7 +97,7 @@ beforeEach(async () => {
     shallow: true,
     global: { stubs: {
       WorkflowCanvas: false, WorkflowCanvasView: false, CanvasToolbar: false, VersionHistoryPanel: false, RunWithInputDialog: false,
-      Button: false, Dialog: false, ConfirmDialog: false, Portal: false, teleport: false, transition: false,
+      Button: false, Message: false, Dialog: false, ConfirmDialog: false, Portal: false, teleport: false, transition: false,
     } },
   })
   wrapper.findComponent(WorkflowList).vm.$emit('open', 'original', 'Dispatch')
@@ -153,5 +154,45 @@ describe('a version restored as a new draft', () => {
     expect(new Set(calls.map(([id]) => id))).toEqual(new Set(['draft']))
     const steps = calls.flatMap(([, commands]) => commands.map((command) => command.body.node_id)).filter(Boolean)
     expect(new Set(steps)).toEqual(new Set(['draft-start', 'draft-finish']))
+  })
+})
+
+describe('Publish while edits are being saved', () => {
+  let answers: { save: () => void; refuse: (cause: Error) => void }[]
+  const reasons = () => wrapper.findAllComponents(Message).map((message) => message.text())
+  beforeEach(() => {
+    answers = []
+    vi.mocked(applyCommands).mockImplementation(() => new Promise((resolve, refuse) => { answers.push({ save: () => resolve(saved), refuse }) }))
+  })
+
+  it('waits for every edit made before it, and for none made after it', async () => {
+    await edit()
+    await edit()
+    await press('Publish')
+    await edit()
+    for (const before of [0, 1]) {
+      expect(publishWorkflow).not.toHaveBeenCalled()
+      answers[before].save()
+      await flushPromises()
+    }
+    expect(publishWorkflow).toHaveBeenCalledOnce()
+    answers[2].save()
+    await flushPromises()
+    expect(applyCommands).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['before', 'after'])('publishes nothing and says why once when an edit is refused %s the click', async (moment) => {
+    const refuse = async () => { answers[0].refuse(new Error('The workflow is read-only.')); await flushPromises() }
+    await edit()
+    if (moment === 'before') await refuse()
+    await press('Publish')
+    if (moment === 'after') await refuse()
+    expect(publishWorkflow).not.toHaveBeenCalled()
+    expect(reasons()).toEqual(['The workflow is read-only.'])
+    wrapper.findComponent(Message).vm.$emit('close')
+    await flushPromises()
+    await press('Publish')
+    expect(publishWorkflow).not.toHaveBeenCalled()
+    expect(reasons()).toEqual(['Your last change couldn’t be saved, so nothing was published. Reload the page and try again.'])
   })
 })
