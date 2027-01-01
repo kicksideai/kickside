@@ -340,19 +340,19 @@ function part.attach(M: any, dependencies: any, P: any): ()
 
     -- retire_reconcile_tx removes the reconcile drive of an automation whose
     -- source withdrew its reconcile, and settles the deletes it still held:
-    -- they resolve as discarded and expire with the history retention.
-    local function retire_reconcile_tx(tx: any, automation_id: string, retention: Map): error?
+    -- they resolve as discarded and expire with the resolved ledger items.
+    local function retire_reconcile_tx(tx: any, automation_id: string, resolved_retention: Map): error?
         local drive = dependencies.drive :: any
         local ledger = dependencies.round_ledger :: any
         local locked, lock_err = drive.lock_tx(tx, automation_id, { drive_plan.RECONCILE })
         if lock_err then return lock_err end
-        if retention.err then return retention.err end
+        if resolved_retention.err then return resolved_retention.err end
         local d = (locked :: { [string]: Map })[drive_plan.RECONCILE]
         local now = drive.utc_now()
         local _, settle_err = tx:execute("UPDATE " .. ledger.TABLE
             .. " SET state='resolved',envelope_json='{}',error_code='discarded',next_attempt_at=NULL,resolved_at=$1,expires_at=$2,updated_at=$1"
             .. " WHERE owner_id=$3 AND source_port=$4 AND state<>'resolved'",
-            { now, drive.utc_after(retention.ms), automation_id, ledger.source_port(d) })
+            { now, drive.utc_after(resolved_retention.ms), automation_id, ledger.source_port(d) })
         if settle_err then return automation_error("failed to settle the retired cleanup's deletes", errors.INTERNAL, settle_err) end
         local _, delete_err = drive.delete_tx(tx, automation_id, drive_plan.RECONCILE)
         return delete_err

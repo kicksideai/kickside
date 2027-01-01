@@ -411,10 +411,10 @@ entries:
           delete: kickside.automation:noop_delete
 
   - name: dep.kickside.automation
-    version: '>=0.2.37'
+    version: '>=0.2.75'
     kind: ns.dependency
     meta:
-      comment: The Automation source catalog exposes source scope narrowing declarations.
+      comment: The Automation engine retires a cleanup its source no longer offers.
     component: kickside/automation
 
   - name: dep.kickside.component

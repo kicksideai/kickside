@@ -238,10 +238,11 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
     return source, nil
 end
 
--- plan(input, installing?, held_port?) -> { state, source, source_endpoint }
--- for a declaration, or its refusal. An installed sync that keeps its source
--- port loses its reconcile once that source declares none.
-local function plan(input: Map, installing: boolean?, held_port: string?): (Map?, error?)
+-- plan(input, installing?, reconciled_port?) -> { state, source, source_endpoint }
+-- for a declaration, or its refusal. reconciled_port is the source port of an
+-- installed sync that holds a reconcile: keeping that port, it loses the
+-- reconcile once the source declares none.
+local function plan(input: Map, installing: boolean?, reconciled_port: string?): (Map?, error?)
     local state, normalize_err = normalize_input(input)
     if normalize_err then return nil, normalize_err end
     local s = state :: Map
@@ -261,7 +262,7 @@ local function plan(input: Map, installing: boolean?, held_port: string?): (Map?
     if serr then return nil, (errors.wrap(serr, "sink resolve") :: error) end
     if not sink_endpoint then return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
         message = "sink resolution returns no endpoint", details = {code = "sync_endpoint_missing", field = "sink_port"}}) :: error) end
-    if s.reconcile and held_port == (s.source :: Map).port and (endpoint :: Map).reconcile == nil then s.reconcile = false end
+    if s.reconcile and reconciled_port == (s.source :: Map).port and (endpoint :: Map).reconcile == nil then s.reconcile = false end
     local source, source_err = main_source(endpoint :: Map, input.trigger :: Map, s, time.now())
     if source_err then return nil, source_err end
     local schema_config = copy((s.source :: Map).config)
@@ -357,8 +358,9 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     end
     if type(current) ~= "table" then return nil, invalid("automation state not found") end
     local cur = current :: Map
-    local held = type(cur.source) == "table" and trim((cur.source :: Map).port) or ""
-    local p, plan_err = plan(input, false, held ~= "" and held or nil)
+    local reconciled_port: string? = nil
+    if cur.reconcile == true and type(cur.source) == "table" then reconciled_port = trim((cur.source :: Map).port) end
+    local p, plan_err = plan(input, false, reconciled_port)
     if plan_err or not p then return nil, plan_err end
     local s = p.state :: Map
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}

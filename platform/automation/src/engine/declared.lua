@@ -98,6 +98,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local input = type(pending.input) == "table" and pending.input or {}
         local update = type(input.source_update) == "table" and (input.source_update :: Map) or nil
         local history_retention = (dependencies.round_history :: any).retention()
+        local resolved_retention: Map = {}
+        if update and update.retires_reconcile then
+            local policy, policy_err = (dependencies.policy :: any).policy()
+            resolved_retention = { ms = policy and policy.ledger_resolved_ms or nil, err = policy_err }
+        end
         local finalized, final_err = in_automation_tx(function(tx: any): (any?, any)
             local result, err = command.finalize_tx(tx, {
                 automation_id = pending.automation_id, request_id = pending.request_id,
@@ -116,7 +121,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- under the new declaration, its old failure cleared.
             if state == "succeeded" and pending.kind == "reconfigure" then
                 if update and update.retires_reconcile then
-                    local retire_err = P.retire_reconcile_tx(tx, pending.automation_id, history_retention)
+                    local retire_err = P.retire_reconcile_tx(tx, pending.automation_id, resolved_retention)
                     if retire_err then return nil, retire_err end
                 end
                 local keys, keys_err = drive.keys(tx, pending.automation_id)
