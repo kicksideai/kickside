@@ -205,7 +205,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     report.upgraded[#report.upgraded + 1] = { id = id, removed = changes.removed,
                         generation = result.generation, retry_after_ms = changes.retry_after_ms,
                         superseded_retry_after_ms = changes.superseded_retry_after_ms }
-                    log:info("stored declaration upgraded to the current trigger spec", { automation_id = id,
+                    log:info("stored declaration upgraded", { automation_id = id,
                         type_id = type_id, removed = table.concat(changes.removed, ","), generation = result.generation,
                         retry_after_ms = changes.retry_after_ms })
                     if changes.superseded_retry_after_ms ~= nil then

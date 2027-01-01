@@ -333,6 +333,15 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if slot_err then return nil, slot_err end
         end
 
+        -- The retired reconcile drive's slot goes before the drive that names it;
+        -- a slot still running keeps the command pending for its next attempt.
+        if update and update.retires_reconcile then
+            local _, purge_err = (dependencies.slot :: any).purge(automation_id, drive_plan.RECONCILE)
+            if purge_err then
+                return defer(p, (dependencies.failure_classification :: any).classify(purge_err))
+            end
+        end
+
         local outcome: Map = { component_id = automation_id, generation = p.generation }
         local finished, finish_err = finish(p, "succeeded", outcome)
         if finish_err or not finished then return nil, finish_err end

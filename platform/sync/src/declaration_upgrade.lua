@@ -1,6 +1,7 @@
 -- The Data Sync declaration upgrade bootloader: on every boot and module
 -- update it brings each installed sync's stored declaration to the current
--- Trigger Spec v2 through the automation engine. A current declaration is left
+-- Trigger Spec v2 through the automation engine and retires the cleanup of a
+-- sync whose source declares none. A current declaration is left
 -- as it is, so each sync is rewritten once; a sync holding another command
 -- pending or whose upgrade is refused stays listed in the result details and
 -- is upgraded on a later run.

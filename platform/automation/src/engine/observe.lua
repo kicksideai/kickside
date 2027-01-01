@@ -565,9 +565,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 end
 
                 local blocked, blocked_err = db:query("SELECT automation_id, COUNT(*) AS n FROM " .. drive.TABLE
-                    .. " WHERE phase IN ($1, $2, $3) AND automation_id IN (" .. placeholders(4, #chunk) .. ")"
+                    .. " WHERE phase IN ($1, $2, $3, $4) AND automation_id IN (" .. placeholders(5, #chunk) .. ")"
                     .. " GROUP BY automation_id ORDER BY automation_id",
-                    { drive.PHASE.BLOCKED_DECLARATION, drive.PHASE.BLOCKED_ACCESS, drive.PHASE.BLOCKED_IDENTITY, table.unpack(chunk) })
+                    { drive.PHASE.BLOCKED_DECLARATION, drive.PHASE.BLOCKED_ACCESS, drive.PHASE.BLOCKED_IDENTITY,
+                        drive.PHASE.BLOCKED_SOURCE_DELETED, table.unpack(chunk) })
                 if blocked_err then return nil, automation_error("failed to read blocked drives", errors.INTERNAL, blocked_err) end
                 for _, blocked_row in ipairs(blocked :: { Map }) do
                     out.blocked_drives = out.blocked_drives + math.floor(tonumber(blocked_row.n) or 0)
@@ -641,7 +642,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         if out.blocked_drives > 0 then
             issues[#issues + 1] = { code = "drives_blocked", count = out.blocked_drives, automation_ids = blocked_ids,
-                message = "automation drives are stopped until their settings, access or account are corrected;"
+                message = "automation drives are stopped until their settings, access, account or source are corrected;"
                     .. " the status of each automation holds the reason" }
         end
         if out.dead_items > 0 then
