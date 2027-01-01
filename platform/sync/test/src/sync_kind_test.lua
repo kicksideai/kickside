@@ -1052,8 +1052,8 @@ local function define_tests()
             return nil
         end
 
-        local function install_reconciled(): Map
-            return install_ok(declaration({ trigger = { v = 2, source = "app.fixture:keyed_records",
+        local function install_reconciled(enabled: boolean?): Map
+            return install_ok(declaration({ enabled = enabled ~= false, trigger = { v = 2, source = "app.fixture:keyed_records",
                 schedule = { type = "interval", expression = "1h" }, backfill = "all",
                 poll = { page_size = 50, max_pages_per_run = 4, max_items_per_run = 200 } },
                 transform = { kind = "func", ["function"] = "app.fixture:round_transform",
@@ -1189,7 +1189,7 @@ local function define_tests()
         end
 
         test.it("retires the cleanup its source no longer offers, so the sync keeps importing and can be edited", function()
-            local installed = install_reconciled()
+            local installed = install_reconciled(false)
             execute("UPDATE kickside_automation_drive SET phase = $1, last_error_json = $2, cursor = $3"
                 .. " WHERE automation_id = $4 AND drive_key = 'reconcile'",
                 { drive.PHASE.BLOCKED_DECLARATION, json.encode({ kind = "Invalid", message = "refused" }), json.encode({ page = 1 }), installed.id })
@@ -1244,6 +1244,8 @@ local function define_tests()
             local result, edit_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = edited })
             test.is_nil(edit_err, tostring(edit_err))
             test.is_true((result :: Map).success)
+            test.is_true(manage({ action = "resume", id = installed.id }).success)
+            test.is_true((read_drive(installed.id, "main") :: Map).enabled)
         end)
 
         test.it("retires a withdrawn cleanup when the sync is edited before an upgrade ran", function()
