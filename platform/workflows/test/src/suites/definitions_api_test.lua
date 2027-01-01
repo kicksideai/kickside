@@ -207,6 +207,7 @@ local function define_tests()
             restored = restored :: Map
             test.is_nil(restored.error)
             test.eq(restored.status, "draft")
+            test.eq(restored.title, "Restore target (restored v1)")
             test.is_false(restored.published)
             test.is_true(restored.flow_id ~= created.workflow_id)
             test.eq(((restored.lineage :: Map).source_flow_id), created.workflow_id)
@@ -287,6 +288,7 @@ local function seam(args: any): Map
         local state, state_err = workflow.state(id)
         return {
             workflow_id = id,
+            title = (restored :: Map).title,
             status = (restored :: Map).status,
             published = (restored :: Map).published,
             lineage = state and (state :: Map).version_lineage or nil,
