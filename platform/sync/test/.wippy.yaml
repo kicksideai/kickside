@@ -1,5 +1,8 @@
 version: '1.0'
+# The suites compare drives and slots between calls; the resident jobs worker
+# would run their first rounds in between.
 override:
+  kickside.core.jobs.service:worker.service:lifecycle.auto_start: false
   kickside.sync:sync_reconfigure:imports.automations_lib: app.fixture:scope_concurrent_automation
   app:db:file: ${sqlite_path}
   kickside.users:scope_resolver_binding:data:
