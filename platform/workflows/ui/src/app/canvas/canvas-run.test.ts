@@ -224,3 +224,47 @@ describe('the run on the canvas', () => {
     expect(relay.getRun).toHaveBeenCalledOnce()
   })
 })
+
+describe('a run the canvas no longer finds', () => {
+  const gone = { response: { status: 404, data: { error: 'run not found' } } }
+
+  it('leaves a run link with the not-available state and no error', async () => {
+    const { ctx, canvas } = open()
+    relay.getRun.mockRejectedValue(gone)
+    await canvas.openRun('run-1')
+    await flushPromises()
+    expect(canvas.runGone.value).toBe(true)
+    expect(ctx.viewingRun.value).toBeNull()
+    expect(ctx.error.value).toBe('')
+  })
+
+  it('closes the view of a run that is removed while it is on the canvas', async () => {
+    const { ctx, canvas } = open()
+    relay.getRun.mockResolvedValue(detail('completed', 'completed'))
+    await canvas.viewRun(row)
+    relay.getRun.mockRejectedValue(gone)
+    for (const handler of relay.handlers.get('@reconnect') ?? []) handler()
+    await flushPromises()
+    expect(canvas.runGone.value).toBe(true)
+    expect(ctx.viewingRun.value).toBeNull()
+    expect(ctx.runState.value).toEqual(idleRunState())
+    expect(ctx.error.value).toBe('')
+  })
+
+  it('drops the not-available state when another run opens', async () => {
+    const { canvas } = open()
+    relay.getRun.mockRejectedValueOnce(gone).mockResolvedValue(detail('completed', 'completed'))
+    await canvas.openRun('run-0')
+    await canvas.viewRun(row)
+    expect(canvas.runGone.value).toBe(false)
+  })
+
+  it('keeps any other failure an error', async () => {
+    const { ctx, canvas } = open()
+    relay.getRun.mockRejectedValue({ response: { status: 500 } })
+    await canvas.openRun('run-1')
+    await flushPromises()
+    expect(canvas.runGone.value).toBe(false)
+    expect(ctx.error.value).toBe('Couldn’t load this run.')
+  })
+})

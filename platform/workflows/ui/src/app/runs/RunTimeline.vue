@@ -7,6 +7,8 @@ import { Icon } from '@iconify/vue'
 import { getRunTimeline, humanError, type RunTimeline, type RunNodeHeader } from '../api/api'
 import { relativeTime } from './run-history'
 import { timelineEventViews } from './run-debug'
+import RunGone from './RunGone.vue'
+import { isRunGone } from './run-gone'
 
 const props = defineProps<{ workflowId: string; runId: string; nodeHeaders?: RunNodeHeader[] }>()
 const emit = defineEmits<{ (e: 'select-node', nodeId: string): void }>()
@@ -14,17 +16,20 @@ const emit = defineEmits<{ (e: 'select-node', nodeId: string): void }>()
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref('')
+const gone = ref(false)
 const timeline = ref<RunTimeline | null>(null)
 
 async function load(reset = true) {
-  if (reset) { loading.value = true; error.value = ''; timeline.value = null } else loadingMore.value = true
+  if (reset) { loading.value = true; error.value = ''; gone.value = false; timeline.value = null } else loadingMore.value = true
   try {
     const offset = reset ? 0 : (timeline.value?.next_offset ?? 0)
     const next = await getRunTimeline(props.workflowId, props.runId, 100, offset)
     if (!reset && timeline.value) next.events = [...timeline.value.events, ...next.events]
     timeline.value = next
   } catch (e) {
-    error.value = humanError(e, 'Couldn’t load this run’s timeline. Try again.')
+    gone.value = isRunGone(e)
+    if (gone.value) timeline.value = null
+    else error.value = humanError(e, 'Couldn’t load this run’s timeline. Try again.')
   } finally {
     loading.value = false
     loadingMore.value = false
@@ -40,6 +45,7 @@ onMounted(() => { void load() })
     <div class="wf-run-section-h"><Icon icon="tabler:timeline-event" aria-hidden="true" /><span>Timeline</span></div>
     <p class="wf-panel-hint">Steps and outcomes recorded for this run.</p>
     <div v-if="loading" class="wf-panel-note"><ProgressSpinner class="wf-status-spinner" stroke-width="4" aria-label="Loading timeline" /><span>Loading timeline…</span></div>
+    <RunGone v-else-if="gone" />
     <Message v-else-if="error" severity="error" :closable="false">
       {{ error }}
       <Button label="Try again" link size="small" @click="load()" />

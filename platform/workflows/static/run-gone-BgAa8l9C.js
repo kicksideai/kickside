@@ -29,11 +29,11 @@ function A(t) {
   }
   return null;
 }
-const b = /^(failed|failure|error|node failed|step failed)\.?$/i, f = "This step failed.";
+const y = /^(failed|failure|error|node failed|step failed)\.?$/i, f = "This step failed.";
 function p(t) {
   return !!t && typeof t == "object" && !Array.isArray(t);
 }
-function g(...t) {
+function m(...t) {
   for (const e of t) if (typeof e == "string" && e.trim()) return e.trim();
 }
 function D(t) {
@@ -42,16 +42,16 @@ function D(t) {
     if (n.type === "node.error" || n.type === "node.result" && (n.discriminator || "").startsWith("result.error")) return n;
   }
 }
-function F(t) {
+function E(t) {
   if (!p(t)) return { message: f, hasDetail: !1 };
-  const e = g(t.code), n = g(t.message);
+  const e = m(t.code), n = m(t.message);
   return { message: n || f, code: e, detail: t, hasDetail: !!n };
 }
-function M(t) {
+function F(t) {
   const e = D(t);
-  return e ? F(e.content) : null;
+  return e ? E(e.content) : null;
 }
-function E(t) {
+function I(t) {
   const e = t.trim();
   if (e.startsWith("{") || e.startsWith("["))
     try {
@@ -61,22 +61,22 @@ function E(t) {
     }
 }
 function h(t) {
-  const e = g(t.code), n = g(t.message);
-  return n && !b.test(n) ? { message: n, code: e, generic: !1 } : { message: f, code: e, generic: !0 };
+  const e = m(t.code), n = m(t.message);
+  return n && !y.test(n) ? { message: n, code: e, generic: !1 } : { message: f, code: e, generic: !0 };
 }
-function I(t) {
+function M(t) {
   if (t == null) return { message: "", generic: !0 };
   if (p(t)) return h(t);
   const e = String(t).trim();
   if (!e) return { message: "", generic: !0 };
-  const n = e.match(/^Node\s+\[[^\]]+\]\s+failed:\s*(.*)$/i), r = (n ? n[1] : e).trim(), i = E(r);
-  return p(i) ? h(i) : !r || b.test(r) ? { message: f, generic: !0 } : { message: r, generic: !1 };
+  const n = e.match(/^Node\s+\[[^\]]+\]\s+failed:\s*(.*)$/i), r = (n ? n[1] : e).trim(), i = I(r);
+  return p(i) ? h(i) : !r || y.test(r) ? { message: f, generic: !0 } : { message: r, generic: !1 };
 }
 function N(t) {
-  const e = I(t);
+  const e = M(t);
   return e.generic ? "" : e.message;
 }
-function L(t) {
+function T(t) {
   const e = [];
   for (const n of t) {
     if (n.type !== "agent.action" || n.content == null) continue;
@@ -89,7 +89,7 @@ function L(t) {
   }
   return e;
 }
-function k(t) {
+function w(t) {
   let e = Number.POSITIVE_INFINITY, n = Number.NEGATIVE_INFINITY, r, i;
   for (const o of t) {
     if (!o.created_at) continue;
@@ -98,14 +98,14 @@ function k(t) {
   }
   return !Number.isFinite(e) || !Number.isFinite(n) ? {} : { startedAt: r, finishedAt: i, durationMs: Math.max(0, n - e) };
 }
-function O(t) {
+function x(t) {
   if (!Number.isFinite(t) || t < 0) return "—";
   if (t < 1e3) return `${Math.round(t)}ms`;
   if (t < 6e4) return `${(t / 1e3).toFixed(1)}s`;
   const e = Math.round(t / 1e3), n = Math.floor(e / 60), r = e % 60;
   return `${n}m ${r}s`;
 }
-function x(t) {
+function U(t) {
   if (typeof t == "string") return t;
   try {
     return JSON.stringify(t, null, 2);
@@ -113,7 +113,7 @@ function x(t) {
     return String(t);
   }
 }
-function U(t, e = 40) {
+function G(t, e = 40) {
   const n = t.split(`
 `);
   return n.length <= e ? { preview: t, truncated: !1, totalLines: n.length, hiddenLines: 0 } : {
@@ -124,8 +124,8 @@ function U(t, e = 40) {
     hiddenLines: n.length - e
   };
 }
-function W(t, e = {}) {
-  let n = M(t);
+function P(t, e = {}) {
+  let n = F(t);
   if (!n && e.failed) {
     const r = N(e.runError);
     n = r ? { message: r, hasDetail: !0 } : { message: f, hasDetail: !1 };
@@ -135,21 +135,21 @@ function W(t, e = {}) {
     input: R(t),
     output: A(t),
     error: n,
-    agentActions: L(t),
-    timing: k(t)
+    agentActions: T(t),
+    timing: w(t)
   };
 }
 function v(t) {
   const e = t.toLowerCase();
   return e === "completed" || e === "complete" || e === "success" || e === "succeeded" ? "ok" : e === "failed" || e === "error" || e === "cancelled" || e === "canceled" || e === "terminated" ? "error" : "pending";
 }
-function P(t) {
+function W(t) {
   return v(t.status) === "pending" && t.dataflow_status === "waiting" ? "waiting" : t.status;
 }
-function q(t) {
+function H(t) {
   return v(t.status) === "error" ? N(t.error) : "";
 }
-function H(t) {
+function q(t) {
   const e = t.trim();
   return e ? e.charAt(0).toUpperCase() + e.slice(1) : "Pending";
 }
@@ -176,31 +176,31 @@ function V(t, e = Date.now()) {
 function B(t) {
   return t.length > 8 ? t.slice(0, 8) : t;
 }
-function G(t) {
+function Y(t) {
   const e = Number(t) || 0;
   return e > 0 ? { label: `v${e}`, kind: "published", title: `Ran published version ${e}` } : { label: "Draft run", kind: "draft", title: "Ran your current draft — not a published version" };
 }
-function Y(t) {
+function z(t) {
   const e = (t.origin || "").toLowerCase();
   return e === "automation" || t.automation_ref ? "Automation" : e === "simulation" || e === "draft" ? "Draft" : e === "published" ? "Manual" : "";
 }
-const w = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
-function y(t) {
+const L = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "canceled", "terminated"]);
+function b(t) {
   return t && typeof t == "object" && !Array.isArray(t) ? t : {};
 }
-function z(t, e) {
+function X(t, e) {
   if (!e) return !1;
-  const n = y(t), r = y(n.data), i = Object.keys(r).length ? r : n, o = String(i.thread_id || n.thread_id || ""), a = String(n.topic || i.topic || "");
+  const n = b(t), r = b(n.data), i = Object.keys(r).length ? r : n, o = String(i.thread_id || n.thread_id || ""), a = String(n.topic || i.topic || "");
   return String(i.event_type || n.event_type || "") === "events.appended" && (o === e || !o && a === `kickside.thread.${e}`);
 }
-function T(t) {
-  return !w.has(t.toLowerCase());
+function k(t) {
+  return !L.has(t.toLowerCase());
 }
 function j(t) {
   const e = t.toLowerCase();
   return e === "completed" || e === "complete" || e === "done" || e === "success" || e === "succeeded" ? "completed" : e === "failed" || e === "error" || e === "cancelled" || e === "canceled" || e === "terminated" ? "failed" : e === "running" || e === "active" || e === "executing" || e === "started" ? "running" : e === "pending" || e === "queued" || e === "waiting" || e === "blocked" || e === "ready" ? "pending" : "idle";
 }
-function $(t, e) {
+function C(t, e) {
   if (typeof t.duration_ms == "number" && Number.isFinite(t.duration_ms) && t.duration_ms >= 0)
     return Math.round(t.duration_ms);
   if (e !== "completed" && e !== "failed") return;
@@ -211,14 +211,14 @@ function $(t, e) {
     return Math.round(o - i);
 }
 function K(t, e, n, r = !1) {
-  const i = n.toLowerCase(), o = T(i), a = {}, m = {}, _ = {};
+  const i = n.toLowerCase(), o = k(i), a = {}, g = {}, _ = {};
   for (const s of Object.keys(t.nodes)) a[s] = "idle";
   for (const s of e) {
     if (!s.def_node_id || !(s.def_node_id in t.nodes)) continue;
     let c = j(s.status);
     o && s.status.toLowerCase() === "waiting" && S(t.nodes[s.def_node_id].kind, t.nodes[s.def_node_id].ref) && (c = "awaiting"), a[s.def_node_id] = c;
-    const u = $(s, c);
-    u !== void 0 && (m[s.def_node_id] = u), c === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
+    const u = C(s, c);
+    u !== void 0 && (g[s.def_node_id] = u), c === "awaiting" && s.answer_route && (_[s.def_node_id] = s.answer_route);
   }
   for (const s of Object.values(t.nodes))
     s.kind === "start" && n ? a[s.id] = "completed" : s.kind === "finish" ? i === "completed" ? a[s.id] = "completed" : o && (a[s.id] = "pending") : s.kind === "error" && i === "failed" && r && (a[s.id] = "failed");
@@ -227,40 +227,47 @@ function K(t, e, n, r = !1) {
     const c = a[s.source_id] || "idle", u = a[s.target_id] || "idle";
     c === "completed" && (u === "completed" || u === "failed") || c === "failed" && u === "failed" ? l[s.id] = "done" : c === "completed" && (u === "running" || u === "pending" || u === "awaiting") ? l[s.id] = "active" : l[s.id] = "idle";
   }
-  return { active: o, node: a, edge: l, durationMs: m, answerRoute: _ };
+  return { active: o, node: a, edge: l, durationMs: g, answerRoute: _ };
 }
 function Q() {
   return { active: !1, node: {}, edge: {}, durationMs: {}, answerRoute: {} };
 }
-function X(t) {
+function Z(t) {
   return Object.values(t.nodes).find((e) => e.kind === "start")?.id || "";
 }
-function Z(t) {
+function O(t) {
   const e = t;
   return Number(e?.response?.status ?? e?.status ?? 0);
 }
+const tt = "Not available", et = "Information about this run was not found. This is normal: finished runs are removed after a while.";
+function nt(t) {
+  return O(t) === 404;
+}
 export {
+  et as R,
   v as a,
-  H as b,
-  q as c,
+  q as b,
+  H as c,
   K as d,
-  T as e,
-  O as f,
-  Q as g,
-  G as h,
-  z as i,
-  P as j,
-  B as k,
-  W as l,
-  J as m,
+  k as e,
+  x as f,
+  nt as g,
+  Q as h,
+  X as i,
+  Y as j,
+  W as k,
+  B as l,
+  P as m,
   j as n,
-  Y as o,
-  I as p,
-  Z as q,
+  J as o,
+  M as p,
+  z as q,
   V as r,
-  X as s,
-  A as t,
-  x as u,
+  Z as s,
+  O as t,
+  A as u,
   U as v,
-  N as w
+  G as w,
+  tt as x,
+  N as y
 };

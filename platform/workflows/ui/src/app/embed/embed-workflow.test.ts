@@ -67,4 +67,23 @@ describe('EmbedWorkflow mount', () => {
     expect(emit).toHaveBeenCalledWith('navigate', { route: '/workflows/ns%3Aid%2Fa%3Fb%23c' })
     wrapper.unmount()
   })
+
+  it('shows a run that is not found as not available, without an error look', async () => {
+    propsRef.value = { flowId: 'wf-1' }
+    get.mockReset()
+    get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id: 'wf-1', title: 'Lead score', published_version: 3 } as unknown] } })
+    get.mockRejectedValue({ response: { status: 404, data: { error: 'run not found' } } })
+    post.mockResolvedValueOnce({ data: { success: true, run_id: 'run-1' } })
+    const wrapper = mount(EmbedWorkflow)
+    await flushPromises()
+    await wrapper.get('.wf-embed-actions .wf-embed-action').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.wf-run-gone').text()).toContain('Not available')
+    expect(wrapper.get('.wf-run-gone').text()).toContain('Information about this run was not found. This is normal: finished runs are removed after a while.')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Failed')
+    expect(wrapper.text()).not.toContain('run not found')
+    expect(wrapper.text()).toContain('Run again')
+    wrapper.unmount()
+  })
 })

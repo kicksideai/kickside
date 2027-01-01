@@ -24,6 +24,9 @@ type Map = { [string]: any }
 
 local M = {}
 
+-- What a reader of a run that is not found is told, in the words of the run surfaces.
+M.GONE = "Information about this run was not found. This is normal: finished runs are removed after a while."
+
 local TERMINAL: { [string]: boolean } = {
     completed = true, failed = true, cancelled = true, terminated = true, skipped = true,
 }

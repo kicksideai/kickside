@@ -151,6 +151,7 @@
 }
 .wf-run-select-hint { margin-top: 16px; }
 .wf-run-timeline { margin-top: 16px; }
+.wf-run-timeline > .wf-run-gone, .wf-run-timeline > .p-message { margin-top: 8px; }
 .wf-timeline-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .wf-timeline-event { border: 1px solid var(--wf-line-soft); border-radius: var(--wf-radius); background: var(--wf-surface); overflow: hidden; }
 .wf-timeline-static { padding: 8px 10px; }

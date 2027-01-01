@@ -9,6 +9,8 @@ import { on } from '@wippy-fe/proxy'
 import { Icon } from '@iconify/vue'
 import { schemaHasProps } from '@widgets/app/ports'
 import RunPayload from '../runs/RunPayload.vue'
+import RunGone from '../runs/RunGone.vue'
+import { isRunGone } from '../runs/run-gone'
 
 // The Start-schema input editor (and the schema-form widget it mounts) load only when a form
 // is actually shown — the picker, dispatch, and result paths never pull that machinery.
@@ -33,7 +35,7 @@ const emit = useEvents<{ navigate: { route: string } }>()
 const config = computed(() => readEmbedProps(props.value))
 
 // ── State ───────────────────────────────────────────────────────────────────
-type Phase = 'ready' | 'running' | 'dispatched' | 'completed' | 'failed'
+type Phase = 'ready' | 'running' | 'dispatched' | 'completed' | 'failed' | 'gone'
 const selected = ref<FlowCandidate | null>(null)
 const resolving = ref(false)
 const resolveError = ref('')
@@ -93,6 +95,12 @@ async function refreshRun() {
     view.value = v
     phase.value = v.phase
   } catch (e) {
+    if (isRunGone(e)) {
+      stopRunEvents()
+      view.value = null
+      phase.value = 'gone'
+      return
+    }
     runError.value = accessMessage(e, 'Lost track of this run.')
     phase.value = 'failed'
   } finally {
@@ -288,6 +296,14 @@ watch(
         <Message class="wf-embed-status is-ok" severity="success" :closable="false">Completed</Message>
         <RunPayload v-if="view && view.hasOutput" :value="view.output" label="Result" icon="tabler:file-check" :open="true" />
         <p v-else class="wf-embed-subtle">Completed — no result was returned.</p>
+        <div class="wf-embed-actions">
+          <Button type="button" class="wf-embed-action" @click="reset"><Icon icon="tabler:refresh" aria-hidden="true" /><span>Run again</span></Button>
+        </div>
+      </div>
+
+      <!-- The run is removed -->
+      <div v-else-if="phase === 'gone'" class="wf-embed-result">
+        <RunGone />
         <div class="wf-embed-actions">
           <Button type="button" class="wf-embed-action" @click="reset"><Icon icon="tabler:refresh" aria-hidden="true" /><span>Run again</span></Button>
         </div>
