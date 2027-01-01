@@ -516,7 +516,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return out, nil
     end
 
-    -- health() -> { degraded_drives, uncertain_items, oldest_pending_command_ms?,
+    -- health() -> { degraded_drives, blocked_drives, uncertain_items, oldest_pending_command_ms?,
     -- overdue_count, dead_items, awaiting_adoption, failed_deletions,
     -- delivery_failures, issues, healthy } over the caller's readable automations.
     function M.health(): (Map?, error?)
@@ -534,9 +534,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
 
         local drive = dependencies.drive :: any
         local command = dependencies.command :: any
-        local out: Map = { degraded_drives = 0, uncertain_items = 0, overdue_count = 0, dead_items = 0, awaiting_adoption = 0,
+        local out: Map = { degraded_drives = 0, blocked_drives = 0, uncertain_items = 0, overdue_count = 0, dead_items = 0, awaiting_adoption = 0,
             failed_deletions = #failed_deletions, delivery_failures = {} }
         local driveless: { string } = {}
+        local blocked_ids: { string } = {}
         local oldest: string? = nil
         local oldest_overdue: string? = nil
         local _, read_err = read_executor(function(db: any): (any?, any)
@@ -561,6 +562,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 local overdue_at = row.oldest_overdue
                 if type(overdue_at) == "string" and overdue_at ~= "" and (oldest_overdue == nil or overdue_at < oldest_overdue) then
                     oldest_overdue = overdue_at
+                end
+
+                local blocked, blocked_err = db:query("SELECT automation_id, COUNT(*) AS n FROM " .. drive.TABLE
+                    .. " WHERE phase IN ($1, $2, $3) AND automation_id IN (" .. placeholders(4, #chunk) .. ")"
+                    .. " GROUP BY automation_id ORDER BY automation_id",
+                    { drive.PHASE.BLOCKED_DECLARATION, drive.PHASE.BLOCKED_ACCESS, drive.PHASE.BLOCKED_IDENTITY, table.unpack(chunk) })
+                if blocked_err then return nil, automation_error("failed to read blocked drives", errors.INTERNAL, blocked_err) end
+                for _, blocked_row in ipairs(blocked :: { Map }) do
+                    out.blocked_drives = out.blocked_drives + math.floor(tonumber(blocked_row.n) or 0)
+                    if #blocked_ids < ISSUE_SAMPLE then blocked_ids[#blocked_ids + 1] = tostring(blocked_row.automation_id) end
                 end
 
                 if pre_drive then
@@ -627,6 +638,11 @@ function part.attach(M: any, dependencies: any, P: any): ()
         if out.degraded_drives > 0 then
             issues[#issues + 1] = { code = "drives_degraded", count = out.degraded_drives,
                 message = "automation drives are degraded" }
+        end
+        if out.blocked_drives > 0 then
+            issues[#issues + 1] = { code = "drives_blocked", count = out.blocked_drives, automation_ids = blocked_ids,
+                message = "automation drives are stopped until their settings, access or account are corrected;"
+                    .. " the status of each automation holds the reason" }
         end
         if out.dead_items > 0 then
             issues[#issues + 1] = { code = "deliveries_failed", count = out.dead_items,

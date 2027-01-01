@@ -88,7 +88,6 @@ describe('drive status wording', () => {
       .toBe('This automation lost access to something it uses.')
   })
 
-
   it('lists the next run and the items waiting to retry', () => {
     const facts = driveFacts({ drives: [
       drive({ next_run_at: '2099-01-01T00:10:00Z', unresolved_count: 2 }),

@@ -115,6 +115,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- declaration waits for (design v5 §4.4): that drive runs again
             -- under the new declaration, its old failure cleared.
             if state == "succeeded" and pending.kind == "reconfigure" then
+                if update and update.retires_reconcile then
+                    local retire_err = P.retire_reconcile_tx(tx, pending.automation_id, history_retention)
+                    if retire_err then return nil, retire_err end
+                end
                 local keys, keys_err = drive.keys(tx, pending.automation_id)
                 if keys_err then return nil, keys_err end
                 for _, key in ipairs(keys :: { string }) do
