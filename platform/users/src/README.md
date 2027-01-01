@@ -36,8 +36,8 @@ rather than depending on kickside auth internals.
 
 Sessions compose native group policies with the source policy IDs selected by
 custom scopes. The native subject lookup resolves current memberships and live
-DB selections on validation; users without custom selections add no query, and
-all held custom selections share one query by scope primary key. Original
+DB selections on validation; every nonempty group set costs one shared query for
+the stored selections, with or without custom roles. Original
 membership labels remain in actor metadata for ACL checks. Live authority uses
 actual memberships; a session-mint default does not add authority to an account
 with no memberships.
@@ -52,11 +52,12 @@ expire normally. The application requires Relay 0.3.20 or newer to keep these
 per-login facts out of authority comparison while retaining other actor metadata
 and authority epochs.
 
-Edits to the permissions of a role or module leave the authentication and delegation
-generations unchanged. Saved sessions and delegations keep their tokens, and live
-validation reflects the current permissions on the next request. An added role
-assignment applies the same way. Taking a role away from a person ends that person's
-sessions and advances the delegation epoch in the same transaction.
+A token or sign-in ends only through revocation, expiry, logout, a password
+change, a changed account status, or disabling or deleting the person. Module
+installs, updates and removals, role edits and role assignments leave the
+authentication and delegation generations unchanged and apply to existing tokens
+and sign-ins on the next request, administrators included. Saving an account with
+its stored status ends nothing.
 
 Security calls `kickside.users.persist:delegation_fencer` with `deleted_group_ids`
 when a custom role is deleted; Users removes the memberships of that role.
@@ -80,7 +81,7 @@ Live selected-policy authority requires Runtime 0.3.54a or newer. Upgrade Runtim
 before updating Users to this source-policy resolver. The Security API stage
 retains the old materialization contract for installations still using older Users.
 
-The source-policy resolver requires Security >=0.2.13 and Execution >=0.2.7.
+The source-policy resolver requires Security >=0.2.51 and Execution >=0.2.7.
 Both are minimum versions, so existing locks must advance to implementations
 that provide the public resolver and preserve selected policies during run-as.
 Security retains its native named-scope and materialization APIs for older

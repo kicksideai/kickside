@@ -85,7 +85,7 @@ modules can use different databases. The resolver reads the rows of all visited 
 one query, checking target and enabled state before using each row. Internal reads use only Security's database and registry policies;
 the caller's inspection denials remain on its own execution scope. Calling the
 internal reader directly grants no additional authority.
-Memberships without DB selections require no SQL query. Native token
+Every nonempty group set runs that one query, with or without stored rows; an empty set runs none. Native token
 validation unions these source IDs with current native group policies and applies the credential ceiling. Existing stored sessions use the
 same live lookup and keep their bearer tokens.
 
