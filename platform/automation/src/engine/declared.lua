@@ -113,7 +113,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             -- A succeeded reconfigure follows the declared enabled state, and
             -- its declaration is the correction a drive blocked on its
             -- declaration waits for (design v5 §4.4): that drive runs again
-            -- under the new declaration, its old failure cleared.
+            -- under the new declaration, its old failure cleared. A cleanup
+            -- whose source offers no listing is blocked instead.
             if state == "succeeded" and pending.kind == "reconfigure" then
                 local keys, keys_err = drive.keys(tx, pending.automation_id)
                 if keys_err then return nil, keys_err end
@@ -131,6 +132,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
                             fields.phase = drive.PHASE.BLOCKED_SOURCE_DELETED
                         elseif input.enabled == false then
                             fields.phase = drive.PHASE.PAUSED
+                        elseif enabled and key == drive_plan.RECONCILE and update and update.keeps_listing == true then
+                            fields.phase = drive.PHASE.BLOCKED_DECLARATION
                         elseif row.phase == drive.PHASE.BLOCKED_DECLARATION then
                             fields.phase = enabled and drive.PHASE.ACTIVE or drive.PHASE.PAUSED
                             fields.last_error_json = (dependencies.sql :: any).NULL

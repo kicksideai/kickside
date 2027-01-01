@@ -238,9 +238,11 @@ local function main_source(endpoint: Map, trigger: Map, state: Map, now: any): (
     return source, nil
 end
 
--- plan(input) -> { state, source, source_endpoint } for a declaration, or its
--- refusal.
-local function plan(input: Map, installing: boolean?): (Map?, error?)
+-- plan(input, held_port) -> { state, source, source_endpoint } for a
+-- declaration, or its refusal. held_port is the source port of the sync being
+-- reconfigured, whose installed key listing stays when the port declares none;
+-- an install holds no port.
+local function plan(input: Map, held_port: string?): (Map?, error?)
     local state, normalize_err = normalize_input(input)
     if normalize_err then return nil, normalize_err end
     local s = state :: Map
@@ -248,7 +250,7 @@ local function plan(input: Map, installing: boolean?): (Map?, error?)
     if eerr then return nil, (errors.wrap(eerr, "source resolve") :: error) end
     if not endpoint then return nil, (errors.new({kind = errors.INTERNAL, retryable = false,
         message = "source resolution returns no endpoint", details = {code = "sync_endpoint_missing", field = "trigger.source"}}) :: error) end
-    if installing and type(endpoint.config_schema) == "table" then
+    if held_port == nil and type(endpoint.config_schema) == "table" then
         local source_config = (s.source :: Map).config :: Map
         for key, definition in pairs(endpoint.config_schema :: Map) do
             if type(definition) == "table" and source_config[key] == nil and key ~= "connection_id" and key ~= "thread_id" then
@@ -278,7 +280,7 @@ local function plan(input: Map, installing: boolean?): (Map?, error?)
     if s.reconcile then
         if (endpoint :: Map).surface ~= "collection" then return nil, invalid("reconcile requires a poll source") end
         local reconcile = type((endpoint :: Map).reconcile) == "table" and ((endpoint :: Map).reconcile :: Map) or {}
-        if trim(reconcile.pull_keys) == "" then return nil, invalid("source does not declare reconcile pull_keys") end
+        if trim(reconcile.pull_keys) == "" and (held_port == nil or endpoint.id ~= held_port) then return nil, invalid("source does not declare reconcile pull_keys") end
         local operations = type((sink_endpoint :: Map).operations) == "table" and ((sink_endpoint :: Map).operations :: Map) or {}
         if operations.delete == nil then return nil, invalid("destination does not declare delete operation") end
     end
@@ -303,7 +305,7 @@ end
 
 function M.install(input: any): (any, any)
     local i = (type(input) == "table" and input or {}) :: Map
-    local p, err = plan(i, true)
+    local p, err = plan(i)
     if err or not p then return nil, err end
     local s = p.state :: Map
     local schedule = type((i.trigger :: Map).schedule) == "table" and ((i.trigger :: Map).schedule :: Map) or nil
@@ -354,10 +356,10 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
         current = state
     end
     if type(current) ~= "table" then return nil, invalid("automation state not found") end
-    local p, plan_err = plan(input)
+    local cur = current :: Map
+    local p, plan_err = plan(input, type(cur.source) == "table" and trim((cur.source :: Map).port) or "")
     if plan_err or not p then return nil, plan_err end
     local s = p.state :: Map
-    local cur = current :: Map
     local cur_sink = type(cur.sink) == "table" and (cur.sink :: Map) or {}
     if cur_sink.port ~= (s.sink :: Map).port then return nil, invalid("destination changes require reinstalling the data sync") end
     local cur_source = type(cur.source) == "table" and (cur.source :: Map) or {}

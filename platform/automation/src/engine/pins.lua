@@ -277,7 +277,9 @@ function part.attach(M: any, dependencies: any, P: any): ()
     -- re-declares the main drive's source: the new action, and whether the
     -- source moved (another kind, thread or port). A moved source restarts the
     -- drive at its start position (A27) under a newly lowered pin and releases
-    -- the old pin; an unmoved one keeps position and pin.
+    -- the old pin; an unmoved one keeps position and pin. A reconcile without
+    -- pull_keys keeps the installed listing of the same source port and
+    -- blocks an enabled reconcile drive until the source offers one (keeps_listing).
     local function plan_source_update(automation_id: string, main_source: Map): (Map?, any)
         local current, read_err = with_automation_db(function(db: any): (any?, any)
             return (dependencies.drive :: any).get(db, automation_id, drive_plan.MAIN)
@@ -293,6 +295,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local declares_reconcile = type(main_source.reconcile) == "table"
         if (reconciler ~= nil) ~= declares_reconcile then
             return nil, automation_error("reconcile mode changes require reinstalling the automation", errors.INVALID)
+        end
+        local reconcile_source: Map? = declares_reconcile and main_source or nil
+        local keeps_listing = declares_reconcile and (main_source.reconcile :: Map).pull_keys == nil
+        if keeps_listing then
+            local installed = type((reconciler :: Map).action) == "table" and ((reconciler :: Map).action :: Map) or {}
+            if installed.source_ref ~= main_source.source_ref then
+                return nil, automation_error("the new source declares no reconcile pull_keys", errors.INVALID)
+            end
+            reconcile_source = { source_ref = main_source.source_ref, config = main_source.config,
+                reconcile = { pull_keys = installed.pull_keys } }
         end
         local d = current :: Map
         local planned = drive_plan.main_drive(main_source, 0)
@@ -312,10 +324,10 @@ function part.attach(M: any, dependencies: any, P: any): ()
             old_pin = { drive_key = drive_plan.MAIN, thread_id = d.source_thread_id,
                 consumer_key = "drive:" .. automation_id .. ":" .. drive_plan.MAIN, expected_pin_generation = d.pin_generation }
         end
-        local reconcile_action = declares_reconcile and drive_plan.reconcile_drive(main_source, nil).action or nil
+        local reconcile_action = reconcile_source and drive_plan.reconcile_drive(reconcile_source :: Map, nil).action or nil
         return { changed = changed, cadence_changed = cadence_changed, start_seq = start_seq, source_kind = planned.source_kind,
             source_thread_id = planned.source_thread_id, action = planned.action,
-            reconcile_action = reconcile_action, old_pin = old_pin }, nil
+            reconcile_action = reconcile_action, keeps_listing = keeps_listing, old_pin = old_pin }, nil
     end
 
     -- apply_source_update_tx writes a fenced reconfigure's main source onto
