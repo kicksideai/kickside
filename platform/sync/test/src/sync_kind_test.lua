@@ -1152,6 +1152,110 @@ local function define_tests()
             test.is_true(same(portable(installed.id), stored_once))
         end)
 
+        -- registry_with(entry_id, replace) -> the live registry with one entry
+        -- answered by replace(entry), as after an update of the source's module;
+        -- a nil answer is an entry no longer installed.
+        local function registry_with(entry_id: string, replace: (Map) -> Map?): Map
+            local real = registry :: any
+            local view: Map = {}
+            for name, value in pairs(real) do view[name] = value end
+            view.get = function(id: string): (any, any)
+                local entry, err = real.get(id)
+                if id ~= entry_id or err or not entry then return entry, err end
+                return replace(entry :: Map), nil
+            end
+            view.find = function(query_: any): (any, any)
+                local entries, err = real.find(query_)
+                if err or type(entries) ~= "table" then return entries, err end
+                local out: { Map } = {}
+                for _, entry in ipairs(entries :: { Map }) do
+                    local answered: Map? = entry
+                    if entry.id == entry_id then answered = replace(entry) end
+                    if answered then out[#out + 1] = answered :: Map end
+                end
+                return out, nil
+            end
+            return view
+        end
+
+        local function without_reconcile(entry: Map): Map
+            local out: Map = {}
+            for key, value in pairs(entry) do out[key] = value end
+            local data: Map = {}
+            for key, value in pairs(type(entry.data) == "table" and entry.data or {}) do data[key] = value end
+            data.reconcile = nil
+            out.data = data
+            return out
+        end
+
+        test.it("retires the cleanup its source no longer offers, so the sync keeps importing and can be edited", function()
+            local installed = install_reconciled()
+            execute("UPDATE kickside_automation_drive SET phase = $1, last_error_json = $2, cursor = $3"
+                .. " WHERE automation_id = $4 AND drive_key = 'reconcile'",
+                { drive.PHASE.BLOCKED_DECLARATION, json.encode({ kind = "Invalid", message = "refused" }), json.encode({ page = 1 }), installed.id })
+            execute("UPDATE kickside_automation_drive SET cursor = $1 WHERE automation_id = $2 AND drive_key = 'main'",
+                { json.encode({ page = 7 }), installed.id })
+            local main_before = read_drive(installed.id, "main") :: Map
+            local CLEANUP_PORT = "reconcile:app.fixture:keyed_records"
+            for index, entry in ipairs({ { CLEANUP_PORT, "waiting" }, { CLEANUP_PORT, "uncertain" },
+                { "app.fixture:keyed_records", "waiting" } }) do
+                execute("INSERT INTO kickside_trigger_item_ledger (owner_id,source_port,item_key,identity_key,"
+                    .. "envelope_json,state,first_failed_at,last_failed_at,created_at,updated_at) VALUES ($1,$2,$3,$3,$4,$5,$6,$6,$6,$6)",
+                    { installed.id, entry[1], "item-" .. tostring(index), json.encode({ op = "delete" }), entry[2], drive.utc_now() })
+            end
+
+            local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records", without_reconcile) })
+            local report, err = engine.upgrade_declarations("kickside.sync:sync")
+            test.is_nil(err, tostring(err))
+            test.is_nil(refused_entry(report :: Map, installed.id))
+            local entry = upgraded_entry(report :: Map, installed.id)
+            test.not_nil(entry, "the sync with a withdrawn cleanup is upgraded")
+            test.eq(table.concat((entry :: Map).removed, ","), "reconcile")
+
+            test.is_nil(read_drive(installed.id, "reconcile"))
+            local main = read_drive(installed.id, "main") :: Map
+            test.eq(main.phase, main_before.phase)
+            test.eq(main.enabled, main_before.enabled)
+            test.is_true(same(main.cursor, main_before.cursor), "the import keeps its position")
+            test.eq(main.rewind_generation, main_before.rewind_generation)
+            test.is_true(same(main.action, main_before.action), "the import keeps its source")
+            local items = query("SELECT source_port, state, expires_at FROM kickside_trigger_item_ledger"
+                .. " WHERE owner_id = $1 ORDER BY item_key", { installed.id })
+            test.eq(#items, 3)
+            for index = 1, 2 do
+                test.eq(items[index].state, "resolved", "a waiting delete of the retired cleanup is settled")
+                test.not_nil(items[index].expires_at)
+            end
+            test.eq(items[3].state, "waiting", "the import's own items stay")
+            test.is_nil(portable(installed.id).reconcile)
+            test.is_false((automations_lib.read_state(installed.id) :: Map).reconcile)
+
+            local after = versions(installed.id)
+            local again, again_err = engine.upgrade_declarations("kickside.sync:sync")
+            test.is_nil(again_err, tostring(again_err))
+            test.is_nil(upgraded_entry(again :: Map, installed.id))
+            test.eq(versions(installed.id).command, after.command)
+
+            local edited = portable(installed.id)
+            edited.title = "Edited after the cleanup retired"
+            local result, edit_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = edited })
+            test.is_nil(edit_err, tostring(edit_err))
+            test.is_true((result :: Map).success)
+        end)
+
+        test.it("keeps the cleanup of a sync whose source is not installed", function()
+            local installed = install_reconciled()
+            local before = versions(installed.id)
+            local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records",
+                function(_entry: Map): Map? return nil end) })
+            local report, err = engine.upgrade_declarations("kickside.sync:sync")
+            test.is_nil(err, tostring(err))
+            test.is_nil(upgraded_entry(report :: Map, installed.id))
+            test.not_nil(read_drive(installed.id, "reconcile"))
+            test.is_true(portable(installed.id).reconcile)
+            test.eq(versions(installed.id).command, before.command)
+        end)
+
         test.it("keeps a declared delivery retry delay over the legacy one", function()
             local installed = install_ok(declaration({ trigger = { v = 2, source = "app.fixture:records",
                 schedule = { type = "interval", expression = "1h" }, backfill = "all",

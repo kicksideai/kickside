@@ -78,6 +78,16 @@ describe('drive status wording', () => {
     expect(driveProblem({ drives: [drive({})] })).toBe('')
   })
 
+  it('names the stored reason and the part that stopped', () => {
+    const message = 'source key listing: a start date is required'
+    expect(driveProblem({ drives: [drive({ phase: 'blocked_declaration', last_error: { message } })] }))
+      .toBe(`This automation's settings need to be fixed. ${message}`)
+    expect(driveProblem({ drives: [drive({}), drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration', last_error: { message } })] }))
+      .toBe(`Removing deleted items has stopped; new items still arrive. This automation's settings need to be fixed. ${message}`)
+    expect(driveProblem({ drives: [drive({ phase: 'blocked_access' }), drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_access' })] }))
+      .toBe('This automation lost access to something it uses.')
+  })
+
 
   it('lists the next run and the items waiting to retry', () => {
     const facts = driveFacts({ drives: [
