@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.54](https://github.com/kicksideai/kickside/compare/workflows-v0.2.53...workflows-v0.2.54) (2027-01-01)
+
+
+### Bug Fixes
+
+* **workflows:** a restored draft carries the name of its workflow ([#1700](https://github.com/kicksideai/kickside/issues/1700)) ([fa91d1c](https://github.com/kicksideai/kickside/commit/fa91d1c6521eadc5466d8b73b42078d897e1887f))
+* **workflows:** a restored version runs and publishes as its own draft ([#1699](https://github.com/kicksideai/kickside/issues/1699)) ([f7e27f7](https://github.com/kicksideai/kickside/commit/f7e27f7159f6e9c53cd63836ec77f19d6c001df8))
+* **workflows:** Publish waits for the edits made before it ([#1701](https://github.com/kicksideai/kickside/issues/1701)) ([694fd79](https://github.com/kicksideai/kickside/commit/694fd79135ab054a345f855fbc54df16adb3129f))
+
 ## [0.2.53](https://github.com/kicksideai/kickside/compare/workflows-v0.2.52...workflows-v0.2.53) (2027-01-01)
 
 
