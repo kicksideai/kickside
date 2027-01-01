@@ -1205,9 +1205,21 @@ local function define_tests()
                     { installed.id, entry[1], "item-" .. tostring(index), json.encode({ op = "delete" }), entry[2], drive.utc_now() })
             end
 
-            local policy = assert(runtime_policy.policy())
-            local expires_from = drive.utc_after(policy.ledger_resolved_ms)
-            local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records", without_reconcile) })
+            -- The resolved window is longer than the history window, so the expiry names the one that applies.
+            local resolved_ms = assert(runtime_policy.policy()).history_ms + 10 * 24 * 3600 * 1000
+            local expires_from = drive.utc_after(resolved_ms)
+            local policy: Map = {}
+            for name, value in pairs(runtime_policy :: Map) do policy[name] = value end
+            policy.policy = function(): (any?, any)
+                local live, policy_err = runtime_policy.policy()
+                if policy_err or not live then return nil, policy_err end
+                local longer: Map = {}
+                for key, value in pairs(live :: Map) do longer[key] = value end
+                longer.ledger_resolved_ms = resolved_ms
+                return longer, nil
+            end
+            local engine = upgrade_engine.new({
+                registry = registry_with("app.fixture:keyed_records", without_reconcile), policy = policy })
             local report, err = engine.upgrade_declarations("kickside.sync:sync")
             test.is_nil(err, tostring(err))
             test.is_nil(refused_entry(report :: Map, installed.id))
