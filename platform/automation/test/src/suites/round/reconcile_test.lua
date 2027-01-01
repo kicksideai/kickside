@@ -291,22 +291,26 @@ local function define_tests()
             end
         end)
 
-        -- offer_keys replaces the key listing the fixture port declares; nil withdraws it.
-        local function offer_keys(reconcile: Map?): ()
-            local entry = assert(registry.get(RECORDS)) :: Map
-            entry.data.reconcile = reconcile
+        local function change_registry(change: (any) -> ()): ()
             local changes = assert(registry.snapshot()):changes()
-            changes:update(entry)
+            change(changes)
             assert(changes:apply())
         end
 
+        -- withdraw_keys drops the key listing the fixture port declares.
+        local function withdraw_keys(): ()
+            local entry = assert(registry.get(RECORDS)) :: any
+            entry.data.reconcile = nil
+            change_registry(function(changes: any): () changes:update(entry) end)
+        end
+
         test.describe("when the source withdraws its key listing", function()
-            local offered: Map? = nil
+            local port: any = nil
             local owner_env: Map = {}
             local owner = ""
 
             test.before_each(function()
-                offered = (assert(registry.get(RECORDS)) :: Map).data.reconcile
+                port = assert(registry.get(RECORDS)) :: any
                 owner_env = h.setup("round_reconcile_withdrawn")
                 owner = owner_env.automation_id
                 h.exec([[INSERT INTO kickside_automation_receipt
@@ -318,9 +322,14 @@ local function define_tests()
                 set_drive(owner, "reconcile", "reconcile_next_at = $1", { PAST })
             end)
 
-            test.after_each(function()
-                offer_keys(offered)
-            end)
+            local function restore_port(): ()
+                local installed = registry.get(RECORDS)
+                change_registry(function(changes: any): ()
+                    if installed then changes:update(port) else changes:create(port) end
+                end)
+            end
+
+            test.after_each(restore_port)
 
             local function sends(): integer
                 return #h.query("SELECT id FROM round_fixture_log WHERE drive_key='sink' AND detail_json LIKE $1", { '%"' .. owner .. '"%' })
@@ -342,11 +351,11 @@ local function define_tests()
             end
 
             test.it("parks the cleanup without listing keys and resumes it once the listing is back", function()
-                offer_keys(nil)
+                withdraw_keys()
                 expect_parked()
                 test.is_nil(read_drive(owner, "reconcile").reconcile_pass_id)
 
-                offer_keys(offered)
+                restore_port()
                 set_drive(owner, "reconcile", "phase = $1", { drive.PHASE.ACTIVE })
                 for _ = 1, 2 do
                     local _, err = owner_env.run(owner, "reconcile")
@@ -357,14 +366,8 @@ local function define_tests()
             end)
 
             test.it("retries while the source is not installed", function()
-                local entry = assert(registry.get(RECORDS)) :: Map
-                local removal = assert(registry.snapshot()):changes()
-                removal:delete(RECORDS)
-                assert(removal:apply())
+                change_registry(function(changes: any): () changes:delete(RECORDS) end)
                 local _, err = owner_env.run(owner, "reconcile")
-                local reinstall = assert(registry.snapshot()):changes()
-                reinstall:create(entry)
-                assert(reinstall:apply())
                 test.is_nil(err, tostring(err))
                 local d = read_drive(owner, "reconcile")
                 test.eq(d.phase, drive.PHASE.DEGRADED)
@@ -377,7 +380,7 @@ local function define_tests()
                 local _, err = owner_env.run(owner, "reconcile")
                 test.is_nil(err, tostring(err))
                 test.is_true(read_drive(owner, "reconcile").sweep_pending)
-                offer_keys(nil)
+                withdraw_keys()
                 expect_parked()
                 test.is_true(read_drive(owner, "reconcile").sweep_pending)
             end)
@@ -397,11 +400,11 @@ local function define_tests()
                         .. " WHERE owner_id=$1 ORDER BY item_key", { owner })) :: string
                 end
                 local before = held()
-                offer_keys(nil)
+                withdraw_keys()
                 expect_parked()
                 test.eq(held(), before)
 
-                offer_keys(offered)
+                restore_port()
                 set_drive(owner, "reconcile", "phase = $1", { drive.PHASE.ACTIVE })
                 local _, err = owner_env.run(owner, "reconcile")
                 test.is_nil(err, tostring(err))

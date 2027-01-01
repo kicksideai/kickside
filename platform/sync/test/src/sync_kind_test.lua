@@ -888,7 +888,7 @@ local function define_tests()
             local port = "app.fixture:keyed_records"
             local offered = (assert(registry.get(port)) :: Map).data.reconcile
             local function offer_keys(reconcile: Map?): ()
-                local entry = assert(registry.get(port)) :: Map
+                local entry = assert(registry.get(port)) :: any
                 entry.data.reconcile = reconcile
                 local changes = assert(registry.snapshot()):changes()
                 changes:update(entry)
@@ -904,13 +904,16 @@ local function define_tests()
                 return exec:call(MANAGE, { action = "reconfigure", id = id, input = declaration(overrides) })
             end
             local cleanup = read_drive(reconciled.id, "reconcile") :: Map
-            local db, db_err = sql.get(DB)
-            test.is_nil(db_err)
-            local _, block_err = db:execute("UPDATE kickside_automation_drive SET phase = $1, last_error_json = $2"
-                .. " WHERE automation_id = $3 AND drive_key = 'reconcile'",
-                { drive.PHASE.BLOCKED_DECLARATION, json.encode({ message = "no listing" }), reconciled.id })
-            db:release()
-            test.is_nil(block_err)
+            local function set_cleanup(assignment: string, value: any): ()
+                local db, db_err = sql.get(DB)
+                test.is_nil(db_err)
+                local _, update_err = db:execute("UPDATE kickside_automation_drive SET " .. assignment
+                    .. " WHERE automation_id = $2 AND drive_key = 'reconcile'", { value, reconciled.id })
+                db:release()
+                test.is_nil(update_err)
+            end
+            set_cleanup("phase = $1", drive.PHASE.BLOCKED_DECLARATION)
+            set_cleanup("last_error_json = $1", json.encode({ message = "no listing" }))
 
             offer_keys(nil)
             local edited, edit_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, title = "Edited" })
@@ -922,6 +925,8 @@ local function define_tests()
             local parked = read_drive(reconciled.id, "reconcile") :: Map
             local _, pause_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, enabled = false })
             local paused = read_drive(reconciled.id, "reconcile") :: Map
+            set_cleanup("last_error_json = $1", json.encode({ message = "an earlier failure" }))
+            set_cleanup("next_run_at = $1", "2026-01-01T00:00:00.000Z")
             local _, resume_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true })
             local resumed = read_drive(reconciled.id, "reconcile") :: Map
             offer_keys(offered)
@@ -933,6 +938,8 @@ local function define_tests()
             test.eq(paused.phase, drive.PHASE.PAUSED)
             test.is_nil(resume_err, tostring(resume_err))
             test.eq(resumed.phase, drive.PHASE.BLOCKED_DECLARATION)
+            test.is_nil(resumed.last_error_json)
+            test.is_nil(resumed.next_run_at)
             local main = read_drive(reconciled.id, "main") :: Map
             test.eq(main.phase, drive.PHASE.ACTIVE)
             test.eq(main.action.source_ref, port)
