@@ -1,10 +1,10 @@
 import { W as o, l as s, P as n } from "./wc-runtime-BGqR6wyP.js";
 import { p as i, w as r } from "./wc-mount-DE7Netib.js";
-import { s as p } from "./workflow-embed-kSu_V_3F.js";
+import { s as p } from "./workflow-embed-C-KWyTfR.js";
 import { define as a } from "@wippy-fe/proxy";
 const l = [i, r, p].join(`
 `), m = s(
-  () => import("./EmbedWorkflow-YXHOlFpz.js").then(({ default: e }) => ({ rootComponent: e, plugins: [n] })),
+  () => import("./EmbedWorkflow-CKlV722W.js").then(({ default: e }) => ({ rootComponent: e, plugins: [n] })),
   { surface: "compact", loading: "Loading the Workflow panel…", failed: "Could not load the Workflow panel. Reload the page to try again." }
 ), f = {
   type: "object",
