@@ -81,7 +81,7 @@ Live selected-policy authority requires Runtime 0.3.54a or newer. Upgrade Runtim
 before updating Users to this source-policy resolver. The Security API stage
 retains the old materialization contract for installations still using older Users.
 
-The source-policy resolver requires Security >=0.2.13 and Execution >=0.2.7.
+The source-policy resolver requires Security >=0.2.51 and Execution >=0.2.7.
 Both are minimum versions, so existing locks must advance to implementations
 that provide the public resolver and preserve selected policies during run-as.
 Security retains its native named-scope and materialization APIs for older
