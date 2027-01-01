@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.126](https://github.com/kicksideai/kickside/compare/kickside-v0.2.125...kickside-v0.2.126) (2027-01-01)
+
+
+### Bug Fixes
+
+* **app:** step details stay as long as their run ([#1697](https://github.com/kicksideai/kickside/issues/1697)) ([b82c048](https://github.com/kicksideai/kickside/commit/b82c04834372c1ef2b3809b674b3051450626389))
+
 ## [0.2.125](https://github.com/kicksideai/kickside/compare/kickside-v0.2.124...kickside-v0.2.125) (2026-12-31)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.17](https://github.com/kicksideai/kickside/compare/execution-v0.2.16...execution-v0.2.17) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security,users:** role and module changes apply live and end no token or sign-in ([#1667](https://github.com/kicksideai/kickside/issues/1667)) ([bbdfd73](https://github.com/kicksideai/kickside/commit/bbdfd73b813065994c02e8764b7d0cd58e9c9d51))
+
 ## [0.2.16](https://github.com/kicksideai/kickside/compare/execution-v0.2.15...execution-v0.2.16) (2026-12-31)
 
 

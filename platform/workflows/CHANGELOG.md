@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.53](https://github.com/kicksideai/kickside/compare/workflows-v0.2.52...workflows-v0.2.53) (2027-01-01)
+
+
+### Bug Fixes
+
+* **workflows:** say quietly that information about a run was not found ([#1698](https://github.com/kicksideai/kickside/issues/1698)) ([219e418](https://github.com/kicksideai/kickside/commit/219e41834ac26d11cb67b31ed14e61a75df113ce))
+
 ## [0.2.52](https://github.com/kicksideai/kickside/compare/workflows-v0.2.51...workflows-v0.2.52) (2026-12-31)
 
 

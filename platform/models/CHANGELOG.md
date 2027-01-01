@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.121](https://github.com/kicksideai/kickside/compare/models-v0.1.120...models-v0.1.121) (2027-01-01)
+
+
+### Bug Fixes
+
+* **models:** keep reasoning settings when a model has no options yet ([#1694](https://github.com/kicksideai/kickside/issues/1694)) ([53ff317](https://github.com/kicksideai/kickside/commit/53ff317e0676e33e25970c7313640ab1c4bcf0af))
+
 ## [0.1.120](https://github.com/kicksideai/kickside/compare/models-v0.1.119...models-v0.1.120) (2026-12-31)
 
 
