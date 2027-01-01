@@ -2,4 +2,8 @@
 .wf-banner { margin: 10px 14px; min-width: 0; overflow-wrap: anywhere; }
 .wf-banner.wf-banner--error { margin: 0; border-radius: 0; }
 .wf-banner--error .wf-err-content { padding: 8px 16px; }
+.wf-run-gone { flex-wrap: wrap; align-items: center; }
+.wf-run-gone > p { flex-basis: 14rem; margin: 0; }
+.wf-run-gone > button { margin-left: auto; }
+.wf-run-gone-chip { flex: none; color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-muted-color) 16%, transparent); }
 .wf-err-code { margin-left: 8px; font-family: var(--wf-mono); font-size: var(--wf-fs-label); }

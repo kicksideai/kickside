@@ -219,13 +219,14 @@ local function define_tests()
                 item.context_length, item.pricing, item.display_name = 16384, { prompt = "2" }, "Second title"
                 item.capabilities = { "generate", "vision" }
                 test.eq(assert(discovery.discover(ids[1])).count, 1)
-                for _, card in ipairs(assert(repo.list_card_overlays())) do
-                    if card.name == name then
-                        test.eq(card.metadata.discovery_profile_id, ids[1])
-                        test.eq(card.metadata.discovered.context_length, 16384, "discovery refreshes its own facts")
-                        check(card, ids)
-                    end
+                local card = nil
+                for _, stored in ipairs(assert(repo.list_card_overlays())) do
+                    if stored.name == name then card = stored end
                 end
+                test.not_nil(card, "the card stays stored under its name")
+                test.eq(card.metadata.discovery_profile_id, ids[1])
+                test.eq(card.metadata.discovered.context_length, 16384, "discovery refreshes its own facts")
+                check(card, ids)
             end)
             discovery.adapter_for, reference_registry.lookup = original_adapter, original_lookup
             for _, id in ipairs(ids) do

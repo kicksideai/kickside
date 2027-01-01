@@ -323,6 +323,26 @@ local function define_tests()
             test.is_true(errors.is(err_unavail, errors.UNAVAILABLE),
                 "route_for_node must propagate UNAVAILABLE registry errors, got: " .. tostring(err_unavail))
 
+            -- A step carries its answer route once the engine marks it waiting; its arm still
+            -- opens the place it is answered at while it is running.
+            local answered_at = {
+                get = function(_id: string): (any, any)
+                    return { meta = { answer_route = "/answers/{dataflow_id}/{signal_id}" } }, nil
+                end,
+            }
+            for _, expected in ipairs({ { status = "pending" }, { status = "running" },
+                { status = "waiting", route = "/answers/df-1/sig-1" }, { status = "completed" } }) do
+                local wait_node = { node_id = "eng-wait", type = "kickside.blocks:await", status = expected.status,
+                    metadata = { def_node_id = "wait-a" }, config = missing_arm_node.config }
+                local route, route_err = wait_answers.route_for_node(wait_node, "df-1", answered_at)
+                test.is_nil(route_err, tostring(route_err))
+                test.eq(route, expected.route, expected.status)
+                local detail, detail_err = make_debug_fixture({}, { wait_node }, answered_at).debug_detail("wf-1", "run-1")
+                test.is_nil(detail_err, tostring(detail_err))
+                test.eq((detail :: any).nodes[1].status, expected.status)
+                test.eq((detail :: any).nodes[1].answer_route, expected.route, expected.status)
+            end
+
             local internal_reg = {
                 get = function(_id: string): (nil, error)
                     return nil, errors.new({ kind = errors.INTERNAL, message = "registry internal failure" })

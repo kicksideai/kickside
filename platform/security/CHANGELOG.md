@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.52](https://github.com/kicksideai/kickside/compare/security-v0.2.51...security-v0.2.52) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security,users:** role and module changes apply live and end no token or sign-in ([#1667](https://github.com/kicksideai/kickside/issues/1667)) ([bbdfd73](https://github.com/kicksideai/kickside/commit/bbdfd73b813065994c02e8764b7d0cd58e9c9d51))
+
+## [0.2.51](https://github.com/kicksideai/kickside/compare/security-v0.2.50...security-v0.2.51) (2026-12-31)
+
+
+### Bug Fixes
+
+* **security:** apply permission changes live without ending sign-ins ([#1683](https://github.com/kicksideai/kickside/issues/1683)) ([dfc5afd](https://github.com/kicksideai/kickside/commit/dfc5afd84c30dbfb806c3c3f1b3f39cc34547454))
+
 ## [0.2.50](https://github.com/kicksideai/kickside/compare/security-v0.2.49...security-v0.2.50) (2026-12-30)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.35](https://github.com/kicksideai/kickside/compare/ui-v0.2.34...ui-v0.2.35) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ui:** keep every declared entry in the menu when a provider is late ([#1665](https://github.com/kicksideai/kickside/issues/1665)) ([ea0ac04](https://github.com/kicksideai/kickside/commit/ea0ac04751c549a160a188aeae216fdaf3fde2a9))
+
 ## [0.2.34](https://github.com/kicksideai/kickside/compare/ui-v0.2.33...ui-v0.2.34) (2026-12-30)
 
 

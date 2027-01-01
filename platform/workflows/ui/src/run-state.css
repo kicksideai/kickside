@@ -58,7 +58,7 @@
 .rs--waiting { --rs-ink: var(--rs-waiting); }
 .rs--completed { --rs-ink: var(--rs-completed); }
 .rs--failed { --rs-ink: var(--rs-failed); }
-.rs--stopped { --rs-ink: var(--rs-stopped); }
+.rs--stopped, .rs--gone { --rs-ink: var(--rs-stopped); }
 
 .rs-time, .rs-dur, .rs-word, .rs-toggle { font-variant-numeric: tabular-nums; }
 .rs-quiet, .rs-time, .rs-dur, .rs-word { color: var(--rs-quiet); }

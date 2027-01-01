@@ -1,4 +1,6 @@
 @import '@kickside/ui-kit/kx-tokens.css';
+@import '@kickside/ui-kit/kx-tag.css';
+@import '@kickside/ui-kit/kx-overlay.css';
 @import './styles/tokens.css';
 @import './styles/controls.css';
 @import './styles/runs.css';

@@ -16,6 +16,7 @@ import { Icon } from '@iconify/vue'
 import Palette from '../catalog/Palette.vue'
 import RunNodeOutput from '../runs/RunNodeOutput.vue'
 import RunsPanel from '../runs/RunsPanel.vue'
+import RunGone from '../runs/RunGone.vue'
 import VersionHistoryPanel from '../runs/VersionHistoryPanel.vue'
 import PublishedRunPanel from '../panels/PublishedRunPanel.vue'
 import AddTriggerPanel from '../panels/AddTriggerPanel.vue'
@@ -37,7 +38,11 @@ const canvasEl = toRef(model, 'canvasEl')
 const shareHost = toRef(model, 'shareHost')
 const paneMenuEl = toRef(model, 'paneMenuEl')
 const nodeMenuEl = toRef(model, 'nodeMenuEl')
-const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string): void }>()
+// The drawer's request to hide is Escape; a press beside it closes it whole.
+function closeOnMask(event: MouseEvent) {
+  if (event.target === event.currentTarget) model.closeInspector()
+}
+const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: string, title: string): void }>()
 </script>
 
 <template>
@@ -90,7 +95,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       @remove="model.removeEdge"
     />
 
-    <RunsPanel v-if="model.runsOpen" :rows="model.runRows" :loading="model.runsLoading" :error="model.runsError" @select="model.viewRun" @close="model.closeRuns" />
+    <RunsPanel v-if="model.runsOpen" :rows="model.runRows" :loading="model.runsLoading" :error="model.runsError" @select="(row) => { model.closeRuns(); model.viewRun(row) }" @close="model.closeRuns" />
     <RunWithInputDialog
       v-if="model.simOpen"
       :schema="model.startInputSchema"
@@ -105,7 +110,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       @update:model-value="model.onSimInput"
       @valid="model.onSimValid"
     />
-    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" @close="model.closeHistory" @restore="(id) => emit('open-workflow', id)" />
+    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" @close="model.closeHistory" @restore="(id, title) => emit('open-workflow', id, title)" />
 
     <AddTriggerPanel v-if="model.addTriggerOpen" :workflow-id="workflowId" :published-version="model.publishedVersion" @close="model.closeAddTrigger" />
     <div v-if="model.shareOpen" ref="shareHost"></div>
@@ -157,6 +162,10 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       <span class="wf-run-notice-text" :title="`Viewing run ${shortRunId(model.viewingRun.run_id)} · ${runStatusLabel(runStatus(model.viewingRun))} · started ${relativeTime(model.viewingRun.started_at)} — read-only.`">Viewing run {{ shortRunId(model.viewingRun.run_id) }} · {{ runStatusLabel(runStatus(model.viewingRun)) }} · started {{ relativeTime(model.viewingRun.started_at) }} — read-only.</span>
       <Button class="wf-run-notice-action" @click="model.stopRun">Back to editing</Button>
     </Message>
+
+    <RunGone v-if="model.runGone" class="wf-banner">
+      <button type="button" class="kx-notice-action" @click="model.runGone = false">Close</button>
+    </RunGone>
 
     <Message v-if="model.error" class="wf-banner wf-banner--error" :pt="{ content: { class: 'wf-err-content' } }" severity="error" closable @close="model.error = ''">
       <span>{{ model.errorView.message }}</span>
@@ -303,12 +312,13 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
         :visible="model.inspectorVisible"
         position="right"
         :modal="true"
-        :dismissable="true"
+        :dismissable="false"
+        :pt="{ mask: { onMousedown: closeOnMask } }"
         :close-on-escape="true"
         :show-close-icon="false"
         :style="{ width: 'min(356px, calc(100vw - 44px))' }"
         aria-label="Workflow inspector"
-        @update:visible="(visible) => { if (!visible) model.closeInspector() }"
+        @update:visible="(visible) => { if (!visible) model.leaveInspectorLevel() }"
       >
         <RunNodeOutput
           v-if="model.viewingRun"
@@ -319,7 +329,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
           :answer-route="model.selectedRunAnswerRoute"
-          @close="model.clearSelection"
+          @close="model.leaveInspectorLevel"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
@@ -367,7 +377,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           :node-headers="model.viewingNodeHeaders"
           :pinned-output="model.selectedNodeHasPinnedOutput"
           :answer-route="model.selectedRunAnswerRoute"
-          @close="model.clearSelection"
+          @close="model.leaveInspectorLevel"
           @exit-run="model.stopRun"
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"

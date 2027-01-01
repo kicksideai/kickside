@@ -224,6 +224,31 @@ local function define_tests(group: integer)
             test.eq(table.concat(events, ","), "n-1:resolved,n-2:uncertain")
         end)
 
+        test.it("keeps a failed round's uncertain event for the history retention at its settlement", function()
+            new_drive({ automation_id = automation_id, drive_key = "changed", source_kind = "collection",
+                applied = { sink_port = "kickside.automation.round.fixture:notify" },
+                action = { source_ref = "kickside.automation.round.fixture:records", config = { items = { { key = "changed-1" } } },
+                    schedule = { type = "interval", expression = "30m" } } })
+            set_drive(automation_id, "changed", "next_run_at = $1", { PAST })
+            local earliest = drive.utc_after(7 * 86400000)
+            local _, err = h.with_retention("retention.history", "1m", function(): (any, any)
+                return run(automation_id, "changed", function(identity: any, target: string, args: any, opts: any): (any?, any)
+                    local answer, call_err = current_env.run_as(identity, target, args, opts)
+                    if target == "kickside.automation:round_acquire" then return answer, call_err end
+                    -- The delivery is sent, the retention changes, and the round loses the answer.
+                    h.exec("UPDATE kickside_settings SET value=$1 WHERE namespace='kickside.automation' AND key='retention.history'", { h.encoded("7d") })
+                    h.empty_settings_cache()
+                    return nil, errors.new({ kind = errors.INTERNAL, retryable = true, message = "delivery worker lost" })
+                end)
+            end)
+            test.is_nil(err, tostring(err))
+            local rows = h.query("SELECT state,expires_at FROM kickside_automation_delivery_history WHERE automation_id=$1 AND drive_key='changed'", { automation_id })
+            test.eq(#rows, 1)
+            test.eq(rows[1].state, "uncertain")
+            local expires_at = tostring(rows[1].expires_at)
+            test.is_true(expires_at >= earliest and expires_at <= drive.utc_after(7 * 86400000), expires_at)
+        end)
+
         test.it("keeps an at-most-once delivery uncertain when its write call loses the answer after the send", function()
             new_drive({ automation_id = automation_id, drive_key = "lost", source_kind = "collection",
                 applied = { sink_port = "kickside.automation.round.fixture:notify" },

@@ -19,6 +19,7 @@ local runtime_policy = require("runtime_policy")
 local logger = require("logger")
 local process = require("process")
 local channel = require("channel")
+local store = require("store")
 local jobs = require("jobs")
 local jobs_config = require("jobs_config")
 local migration_runner = require("migration_runner")
@@ -420,6 +421,64 @@ function M.setup(prefix: string, kind: string?): Map
         return result, err
     end
     return env
+end
+
+local SETTINGS_CACHE, SETTINGS_SNAPSHOT = "kickside.settings:cache", "snapshot-v2"
+
+function M.settings_cached(): boolean
+    local cache = assert(store.get(SETTINGS_CACHE))
+    local held = cache:has(SETTINGS_SNAPSHOT)
+    cache:release()
+    return held == true
+end
+
+function M.empty_settings_cache(): ()
+    if not M.settings_cached() then return end
+    local cache = assert(store.get(SETTINGS_CACHE))
+    assert(cache:delete(SETTINGS_SNAPSHOT))
+    cache:release()
+end
+
+-- with_retention(key, value, work) runs work while an administrator's override
+-- of an automation retention key is stored, and removes the override after it.
+-- work reports failures in its results and raises none.
+function M.with_retention(key: string, value: string, work: () -> (any, any)): (any, any)
+    M.exec("INSERT INTO kickside_settings (namespace, key, value, value_type, updated_by) VALUES ($1, $2, $3, 'duration', 'test')",
+        { "kickside.automation", key, M.encoded(value) })
+    M.empty_settings_cache()
+    local result, err = work()
+    M.exec("DELETE FROM kickside_settings WHERE namespace = $1 AND key = $2", { "kickside.automation", key })
+    M.empty_settings_cache()
+    return result, err
+end
+
+-- without_settings(work) runs work while Settings cannot be read: its revision
+-- row is missing. work reports failures in its results and raises none.
+function M.without_settings(work: () -> (any, any)): (any, any)
+    local revision = M.query("SELECT revision FROM kickside_settings_revision WHERE id = 1")[1].revision
+    M.exec("DELETE FROM kickside_settings_revision WHERE id = 1")
+    M.empty_settings_cache()
+    local result, err = work()
+    M.exec("INSERT INTO kickside_settings_revision (id, revision) VALUES (1, $1)", { revision })
+    M.empty_settings_cache()
+    return result, err
+end
+
+-- completes_uncached(what, work) -> the result of work, started right after
+-- the Settings cache is emptied. Work that needs a second connection inside
+-- its transaction never answers on SQLite and is named here.
+function M.completes_uncached(what: string, work: () -> (any, any)): Map
+    M.empty_settings_cache()
+    local done = channel.new(1)
+    coroutine.spawn(function()
+        local result, err = work()
+        done:send({ result = result, err = err })
+    end)
+    local limit = time.after("20s")
+    local selected = channel.select({ done:case_receive(), limit:case_receive() })
+    if selected.channel ~= done then error(what .. " waits for a second database connection") end
+    if selected.value.err then error(what .. ": " .. tostring(selected.value.err)) end
+    return selected.value.result :: Map
 end
 
 return M

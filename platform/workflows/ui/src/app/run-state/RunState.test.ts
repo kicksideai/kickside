@@ -181,7 +181,7 @@ describe('kickside-run-state', () => {
   it('reads the run once when the connection is back', async () => {
     proxy.get.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
     const wrapper = await mountCard()
-    expect(wrapper.get('.rs-main').text()).toBe('No connection. The run shows again when it is back.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('No connection. The run shows again when it is back.')
     serve(FINISHED)
     for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
     await flushPromises()
@@ -192,12 +192,62 @@ describe('kickside-run-state', () => {
     expect(proxy.get).toHaveBeenCalledTimes(2)
   })
 
-  it('says so when the run is no longer kept', async () => {
-    proxy.get.mockRejectedValue({ response: { status: 404, data: { error: 'run not found' } } })
-    const wrapper = await mountCard()
+  const NOT_FOUND = 'Information about this run was not found. This is normal: finished runs are removed after a while.'
+  const gone = { response: { status: 404, data: { error: 'run not found' } } }
+  const expectNotAvailable = (wrapper: Awaited<ReturnType<typeof mountCard>>) => {
     expect(wrapper.get('.rs-title').text()).toBe('Weekly report')
-    expect(wrapper.get('.rs-main').text()).toBe('This run is no longer kept.')
+    expect(wrapper.get('.rs-chip').text()).toBe('Not available')
+    expect(wrapper.get('.rs-main').text()).toBe(NOT_FOUND)
+    expect(wrapper.get('.rs').classes()).toContain('rs--gone')
+    expect(wrapper.get('.rs').classes()).not.toContain('rs--running')
+    expect(wrapper.get('.rs').attributes('data-run-status')).toBe('gone')
+    expect(wrapper.get('.rs').attributes('aria-busy')).toBe('false')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('.spin').exists()).toBe(false)
+    expect(wrapper.find('.rs-time').exists()).toBe(false)
     expect(wrapper.find('.rs-foot').exists()).toBe(false)
+    expect(wrapper.find('.rs-fold').exists()).toBe(false)
+  }
+
+  it('shows a run that is not found as a quiet state of its own', async () => {
+    proxy.get.mockRejectedValue(gone)
+    expectNotAvailable(await mountCard())
+  })
+
+  it('turns a card that shows a run into the not-available state, and stops its clock', async () => {
+    const wrapper = await mountCard()
+    proxy.get.mockRejectedValue(gone)
+    for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
+    await flushPromises()
+    expectNotAvailable(wrapper)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('says in the step itself that it is not found, with no alert and no further request', async () => {
+    serve(FINISHED)
+    const wrapper = await mountCard()
+    await wrapper.get('.rs-toggle').trigger('click')
+    const alerts: Node[] = []
+    const seen = new MutationObserver(() => { alerts.push(...document.querySelectorAll('[role="alert"]')) })
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true })
+    proxy.get.mockClear()
+    proxy.get.mockRejectedValue(gone)
+    await wrapper.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(60000)
+    seen.disconnect()
+    expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-detail').text()).toBe(NOT_FOUND)
+    expect(alerts).toEqual([])
+    expect(proxy.get).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.rs-chip').text()).toBe('Completed')
+  })
+
+  it('keeps a server failure an error', async () => {
+    proxy.get.mockRejectedValue({ response: { status: 500, data: { error: 'database is unavailable' } } })
+    const wrapper = await mountCard()
+    expect(wrapper.get('[role="alert"]').text()).toBe('database is unavailable')
+    expect(wrapper.find('.rs-chip').exists()).toBe(false)
+    expect(wrapper.get('.rs').classes()).not.toContain('rs--gone')
   })
 
   it('opens the run view for a workflow run', async () => {

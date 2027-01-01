@@ -41,6 +41,7 @@ local function make_thread(db: sql.DB, stamps: { string }): string
         execute(db, [[INSERT INTO kickside_event (id,thread_id,type,role,body,seq,created_at)
             VALUES ($1,$2,'test:event','user','{}',$3,$4)]], {uuid.v7(), id, seq, stamp})
     end
+    fixture.case_threads[#fixture.case_threads + 1] = id
     return id
 end
 
@@ -72,13 +73,22 @@ local function commit(args: table): (any, error?)
     return caller:call("kickside.core.retention.pin_tests:committed_change_target", args)
 end
 
+-- The next notification of the running case in the mailbox, or nil.
+local function next_change(mailbox: any): any
+    while true do
+        local selected = channel.select({mailbox:case_receive(), default = true})
+        if selected.default then return nil end
+        if fixture.belongs(selected.value) then return selected.value end
+    end
+end
+
 -- Runs the service process over the given threads; before_select stands at its wait.
 -- A pass publishes pending identity audits, whose own notifications are discarded first.
 local function serve(threads: { string }, before_select: (integer?, any) -> any): ()
     fixture.isolated_ids = threads
     fixture.with_mailbox(function(mailbox)
         fixture.before_select = function(delay: integer?): any
-            repeat until channel.select({mailbox:case_receive(), default = true}).default
+            repeat until next_change(mailbox) == nil
             return before_select(delay, mailbox)
         end
         local _, err = service.main()
@@ -87,7 +97,8 @@ local function serve(threads: { string }, before_select: (integer?, any) -> any)
 end
 
 local function assert_unnotified(mailbox: any): ()
-    test.is_true(channel.select({mailbox:case_receive(), default = true}).default, "no notification reaches the service")
+    local change = next_change(mailbox)
+    test.is_nil(change, "no notification reaches the service, got " .. tostring(change and change.kind))
 end
 
 local function held(operation: string, prepare: (sql.DB, string) -> table, saved: ((table) -> ())?): (sql.DB) -> Subject

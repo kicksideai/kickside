@@ -105,7 +105,7 @@ local function define_tests()
             local topic = "test.scope_upgrade.pending:" .. tostring(process.pid())
             local replies = process.listen(topic)
             test.is_true((process.send(projector, consts.RECONCILE_TOPIC,
-                { fence_groups = { GROUP }, reply_pid = tostring(process.pid()), reply_topic = topic })))
+                { slug = "upgrade_deleted_role", reply_pid = tostring(process.pid()), reply_topic = topic })))
             local deadline = time.now():add(5 * time.SECOND)
             local entered = false
             while time.now():before(deadline) do
@@ -115,7 +115,7 @@ local function define_tests()
                 if entered then break end
                 time.sleep("10ms")
             end
-            test.is_true(entered, "the projection pass never enters its in-flight invalidation")
+            test.is_true(entered, "the projection pass never enters its in-flight membership clean-up")
             local generation_topic = topic .. ":generation"
             local generations = process.listen(generation_topic)
             update_source(generation_topic)

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.87](https://github.com/kicksideai/kickside/compare/core-v0.3.86...core-v0.3.87) (2026-12-31)
+
+
+### Bug Fixes
+
+* **core:** a pin raise reports its failed retention notification ([#1676](https://github.com/kicksideai/kickside/issues/1676)) ([3cb6329](https://github.com/kicksideai/kickside/commit/3cb63294c36373d609063fbf0cb4f479317fbe78))
+* **core:** answer a committed change as saved when its retention notification fails ([#1666](https://github.com/kicksideai/kickside/issues/1666)) ([6d54fdf](https://github.com/kicksideai/kickside/commit/6d54fdff9d109dda9bcae121c43344412d8285b8))
+
 ## [0.3.86](https://github.com/kicksideai/kickside/compare/core-v0.3.85...core-v0.3.86) (2026-12-30)
 
 

@@ -175,7 +175,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-msg-warn { background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); color: var(--kx-ink-warn); }
 .km-msg-warn > .p-button { margin-left: auto; }
 .km-elapsed { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85; }
-.inst-progress { margin-top: 0; }
 .km-progress-card { flex-direction: column; align-items: stretch; gap: 8px; }
 .km-progress-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; }
 .km-progress-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
@@ -478,7 +477,8 @@ wippy-loading, wippy-error { height: 100%; }
 .km-sec-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--p-text-color); }
 .km-sec-title + .km-hint { margin-top: -8px; }
 .km-sub-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--p-text-muted-color); margin-top: 6px; }
-.km-hint { font-size: 12px; line-height: 1.5; color: var(--p-text-muted-color); margin: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.km-hint { font-size: 12px; line-height: 1.5; color: var(--p-text-muted-color); margin: 0; display: flex; align-items: flex-start; gap: 4px; }
+.km-hint > .km-i-xs { flex: none; margin-top: 3px; }
 .km-field { display: flex; flex-direction: column; gap: 4px; }
 .km-field > .km-label { margin-bottom: 0; }
 .km-ver-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }

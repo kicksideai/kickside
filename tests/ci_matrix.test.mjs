@@ -99,6 +99,74 @@ describe('MatrixTests', () => {
     assertModules(fx.paths.slice(0, 3))
   })
 
+  it('test files of a module select only that module', () => {
+    fx.write('core/base/test/src/case_test.lua', 'return {}')
+    fx.write('core/base/ui/tests/page.test.ts', 'export {}')
+    fx.commit()
+    assertModules(['core/base'])
+  })
+
+  it('test files next to a source change keep the dependents', () => {
+    fx.write('core/base/test/src/case_test.lua', 'return {}')
+    fx.write('core/base/source.lua', 'return {}')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('a source change keeps its dependents when one of them changes its tests', () => {
+    fx.write('core/base/source.lua', 'return {}')
+    fx.write('platform/middle/test/src/case_test.lua', 'return {}')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('test files select the modules that read them', () => {
+    fx.write('core/base/test/shared/fixture.lua', 'return {}')
+    const link = path.join(fx.root, 'platform/other/test/fixture.lua')
+    fs.mkdirSync(path.dirname(link), { recursive: true })
+    fs.symlinkSync('../../../core/base/test/shared/fixture.lua', link)
+    fx.base = fx.commit()
+    fx.write('core/base/test/shared/fixture.lua', 'return {changed = true}')
+    fx.commit()
+    assertModules(['core/base', 'platform/other'])
+  })
+
+  it('a build that reads test files of another module keeps its dependents', () => {
+    fx.write('core/base/test/shared/value.ts', 'export const value = 1')
+    fx.write('platform/middle/ui/src/read.ts', "import {value} from '../../../../core/base/test/shared/value.ts'\n")
+    fx.base = fx.commit()
+    fx.write('core/base/test/shared/value.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('an import without a file extension reads the test file next to the code', () => {
+    fx.write('core/base/ui/src/value.spec.ts', 'export const value = 1')
+    fx.write('platform/middle/ui/src/read.ts', "import {value} from '../../../../core/base/ui/src/value.spec'\n")
+    fx.base = fx.commit()
+    fx.write('core/base/ui/src/value.spec.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(fx.paths.slice(0, 3))
+  })
+
+  it('a link to a test directory selects the module that holds the link', () => {
+    fx.write('core/base/ui/tests/fixture.ts', 'export const value = 1')
+    const link = path.join(fx.root, 'platform/other/test/shared')
+    fs.mkdirSync(path.dirname(link), { recursive: true })
+    fs.symlinkSync('../../../core/base/ui/tests', link, 'dir')
+    fx.base = fx.commit()
+    fx.write('core/base/ui/tests/fixture.ts', 'export const value = 2')
+    fx.commit()
+    assertModules(['core/base', 'platform/other'])
+  })
+
+  it('tests next to the code they test select only their module', () => {
+    fx.write('core/base/ui/src/app/Page.spec.ts', 'export {}')
+    fx.write('core/base/ui/src/app/page.test.mjs', 'export {}')
+    fx.commit()
+    assertModules(['core/base'])
+  })
+
   it('dependencies use manifest identity and terminate on cycles', () => {
     fx.write('platform/other/wippy.yaml', 'organization: example\nmodule: renamed\n')
     fx.dependency('platform/middle', 'renamed')

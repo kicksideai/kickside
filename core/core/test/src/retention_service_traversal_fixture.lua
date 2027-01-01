@@ -7,7 +7,7 @@ local channel = require("channel")
 local notifier = require("notifier")
 
 local M = { candidates = 0, candidate_rows = 0, hooks = 0, continuations = 0,
-    before_candidate = nil, before_select = nil, continuation = nil }
+    before_candidate = nil, before_select = nil, continuation = nil, case_threads = {} :: { string } }
 
 function M.reset()
     native.reset("", nil)
@@ -16,6 +16,7 @@ function M.reset()
     M.at, M.delay, M.event_deadline_queries = nil, nil, 0
     M.before_owner, M.before_commit, M.isolated_ids, M.receipt_sink = nil, nil, nil, nil
     M.isolate_review_threads, M.owner_deadline_ms, M.owner_change = nil, nil, nil
+    M.case_threads = {}
 end
 
 M.MILLISECOND, M.RFC3339, M.utc, M.parse = time.MILLISECOND, time.RFC3339, time.utc, time.parse
@@ -31,10 +32,26 @@ function M.with_mailbox(run: (any) -> ()): ()
     if not ok then error(failure) end
 end
 
+-- Boot provisioning can send policy changes of unrelated threads while a case runs.
+-- A policy change belongs to the case when it names one of its threads; every other
+-- notification belongs to it.
+function M.belongs(change: table): boolean
+    if change.kind ~= "thread_policy_changed" then return true end
+    for _, ids in ipairs({M.isolated_ids or {}, M.case_threads}) do
+        for _, id in ipairs(ids) do
+            if change.thread_id == id then return true end
+        end
+    end
+    return false
+end
+
 function M.receive_wake(mailbox: any): table
-    local selected = channel.select({mailbox:case_receive(), time.after("2s"):case_receive()})
-    if selected.channel ~= mailbox then error("a committed eligibility change sends a retention wake") end
-    return selected.value
+    local expired = time.after("2s")
+    while true do
+        local selected = channel.select({mailbox:case_receive(), expired:case_receive()})
+        if selected.channel ~= mailbox then error("a committed eligibility change sends a retention wake") end
+        if M.belongs(selected.value) then return selected.value end
+    end
 end
 
 function M.now(): any return M.at or time.now() end

@@ -20,12 +20,17 @@ local provenance = require("round_provenance")
 local round_abandon = require("round_abandon")
 local round_commit = require("round_commit")
 local round_claim = require("round_claim")
+local funcs = require("funcs")
+local owner_gc = require("owner_gc")
 
 type Map = { [string]: any }
 
 local DB = "app:db"
 local STORE = "kickside.automation.round.fixture:store"
 local NOTIFY = "kickside.automation.round.fixture:notify"
+local MANAGE_TOOL = "kickside.automation.agent:automations_manage"
+local SOURCE_FENCE = "kickside.automation.binding:source_delete_fence"
+local RETENTION: { ms: integer } = { ms = 60000 }
 local UNDECLARED = "kickside.automation.round.fixture:undeclared"
 
 local function query(statement: string, params: { any }?): { Map }
@@ -68,7 +73,7 @@ end
 -- stamped(id, round_until?) inserts a drive a round holds until round_until
 -- and answers the drive block that round hands its consumer: identity, source
 -- port and the round's fence, naming the running job whose lease it holds.
-local function stamped(_id: string, round_until: string?): Map
+local function stamped(_id: string, round_until: string?): (Map, Map)
     local env = h.setup("write_authority")
     local id = tostring(env.automation_id)
     exec("UPDATE kickside_automation_drive SET revision=1,rewind_generation=0,command_generation=0,pending_command_id=NULL WHERE automation_id=$1 AND drive_key='main'",{id})
@@ -78,7 +83,7 @@ local function stamped(_id: string, round_until: string?): Map
     return { automation_id = id, drive_key = "main", source_port = "fixture:records", ledger_port = "fixture:records", delivery_revision = 1,
         automation_revision = 3, fence = { round_token = "round-" .. id, revision = 1, rewind_generation = 0, command_generation = 0,
             round_until = round_until or "2999-01-01T00:00:00Z",
-            job = { id = job.id, lease_token = job.lease_token, execution_seq = job.execution_seq } } }
+            job = { id = job.id, lease_token = job.lease_token, execution_seq = job.execution_seq } } }, env
 end
 
 -- admit(held, ...) journals the delivery evidence a round admits for its items
@@ -389,8 +394,8 @@ local function define_tests()
         end)
 
         -- A delivery reserved by a round and sent, whose round never commits.
-        local function reserved_send(): (Map, string, string)
-            local held = stamped((uuid.v7()))
+        local function reserved_send(): (Map, string, string, Map)
+            local held, env = stamped((uuid.v7()))
             local id = tostring(held.automation_id)
             exec("UPDATE kickside_automation_drive SET source_kind='collection',action_json=$1 WHERE automation_id=$2 AND drive_key='main'",
                 { '{"source_ref":"fixture:records"}', id })
@@ -403,7 +408,7 @@ local function define_tests()
                 identity_key = key, idempotency_key = key .. "@1" }
             admit(held, request.idempotency_key, round_write.keys(held, item).idempotency_key)
             test.eq(round_write.write(notify, request, held, item).state, "delivered")
-            return held, id, key
+            return held, id, key, env
         end
         local function counts(id: string): (integer, integer)
             local row = query("SELECT unresolved_count,uncertain_count FROM kickside_automation_drive WHERE automation_id=$1 AND drive_key='main'", { id })[1]
@@ -434,7 +439,7 @@ local function define_tests()
 
         test.it("records one uncertain event and one count when a command fences the round, and only once", function()
             local _, id, key = reserved_send()
-            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1) end)
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1, RETENTION) end)
             local recorded = events(id, key)
             test.eq(#recorded, 1)
             test.eq(recorded[1].state, "uncertain")
@@ -444,16 +449,71 @@ local function define_tests()
             local unresolved, uncertain = counts(id)
             test.eq(unresolved, 1)
             test.eq(uncertain, 1)
-            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-2", 2) end)
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-2", 2, RETENTION) end)
             test.eq(#events(id, key), 1)
             local _, again = counts(id)
             test.eq(again, 1)
         end)
 
+        for _, kept in ipairs({ { "1m", 60000 }, { "7d", 604800000 } }) do
+            test.it("keeps an old reservation's uncertain event for the overridden " .. kept[1] .. " from its recording", function()
+                local _, id, key, env = reserved_send()
+                exec("UPDATE kickside_trigger_item_ledger SET created_at=$1,updated_at=$1,first_failed_at=$1,last_failed_at=$1 WHERE owner_id=$2",
+                    { h.PAST, id })
+                local earliest = drive.utc_after(kept[2] :: integer)
+                local paused, err = h.with_retention("retention.history", kept[1] :: string, function(): (any, any)
+                    return env.caller:call(MANAGE_TOOL, { action = "control", id = id, control = "pause", drive_key = "main" })
+                end)
+                test.is_nil(err, tostring(err))
+                test.is_true(paused.success, tostring(paused.error))
+                local rows = query("SELECT expires_at FROM kickside_automation_delivery_history WHERE automation_id=$1 AND item_key=$2", { id, key })
+                test.eq(#rows, 1)
+                local expires_at = tostring(rows[1].expires_at)
+                test.is_true(expires_at >= earliest and expires_at <= drive.utc_after(kept[2] :: integer), expires_at)
+            end)
+        end
+
+        test.it("refuses to abandon a round while the retention of its event is unreadable", function()
+            local _, id, key, env = reserved_send()
+            local function pause(): (any, any)
+                return env.caller:call(MANAGE_TOOL, { action = "control", id = id, control = "pause", drive_key = "main" })
+            end
+            local refused, err = h.without_settings(pause)
+            test.is_nil(refused)
+            test.not_nil(err)
+            test.eq(#events(id, key), 0)
+            local _, uncertain = counts(id)
+            test.eq(uncertain, 0)
+            local paused, pause_err = pause()
+            test.is_nil(pause_err, tostring(pause_err))
+            test.is_true(paused.success, tostring(paused.error))
+            test.eq(#events(id, key), 1)
+        end)
+
+        test.it("abandons a round by pause, source deletion and owner deletion while the Settings cache is empty", function()
+            local _, paused, paused_key, env = reserved_send()
+            h.completes_uncached("pause", function(): (any, any)
+                return env.caller:call(MANAGE_TOOL, { action = "control", id = paused, control = "pause", drive_key = "main" })
+            end)
+            test.eq(#events(paused, paused_key), 1)
+
+            local _, fenced, fenced_key = reserved_send()
+            local source = uuid.v7()
+            exec("UPDATE kickside_automation_drive SET source_thread_id=$1 WHERE automation_id=$2 AND drive_key='main'", { source, fenced })
+            h.completes_uncached("source deletion", function(): (any, any)
+                return funcs.call(SOURCE_FENCE, { source_thread_id = source, consumer_key = "drive:" .. fenced .. ":main" })
+            end)
+            test.eq(#events(fenced, fenced_key), 1)
+
+            local _, deleted = reserved_send()
+            h.completes_uncached("owner deletion", function(): (any, any) return owner_gc.delete(deleted) end)
+            test.eq(#query("SELECT drive_key FROM kickside_automation_drive WHERE automation_id=$1", { deleted }), 0)
+        end)
+
         test.it("records one uncertain event and one count when a new round replaces an expired token", function()
             local _, id, key = reserved_send()
             exec("UPDATE kickside_automation_drive SET round_until=$1 WHERE automation_id=$2 AND drive_key='main'", { "2000-01-01T00:00:00Z", id })
-            in_tx(function(tx) return round_claim.stamp_tx(tx, id, "main", { token = "next-round" }, drive.utc_now()) end)
+            in_tx(function(tx) return round_claim.stamp_tx(tx, id, "main", { token = "next-round" }, drive.utc_now(), RETENTION) end)
             test.eq(#events(id, key), 1)
             local _, uncertain = counts(id)
             test.eq(uncertain, 1)
@@ -461,7 +521,7 @@ local function define_tests()
 
         test.it("changes nothing when the round's commit arrives after the fence", function()
             local held, id, key = reserved_send()
-            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1) end)
+            in_tx(function(tx) return nil, round_abandon.fence_for_command_tx(tx, id, { "main" }, "fence-1", 1, RETENTION) end)
             local result = in_tx(function(tx)
                 return round_commit.commit_tx(tx, { automation_id = id, drive_key = "main", captured = held.fence,
                     source_port = "fixture:records", now = drive.utc_now(), resolved_expires_at = drive.utc_now() },

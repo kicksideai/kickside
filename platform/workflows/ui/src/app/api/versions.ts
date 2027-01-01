@@ -107,12 +107,12 @@ export async function getWorkflowVersionDiff(id: string, fromVersion: number, to
   }
 }
 
-export async function restoreWorkflowVersion(id: string, version: number): Promise<string> {
+export async function restoreWorkflowVersion(id: string, version: number): Promise<{ id: string; title: string }> {
   const data = await post(`/api/v1/workflows/${encodeURIComponent(id)}/versions/${encodeURIComponent(String(version))}/restore`, {})
   const flow = asRecord(data.flow)
   const flowId = String(flow.flow_id || '')
   if (!flowId) throw new Error('the server did not return the restored Workflow draft')
-  return flowId
+  return { id: flowId, title: String(flow.title || '') }
 }
 
 // One compiler refusal reason, keyed to the node it names (empty when it is a whole-graph

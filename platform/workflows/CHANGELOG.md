@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.54](https://github.com/kicksideai/kickside/compare/workflows-v0.2.53...workflows-v0.2.54) (2027-01-01)
+
+
+### Bug Fixes
+
+* **workflows:** a restored draft carries the name of its workflow ([#1700](https://github.com/kicksideai/kickside/issues/1700)) ([fa91d1c](https://github.com/kicksideai/kickside/commit/fa91d1c6521eadc5466d8b73b42078d897e1887f))
+* **workflows:** a restored version runs and publishes as its own draft ([#1699](https://github.com/kicksideai/kickside/issues/1699)) ([f7e27f7](https://github.com/kicksideai/kickside/commit/f7e27f7159f6e9c53cd63836ec77f19d6c001df8))
+* **workflows:** Publish waits for the edits made before it ([#1701](https://github.com/kicksideai/kickside/issues/1701)) ([694fd79](https://github.com/kicksideai/kickside/commit/694fd79135ab054a345f855fbc54df16adb3129f))
+
+## [0.2.53](https://github.com/kicksideai/kickside/compare/workflows-v0.2.52...workflows-v0.2.53) (2027-01-01)
+
+
+### Bug Fixes
+
+* **workflows:** say quietly that information about a run was not found ([#1698](https://github.com/kicksideai/kickside/issues/1698)) ([219e418](https://github.com/kicksideai/kickside/commit/219e41834ac26d11cb67b31ed14e61a75df113ce))
+
+## [0.2.52](https://github.com/kicksideai/kickside/compare/workflows-v0.2.51...workflows-v0.2.52) (2026-12-31)
+
+
+### Bug Fixes
+
+* **workflows:** answer a cancelled run as cancelled ([#1674](https://github.com/kicksideai/kickside/issues/1674)) ([14ab5ea](https://github.com/kicksideai/kickside/commit/14ab5ea0125ec5a3f16c97f25221d58f48bd4f55))
+* **workflows:** keep the selected run and offer the answer link only while a step waits ([#1689](https://github.com/kicksideai/kickside/issues/1689)) ([b9239a7](https://github.com/kicksideai/kickside/commit/b9239a717628d71e7d2156515876f6e1a5748b22))
+
 ## [0.2.51](https://github.com/kicksideai/kickside/compare/workflows-v0.2.50...workflows-v0.2.51) (2026-12-30)
 
 

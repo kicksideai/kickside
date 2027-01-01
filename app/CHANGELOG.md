@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.126](https://github.com/kicksideai/kickside/compare/kickside-v0.2.125...kickside-v0.2.126) (2027-01-01)
+
+
+### Bug Fixes
+
+* **app:** step details stay as long as their run ([#1697](https://github.com/kicksideai/kickside/issues/1697)) ([b82c048](https://github.com/kicksideai/kickside/commit/b82c04834372c1ef2b3809b674b3051450626389))
+
+## [0.2.125](https://github.com/kicksideai/kickside/compare/kickside-v0.2.124...kickside-v0.2.125) (2026-12-31)
+
+
+### Bug Fixes
+
+* **app:** require Session 0.9.23, LLM 0.5.38 and Relay 0.3.24 ([#1691](https://github.com/kicksideai/kickside/issues/1691)) ([2ae4c72](https://github.com/kicksideai/kickside/commit/2ae4c72c032af7a4cd461ab4b40e45549b24b395))
+* **app:** the configured chat start screen replaces the simple one when it loads late ([#1655](https://github.com/kicksideai/kickside/issues/1655)) ([99da2bb](https://github.com/kicksideai/kickside/commit/99da2bb9b3563db2ceeceee080ed273829bca91b))
+* **models:** members reach local models and keys from the environment ([#1658](https://github.com/kicksideai/kickside/issues/1658)) ([c8b9cc9](https://github.com/kicksideai/kickside/commit/c8b9cc9936d5ff672251bcf9f6877a5ff1ce06ce))
+* **ui:** keep the dialog's close button inside its header ([#1659](https://github.com/kicksideai/kickside/issues/1659)) ([c23f46f](https://github.com/kicksideai/kickside/commit/c23f46fc1af814e52a494637e0bee91d3dcc0246))
+
 ## [0.2.124](https://github.com/kicksideai/kickside/compare/kickside-v0.2.123...kickside-v0.2.124) (2026-12-30)
 
 

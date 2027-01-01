@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.51](https://github.com/kicksideai/kickside/compare/component-v0.3.50...component-v0.3.51) (2026-12-31)
+
+
+### Bug Fixes
+
+* **component:** give the deletion of a large tree ten minutes ([#1673](https://github.com/kicksideai/kickside/issues/1673)) ([52ba6f1](https://github.com/kicksideai/kickside/commit/52ba6f1859781ee70c0e0b8675eb4aeb454e8c0d))
+
 ## [0.3.50](https://github.com/kicksideai/kickside/compare/component-v0.3.49...component-v0.3.50) (2026-12-30)
 
 

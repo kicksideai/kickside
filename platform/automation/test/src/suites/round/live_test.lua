@@ -24,11 +24,12 @@ return { run = test.run_cases(function()
             if live_listener then h.close_round(live_listener); live_listener = nil end
         end)
         test.it("runs through the real drive slot worker: provision, claim, live identity, delivery, rearm", function()
+            local policy = h.drive_policy(nil)
             local d = db()
             local tx = d:begin()
             local _, insert_err = drive.insert_tx(tx, { automation_id = automation_id, drive_key = "live", source_kind = "event",
                 source_thread_id = thread_id, action = { source_ref = "fixture:live", event_type = EVENT_TYPE },
-                applied = { declaration = {}, policy = h.drive_policy(nil) } })
+                applied = { declaration = {}, policy = policy } })
             if insert_err then tx:rollback() else tx:commit() end
             d:release()
             test.is_nil(insert_err, tostring(insert_err))

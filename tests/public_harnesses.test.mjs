@@ -10,15 +10,9 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { withPreparedArtifact } from '../scripts/release_artifacts.mjs'
+import { load } from '../scripts/yaml_safe.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-
-function dedent(text) {
-  const lines = text.split('\n')
-  const nonEmpty = lines.filter(l => l.trim().length > 0)
-  const indent = nonEmpty.reduce((min, l) => Math.min(min, /^ */.exec(l)[0].length), Infinity)
-  return lines.map(l => l.slice(Math.min(indent, l.length))).join('\n')
-}
 
 function publicWorkspaceConfigs(root) {
   const paths = []
@@ -75,8 +69,8 @@ test('ci and release use the supported runtime for every gate', () => {
 })
 
 test('ci materializes ui kit from the checkout', () => {
-  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8')
-  const step = /    - name: Prepare UI Kit build input\n      run: \|\n([\s\S]*?)(?=    - name:)/.exec(workflow)
+  const workflow = load(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+  const step = workflow.jobs.modules.steps.find(({ name }) => name === 'Prepare UI Kit build input')
   assert.ok(step, 'frontend gates must use the UI Kit source under test')
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-kit-ci-'))
   try {
@@ -89,7 +83,7 @@ test('ci materializes ui kit from the checkout', () => {
     }
     const envFile = path.join(root, 'github-env')
     fs.writeFileSync(envFile, '')
-    execFileSync('bash', ['-euo', 'pipefail', '-c', dedent(step[1])], {
+    execFileSync('bash', ['-euo', 'pipefail', '-c', step.run], {
       cwd: root,
       env: { ...process.env, GITHUB_ENV: envFile },
       encoding: 'utf8',
