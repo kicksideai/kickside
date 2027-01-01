@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.64](https://github.com/kicksideai/kickside/compare/users-v0.2.63...users-v0.2.64) (2026-12-31)
+
+
+### Bug Fixes
+
+* **security:** apply permission changes live without ending sign-ins ([#1683](https://github.com/kicksideai/kickside/issues/1683)) ([dfc5afd](https://github.com/kicksideai/kickside/commit/dfc5afd84c30dbfb806c3c3f1b3f39cc34547454))
+* **users:** a changed password leads to sign-in without a failed account request ([#1670](https://github.com/kicksideai/kickside/issues/1670)) ([fcd8951](https://github.com/kicksideai/kickside/commit/fcd895156ad91151fe457a0ddec2efb2b6104f88))
+* **users:** saving a person keeps provider roles and sign-ins ([#1678](https://github.com/kicksideai/kickside/issues/1678)) ([5e9fe8e](https://github.com/kicksideai/kickside/commit/5e9fe8e045526f6aceeb38c57e443bcbc5e6098f))
+
 ## [0.2.63](https://github.com/kicksideai/kickside/compare/users-v0.2.62...users-v0.2.63) (2026-12-30)
 
 

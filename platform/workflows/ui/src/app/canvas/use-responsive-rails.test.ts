@@ -43,7 +43,7 @@ describe('useResponsiveRails canvas action settlement', () => {
         const paletteOpen = ref(true)
         const hasSelection = ref(false)
         const viewingRun = ref<unknown | null>(null)
-        return { rootEl, paletteOpen, ...useResponsiveRails({ rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, reframe }) }
+        return { rootEl, paletteOpen, ...useResponsiveRails({ rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, clearSelection: vi.fn(), reframe }) }
       },
     })
     const wrapper = mount(Harness)

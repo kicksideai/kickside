@@ -399,6 +399,36 @@ describe('modules.vue (mounted)', () => {
     w.unmount()
   })
 
+  it('holds Install in the open module until the local inventory answers after an install', async () => {
+    let done = false
+    const slow = deferred<{ success: boolean, dependencies: unknown[], modules: unknown[] }>()
+    const api = makeApi({
+      __get: (url: string) => done && url === '/api/v1/keeper/hub/dependencies' ? slow.promise : undefined,
+    })
+    installHost(api)
+    const w = mount(Modules, { global: { stubs } })
+    await flushPromises()
+    await w.findAll('.mod-card, .feat-card').find(card => card.text().includes('Acme Tools'))!.trigger('click')
+    await flushPromises()
+    const install = () => w.get('.d-hero-actions button')
+    await install().trigger('click')
+    await flushPromises()
+    done = true
+    w.findComponent({ name: 'InstallDialog' }).vm.$emit('changed')
+    await flushPromises()
+    expect(install().text()).toBe('Install')
+    expect(install().attributes('disabled')).toBeDefined()
+    await install().trigger('click')
+    await flushPromises()
+    expect(w.findComponent({ name: 'InstallDialog' }).exists()).toBe(false)
+    slow.resolve({ success: true,
+      dependencies: [{ id: 'app.deps:tools', component: 'acme/tools', version: '1.0.1', is_root: true, source: 'hub' }],
+      modules: [{ name: 'acme/tools', version: '1.0.1', is_root: true, source: 'hub' }] })
+    await flushPromises()
+    expect(w.get('.d-hero-actions').findAll('button').map(b => b.text())).toEqual(['Update', 'Uninstall'])
+    w.unmount()
+  })
+
   it('opens a manual update at latest instead of re-submitting the installed version', async () => {
     const api = makeApi({
       __get: (url: string, config?: any) => {

@@ -191,11 +191,12 @@ return test.run_cases(function()
             scoped_owner=env.owner
             h.exec("INSERT INTO round_scope_policy (principal_id,policy_id) VALUES ($1,$2)",
                 {env.owner,"app:round_direct_scope_policy"})
+            local policy=h.drive_policy(nil)
             local db=h.db()
             local tx=db:begin()
             local _,insert_err=drive.insert_tx(tx,{automation_id=env.automation_id,drive_key="direct_scope",source_kind="event",
                 source_thread_id=env.thread_id,action={source_ref="fixture:live",event_type=h.EVENT_TYPE},
-                applied={declaration={sink_port=STORE},policy=h.drive_policy(nil)}})
+                applied={declaration={sink_port=STORE},policy=policy}})
             if insert_err then tx:rollback() else tx:commit() end
             db:release()
             test.is_nil(insert_err,tostring(insert_err))

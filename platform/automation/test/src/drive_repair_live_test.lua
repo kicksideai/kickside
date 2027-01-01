@@ -17,13 +17,14 @@ return {run = test.run_cases(function()
         test.it("delivers a repaired event drive on an already running pool without another producer wake", function()
             h.await_migrations()
             local env = h.setup("drive_repair_live")
+            local policy = h.drive_policy(nil)
             local db = h.db()
             local tx = assert(db:begin())
             local _, insert_err = drive.insert_tx(tx, {
                 automation_id = env.automation_id, drive_key = "repair", source_kind = "event",
                 source_thread_id = env.thread_id,
                 action = {source_ref = "fixture:repair", event_type = h.EVENT_TYPE},
-                applied = {declaration = {}, policy = h.drive_policy(nil)},
+                applied = {declaration = {}, policy = policy},
             })
             test.is_nil(insert_err, tostring(insert_err))
             local _, update_err = tx:execute("UPDATE kickside_automation_drive SET job_id=$1"

@@ -308,7 +308,7 @@ entries:
     - kickside.automation:round_single_worker_pool
     - kickside.automation:round_live_probe
   source: file://round/harness.lua
-  modules: [sql, json, uuid, time, funcs, contract, security, logger, process, channel]
+  modules: [sql, json, uuid, time, funcs, contract, security, logger, process, channel, store]
   imports:
     clock: kickside.core.jobs:clock
     jobs_claim: kickside.core.jobs.persist:claim

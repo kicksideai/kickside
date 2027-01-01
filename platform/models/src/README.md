@@ -117,7 +117,9 @@ validation as the admin endpoints, in one transaction. It never deletes a
 profile or card and keeps stored secrets; a document that carries or clears a
 secret is refused. Any invalid item refuses the whole document. Importing an
 unchanged document writes nothing. A host applies its setup on deploy with one
-authenticated `POST /models/import` of the document.
+authenticated `POST /models/import` of the document. An empty
+`provider_profile_id` takes a card off its profile; a card without the field
+keeps the profile it has at the destination.
 
 The card import also rejects credential fields and credential-bearing URLs.
 Credentials belong on the provider profile.

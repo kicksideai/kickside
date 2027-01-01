@@ -12,8 +12,10 @@ local function internal(message: string, cause: any): error
 end
 
 -- check(raw, operation, scope) applies limits.max_row_bytes to one encoded row.
+-- It runs inside the caller's transaction. The limit is declared, never a live
+-- setting, so it comes from the registry and takes no database connection.
 function M.check(raw: any, operation: string, scope: string): error?
-    local p, p_err = runtime_policy.policy()
+    local p, p_err = runtime_policy.runtime()
     if p_err or not p then return p_err end
     if type(raw) ~= "string" then return internal("encoded row is missing", operation) end
     return row_size.check(scope, #raw, p.max_row_bytes, operation)

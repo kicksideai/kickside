@@ -4,12 +4,14 @@ local models_types = require("models_types")
 local policy = require("catalog_policy")
 local mapper = require("model_mapper")
 local provider_registry = require("provider_registry")
+local canonical_json = require("canonical_json")
 
 local M = {}
 
 -- Normalize per-request retry options before saving a model card.
+-- Empty options are stored as [], the form that the dispatch revision of a route covers.
 local function normalize_card_options(options: any): any
-    if type(options) ~= "table" then return {} end
+    if type(options) ~= "table" or next(options) == nil then return {} end
     if (options :: any).retry ~= nil then
         (options :: any).retry = policy.normalize_retry_config((options :: any).retry)
     end
@@ -167,16 +169,12 @@ local function route_facts(card: any, by_name: { [string]: any }): any?
     local profile_id = card.provider_profile_id
     local function describes(metadata: any): boolean
         return type(metadata) == "table" and metadata.discovery_provider == route.id
-            and metadata.discovery_profile_id == profile_id
+            and metadata.discovery_profile_id == profile_id and type(metadata.discovered) == "table"
+            and mapper.model_id(provider_registry.adapter_for(route.id), metadata.discovered) == route.provider_model
     end
     local kept = by_name[mapper.public_name(tostring(profile_id), route.provider_model)]
     if kept and describes(kept.metadata) then return kept.metadata end
-    local item = own.discovered
-    if describes(own) and type(item) == "table"
-        and mapper.model_id(provider_registry.adapter_for(route.id), item) == route.provider_model then
-        return own
-    end
-    return nil
+    return describes(own) and own or nil
 end
 
 -- Model edits take precedence over limits advertised in discovery metadata.
@@ -218,8 +216,8 @@ local function public_routes(card: any): { any }
             provider_id = provider.id,
             provider_model = provider.provider_model,
             provider_profile_id = provider.provider_profile_id,
-            options = provider.options,
-            pricing = provider.pricing,
+            options = provider.options and canonical_json.object(provider.options),
+            pricing = provider.pricing and canonical_json.object(provider.pricing),
             sampling = provider.sampling,
             limits = provider.limits,
             max_tokens = provider.max_tokens,
@@ -233,22 +231,27 @@ local function public_card(card: any): any
     local provider = card.providers and card.providers[1] or {}
     local out = public_card_summary(card)
     out.description = card.description or ""
-    out.capability_ownership = card.capability_ownership
+    local ownership = card.capability_ownership
+    out.capability_ownership = ownership and {
+        inferred = ownership.inferred, overrides = canonical_json.object(ownership.overrides),
+    }
     out.max_tokens = card.max_tokens
     out.output_tokens = card.output_tokens
-    out.pricing = card.pricing or {}
+    out.pricing = canonical_json.object(card.pricing)
     out.dimensions = card.dimensions
-    out.options = policy.scrub_sensitive(provider.options or {})
+    out.options = canonical_json.object(policy.scrub_sensitive(provider.options))
     out.routes = public_routes(card)
-    out.metadata = policy.scrub_sensitive(card.metadata or {})
+    out.metadata = canonical_json.object(policy.scrub_sensitive(card.metadata))
     return out
 end
 
 -- Carry the saved limits. The receiving catalog derives absent values from
--- discovery metadata in the same way as the source catalog.
+-- discovery metadata in the same way as the source catalog. A card without a profile
+-- carries an empty one, which takes it off its profile at the destination.
 local function export_card(card: any): any
     local exported = public_card(card)
     exported.enabled = card.configured_enabled
+    exported.provider_profile_id = exported.provider_profile_id or ""
     exported.max_tokens = card.stored_limits.max_tokens
     exported.output_tokens = card.stored_limits.output_tokens
     exported.dimensions = card.stored_limits.dimensions
@@ -271,19 +274,23 @@ local function card_options(input: any, base: any?): any
     return {}
 end
 
+local function registry_card(name: string): any?
+    for _, card in ipairs(registry_models.get_all() or {}) do
+        if card.name == name then return card end
+    end
+    return nil
+end
+
+-- An empty provider_profile_id takes the card off its provider profile: a card declared in
+-- code returns to the declared provider, any other keeps calling its provider directly.
 local function clean_card_input(input: any, base: any?, inferred: any?): (any?, string?)
     if type(input) ~= "table" then return nil, "model body must be an object" end
     local name = input.name or (base and base.name)
     if type(name) ~= "string" or name == "" then return nil, "name is required" end
-    if base == nil then
-        for _, card in ipairs(registry_models.get_all() or {}) do
-            if card.name == name then
-                base = card
-                break
-            end
-        end
-    end
-    local provider_id = input.provider_id or (base and (base.providers and base.providers[1] and base.providers[1].id)) or models_types.DEFAULT_PROVIDER
+    if base == nil then base = registry_card(name) end
+    local detached = input.provider_profile_id == ""
+    local routed = detached and base and base.provider_profile_id and registry_card(name) or base
+    local provider_id = input.provider_id or (routed and (routed.providers and routed.providers[1] and routed.providers[1].id)) or models_types.DEFAULT_PROVIDER
     local provider_model = input.provider_model or (base and (base.providers and base.providers[1] and base.providers[1].provider_model)) or name
     if type(provider_id) ~= "string" or provider_id == "" then return nil, "provider_id is required" end
     if type(provider_model) ~= "string" or provider_model == "" then return nil, "provider_model is required" end
@@ -309,7 +316,7 @@ local function clean_card_input(input: any, base: any?, inferred: any?): (any?, 
         title = input.title or (base and base.title) or name,
         description = input.description or (base and base.description) or "",
         provider_id = provider_id,
-        provider_profile_id = input.provider_profile_id or (base and base.provider_profile_id),
+        provider_profile_id = not detached and (input.provider_profile_id or (base and base.provider_profile_id)) or nil,
         provider_model = provider_model,
         capabilities = capabilities,
         capability_ownership = ownership,

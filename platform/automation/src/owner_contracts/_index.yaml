@@ -12,6 +12,7 @@ entries:
       drive: kickside.automation:drive
       command: kickside.automation:command
       round_abandon: kickside.automation:round_abandon
+      round_history: kickside.automation:round_history
       retention_pin: kickside.core.retention:pin
       core_db: kickside.core:db
       slot_purge: kickside.core.jobs.persist:slot_purge

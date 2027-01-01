@@ -397,6 +397,16 @@ local function define_tests()
             end)
         end)
 
+        test.it("takes no facts about another model from the card named after the called one", function()
+            with_discovered_pair(function(name)
+                local other = saved_card(PROFILE .. "/other-model").metadata
+                assert(models_repo.upsert_card({name = name, metadata = other}))
+                test.is_nil(saved_card(name).max_tokens)
+                assert(models_repo.upsert_card({name = CARD, metadata = stored(ADAPTIVE_ONLY, CLAUDE)}))
+                assert_adaptive()
+            end)
+        end)
+
         test.it("keeps the advertised limits of a Gemini card under a name of its own", function()
             with_card(GEMINI, {name = "models/wire-model", inputTokenLimit = 1048576, outputTokenLimit = 65536}, {}, function()
                 local card = saved_card()
