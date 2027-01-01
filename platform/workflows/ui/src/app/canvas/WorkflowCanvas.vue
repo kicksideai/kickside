@@ -305,6 +305,7 @@ const {
   publishIssues,
   rebuild,
   select,
+  saved: () => saveEdits.saved(),
   published: (version) => emit('published', {kind: 'flow', id: props.workflowId, version}),
 })
 
