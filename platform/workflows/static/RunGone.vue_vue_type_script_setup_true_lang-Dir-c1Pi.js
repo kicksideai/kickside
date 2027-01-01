@@ -3,7 +3,7 @@ import { defineComponent as S, computed as w, openBlock as c, createElementBlock
 import R from "primevue/button";
 import j from "primevue/panel";
 import { Icon as x } from "@iconify/vue";
-import { v as T, w as W, R as q, x as P } from "./run-gone-DvEYUYzc.js";
+import { v as T, w as W, x as q, R as P } from "./run-gone-BgAa8l9C.js";
 function B(t, e) {
   if (typeof t == "string" && String(e || "").includes("json"))
     try {
@@ -25,11 +25,11 @@ function L(t) {
     created_at: e.created_at != null ? String(e.created_at) : void 0
   }));
 }
-async function rt(t, e = 20) {
+async function it(t, e = 20) {
   const n = await g(`/api/v1/workflows/${encodeURIComponent(t)}/runs?limit=${e}`);
   return (Array.isArray(n.runs) ? n.runs : []).map($);
 }
-async function it(t, e) {
+async function at(t, e) {
   const n = await g(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}`), r = $(n.run || {}), i = (Array.isArray(n.nodes) ? n.nodes : []).map((o) => ({
     engine_node_id: String(o.engine_node_id || ""),
     parent_engine_node_id: o.parent_engine_node_id != null ? String(o.parent_engine_node_id) : void 0,
@@ -46,7 +46,7 @@ async function it(t, e) {
   })), d = n.input && typeof n.input == "object" && !Array.isArray(n.input) ? n.input : void 0;
   return { run: r, input: d, errorRouted: n.error_routed === !0, nodes: i, execution: G(n.execution) };
 }
-async function at(t, e, n = 100, r = 0) {
+async function st(t, e, n = 100, r = 0) {
   const i = Math.max(1, Math.min(200, n)), d = Math.max(0, r), o = await g(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/events?limit=${i}&offset=${d}`), a = o.timeline && typeof o.timeline == "object" ? o.timeline : {};
   return {
     events: (Array.isArray(a.events) ? a.events : []).map((u) => ({
@@ -63,12 +63,12 @@ async function at(t, e, n = 100, r = 0) {
     next_offset: a.next_offset != null ? Number(a.next_offset) : null
   };
 }
-async function st(t, e) {
+async function dt(t, e) {
   const n = await g(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/export`);
   if (n.export === void 0) throw new Error("the server did not return a run export");
   return n.export;
 }
-async function dt(t, e, n) {
+async function ut(t, e, n) {
   if (!t || !e || !n) return [];
   const r = await g(`/api/v1/workflows/${encodeURIComponent(t)}/runs/${encodeURIComponent(e)}/nodes/${encodeURIComponent(n)}/data`), i = Array.isArray(r.data) ? r.data : [];
   return L(i);
@@ -125,14 +125,14 @@ function G(t) {
     } } : {}
   };
 }
-async function ut(t, e = {}) {
+async function lt(t, e = {}) {
   const n = {};
   e.input !== void 0 && (n.input = e.input);
   const r = await C(`/api/v1/workflows/${encodeURIComponent(t)}/simulate`, n), i = String(r.run_id || "");
   if (!i) throw new Error("the server did not return a run id");
   return i;
 }
-async function lt(t, e, n = {}) {
+async function ct(t, e, n = {}) {
   if (!Number.isInteger(e) || e < 1) throw new Error("a published Workflow version is required");
   const r = await C(`/api/v1/workflows/${encodeURIComponent(t)}/run`, { version: e, input: n }), i = String(r.run_id || "");
   if (!i) throw new Error("the server did not return a run id");
@@ -163,7 +163,7 @@ const M = { class: "wf-json-box wf-mono" }, V = /* @__PURE__ */ S({
       }, _(o.text), 3))), 128))
     ]));
   }
-}), H = { class: "wf-payload-title" }, J = ["source"], ct = /* @__PURE__ */ S({
+}), H = { class: "wf-payload-title" }, J = ["source"], ft = /* @__PURE__ */ S({
   __name: "RunPayload",
   props: {
     value: {},
@@ -182,7 +182,7 @@ const M = { class: "wf-json-box wf-mono" }, V = /* @__PURE__ */ S({
       } catch {
       }
     }
-    return (Z, h) => (c(), k(l(j), {
+    return (Q, h) => (c(), k(l(j), {
       collapsed: o.value,
       "onUpdate:collapsed": h[1] || (h[1] = (b) => o.value = b),
       class: "wf-payload",
@@ -249,27 +249,27 @@ const M = { class: "wf-json-box wf-mono" }, V = /* @__PURE__ */ S({
     }, 8, ["collapsed"]));
   }
 }), K = {
-  class: "wf-run-gone",
+  class: "wf-run-gone kx-notice",
   role: "status"
-}, X = { class: "wf-run-gone-chip kx-tag-sm" }, ft = /* @__PURE__ */ S({
+}, X = { class: "wf-run-gone-chip kx-tag-sm" }, Z = { class: "kx-notice-text" }, pt = /* @__PURE__ */ S({
   __name: "RunGone",
   setup(t) {
     return (e, n) => (c(), p("div", K, [
       f("span", X, _(l(q)), 1),
-      f("p", null, _(l(P)), 1),
+      f("p", Z, _(l(P)), 1),
       U(e.$slots, "default")
     ]));
   }
 });
 export {
-  ct as _,
-  at as a,
-  dt as b,
-  V as c,
-  ft as d,
-  st as e,
-  lt as f,
-  it as g,
-  rt as l,
-  ut as s
+  pt as _,
+  st as a,
+  ft as b,
+  ut as c,
+  V as d,
+  dt as e,
+  ct as f,
+  at as g,
+  it as l,
+  lt as s
 };

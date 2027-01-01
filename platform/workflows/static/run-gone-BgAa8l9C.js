@@ -244,7 +244,7 @@ function nt(t) {
   return O(t) === 404;
 }
 export {
-  tt as R,
+  et as R,
   v as a,
   q as b,
   H as c,
@@ -268,6 +268,6 @@ export {
   A as u,
   U as v,
   G as w,
-  et as x,
+  tt as x,
   N as y
 };
