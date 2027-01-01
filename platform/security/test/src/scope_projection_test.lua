@@ -12,6 +12,11 @@ local time = require("time")
 local storage = require("store")
 local security = require("security")
 
+-- Commits one registry change beside the running projector: a commit it makes in between is read again before the write.
+local function write(build)
+    return scope_writer.apply(build, time.now():add(5 * time.SECOND))
+end
+
 -- Exercises the DB -> security.scope projection (the event-driven reconcile the
 -- admin write endpoints trigger). DB is authoritative; reconcile creates/updates/
 -- deletes the projected registry entry to match enabled rows, idempotently.
@@ -36,13 +41,12 @@ local function define_tests()
                 {actions = "read", resources = "documents:restricted", effect = "deny"},
             }
             local ids, originals = {}, {}
-            local changes = assert(registry.snapshot()):changes()
-            for index, rule in ipairs(rules) do
-                local id = "app:coverage_decision_" .. index
-                ids[#ids + 1] = id
-                changes:create({id = id, kind = "security.policy", data = {policy = rule}})
-            end
-            test.is_nil(select(2, changes:apply()))
+            for index in ipairs(rules) do ids[#ids + 1] = "app:coverage_decision_" .. index end
+            test.is_nil(select(2, write(function(changes)
+                for index, rule in ipairs(rules) do
+                    changes:create({id = ids[index], kind = "security.policy", data = {policy = rule}})
+                end
+            end)))
             for _, id in ipairs(ids) do originals[#originals + 1] = assert(security.policy(id)) end
             local before = assert(security.new_scope(originals))
             test.not_nil((store.upsert({slug = slug, policies = ids}, "tester")))
@@ -64,9 +68,9 @@ local function define_tests()
             end
             test.is_true((store.delete(slug)))
             test.not_nil((trigger_reconcile.trigger()))
-            changes = assert(registry.snapshot()):changes()
-            for _, id in ipairs(ids) do changes:delete(id) end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for _, id in ipairs(ids) do changes:delete(id) end
+            end)))
         end)
 
         test.it("declares platform Members before planning and projects every installed module bundle", function()
@@ -88,17 +92,17 @@ local function define_tests()
 
         test.it("combines host access and module selection declarations for one Member role", function()
             local ids = {"app:test_multi_core", "app:test_multi_module", "app:test_multi_a_host", "app:test_multi_z_modules"}
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = ids[1], kind = "security.policy", data = {
-                groups = {"app:test_multi_core_group"},
-                policy = {actions = "access", resources = "app:multi_shell", effect = "allow"}}})
-            changes:create({id = ids[2], kind = "security.policy", meta = {intent = "test_multi_module"}, data = {
-                policy = {actions = "access", resources = "app:multi_module", effect = "allow"}}})
-            changes:create({id = ids[3], kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
-                data = {group_id = "app:test_multi_member", groups = {"app:test_multi_core_group"}}})
-            changes:create({id = ids[4], kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
-                data = {group_id = "app:test_multi_member", select = {["meta.intent"] = "test_multi_module"}}})
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:create({id = ids[1], kind = "security.policy", data = {
+                    groups = {"app:test_multi_core_group"},
+                    policy = {actions = "access", resources = "app:multi_shell", effect = "allow"}}})
+                changes:create({id = ids[2], kind = "security.policy", meta = {intent = "test_multi_module"}, data = {
+                    policy = {actions = "access", resources = "app:multi_module", effect = "allow"}}})
+                changes:create({id = ids[3], kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:test_multi_member", groups = {"app:test_multi_core_group"}}})
+                changes:create({id = ids[4], kind = "registry.entry", meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = "app:test_multi_member", select = {["meta.intent"] = "test_multi_module"}}})
+            end)))
             local ok, failure = pcall(function()
                 test.not_nil((trigger_reconcile.trigger()))
                 local scope = assert(source_scope.resolve("app:test_multi_member"))
@@ -107,25 +111,25 @@ local function define_tests()
                 test.eq(scope:evaluate(actor, "access", "app:multi_module"), "allow")
                 test.eq(scope:evaluate(actor, "access", "app:unrelated_multi"), "undefined")
             end)
-            changes = assert(registry.snapshot()):changes()
-            for _, id in ipairs(ids) do changes:delete(id) end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for _, id in ipairs(ids) do changes:delete(id) end
+            end)))
             test.not_nil((trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
 
         test.it("plans a composed catalog of distinct module grants in time linear in its policies", function()
             local original = assert(registry.current_version())
-            local changes = assert(registry.snapshot()):changes()
-            for index = 1, 1200 do
-                changes:create({id = "app:catalog_grant_" .. index, kind = "security.policy",
-                    meta = {intent = "module_access"},
-                    data = {groups = {"app:catalog_group_" .. (index % 12)}, policy = {
-                        actions = {"access", "registry.get"},
-                        resources = {"app:catalog_endpoint_" .. index, "app:catalog_view_" .. index},
-                        effect = "allow"}}})
-            end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for index = 1, 1200 do
+                    changes:create({id = "app:catalog_grant_" .. index, kind = "security.policy",
+                        meta = {intent = "module_access"},
+                        data = {groups = {"app:catalog_group_" .. (index % 12)}, policy = {
+                            actions = {"access", "registry.get"},
+                            resources = {"app:catalog_endpoint_" .. index, "app:catalog_view_" .. index},
+                            effect = "allow"}}})
+                end
+            end)))
             test.not_nil((trigger_reconcile.trigger()))
             local started = time.now()
             local result, err = trigger_reconcile.trigger()
@@ -146,14 +150,14 @@ local function define_tests()
             test.not_nil((trigger_reconcile.trigger()))
             local records = assert(storage.get("app:invalidation_records"))
             records:set("calls", {})
-            local changes = assert(registry.snapshot()):changes()
-            for _, entry in ipairs(assert(registry.find({[".kind"] = "security.policy"}))) do
-                local meta, data = entry.meta or {}, entry.data or {}
-                if meta.managed_by ~= consts.MANAGED_BY then
-                    changes:update({id = tostring(entry.id), kind = entry.kind, meta = meta, data = data})
+            local _, apply_err = write(function(changes)
+                for _, entry in ipairs(assert(registry.find({[".kind"] = "security.policy"}))) do
+                    local meta, data = entry.meta or {}, entry.data or {}
+                    if meta.managed_by ~= consts.MANAGED_BY then
+                        changes:update({id = tostring(entry.id), kind = entry.kind, meta = meta, data = data})
+                    end
                 end
-            end
-            local _, apply_err = changes:apply()
+            end)
             test.is_nil(apply_err)
             local version = assert(registry.snapshot()):version():id()
             local result, reconcile_err = trigger_reconcile.trigger()
@@ -199,9 +203,9 @@ local function define_tests()
             local entry = assert(registry.get("app:module_runtime"))
             entry.data.policy.actions = {"funcs.call", "registry.find", "registry.get", "registry.find"}
             entry.data.policy.resources = {"app:module_view"}
-            local changes = assert(registry.snapshot()):changes()
-            changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
+            end)))
             local version = assert(registry.snapshot()):version():id()
             test.not_nil((trigger_reconcile.trigger()))
             test.eq(assert(registry.snapshot()):version():id(), version)
@@ -214,18 +218,18 @@ local function define_tests()
                 local slug = "allow_expansion_" .. field
                 local id = "app:allow_expansion_" .. field
                 local policy = {actions = "access", resources = "app:expansion_original", effect = "allow"}
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = id, kind = "security.policy", data = {policy = policy}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = id, kind = "security.policy", data = {policy = policy}})
+                end)))
                 test.not_nil((store.upsert({slug = slug, policies = {id}}, "tester")))
                 test.not_nil((trigger_reconcile.trigger()))
                 local records = assert(storage.get("app:invalidation_records"))
                 records:set("calls", {})
                 local original = policy[field]
                 policy[field] = {original, field == "actions" and "smoke.expanded" or "app:expansion_added"}
-                changes = assert(registry.snapshot()):changes()
-                changes:update({id = id, kind = "security.policy", data = {policy = policy}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:update({id = id, kind = "security.policy", data = {policy = policy}})
+                end)))
                 local result, err = trigger_reconcile.trigger()
                 test.is_nil(err, tostring(err))
                 test.not_nil(result)
@@ -237,9 +241,9 @@ local function define_tests()
                     field == "resources" and "app:expansion_added" or "app:expansion_original")
                 test.is_true((store.delete(slug)))
                 test.not_nil((trigger_reconcile.trigger()))
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(id)
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:delete(id)
+                end)))
                 records:release()
                 test.eq(retained, "allow")
                 test.eq(expanded, "allow")
@@ -253,14 +257,14 @@ local function define_tests()
                 local slug = split and "split_policy_bindings" or "equivalent_policy_binding"
                 local before_id, first_id, second_id = "app:" .. slug .. "_before", "app:" .. slug .. "_first", "app:" .. slug .. "_second"
                 local resources = {"app:binding_first", "app:binding_second"}
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = before_id, kind = "security.policy", data = {policy = {
-                    actions = {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
-                changes:create({id = first_id, kind = "security.policy", data = {policy = {
-                    actions = split and "access" or {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
-                changes:create({id = second_id, kind = "security.policy", data = {policy = {
-                    actions = "smoke.write", resources = resources, effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = before_id, kind = "security.policy", data = {policy = {
+                        actions = {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
+                    changes:create({id = first_id, kind = "security.policy", data = {policy = {
+                        actions = split and "access" or {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
+                    changes:create({id = second_id, kind = "security.policy", data = {policy = {
+                        actions = "smoke.write", resources = resources, effect = "allow"}}})
+                end)))
                 test.not_nil((store.upsert({slug = slug, policies = {before_id}}, "tester")))
                 test.not_nil((trigger_reconcile.trigger()))
                 local records = assert(storage.get("app:invalidation_records"))
@@ -275,9 +279,9 @@ local function define_tests()
                 end
                 test.is_true((store.delete(slug)))
                 test.not_nil((trigger_reconcile.trigger()))
-                changes = assert(registry.snapshot()):changes()
-                for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
+                end)))
                 records:release()
                 test.eq(#calls, 0, "a changed source selection reaches holders through live resolution")
             end)
@@ -289,15 +293,16 @@ local function define_tests()
                 local slug = conditional and "conditional_policy_reduction" or "partial_policy_reduction"
                 local before_id, first_id, second_id = "app:" .. slug .. "_before", "app:" .. slug .. "_first", "app:" .. slug .. "_second"
                 local resources = {"app:reduction_first", "app:reduction_second"}
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = before_id, kind = "security.policy", data = {policy = {
-                    actions = {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
-                changes:create({id = first_id, kind = "security.policy", data = {policy = {
-                    actions = conditional and {"access", "smoke.write"} or "access", resources = resources,
-                    effect = "allow", conditions = conditional and {{field = "action", operator = "nin", value = {"smoke.write"}}} or nil}}})
-                changes:create({id = second_id, kind = "security.policy", data = {policy = {
-                    actions = "smoke.write", resources = "app:reduction_first", effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = before_id, kind = "security.policy", data = {policy = {
+                        actions = {"access", "smoke.write"}, resources = resources, effect = "allow"}}})
+                    changes:create({id = first_id, kind = "security.policy", data = {policy = {
+                        actions = conditional and {"access", "smoke.write"} or "access", resources = resources,
+                        effect = "allow",
+                        conditions = conditional and {{field = "action", operator = "nin", value = {"smoke.write"}}} or nil}}})
+                    changes:create({id = second_id, kind = "security.policy", data = {policy = {
+                        actions = "smoke.write", resources = "app:reduction_first", effect = "allow"}}})
+                end)))
                 test.not_nil((store.upsert({slug = slug, policies = {before_id}}, "tester")))
                 test.not_nil((trigger_reconcile.trigger()))
                 local records = assert(storage.get("app:invalidation_records"))
@@ -311,9 +316,9 @@ local function define_tests()
                 test.eq(scope:evaluate(actor, "smoke.write", "app:reduction_second"), "undefined")
                 test.is_true((store.delete(slug)))
                 test.not_nil((trigger_reconcile.trigger()))
-                changes = assert(registry.snapshot()):changes()
-                for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    for _, id in ipairs({before_id, first_id, second_id}) do changes:delete(id) end
+                end)))
                 records:release()
                 test.eq(#calls, 0)
             end)
@@ -329,9 +334,9 @@ local function define_tests()
             records:set("calls", {})
             local entry = assert(registry.get("app:module_access"))
             entry.data.policy.resources = "app:changed.endpoint"
-            local changes = assert(registry.snapshot()):changes()
-            changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
-            local _, apply_err = changes:apply()
+            local _, apply_err = write(function(changes)
+                changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
+            end)
             test.is_nil(apply_err)
             local result, reconcile_err = trigger_reconcile.trigger()
             test.is_nil(reconcile_err)
@@ -342,9 +347,9 @@ local function define_tests()
             test.eq(current:evaluate(actor, "access", "app:module.endpoint"), "undefined")
             test.eq(current:evaluate(actor, "access", "app:changed.endpoint"), "allow")
             entry.data.policy.resources = "app:module.endpoint"
-            changes = assert(registry.snapshot()):changes()
-            changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
-            _, apply_err = changes:apply()
+            _, apply_err = write(function(changes)
+                changes:update({id = tostring(entry.id), kind = entry.kind, meta = entry.meta, data = entry.data})
+            end)
             test.is_nil(apply_err)
             test.not_nil((trigger_reconcile.trigger()))
             test.is_true((store.delete("unaffected_policy")))
@@ -355,24 +360,29 @@ local function define_tests()
 
         test.it("materializes a declared group before its native bindings exist", function()
             local group, declaration = "app:hot_declared_group", "app:hot_group_composition"
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = declaration, kind = "registry.entry",
-                meta = {type = "kickside.security.group_composition"},
-                data = {group_id = group, policies = {"app:module_access"}}})
-            test.is_nil(select(2, changes:apply()))
+            scope_writer.stop_projector(projector)
+            local _, write_err = write(function(changes)
+                changes:create({id = declaration, kind = "registry.entry",
+                    meta = {type = "kickside.security.group_composition"},
+                    data = {group_id = group, policies = {"app:module_access"}}})
+            end)
             local native = security.named_scope(group)
+            local live, live_err = source_scope.resolve(group)
+            local decision = live and live:evaluate(security.new_actor("fresh_member"), "access", "app:module.endpoint")
+            projector = scope_writer.start_projector()
+            test.is_nil(write_err)
             test.is_nil(native, "the group has no native bindings before projection")
-            local live = assert(source_scope.resolve(group))
-            test.eq(live:evaluate(security.new_actor("fresh_member"), "access", "app:module.endpoint"), "allow")
+            test.is_nil(live_err)
+            test.eq(decision, "allow")
             local result, err = trigger_reconcile.trigger()
             test.is_nil(err, tostring(err))
             test.not_nil(result)
             local scope = assert(source_scope.resolve(group))
             test.eq(scope:evaluate(security.new_actor("fresh_member"), "access", "app:module.endpoint"), "allow")
             test.eq(scope:evaluate(security.new_actor("fresh_member"), "access", "app:unassigned"), "undefined")
-            changes = assert(registry.snapshot()):changes()
-            changes:delete(declaration)
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:delete(declaration)
+            end)))
             test.not_nil((trigger_reconcile.trigger()))
         end)
 
@@ -384,15 +394,14 @@ local function define_tests()
         end)
 
         test.it("composes a native scope union without registry writes and preserves denies", function()
-            local snap = assert(registry.snapshot())
-            local changes = snap:changes()
-            changes:create({id = "app:set_allow", kind = "security.policy", data = {
-                groups = {"app:sales"}, policy = {actions = "access", resources = "app:crm", effect = "allow"}}})
-            changes:create({id = "app:set_second", kind = "security.policy", data = {
-                groups = {"app:support"}, policy = {actions = "access", resources = "app:kb", effect = "allow"}}})
-            changes:create({id = "app:set_deny", kind = "security.policy", data = {
-                groups = {"app:restricted"}, policy = {actions = "access", resources = "app:crm", effect = "deny"}}})
-            local _, apply_err = changes:apply()
+            local _, apply_err = write(function(changes)
+                changes:create({id = "app:set_allow", kind = "security.policy", data = {
+                    groups = {"app:sales"}, policy = {actions = "access", resources = "app:crm", effect = "allow"}}})
+                changes:create({id = "app:set_second", kind = "security.policy", data = {
+                    groups = {"app:support"}, policy = {actions = "access", resources = "app:kb", effect = "allow"}}})
+                changes:create({id = "app:set_deny", kind = "security.policy", data = {
+                    groups = {"app:restricted"}, policy = {actions = "access", resources = "app:crm", effect = "deny"}}})
+            end)
             test.is_nil(apply_err)
             local scope = assert(execution_identity.scope_from_groups({"app:support", "app:sales"}))
             local same = assert(execution_identity.scope_from_groups({"app:sales", "app:support", "app:sales"}))
@@ -404,19 +413,19 @@ local function define_tests()
             local denied_scope = assert(execution_identity.scope_from_groups({"app:support", "app:restricted", "app:sales"}))
             test.eq(denied_scope:evaluate(actor, "access", "app:crm"), "deny")
             test.eq(denied_scope:evaluate(actor, "access", "app:kb"), "allow")
-            changes = assert(registry.snapshot()):changes()
-            changes:delete("app:set_second")
-            _, apply_err = changes:apply()
+            _, apply_err = write(function(changes)
+                changes:delete("app:set_second")
+            end)
             test.is_nil(apply_err)
             local reconciled, reconcile_err = trigger_reconcile.trigger()
             test.is_nil(reconcile_err)
             test.not_nil(reconciled)
             scope = assert(execution_identity.scope_from_groups({"app:sales"}))
             test.eq(scope:evaluate(actor, "access", "app:kb"), "undefined")
-            changes = assert(registry.snapshot()):changes()
-            changes:delete("app:set_allow")
-            changes:delete("app:set_deny")
-            _, apply_err = changes:apply()
+            _, apply_err = write(function(changes)
+                changes:delete("app:set_allow")
+                changes:delete("app:set_deny")
+            end)
             test.is_nil(apply_err)
             reconciled, reconcile_err = trigger_reconcile.trigger()
             test.is_nil(reconcile_err)
@@ -480,10 +489,10 @@ local function define_tests()
 
         test.it("applies a selected deny that is added or removed without a host call", function()
             local slug, policy_id = "deny_change", "app:projection_deny"
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = policy_id, kind = "security.policy", data = {
-                policy = {actions = "access", resources = "app:module.endpoint", effect = "deny"}}})
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:create({id = policy_id, kind = "security.policy", data = {
+                    policy = {actions = "access", resources = "app:module.endpoint", effect = "deny"}}})
+            end)))
             test.not_nil((store.upsert({slug = slug, policies = {"app:module_access"}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
             local records = assert(storage.get("app:invalidation_records"))
@@ -502,9 +511,9 @@ local function define_tests()
                 :evaluate(actor, "access", "app:module.endpoint"), "allow")
             test.is_true((store.delete(slug)))
             test.not_nil((trigger_reconcile.trigger()))
-            changes = assert(registry.snapshot()):changes()
-            changes:delete(policy_id)
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:delete(policy_id)
+            end)))
             records:release()
         end)
 
@@ -543,11 +552,11 @@ local function define_tests()
             test.not_nil((store.upsert({slug = slug, policies = {"app:module_access"}}, "tester")))
             test.not_nil((trigger_reconcile.trigger()))
             local config = assert(registry.get("kickside.security:composition_config"))
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = "app:unconfigured_fencer_deny", kind = "security.policy", data = {
-                policy = {actions = "access", resources = "app:module.endpoint", effect = "deny"}}})
-            changes:update({id = config.id, kind = config.kind, meta = {delegation_fencer = ""}, data = config.data})
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:create({id = "app:unconfigured_fencer_deny", kind = "security.policy", data = {
+                    policy = {actions = "access", resources = "app:module.endpoint", effect = "deny"}}})
+                changes:update({id = config.id, kind = config.kind, meta = {delegation_fencer = ""}, data = config.data})
+            end)))
             local ok, failure = pcall(function()
                 local result, err = store.upsert({slug = slug, policies = {"app:unconfigured_fencer_deny"}}, "tester")
                 test.is_nil(err)
@@ -558,14 +567,14 @@ local function define_tests()
                 test.is_nil(cleaned)
                 test.is_true(errors.is(cleanup_err, errors.UNAVAILABLE), tostring(cleanup_err))
             end)
-            changes = assert(registry.snapshot()):changes()
-            changes:update(config)
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:update(config)
+            end)))
             test.is_true((store.delete(slug)))
             test.not_nil((trigger_reconcile.trigger({slug = slug})))
-            changes = assert(registry.snapshot()):changes()
-            changes:delete("app:unconfigured_fencer_deny")
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                changes:delete("app:unconfigured_fencer_deny")
+            end)))
             if not ok then error(failure) end
         end)
         test.it("reports a failed membership clean-up of a deleted role and completes it on the next pass", function()
@@ -576,12 +585,12 @@ local function define_tests()
             local groups = {group}
             local slug = "failed_cleanup_role"
             local ok, failure = pcall(function()
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = composition_id, kind = "registry.entry", meta = {
-                    type = "kickside.security.group_composition"}, data = {group_id = group, policies = {policy_id}}})
-                changes:create({id = policy_id, kind = "security.policy", data = {groups = {group},
-                    policy = {actions = "access", resources = "app:fence.mark.resource", effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = composition_id, kind = "registry.entry", meta = {
+                        type = "kickside.security.group_composition"}, data = {group_id = group, policies = {policy_id}}})
+                    changes:create({id = policy_id, kind = "security.policy", data = {groups = {group},
+                        policy = {actions = "access", resources = "app:fence.mark.resource", effect = "allow"}}})
+                end)))
                 test.is_nil(select(2, trigger_reconcile.trigger()))
                 test.not_nil((group_sets.save(groups)))
 
@@ -603,11 +612,11 @@ local function define_tests()
                     "the pass leaves the saved group set current")
             end)
             records:set("fail_at", nil)
-            local changes = assert(registry.snapshot()):changes()
-            for _, id in ipairs({composition_id, policy_id}) do
-                if registry.get(id) then changes:delete(id) end
-            end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for _, id in ipairs({composition_id, policy_id}) do
+                    if registry.get(id) then changes:delete(id) end
+                end
+            end)))
             test.is_nil(select(2, trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
@@ -635,22 +644,22 @@ local function define_tests()
             local new_resource = "app:missing.contributor.after"
             local composition_id = "app:missing_contributor_composition"
             local ok, failure = pcall(function()
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = composition_id, kind = "registry.entry", meta = {
-                    type = "kickside.security.group_composition"}, data = {group_id = group, policies = {old_id}}})
-                changes:create({id = old_id, kind = "security.policy", data = {groups = {group},
-                    policy = {actions = "access", resources = old_resource, effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = composition_id, kind = "registry.entry", meta = {
+                        type = "kickside.security.group_composition"}, data = {group_id = group, policies = {old_id}}})
+                    changes:create({id = old_id, kind = "security.policy", data = {groups = {group},
+                        policy = {actions = "access", resources = old_resource, effect = "allow"}}})
+                end)))
                 test.is_nil(select(2, trigger_reconcile.trigger()))
                 local bindings = assert(registry.find({[".kind"] = "security.policy",
                     ["meta.scope_projection_policy"] = old_id}))
                 test.eq(#bindings, 1)
 
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(old_id)
-                changes:create({id = new_id, kind = "security.policy", data = {groups = {group},
-                    policy = {actions = "access", resources = new_resource, effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:delete(old_id)
+                    changes:create({id = new_id, kind = "security.policy", data = {groups = {group},
+                        policy = {actions = "access", resources = new_resource, effect = "allow"}}})
+                end)))
                 local result, reconcile_err = trigger_reconcile.trigger()
                 test.is_nil(reconcile_err)
                 test.not_nil(result)
@@ -661,11 +670,11 @@ local function define_tests()
                     ["meta.scope_projection_policy"] = old_id}))
                 test.eq(#bindings, 0)
             end)
-            local changes = assert(registry.snapshot()):changes()
-            for _, id in ipairs({composition_id, old_id, new_id}) do
-                if registry.get(id) then changes:delete(id) end
-            end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for _, id in ipairs({composition_id, old_id, new_id}) do
+                    if registry.get(id) then changes:delete(id) end
+                end
+            end)))
             test.is_nil(select(2, trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
@@ -678,18 +687,18 @@ local function define_tests()
             local kept_resource = "app:retired.selection.kept"
             local sid = consts.CUSTOM_SCOPE_NS .. ":" .. slug
             local ok, failure = pcall(function()
-                local changes = assert(registry.snapshot()):changes()
-                changes:create({id = retired_id, kind = "security.policy",
-                    data = {policy = {actions = "access", resources = retired_resource, effect = "allow"}}})
-                changes:create({id = kept_id, kind = "security.policy",
-                    data = {policy = {actions = "access", resources = kept_resource, effect = "allow"}}})
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create({id = retired_id, kind = "security.policy",
+                        data = {policy = {actions = "access", resources = retired_resource, effect = "allow"}}})
+                    changes:create({id = kept_id, kind = "security.policy",
+                        data = {policy = {actions = "access", resources = kept_resource, effect = "allow"}}})
+                end)))
                 test.not_nil((store.upsert({slug = slug, policies = {retired_id, kept_id}}, "tester")))
                 test.is_nil(select(2, trigger_reconcile.trigger()))
 
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(retired_id)
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:delete(retired_id)
+                end)))
                 local result, reconcile_err = trigger_reconcile.trigger()
                 test.is_nil(reconcile_err)
                 test.not_nil(result)
@@ -700,11 +709,11 @@ local function define_tests()
                 test.eq(table.concat(assert(store.get(slug)).policies, ","), retired_id .. "," .. kept_id)
             end)
             store.delete(slug)
-            local changes = assert(registry.snapshot()):changes()
-            for _, id in ipairs({retired_id, kept_id}) do
-                if registry.get(id) then changes:delete(id) end
-            end
-            test.is_nil(select(2, changes:apply()))
+            test.is_nil(select(2, write(function(changes)
+                for _, id in ipairs({retired_id, kept_id}) do
+                    if registry.get(id) then changes:delete(id) end
+                end
+            end)))
             test.is_nil(select(2, trigger_reconcile.trigger()))
             if not ok then error(failure) end
         end)
@@ -793,13 +802,13 @@ local function define_tests()
                 test.not_nil((trigger_reconcile.trigger()))
                 local actor = assert(security.new_actor("operator"))
                 test.eq(assert(source_scope.resolve(group)):evaluate(actor, "security.actor.delegate", resource), "undefined")
-                local changes = assert(registry.snapshot()):changes()
                 local declaration = {id = policy_id, kind = "security.policy", meta = {
                     managed_by = consts.MANAGED_BY, intent = "execution_delegation", active = true},
                     data = {groups = {group}, policy = {actions = "security.actor.delegate", resources = "*",
                         effect = "allow", conditions = {{field = "resource", operator = "eq", value = resource}}}}}
-                changes:create(declaration)
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:create(declaration)
+                end)))
                 test.not_nil((trigger_reconcile.trigger()))
                 local scope = assert(source_scope.resolve(group))
                 test.eq(scope:evaluate(actor, "security.actor.delegate", resource), "allow")
@@ -808,9 +817,9 @@ local function define_tests()
                 declaration.meta.active = false
                 declaration.data.policy.conditions[#declaration.data.policy.conditions + 1] = {
                     field = "resource", operator = "eq", value = ""}
-                changes = assert(registry.snapshot()):changes()
-                changes:update(declaration)
-                test.is_nil(select(2, changes:apply()))
+                test.is_nil(select(2, write(function(changes)
+                    changes:update(declaration)
+                end)))
                 test.not_nil((trigger_reconcile.trigger()))
                 test.eq(assert(source_scope.resolve(group)):evaluate(actor, "security.actor.delegate", resource), "undefined")
             end)
@@ -836,12 +845,12 @@ local function define_tests()
             local group, native = "app:authored_scope", "app:authored_scope_native"
             local base_group = "app:authored_scope_base"
             local slug = "authored_scope_overlay"
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = group, kind = "security.scope", meta = {label = "Authored scope"},
-                data = {policies = {}, groups = {base_group}, marker = "authored"}})
-            changes:create({id = native, kind = "security.policy", data = {groups = {base_group},
-                policy = {actions = "read", resources = "app:authored_native", effect = "allow"}}})
-            test.not_nil(assert(changes:apply()))
+            test.not_nil(assert(write(function(changes)
+                changes:create({id = group, kind = "security.scope", meta = {label = "Authored scope"},
+                    data = {policies = {}, groups = {base_group}, marker = "authored"}})
+                changes:create({id = native, kind = "security.policy", data = {groups = {base_group},
+                    policy = {actions = "read", resources = "app:authored_native", effect = "allow"}}})
+            end)))
             local ok, failure = pcall(function()
                 assert(store.upsert({slug = slug, target = group, policies = {"app:module_access"}}))
                 assert(trigger_reconcile.trigger())
@@ -857,10 +866,10 @@ local function define_tests()
                 test.eq(scope:evaluate(actor, "read", "app:authored_native"), "allow")
                 -- An owner can reload/update its declaration while the overlay
                 -- is active; reconcile must neither undo nor hide the change.
-                local owner_changes = assert(registry.snapshot()):changes()
-                owner_changes:update({id = group, kind = "security.scope", meta = {label = "Owner reloaded"},
-                    data = {policies = {}, groups = {base_group}, marker = "reloaded"}})
-                assert(owner_changes:apply())
+                assert(write(function(changes)
+                    changes:update({id = group, kind = "security.scope", meta = {label = "Owner reloaded"},
+                        data = {policies = {}, groups = {base_group}, marker = "reloaded"}})
+                end))
                 assert(trigger_reconcile.trigger())
                 local reloaded = assert(registry.get(group))
                 test.eq(reloaded.meta.label, "Owner reloaded")
