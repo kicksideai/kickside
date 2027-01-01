@@ -88,6 +88,20 @@ describe('drive status wording', () => {
       .toBe('This automation lost access to something it uses.')
   })
 
+  it('claims new items still arrive only while the main work runs', () => {
+    const cleanup = drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration' })
+    for (const main of [drive({ phase: 'degraded' }), drive({ phase: 'paused', enabled: false })]) {
+      expect(driveProblem({ drives: [main, cleanup] }))
+        .toBe('Removing deleted items has stopped. This automation\'s settings need to be fixed.')
+    }
+  })
+
+  it('reports an automation whose source was deleted', () => {
+    const status = { drives: [drive({ source_kind: 'event', phase: 'blocked_source_deleted' })] }
+    expect(drivePill(status)).toEqual({ kind: 'warn', label: 'Needs attention' })
+    expect(driveProblem(status)).toBe('The source this automation watches was deleted.')
+  })
+
   it('lists the next run and the items waiting to retry', () => {
     const facts = driveFacts({ drives: [
       drive({ next_run_at: '2099-01-01T00:10:00Z', unresolved_count: 2 }),

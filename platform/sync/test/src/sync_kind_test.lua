@@ -1213,6 +1213,9 @@ local function define_tests()
             test.eq(table.concat((entry :: Map).removed, ","), "reconcile")
 
             test.is_nil(read_drive(installed.id, "reconcile"))
+            local jobs = query("SELECT id FROM kickside_job WHERE owner_kind = 'automation' AND owner_id = $1", { installed.id })
+            test.eq(#jobs, 1, "the retired cleanup leaves no job behind")
+            test.eq(jobs[1].id, main_before.job_id)
             local main = read_drive(installed.id, "main") :: Map
             test.eq(main.phase, main_before.phase)
             test.eq(main.enabled, main_before.enabled)

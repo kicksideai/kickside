@@ -737,13 +737,14 @@ local function define_tests()
             test.not_nil(codes.drives_degraded)
         end)
 
-        test.it("reports an automation blocked on its declaration, access or account", function()
+        test.it("reports an automation blocked on its declaration, access, account or source", function()
             local visible, other = uuid.v7(), uuid.v7()
-            for _, key in ipairs({ "main", "reconcile", "late", "idle" }) do seed_drive(visible, key) end
+            for _, key in ipairs({ "main", "reconcile", "late", "deleted", "idle" }) do seed_drive(visible, key) end
             seed_drive(other, "main")
             set_drive(visible, "main", { phase = "blocked_access" })
             set_drive(visible, "reconcile", { phase = "blocked_declaration" })
             set_drive(visible, "late", { phase = "blocked_identity" })
+            set_drive(visible, "deleted", { phase = "blocked_source_deleted" })
             set_drive(other, "main", { phase = "blocked_declaration" })
             local spy: ComponentSpy = { sets = {}, access = {} }
             local engine = engine_with("viewer-1", component_stub(spy, {}, {
@@ -759,11 +760,11 @@ local function define_tests()
             local health, err = engine.health()
             test.is_nil(err, tostring(err))
             test.is_false(health.healthy)
-            test.eq(health.blocked_drives, 3)
+            test.eq(health.blocked_drives, 4)
             test.eq(health.degraded_drives, 0)
             test.eq(#health.issues, 1)
             test.eq(health.issues[1].code, "drives_blocked")
-            test.eq(health.issues[1].count, 3)
+            test.eq(health.issues[1].count, 4)
             test.eq(table.concat(health.issues[1].automation_ids, ","), visible)
         end)
 
