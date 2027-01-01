@@ -452,6 +452,7 @@ local function define_tests()
                 }, nil
             end
             local running = true
+            local attempts = 0
             local purged: {string} = {}
             local system = cf.engine_with(nil, component, {
                 registry = {
@@ -472,6 +473,7 @@ local function define_tests()
                     ensure_dispatcher = function(): (any?, any) return "dispatcher", nil end,
                     wake_dispatcher = function(): (any?, any) return {woken = true}, nil end,
                     purge = function(_automation_id: string, drive_key: string): (any?, any)
+                        attempts = attempts + 1
                         if running then
                             return nil, errors.new({message = "slot cleanup awaits the running lease", kind = errors.CONFLICT,
                                 retryable = true, details = {cleanup_pending = true, wait_for = "lease_release"}})
@@ -495,6 +497,14 @@ local function define_tests()
             test.eq(#report.upgraded, 0)
             test.not_nil(cf.pending(id), "the command waits for the running job")
             test.not_nil(held("reconcile"))
+
+            local before = attempts
+            local own, own_err = system.recover_drive(id, "reconcile")
+            test.is_nil(own_err, tostring(own_err))
+            test.is_false(own.stamp)
+            test.eq(own.state, "removed", "the cleanup's own round stops for good, which frees its job")
+            test.eq(attempts, before, "a running job never purges itself")
+            test.not_nil(cf.pending(id))
 
             running = false
             local recovered, recover_err = system.recover_command(id)

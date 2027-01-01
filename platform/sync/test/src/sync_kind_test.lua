@@ -1261,8 +1261,7 @@ local function define_tests()
             test.is_true((result :: Map).success)
         end)
 
-        test.it("retires a withdrawn cleanup when the sync is edited before an upgrade ran", function()
-            local installed = install_reconciled()
+        local function edits_after_withdrawal(installed: Map)
             local version = assert(registry.current_version())
             local changes = assert(registry.snapshot()):changes()
             local port = assert(registry.get("app.fixture:keyed_records"))
@@ -1280,6 +1279,20 @@ local function define_tests()
             test.not_nil(read_drive(installed.id, "main"))
             test.is_nil(portable(installed.id).reconcile)
             test.is_false((automations_lib.read_state(installed.id) :: Map).reconcile)
+        end
+
+        test.it("retires a withdrawn cleanup when the sync is edited before an upgrade ran", function()
+            edits_after_withdrawal(install_reconciled())
+        end)
+
+        test.it("retires a withdrawn cleanup on an edit when the stored state holds the pass record instead of the flag", function()
+            local installed = install_reconciled()
+            local state = query("SELECT private_context FROM kickside_components WHERE component_id = $1", { installed.id })[1].private_context
+            if type(state) == "string" then state = json.decode(state) end
+            state.reconcile = { phase = "idle", keys = {}, coverage = { final = false, pages_seen = 0 } }
+            execute("UPDATE kickside_components SET private_context = $1, context_revision = context_revision + 1 WHERE component_id = $2",
+                { json.encode(state), installed.id })
+            edits_after_withdrawal(installed)
         end)
 
         test.it("refuses to turn on a cleanup the source does not offer", function()
