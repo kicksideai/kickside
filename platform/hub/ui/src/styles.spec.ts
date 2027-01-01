@@ -16,4 +16,9 @@ describe('hub stylesheet', () => {
     expect(block).toContain('.obm-review { position: sticky; top: 12px; max-height: calc(100vh - 24px); }')
     expect(block).toContain('.obm-review-details { min-height: 0; overflow-y: auto; }')
   })
+
+  it('keeps the icon of a hint beside its text', () => {
+    const hint = styles.slice(styles.indexOf('\n.km-hint {'))
+    expect(hint.slice(0, hint.indexOf('}'))).not.toContain('flex-wrap')
+  })
 })
