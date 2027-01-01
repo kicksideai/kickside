@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, ref, type Ref } from 'vue'
 import { on } from '@wippy-fe/proxy'
 import type { SyncEngine } from '../mapping/sync'
 import { getRun, humanError, listRuns, simulateWorkflow, type RunNodeHeader, type RunRow, type SimulateOptions } from '../api/api'
+import { isRunGone } from '../runs/run-gone'
 import { startNodeId, idleRunState, isLiveRunStatus, isWorkflowRunUpdate, runStateFromHeaders, type RunState } from '../runs/run-overlay'
 
 export interface RunCtx {
@@ -34,6 +35,8 @@ export function useCanvasRun(ctx: RunCtx) {
   // the canvas each replace it, so an answer asked for under another one changes nothing.
   let shown = { id: '', viewed: false }
   let followed = ''
+  // The run asked for is removed: the canvas says so in place of the run.
+  const runGone = ref(false)
   let unfollow: (() => void) | null = null
 
   // Follows the step changes of the run on the canvas while it is live, and reads once more
@@ -54,6 +57,7 @@ export function useCanvasRun(ctx: RunCtx) {
   function stopRun() {
     follow('')
     shown = { id: '', viewed: false }
+    runGone.value = false
     viewingRun.value = null
     viewingNodeHeaders.value = []
     runState.value = idleRunState()
@@ -81,6 +85,12 @@ export function useCanvasRun(ctx: RunCtx) {
       if (!target.viewed && !isLiveRunStatus(run.status) && run.status !== 'completed') error.value = run.error || `Run ${run.status}.`
     } catch (e) {
       if (shown !== target) return
+      if (isRunGone(e)) {
+        if (latestRun.value?.run_id === target.id) latestRun.value = null
+        stopRun()
+        runGone.value = true
+        return
+      }
       if (target.viewed && !viewingRun.value) stopRun()
       error.value = humanError(e, 'Couldn’t load this run.')
     } finally {
@@ -182,6 +192,7 @@ export function useCanvasRun(ctx: RunCtx) {
     runsOpen.value = false
     historyOpen.value = false
     error.value = ''
+    runGone.value = false
     simError.value = ''
     simInput.value = input
     simInputValid.value = true
@@ -258,6 +269,8 @@ export function useCanvasRun(ctx: RunCtx) {
     startHasFields,
     canRunSimulate,
     stopRun,
+    runGone,
+    recheckRun: readShownRun,
     loadRuns,
     seedLatestRun,
     toggleRuns,

@@ -2,4 +2,7 @@
 .wf-banner { margin: 10px 14px; min-width: 0; overflow-wrap: anywhere; }
 .wf-banner.wf-banner--error { margin: 0; border-radius: 0; }
 .wf-banner--error .wf-err-content { padding: 8px 16px; }
+.wf-run-gone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border: 1px solid var(--p-content-border-color); border-radius: var(--wf-radius); background: var(--p-content-background); color: var(--p-text-muted-color); font-size: var(--wf-fs-meta); line-height: 1.45; }
+.wf-run-gone > p { flex: 1 1 14rem; margin: 0; min-width: 0; }
+.wf-run-gone-chip { flex: none; color: var(--p-text-color); background: color-mix(in srgb, var(--p-text-muted-color) 16%, transparent); }
 .wf-err-code { margin-left: 8px; font-family: var(--wf-mono); font-size: var(--wf-fs-label); }

@@ -16,6 +16,7 @@ import { Icon } from '@iconify/vue'
 import Palette from '../catalog/Palette.vue'
 import RunNodeOutput from '../runs/RunNodeOutput.vue'
 import RunsPanel from '../runs/RunsPanel.vue'
+import RunGone from '../runs/RunGone.vue'
 import VersionHistoryPanel from '../runs/VersionHistoryPanel.vue'
 import PublishedRunPanel from '../panels/PublishedRunPanel.vue'
 import AddTriggerPanel from '../panels/AddTriggerPanel.vue'
@@ -161,6 +162,10 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       <span class="wf-run-notice-text" :title="`Viewing run ${shortRunId(model.viewingRun.run_id)} · ${runStatusLabel(runStatus(model.viewingRun))} · started ${relativeTime(model.viewingRun.started_at)} — read-only.`">Viewing run {{ shortRunId(model.viewingRun.run_id) }} · {{ runStatusLabel(runStatus(model.viewingRun)) }} · started {{ relativeTime(model.viewingRun.started_at) }} — read-only.</span>
       <Button class="wf-run-notice-action" @click="model.stopRun">Back to editing</Button>
     </Message>
+
+    <RunGone v-if="model.runGone" class="wf-banner">
+      <Button severity="secondary" text @click="model.stopRun">Close</Button>
+    </RunGone>
 
     <Message v-if="model.error" class="wf-banner wf-banner--error" :pt="{ content: { class: 'wf-err-content' } }" severity="error" closable @close="model.error = ''">
       <span>{{ model.errorView.message }}</span>
@@ -329,6 +334,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
           @select-node="model.focusNode"
+          @read-failed="model.recheckRun"
         />
         <NodeConfigPanel
           v-else-if="model.hasSelection"
@@ -377,6 +383,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
           @select-node="model.focusNode"
+          @read-failed="model.recheckRun"
         />
         <NodeConfigPanel
           v-else-if="model.panelOpen && model.hasSelection"

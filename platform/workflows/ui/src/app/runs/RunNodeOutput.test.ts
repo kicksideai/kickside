@@ -109,3 +109,9 @@ it('keeps the open step data while the run is read again, and reads it when the 
   await flushPromises()
   expect(getRunNodeData).toHaveBeenCalledTimes(2)
 })
+
+it('asks for the run to be read again when a step of it cannot be read', async () => {
+  vi.mocked(getRunNodeData).mockRejectedValue(new Error('run has no dataflow'))
+  await open(run(), node('block'))
+  expect(wrapper!.emitted('read-failed')).toHaveLength(1)
+})

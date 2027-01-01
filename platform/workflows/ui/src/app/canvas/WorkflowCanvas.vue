@@ -785,7 +785,7 @@ const {
   runsOpen, runRows, runsLoading, runsError,
   simOpen, simBusy, simInput, simInputKey, simError, simInputValid,
   startInputSchema, startHasFields, canRunSimulate,
-  stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
+  stopRun, runGone, recheckRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
   engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
 })
@@ -1046,7 +1046,7 @@ useWorkflowCanvasRealtime({
 const viewModel = proxyRefs({
   rootEl, canvasEl, shareHost,
   workflowTitle, workflowFolder, hasDraftChanges: fetchedDraftChanges,
-  runState, viewingRun, onKeyDown,
+  runState, viewingRun, runGone, recheckRun, onKeyDown,
   paletteOpen, countLabel, canUndo, canRedo, layoutDir, runsOpen, simBusy,
   publishedVersion, exportBusy, historyOpen, publishBusy, publishedRunOpen, openPublishedRun, closePublishedRun,
   togglePalette, runHistory, fit, runAutoLayout, toggleDir, openConnections,

@@ -181,7 +181,7 @@ describe('kickside-run-state', () => {
   it('reads the run once when the connection is back', async () => {
     proxy.get.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
     const wrapper = await mountCard()
-    expect(wrapper.get('.rs-main').text()).toBe('No connection. The run shows again when it is back.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('No connection. The run shows again when it is back.')
     serve(FINISHED)
     for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
     await flushPromises()
@@ -192,12 +192,53 @@ describe('kickside-run-state', () => {
     expect(proxy.get).toHaveBeenCalledTimes(2)
   })
 
-  it('says so when the run is no longer kept', async () => {
-    proxy.get.mockRejectedValue({ response: { status: 404, data: { error: 'run not found' } } })
-    const wrapper = await mountCard()
+  const CLEANED_UP = 'Information about this run is no longer kept, which is normal because finished runs are removed after a while.'
+  const gone = { response: { status: 404, data: { error: 'run not found' } } }
+  const expectCleanedUp = (wrapper: Awaited<ReturnType<typeof mountCard>>) => {
     expect(wrapper.get('.rs-title').text()).toBe('Weekly report')
-    expect(wrapper.get('.rs-main').text()).toBe('This run is no longer kept.')
+    expect(wrapper.get('.rs-chip').text()).toBe('Cleaned up')
+    expect(wrapper.get('.rs-main').text()).toBe(CLEANED_UP)
+    expect(wrapper.get('.rs').classes()).toContain('rs--gone')
+    expect(wrapper.get('.rs').classes()).not.toContain('rs--running')
+    expect(wrapper.get('.rs').attributes('data-run-status')).toBe('gone')
+    expect(wrapper.get('.rs').attributes('aria-busy')).toBe('false')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('.spin').exists()).toBe(false)
+    expect(wrapper.find('.rs-time').exists()).toBe(false)
     expect(wrapper.find('.rs-foot').exists()).toBe(false)
+    expect(wrapper.find('.rs-fold').exists()).toBe(false)
+  }
+
+  it('shows a cleaned-up run as a quiet state of its own', async () => {
+    proxy.get.mockRejectedValue(gone)
+    expectCleanedUp(await mountCard())
+  })
+
+  it('turns a card that shows a run into the cleaned-up state, and stops its clock', async () => {
+    const wrapper = await mountCard()
+    proxy.get.mockRejectedValue(gone)
+    for (const handler of proxy.handlers.get('@reconnect') ?? []) handler()
+    await flushPromises()
+    expectCleanedUp(wrapper)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('turns to the cleaned-up state when a person opens a step of a removed run', async () => {
+    serve(FINISHED)
+    const wrapper = await mountCard()
+    await wrapper.get('.rs-toggle').trigger('click')
+    proxy.get.mockRejectedValue(gone)
+    await wrapper.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
+    await flushPromises()
+    expectCleanedUp(wrapper)
+  })
+
+  it('keeps a server failure an error', async () => {
+    proxy.get.mockRejectedValue({ response: { status: 500, data: { error: 'database is unavailable' } } })
+    const wrapper = await mountCard()
+    expect(wrapper.get('[role="alert"]').text()).toBe('database is unavailable')
+    expect(wrapper.find('.rs-chip').exists()).toBe(false)
+    expect(wrapper.get('.rs').classes()).not.toContain('rs--gone')
   })
 
   it('opens the run view for a workflow run', async () => {

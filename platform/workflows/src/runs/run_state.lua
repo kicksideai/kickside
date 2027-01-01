@@ -24,6 +24,9 @@ type Map = { [string]: any }
 
 local M = {}
 
+-- What a reader of a removed run is told, in the words of the run surfaces.
+M.GONE = "Information about this run is no longer kept, which is normal because finished runs are removed after a while."
+
 local TERMINAL: { [string]: boolean } = {
     completed = true, failed = true, cancelled = true, terminated = true, skipped = true,
 }

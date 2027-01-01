@@ -9,7 +9,7 @@ import { relativeTime } from './run-history'
 import { timelineEventViews } from './run-debug'
 
 const props = defineProps<{ workflowId: string; runId: string; nodeHeaders?: RunNodeHeader[] }>()
-const emit = defineEmits<{ (e: 'select-node', nodeId: string): void }>()
+const emit = defineEmits<{ (e: 'select-node', nodeId: string): void; (e: 'read-failed'): void }>()
 
 const loading = ref(false)
 const loadingMore = ref(false)
@@ -25,6 +25,7 @@ async function load(reset = true) {
     timeline.value = next
   } catch (e) {
     error.value = humanError(e, 'Couldn’t load this run’s timeline. Try again.')
+    emit('read-failed')
   } finally {
     loading.value = false
     loadingMore.value = false
