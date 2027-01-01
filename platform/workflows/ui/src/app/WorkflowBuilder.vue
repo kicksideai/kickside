@@ -69,7 +69,7 @@ const isPreview = computed(() => props.value?.mode === 'preview')
 <template>
   <div ref="rootEl" class="wf">
     <WorkflowPreview v-if="isPreview && workflowId" :workflow-id="workflowId" />
-    <WorkflowCanvas v-else-if="workflowId" :workflow-id="workflowId" :workflow-title="selectedTitle" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
+    <WorkflowCanvas v-else-if="workflowId" :key="workflowId" :workflow-id="workflowId" :workflow-title="selectedTitle" :run-id="runId" @back="back" @open-workflow="navigate" @published="published" />
     <WorkflowList v-else @open="(id: string, title?: string) => navigate(id, title)" />
   </div>
 </template>
