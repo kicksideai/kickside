@@ -1,6 +1,6 @@
 organization: kickside
 module: execution
-version: 0.2.16
+version: 0.2.17
 type: library
 description: Makes sure work runs with the rights of the person who started it.
 license: LicenseRef-KickSide-Community-1.0

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.98](https://github.com/kicksideai/kickside/compare/inbox-v0.1.97...inbox-v0.1.98) (2027-01-01)
+
+
+### Bug Fixes
+
+* **inbox:** attachments follow the message without an empty screen between them ([#1695](https://github.com/kicksideai/kickside/issues/1695)) ([07f9669](https://github.com/kicksideai/kickside/commit/07f966997e092702b8d7a41f5c90f5067eeec04b))
+
 ## [0.1.97](https://github.com/kicksideai/kickside/compare/inbox-v0.1.96...inbox-v0.1.97) (2026-12-30)
 
 
