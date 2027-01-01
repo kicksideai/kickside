@@ -129,7 +129,7 @@ function openTokenPanel() {
             </div>
           </div>
 
-          <div v-if="(updateScanLoading || updateBusy) && updateProgressLabel" class="km-msg km-msg-info km-progress-card">
+          <div v-if="(updateScanLoading || updateBusy) && updateProgressLabel" class="km-msg km-msg-info km-progress-card inst-progress">
             <div class="km-progress-head">
               <Icon icon="tabler:loader-2" class="km-i spin" aria-hidden="true" />
               <div class="km-progress-live" role="status" aria-live="polite">
