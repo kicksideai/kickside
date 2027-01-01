@@ -131,7 +131,8 @@ export function driveProblem(status?: DriveStatus | null): string {
     const running = drives.every(d => d.source_kind === 'reconcile' || (!isPaused(d) && d.phase !== 'degraded'))
     const part = blocked.source_kind !== 'reconcile' ? ''
       : running ? 'Removing deleted items has stopped; new items still arrive.' : 'Removing deleted items has stopped.'
-    return [part, BLOCKED_PROBLEM[blocked.phase || ''], failureOf(blocked)].filter(Boolean).join(' ')
+    const reason = blocked.phase === 'blocked_source_deleted' ? '' : failureOf(blocked)
+    return [part, BLOCKED_PROBLEM[blocked.phase || ''], reason].filter(Boolean).join(' ')
   }
   for (const d of drives) {
     if (d.phase !== 'degraded') continue

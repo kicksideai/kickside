@@ -97,7 +97,7 @@ describe('drive status wording', () => {
   })
 
   it('reports an automation whose source was deleted', () => {
-    const status = { drives: [drive({ source_kind: 'event', phase: 'blocked_source_deleted' })] }
+    const status = { drives: [drive({ source_kind: 'event', phase: 'blocked_source_deleted', last_error: { message: 'source thread was deleted' } })] }
     expect(drivePill(status)).toEqual({ kind: 'warn', label: 'Needs attention' })
     expect(driveProblem(status)).toBe('The source this automation watches was deleted.')
   })

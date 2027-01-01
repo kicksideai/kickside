@@ -115,10 +115,15 @@ local function drive_source(automation_id: string, drive_key: string): (Map?, er
 end
 
 -- purge(automation_id, drive_key) -> the removed job count: deletes the drive's
--- slot job with its settled runs. A running job or a further page of runs
--- answers a retryable conflict.
+-- slot job with its settled runs, page by page. A running job or an unsettled
+-- run answers a retryable conflict.
 function slot.purge(automation_id: string, drive_key: string): (integer?, error?)
-    return slot_purge.purge_slot({ namespace = slot.NAMESPACE, scope = automation_id, key = drive_key })
+    while true do
+        local removed, err = slot_purge.purge_slot({ namespace = slot.NAMESPACE, scope = automation_id, key = drive_key })
+        if not err then return removed, nil end
+        local details = err:details()
+        if type(details) ~= "table" or details.needs_continue ~= true then return nil, err end
+    end
 end
 
 -- provision(automation_id, drive_key) -> the slot's job id, enqueued and

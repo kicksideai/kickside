@@ -1204,6 +1204,13 @@ local function define_tests()
                     { installed.id, entry[1], "item-" .. tostring(index), json.encode({ op = "delete" }), entry[2], drive.utc_now() })
             end
 
+            local cleanup_job = (read_drive(installed.id, "reconcile") :: Map).job_id
+            for index = 1, 205 do
+                execute("INSERT INTO kickside_job_run (id,job_id,owner_kind,owner_id,job_type,attempt_no,execution_seq,status,started_at,finished_at)"
+                    .. " VALUES ($1,$2,'automation',$3,'test.slot',$4,$5,'success','2026-01-01T00:00:00Z','2026-01-01T00:00:01Z')",
+                    { uuid.v7(), cleanup_job, installed.id, index, 2000000000 + index })
+            end
+
             local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records", without_reconcile) })
             local report, err = engine.upgrade_declarations("kickside.sync:sync")
             test.is_nil(err, tostring(err))
@@ -1244,6 +1251,24 @@ local function define_tests()
             local result, edit_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = edited })
             test.is_nil(edit_err, tostring(edit_err))
             test.is_true((result :: Map).success)
+        end)
+
+        test.it("keeps the retirement pending while the cleanup's job runs, and completes it after", function()
+            local installed = install_reconciled()
+            local cleanup_job = (read_drive(installed.id, "reconcile") :: Map).job_id
+            execute("UPDATE kickside_job SET status = 'running' WHERE id = $1", { cleanup_job })
+            local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records", without_reconcile) })
+            local report, err = engine.upgrade_declarations("kickside.sync:sync")
+            test.is_nil(err, tostring(err))
+            test.is_nil(upgraded_entry(report :: Map, installed.id))
+            test.not_nil(read_drive(installed.id, "reconcile"))
+
+            execute("UPDATE kickside_job SET status = 'pending' WHERE id = $1", { cleanup_job })
+            local _, recover_err = engine.recover_command(installed.id)
+            test.is_nil(recover_err, tostring(recover_err))
+            test.is_nil(read_drive(installed.id, "reconcile"))
+            test.eq(#query("SELECT id FROM kickside_job WHERE id = $1", { cleanup_job }), 0)
+            test.is_nil(portable(installed.id).reconcile)
         end)
 
         test.it("retires a withdrawn cleanup when the sync is edited before an upgrade ran", function()

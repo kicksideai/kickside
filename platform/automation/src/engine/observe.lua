@@ -642,7 +642,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         if out.blocked_drives > 0 then
             issues[#issues + 1] = { code = "drives_blocked", count = out.blocked_drives, automation_ids = blocked_ids,
-                message = "automation drives are stopped until their settings, access, account or source are corrected;"
+                message = "automation drives are stopped until their settings, access or account are corrected;"
+                    .. " an automation whose source was deleted has to be created again;"
                     .. " the status of each automation holds the reason" }
         end
         if out.dead_items > 0 then
