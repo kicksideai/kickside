@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.106](https://github.com/kicksideai/kickside/compare/hub-v0.1.105...hub-v0.1.106) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hub:** keep the update progress clear of the toolbar ([#1704](https://github.com/kicksideai/kickside/issues/1704)) ([ae19e3b](https://github.com/kicksideai/kickside/commit/ae19e3b9f363875da8cd8871a1382afc999e7c21))
+
 ## [0.1.105](https://github.com/kicksideai/kickside/compare/hub-v0.1.104...hub-v0.1.105) (2026-12-31)
 
 
