@@ -223,14 +223,23 @@ describe('kickside-run-state', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('turns to the not-available state when a person opens a step of a removed run', async () => {
+  it('says in the step itself that it is not found, with no alert and no further request', async () => {
     serve(FINISHED)
     const wrapper = await mountCard()
     await wrapper.get('.rs-toggle').trigger('click')
+    const alerts: Node[] = []
+    const seen = new MutationObserver(() => { alerts.push(...document.querySelectorAll('[role="alert"]')) })
+    seen.observe(document.body, { subtree: true, childList: true, attributes: true })
+    proxy.get.mockClear()
     proxy.get.mockRejectedValue(gone)
     await wrapper.get('[data-step-title="Collect the numbers"] .rs-row').trigger('click')
     await flushPromises()
-    expectNotAvailable(wrapper)
+    await vi.advanceTimersByTimeAsync(60000)
+    seen.disconnect()
+    expect(wrapper.get('[data-step-title="Collect the numbers"] .rs-detail').text()).toBe(NOT_FOUND)
+    expect(alerts).toEqual([])
+    expect(proxy.get).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.rs-chip').text()).toBe('Completed')
   })
 
   it('keeps a server failure an error', async () => {

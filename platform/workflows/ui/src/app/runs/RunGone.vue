@@ -4,9 +4,9 @@ import { RUN_GONE_CHIP, RUN_GONE_TEXT } from './run-gone'
 </script>
 
 <template>
-  <div class="wf-run-gone" role="status">
+  <div class="wf-run-gone kx-notice" role="status">
     <span class="wf-run-gone-chip kx-tag-sm">{{ RUN_GONE_CHIP }}</span>
-    <p>{{ RUN_GONE_TEXT }}</p>
+    <p class="kx-notice-text">{{ RUN_GONE_TEXT }}</p>
     <slot />
   </div>
 </template>

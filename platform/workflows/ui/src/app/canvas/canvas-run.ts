@@ -270,7 +270,6 @@ export function useCanvasRun(ctx: RunCtx) {
     canRunSimulate,
     stopRun,
     runGone,
-    recheckRun: readShownRun,
     loadRuns,
     seedLatestRun,
     toggleRuns,

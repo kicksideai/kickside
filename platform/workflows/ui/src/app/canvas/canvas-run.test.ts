@@ -243,7 +243,7 @@ describe('a run the canvas no longer finds', () => {
     relay.getRun.mockResolvedValue(detail('completed', 'completed'))
     await canvas.viewRun(row)
     relay.getRun.mockRejectedValue(gone)
-    await canvas.recheckRun()
+    for (const handler of relay.handlers.get('@reconnect') ?? []) handler()
     await flushPromises()
     expect(canvas.runGone.value).toBe(true)
     expect(ctx.viewingRun.value).toBeNull()

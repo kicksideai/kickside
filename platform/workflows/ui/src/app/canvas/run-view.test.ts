@@ -67,7 +67,7 @@ async function openCanvas(width: number, runId = ''): Promise<Model> {
     props: { workflowId: `wf-view-${++workflow}`, runId },
     attachTo: document.body,
     shallow: true,
-    global: { stubs: { WorkflowCanvasView: false, Drawer: false, Portal: false, teleport: false, transition: false } },
+    global: { stubs: { WorkflowCanvasView: false, Drawer: false, Portal: false, RunGone: false, teleport: false, transition: false } },
   })
   await flushPromises()
   return wrapper.findComponent(WorkflowCanvasView).props('model') as Model
@@ -168,4 +168,17 @@ describe('a run named by the route', () => {
     await flushPromises()
     expect(model.viewingRun?.run_id).toBe('run-1')
   })
+})
+
+it('closing the notice of a run that is not found keeps the selected step', async () => {
+  vi.mocked(getRun).mockRejectedValue({ response: { status: 404 } })
+  const model = await openCanvas(1440, 'run-9') as Model & { selectedNode: { id: string } | null; runGone: boolean }
+  expect(model.runGone).toBe(true)
+  model.select('node', 'start')
+  await flushPromises()
+  await wrapper.get('.wf-run-gone button').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.wf-run-gone').exists()).toBe(false)
+  expect(model.selectedNode?.id).toBe('start')
+  expect(getRun).toHaveBeenCalledOnce()
 })

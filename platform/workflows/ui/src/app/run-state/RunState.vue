@@ -82,8 +82,8 @@ async function loadStep(step: RunStep): Promise<void> {
     const detail = await getRunStep(dataflowId.value, step.id)
     details[step.id] = { status: step.status, loading: false, error: '', detail }
   } catch (cause) {
-    details[step.id] = { status: step.status, loading: false, error: humanError(cause, 'Couldn’t read this step.'), detail: null }
-    if (isRunGone(cause)) void read()
+    const missing = isRunGone(cause)
+    details[step.id] = { status: step.status, loading: false, error: missing ? '' : humanError(cause, 'Couldn’t read this step.'), gone: missing, detail: null }
   }
 }
 

@@ -164,7 +164,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
     </Message>
 
     <RunGone v-if="model.runGone" class="wf-banner">
-      <Button severity="secondary" text @click="model.stopRun">Close</Button>
+      <button type="button" class="kx-notice-action" @click="model.runGone = false">Close</button>
     </RunGone>
 
     <Message v-if="model.error" class="wf-banner wf-banner--error" :pt="{ content: { class: 'wf-err-content' } }" severity="error" closable @close="model.error = ''">
@@ -334,7 +334,6 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
           @select-node="model.focusNode"
-          @read-failed="model.recheckRun"
         />
         <NodeConfigPanel
           v-else-if="model.hasSelection"
@@ -383,7 +382,6 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
           @rerun="model.rerunSameInput(model.viewingRun)"
           @toggle-pin="model.togglePinOutput"
           @select-node="model.focusNode"
-          @read-failed="model.recheckRun"
         />
         <NodeConfigPanel
           v-else-if="model.panelOpen && model.hasSelection"

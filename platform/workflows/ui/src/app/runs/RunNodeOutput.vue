@@ -37,7 +37,6 @@ const emit = defineEmits<{
   (e: 'rerun'): void
   (e: 'toggle-pin', nodeId: string, value: unknown): void
   (e: 'select-node', nodeId: string): void
-  (e: 'read-failed'): void
 }>()
 
 const loading = ref(false)
@@ -105,7 +104,6 @@ async function load() {
     void loadToolTitles(next.agentActions, generation)
   } catch {
     loadError.value = 'Couldn’t load this step’s data.'
-    emit('read-failed')
   } finally {
     loading.value = false
   }
@@ -162,7 +160,6 @@ async function downloadExport() {
     downloadJson(runExportFilename(props.run.run_id), await exportRun(props.workflowId, props.run.run_id))
   } catch {
     exportError.value = 'Couldn’t download the run details. Try again.'
-    emit('read-failed')
   } finally {
     exportBusy.value = false
   }
@@ -203,7 +200,6 @@ async function downloadExport() {
       :run-id="run.run_id"
       :node-headers="nodeHeaders"
       @select-node="emit('select-node', $event)"
-      @read-failed="emit('read-failed')"
     />
     <template v-else-if="!node">
       <p class="wf-panel-hint wf-run-select-hint">Click a step on the canvas to see what it received and produced in this run.</p>
