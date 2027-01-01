@@ -71,6 +71,7 @@ entries:
       drive: kickside.automation:drive
       engine_schema: kickside.automation.engine:schema
       upgrade_engine: app:upgrade_engine
+      runtime_policy: kickside.automation:runtime_policy
       component: kickside.component:component
 
   - name: upgrade_engine

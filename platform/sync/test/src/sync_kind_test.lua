@@ -15,6 +15,7 @@ local contract = require("contract")
 local drive = require("drive")
 local engine_schema = require("engine_schema")
 local upgrade_engine = require("upgrade_engine")
+local runtime_policy = require("runtime_policy")
 local component_lib = require("component")
 local errors = require("errors")
 local funcs = require("funcs")
@@ -1204,6 +1205,8 @@ local function define_tests()
                     { installed.id, entry[1], "item-" .. tostring(index), json.encode({ op = "delete" }), entry[2], drive.utc_now() })
             end
 
+            local policy = assert(runtime_policy.policy())
+            local expires_from = drive.utc_after(policy.ledger_resolved_ms)
             local engine = upgrade_engine.new({ registry = registry_with("app.fixture:keyed_records", without_reconcile) })
             local report, err = engine.upgrade_declarations("kickside.sync:sync")
             test.is_nil(err, tostring(err))
@@ -1227,7 +1230,7 @@ local function define_tests()
             test.eq(#items, 3)
             for index = 1, 2 do
                 test.eq(items[index].state, "resolved", "a waiting delete of the retired cleanup is settled")
-                test.not_nil(items[index].expires_at)
+                test.is_true(tostring(items[index].expires_at) >= expires_from, "a settled delete stays as long as any resolved item")
             end
             test.eq(items[3].state, "waiting", "the import's own items stay")
             test.is_nil(portable(installed.id).reconcile)
@@ -1265,6 +1268,18 @@ local function define_tests()
             test.not_nil(read_drive(installed.id, "main"))
             test.is_nil(portable(installed.id).reconcile)
             test.is_false((automations_lib.read_state(installed.id) :: Map).reconcile)
+        end)
+
+        test.it("refuses to turn on a cleanup the source does not offer", function()
+            local installed = install_ok(declaration({ trigger = { v = 2, source = "app.fixture:records",
+                schedule = { type = "interval", expression = "1h" }, backfill = "all" } })) :: Map
+            local before = versions(installed.id)
+            local edited = portable(installed.id)
+            edited.reconcile = true
+            local result, err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = edited })
+            test.is_nil(result)
+            test.contains(tostring(err), "source does not declare reconcile pull_keys")
+            test.eq(versions(installed.id).command, before.command)
         end)
 
         test.it("keeps the cleanup of a sync whose source is not installed", function()

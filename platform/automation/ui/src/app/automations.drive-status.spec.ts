@@ -90,7 +90,7 @@ describe('drive status wording', () => {
 
   it('claims new items still arrive only while the main work runs', () => {
     const cleanup = drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration' })
-    for (const main of [drive({ phase: 'degraded' }), drive({ phase: 'paused', enabled: false })]) {
+    for (const main of [drive({ phase: 'degraded' }), drive({ phase: 'backpressure' }), drive({ phase: 'paused', enabled: false })]) {
       expect(driveProblem({ drives: [main, cleanup] }))
         .toBe('Removing deleted items has stopped. This automation\'s settings need to be fixed.')
     }
