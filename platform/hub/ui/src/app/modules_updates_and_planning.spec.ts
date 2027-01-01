@@ -6,6 +6,7 @@ import { onMounted, ref, watch } from 'vue'
 import Select from 'primevue/select'
 import { PrimeVuePlugin } from '@wippy-fe/theme/primevue-plugin'
 import { api as proxyApi } from '@wippy-fe/proxy'
+import styles from '../styles.css?inline'
 import Modules from './modules.vue'
 
 // @wippy-fe/proxy throws outside the Wippy host; the specs drive the data path through the api spies.
@@ -607,6 +608,29 @@ describe('modules.vue (mounted)', () => {
     installDeferred.resolve({ success: true })
     await flushPromises()
     expect(w.find('.km-progress-card').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('keeps the progress card as far from the toolbar as every other message', async () => {
+    const pending = deferred<any>()
+    installHost(makeApi({
+      __get: (url: string, config?: any) => url === '/api/v1/keeper/hub/versions' && config?.params?.module === 'kickside/core' ? pending.promise : undefined,
+    }))
+    const sheet = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: styles }))
+    const w = mount(Modules, { global: { stubs }, attachTo: document.body })
+    await flushPromises()
+    await w.findAll('button').find(b => b.text().includes('Scan updates'))!.trigger('click')
+    await flushPromises()
+
+    const message = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'km-msg' }))
+    const gap = getComputedStyle(message).marginTop
+    expect(gap).toBe('12px')
+    expect(getComputedStyle(w.find('.km-progress-card').element).marginTop).toBe(gap)
+
+    message.remove()
+    sheet.remove()
+    pending.resolve({ success: true, items: [] })
+    await flushPromises()
     w.unmount()
   })
 
