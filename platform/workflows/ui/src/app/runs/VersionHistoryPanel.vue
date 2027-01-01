@@ -20,7 +20,7 @@ import { diffHasChanges, graphDeltaItems, interfaceChangeLabel } from './version
 // version — published history is immutable, and time-travel/restore is out of scope. It only
 // lists, and fetches one version's interface summary. definitionEditSeq is the canvas's current
 // marker-excluded edit head, used only to tell whether the draft carries edits beyond the latest version.
-const props = defineProps<{ workflowId: string; definitionEditSeq: number; requireSavedEdits: () => Promise<void> }>()
+const props = defineProps<{ workflowId: string; definitionEditSeq: number }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'restore', id: string, title: string): void }>()
 
 const loading = ref(false)
@@ -104,13 +104,12 @@ async function loadDiff() {
   }
 }
 
-async function restoreAsDraft(version: number) {
-  if (restoring.value) return
+async function restoreAsDraft() {
+  if (selected.value == null || restoring.value) return
   restoring.value = true
   restoreError.value = ''
   try {
-    await props.requireSavedEdits()
-    const draft = await restoreWorkflowVersion(props.workflowId, version)
+    const draft = await restoreWorkflowVersion(props.workflowId, selected.value)
     emit('restore', restoredDraftRoute(draft.id), draft.title)
   } catch (e) {
     restoreError.value = humanError(e, 'Couldn’t restore this version as a new draft.')
@@ -120,16 +119,15 @@ async function restoreAsDraft(version: number) {
 }
 
 function confirmRestore() {
-  const version = selected.value
-  if (version == null || restoring.value) return
+  if (selected.value == null || restoring.value) return
   const confirmation = {
     group: 'version-restore',
     header: 'Restore as new draft',
-    message: restoreDraftMessage(version),
+    message: restoreDraftMessage(selected.value),
     rejectLabel: 'Cancel',
     rejectProps: { severity: 'secondary', outlined: true },
     acceptLabel: 'Create new draft',
-    accept: () => { void restoreAsDraft(version) },
+    accept: () => { void restoreAsDraft() },
   }
   confirm.require(confirmation)
 }

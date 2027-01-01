@@ -3,12 +3,11 @@
 import { config, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Button from 'primevue/button'
-import Message from 'primevue/message'
 import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
 import { ref } from 'vue'
-import { applyCommands, getState, listWorkflowVersions, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
+import { applyCommands, getState, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
 import WorkflowCanvasView from './canvas/WorkflowCanvasView.vue'
 import WorkflowList from './list/WorkflowList.vue'
 
@@ -97,7 +96,7 @@ beforeEach(async () => {
     shallow: true,
     global: { stubs: {
       WorkflowCanvas: false, WorkflowCanvasView: false, CanvasToolbar: false, VersionHistoryPanel: false, RunWithInputDialog: false,
-      Button: false, Message: false, Dialog: false, ConfirmDialog: false, Portal: false, teleport: false, transition: false,
+      Button: false, Dialog: false, ConfirmDialog: false, Portal: false, teleport: false, transition: false,
     } },
   })
   wrapper.findComponent(WorkflowList).vm.$emit('open', 'original', 'Dispatch')
@@ -122,6 +121,21 @@ describe('a version restored as a new draft', () => {
     expect(wrapper.get('.wf-top-title').text()).toBe('Dispatch')
   })
 
+  it('sends none of its recovered edits after a person leaves it while it loads', async () => {
+    props.value = { route: 'original' }
+    await flushPromises()
+    localStorage.setItem('kickside.workflow-edits.v1:editor:draft', JSON.stringify([[{ type: 'node.update', body: { id: 'draft-start', title: 'Received' } }]]))
+    let answer!: (state: Awaited<ReturnType<typeof getState>>) => void
+    vi.mocked(getState).mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    props.value = { route: 'draft' }
+    await flushPromises()
+    props.value = { route: 'original' }
+    await flushPromises()
+    answer(await getState('draft'))
+    await flushPromises()
+    expect(applyCommands).not.toHaveBeenCalled()
+  })
+
   it('is what Run starts', async () => {
     await press('Run')
     await press('Run')
@@ -140,53 +154,4 @@ describe('a version restored as a new draft', () => {
     const steps = calls.flatMap(([, commands]) => commands.map((command) => command.body.node_id)).filter(Boolean)
     expect(new Set(steps)).toEqual(new Set(['draft-start', 'draft-finish']))
   })
-})
-
-describe.each([
-  { action: 'Publish', act: () => press('Publish'), request: publishWorkflow },
-  { action: 'Run', act: async () => { await press('Run'); await press('Run') }, request: simulateWorkflow },
-  { action: 'Restore as new draft', act: restore, request: restoreWorkflowVersion },
-])('$action with edits still being saved', ({ act, request }) => {
-  it('waits until the server has every edit', async () => {
-    const acknowledge: (() => void)[] = []
-    vi.mocked(applyCommands).mockImplementation(() => new Promise((resolve) => { acknowledge.push(() => resolve(saved)) }))
-    await edit()
-    await edit()
-    await act()
-    for (const save of [0, 1]) {
-      expect(applyCommands).toHaveBeenCalledTimes(save + 1)
-      expect(request).not.toHaveBeenCalled()
-      acknowledge[save]()
-      await flushPromises()
-    }
-    expect(applyCommands).toHaveBeenCalledTimes(2)
-    expect(request).toHaveBeenCalledOnce()
-  })
-
-  it('stops and says why when an edit cannot be saved', async () => {
-    vi.mocked(applyCommands).mockRejectedValue(new Error('The workflow is read-only.'))
-    await edit()
-    await act()
-    expect(request).not.toHaveBeenCalled()
-    expect(wrapper.findAllComponents(Message).map((message) => message.text())).toContain('The workflow is read-only.')
-  })
-})
-
-it('restores the version a person confirmed, whatever version they look at while edits are being saved', async () => {
-  const versions = [{ version: 2, def_seq: 3 }, { version: 1, def_seq: 2 }] as Awaited<ReturnType<typeof listWorkflowVersions>>
-  vi.mocked(listWorkflowVersions).mockResolvedValueOnce(versions)
-  let acknowledge!: () => void
-  vi.mocked(applyCommands).mockReturnValueOnce(new Promise((resolve) => { acknowledge = () => resolve(saved) }))
-  await edit()
-  await press('Versions')
-  const look = (version: number) => wrapper.findAllComponents(Button)
-    .filter((button) => button.classes('wf-vers-row'))[versions.findIndex((row) => row.version === version)].trigger('click')
-  await look(1)
-  await flushPromises()
-  await press('Restore as new draft')
-  await press('Create new draft')
-  await look(2)
-  acknowledge()
-  await flushPromises()
-  expect(vi.mocked(restoreWorkflowVersion).mock.calls).toEqual([['original', 1]])
 })

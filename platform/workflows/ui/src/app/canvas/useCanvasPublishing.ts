@@ -20,7 +20,6 @@ interface CanvasPublishingOptions {
   publishIssues: Ref<Map<string, string>>
   rebuild: () => void
   select: (kind: 'node', id: string) => void
-  requireSavedEdits: () => Promise<void>
   published?: (version: number) => void
 }
 
@@ -63,7 +62,6 @@ export function useCanvasPublishing(options: CanvasPublishingOptions) {
     error.value = ''
     notice.value = ''
     try {
-      await options.requireSavedEdits()
       const result = await publishWorkflow(workflowId)
       if (publishIssues.value.size) { publishIssues.value = new Map(); rebuild() }
       if (result.version) publishedVersion.value = Math.max(publishedVersion.value, result.version)

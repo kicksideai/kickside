@@ -110,7 +110,7 @@ const emit = defineEmits<{ (event: 'back'): void; (event: 'open-workflow', id: s
       @update:model-value="model.onSimInput"
       @valid="model.onSimValid"
     />
-    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" :require-saved-edits="model.requireSavedEdits" @close="model.closeHistory" @restore="(id, title) => emit('open-workflow', id, title)" />
+    <VersionHistoryPanel v-if="model.historyOpen" :workflow-id="workflowId" :definition-edit-seq="model.definitionEditSeq" @close="model.closeHistory" @restore="(id, title) => emit('open-workflow', id, title)" />
 
     <AddTriggerPanel v-if="model.addTriggerOpen" :workflow-id="workflowId" :published-version="model.publishedVersion" @close="model.closeAddTrigger" />
     <div v-if="model.shareOpen" ref="shareHost"></div>

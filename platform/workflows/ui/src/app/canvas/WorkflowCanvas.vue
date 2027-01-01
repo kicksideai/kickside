@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, markRaw, nextTick, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
 import { host } from '@wippy-fe/proxy'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -305,7 +305,6 @@ const {
   publishIssues,
   rebuild,
   select,
-  requireSavedEdits,
   published: (version) => emit('published', {kind: 'flow', id: props.workflowId, version}),
 })
 
@@ -568,6 +567,8 @@ let refitDue = false
 let journal: WorkflowEditJournal | null = null
 let writerKey = ''
 const documentReady = ref(false)
+let closed = false
+onBeforeUnmount(() => { closed = true })
 
 async function readDocument() {
   try {
@@ -581,6 +582,7 @@ async function readDocument() {
       journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
     }
     const state = await getState(props.workflowId)
+    if (closed) return
     engine.reset(state)
     if (!documentReady.value) {
       const pending = journal.read(engine.doc)
@@ -630,7 +632,6 @@ async function loadWorkflowIdentity() {
 }
 onMounted(() => { void loadWorkflowIdentity() })
 
-let saveFailure = ''
 const saveEdits = workflowEdits({
   checkpoint: commands => {
     if (!journal) throw new Error('Workflow edits are not ready to save.')
@@ -644,18 +645,13 @@ const saveEdits = workflowEdits({
   },
   rebuild,
   recover: async (cause) => {
-    saveFailure = humanError(cause, 'Couldn’t save the change.')
+    const msg = humanError(cause, 'Couldn’t save the change.')
     await load()
-    error.value = saveFailure
+    error.value = msg
   },
 })
 
 useWorkflowEditLifecycle(saveEdits, () => writerKey)
-
-// The server runs, publishes and restores what it has stored.
-async function requireSavedEdits(): Promise<void> {
-  if (!await saveEdits.flush()) throw new Error(saveFailure)
-}
 
 async function leaveCanvas(action: () => void) {
   if (await saveEdits.flush()) action()
@@ -794,7 +790,7 @@ const {
   startInputSchema, startHasFields, canRunSimulate,
   stopRun, runGone, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
-  engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen, requireSavedEdits,
+  engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
 })
 
 onMounted(() => { void seedLatestRun() })
@@ -1063,7 +1059,7 @@ const viewModel = proxyRefs({
   runRows, runsLoading, runsError, viewRun, closeRuns,
   simOpen, startInputSchema, simInput, simInputKey, startHasFields, simInputValid, simError,
   canRunSimulate, closeRunDialog, runSimulate, onSimInput, onSimValid,
-  definitionEditSeq, requireSavedEdits, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
+  definitionEditSeq, closeHistory, addTriggerOpen, closeAddTrigger, shareOpen,
   dropPicker, catalog, dropPickerPick, closeDropPicker,
   paneMenu, paneMenuEl, closePaneMenu, onMenuKeyDown, menuAddStep, menuAddNote, menuAddFrame,
   nodeMenu, nodeMenuEl, nodeMenuLocked, closeNodeMenu, nodeMenuCopy, nodeMenuDuplicate, nodeMenuDelete,
