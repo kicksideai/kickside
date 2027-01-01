@@ -73,8 +73,8 @@ local function assignable(snapshot, added): error?
     return resolve_err
 end
 
--- A membership change is a removal (any group removed: the person's sessions
--- and delegations end) or an addition (new access applies on the next request).
+-- A membership change is a reduction when it removes any group. Either way the
+-- current memberships decide the access on the next request.
 local function classify(args)
     if not security.can("funcs.call", "kickside.security.binding:classify_membership_effect") then
         return nil, errors.new({kind = errors.PERMISSION_DENIED, message = "membership classification requires runtime authority"})

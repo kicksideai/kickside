@@ -204,8 +204,6 @@ local function invalidate_delegations_in(tx, user_id)
     return true, nil
 end
 
-M.invalidate_delegations_in = invalidate_delegations_in
-
 -- invalidate_user_in is deliberately usable from a caller's existing account
 -- mutation transaction. Update the generation first: that write takes the
 -- account lock, so concurrent mint attempts wait and then observe the new

@@ -24,12 +24,14 @@ maps of provider keys to nonnegative generations. Providers without the capabili
 retain their existing behavior. Legacy credentials without snapshots bind to the
 initial epochs; unavailable historical issuing policies cannot be reconstructed.
 
-Users owns the durable generations and advances them in membership reduction,
-password/status mutation and deletion transactions. Changes to the policies of a role
-or module leave them unchanged.
+Users owns the durable generations and advances them in password/status mutation and
+deletion transactions. Changes to a person's roles and to the policies of a role or
+module leave them unchanged.
 Deletion retains generation tombstones. Normal logout-all remains independent of
-durable MCP credentials. Snapshot resolution uses the optional `authority_only` hint to
-avoid materializing current group policies; status and membership checks remain active.
+durable MCP credentials. Resolution of a workload or of a credential with an authority
+snapshot passes the optional `authority_only` hint. In a deferred resolution of a bot
+principal, Users then leaves the signed-in baseline role out. Status, memberships and
+policies are resolved live with and without it.
 No runtime-private session record is rewritten.
 
 `execution_identity.authorize(identity, opts)` validates a declared principal through
@@ -47,8 +49,9 @@ recorded principal without looking up the setup key. A later owner or link
 revocation still takes effect. Ordinary interactive calls using the bearer
 continue to validate it.
 
-Ordinary session requests keep their login-minted policies and group snapshots.
-Declared-principal authorization does not rebuild session policies per request.
+The stored payload of a session token stays as login minted it. Each request resolves the
+person's current memberships and policies through Users, and declared-principal
+authorization uses the same live lookup.
 
 ## SPEC: Framework maintenance actors
 
