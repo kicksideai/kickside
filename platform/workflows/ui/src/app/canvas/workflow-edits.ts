@@ -106,7 +106,9 @@ export function workflowEdits({ engine, request, rebuild, recover, checkpoint }:
     do { if (!await start()) return false } while (active || queue.length)
     return true
   }
-  const api = Object.assign(save, { flush, pending: false })
+  // Whether every edit made so far is stored; edits made later are not waited for.
+  const saved = (): Promise<boolean> => (queue[queue.length - 1] ?? active)?.done ?? Promise.resolve(!failed)
+  const api = Object.assign(save, { flush, saved, pending: false })
   Object.defineProperty(api, 'pending', { get: () => !!active || queue.length > 0 })
   return api
 }

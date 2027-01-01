@@ -24,7 +24,7 @@ local function handler()
     local card, cerr = card_service.save(data)
     if not card then
         res:set_status(http.STATUS.BAD_REQUEST)
-        res:write_json({ success = false, error = cerr })
+        res:write_json({ success = false, error = type(cerr) == "userdata" and (cerr :: any):message() or cerr })
         return
     end
     res:set_status(http.STATUS.OK)

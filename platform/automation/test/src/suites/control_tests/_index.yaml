@@ -17,6 +17,7 @@ entries:
   method: run
   modules: [uuid]
   imports:
+    runtime_policy: kickside.automation:runtime_policy
     test: wippy.test:test
     controls: kickside.automation.engine:controls
     command: kickside.automation:command
@@ -95,6 +96,7 @@ entries:
   method: run
   modules: [uuid]
   imports:
+    runtime_policy: kickside.automation:runtime_policy
     execution_identity: kickside.execution:execution_identity
     test: wippy.test:test
     canonical_json: kickside.contract:canonical_json

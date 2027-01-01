@@ -27,7 +27,7 @@ local function projected(entries, id)
 end
 
 local function plan(entries)
-    local result, err = policy_groups.plan({}, {}, {find = function() return entries end})
+    local result, err = policy_groups.plan({}, {find = function() return entries end})
     test.is_nil(err)
     test.not_nil(result)
     return result
@@ -50,11 +50,8 @@ local function define_tests()
                 entries[#entries + 1] = {id = id, kind = "security.policy", meta = {}, data = {policy = rule}}
             end
             local held = {SOURCE, "app:covering", "app:refusal", "app:conditional"}
-            local effective = {}
-            for _, id in ipairs(held) do effective[id] = true end
             local result, err = policy_groups.plan(
                 {["app:native_group"] = held, ["app:composed_group"] = {SOURCE}},
-                {["app:native_group"] = effective, ["app:composed_group"] = {[SOURCE] = true}},
                 {find = function() return entries end})
             test.is_nil(err)
             test.eq(#result.deletes, 0)
@@ -71,25 +68,22 @@ local function define_tests()
                 test.eq(groups[id], "app:native_group", id)
             end
         end)
-        test.it("ends no delegation when an update adds a group to policies another one covers", function()
+        test.it("updates only the binding that gains a group another of its policies covers", function()
             local entries = {source("app:current_resource"), {id = "app:covering", kind = "security.policy", meta = {},
                 data = {policy = {actions = "access", resources = "*", effect = "allow"}}}}
             local scopes = {["app:composed_group"] = {SOURCE, "app:covering"}}
-            local effective = {["app:composed_group"] = {[SOURCE] = true, ["app:covering"] = true}}
-            local first = assert(policy_groups.plan(scopes, effective, {find = function() return entries end}))
+            local first = assert(policy_groups.plan(scopes, {find = function() return entries end}))
             -- The entries as a version that leaves a covered policy out of its group writes them.
             for _, item in ipairs(first.creates) do
                 if item.meta.scope_projection_policy == SOURCE then item.data.groups = table.create(1, 0) end
                 entries[#entries + 1] = item
             end
-            local result = assert(policy_groups.plan(scopes, effective, {find = function() return entries end}))
+            local result = assert(policy_groups.plan(scopes, {find = function() return entries end}))
             test.eq(#result.creates, 0)
             test.eq(#result.deletes, 0)
             test.eq(#result.updates, 1)
             test.eq(result.updates[1].id, BINDING)
             test.eq(result.updates[1].data.groups[1], "app:composed_group")
-            test.eq(#result.changed_groups, 0)
-            test.eq(#result.reduced_groups, 0)
         end)
         test.it("retains an unassigned binding with the current source rules and no group membership", function()
             local result = plan({source("app:current_resource"), binding()})
@@ -118,13 +112,14 @@ local function define_tests()
             local native = source("app:current_resource")
             native.data.policy.actions = {"access", "registry.get"}
             native.data.policy.resources = {"app:current_resource", "app:other_resource"}
+            native.data.policy.extra = {}
             local group = "app:shape_group"
-            local scopes, effective = {[group] = {SOURCE}}, {[group] = {[SOURCE] = true}}
-            local created, created_err = policy_groups.plan(scopes, effective, {find = function() return {native} end})
+            local scopes = {[group] = {SOURCE}}
+            local created, created_err = policy_groups.plan(scopes, {find = function() return {native} end})
             test.is_nil(created_err)
             test.eq(#created.creates, 2)
 
-            local unchanged, unchanged_err = policy_groups.plan(scopes, effective, {find = function() return {
+            local unchanged, unchanged_err = policy_groups.plan(scopes, {find = function() return {
                 native, created.creates[1], created.creates[2],
             } end})
             test.is_nil(unchanged_err)
@@ -134,19 +129,22 @@ local function define_tests()
 
             local metadata = created.creates[1].meta.scope_metadata and created.creates[1] or created.creates[2]
             local binding = metadata == created.creates[1] and created.creates[2] or created.creates[1]
-            local wrong_shape = {
-                id = metadata.id, kind = metadata.kind,
-                meta = {private = true, managed_by = consts.MANAGED_BY, scope_metadata = true,
-                    scope_projection_effective = {}},
-                data = metadata.data,
-            }
-            local corrected, corrected_err = policy_groups.plan(scopes, effective, {find = function() return {
-                native, wrong_shape, binding,
-            } end})
-            test.is_nil(corrected_err)
-            test.eq(#corrected.creates, 0)
-            test.eq(#corrected.updates, 1)
-            test.eq(corrected.updates[1].id, metadata.id)
+            for _, case in ipairs({{shape = "array", extra = {}, updates = 0},
+                {shape = "object", extra = canonical_json.object({}), updates = 1}}) do
+                local policy = {}
+                for key, value in pairs(binding.data.policy) do policy[key] = value end
+                policy.extra = case.extra
+                local stored = {id = binding.id, kind = binding.kind, meta = binding.meta,
+                    data = {groups = binding.data.groups, policy = policy}}
+                local result, result_err = policy_groups.plan(scopes, {find = function() return {
+                    native, metadata, stored,
+                } end})
+                test.is_nil(result_err, case.shape)
+                test.eq(#result.creates, 0, case.shape)
+                test.eq(#result.deletes, 0, case.shape)
+                test.eq(#result.updates, case.updates, case.shape)
+                if case.updates == 1 then test.eq(result.updates[1].id, binding.id) end
+            end
         end)
         test.it("retains canonical errors for a projected binding beyond the hash wrapper depth", function()
             local native = source("app:deep_resource")
@@ -161,16 +159,16 @@ local function define_tests()
             end
             native.data.policy.extra = nested
             local group = "app:deep_group"
-            local scopes, effective = {[group] = {SOURCE}}, {[group] = {[SOURCE] = true}}
+            local scopes = {[group] = {SOURCE}}
             local original_limit = canonical_json.MAX_DEPTH
             canonical_json.MAX_DEPTH = 8
             local ok, created, created_err, result, plan_err = pcall(function()
-                local first, first_err = policy_groups.plan(scopes, effective, {find = function() return {native} end})
+                local first, first_err = policy_groups.plan(scopes, {find = function() return {native} end})
                 if first_err then return first, first_err end
                 local binding_entry = projected(first.creates,
                     consts.CUSTOM_SCOPE_NS .. ".bindings:6170703a72657461696e65645f736f75726365")
                 local metadata = first.creates[1] == binding_entry and first.creates[2] or first.creates[1]
-                local second, second_err = policy_groups.plan(scopes, effective, {find = function() return {
+                local second, second_err = policy_groups.plan(scopes, {find = function() return {
                     native, metadata, binding_entry,
                 } end})
                 return first, first_err, second, second_err
@@ -184,8 +182,8 @@ local function define_tests()
         test.it("does not treat metatable-provided projected metadata as canonical data", function()
             local native = source("app:current_resource")
             local group = "app:metatable_group"
-            local scopes, effective = {[group] = {SOURCE}}, {[group] = {[SOURCE] = true}}
-            local created, created_err = policy_groups.plan(scopes, effective, {find = function() return {native} end})
+            local scopes = {[group] = {SOURCE}}
+            local created, created_err = policy_groups.plan(scopes, {find = function() return {native} end})
             test.is_nil(created_err)
             local binding_entry = projected(created.creates,
                 consts.CUSTOM_SCOPE_NS .. ".bindings:6170703a72657461696e65645f736f75726365")
@@ -193,7 +191,7 @@ local function define_tests()
             binding_entry.meta = setmetatable({private = true, managed_by = consts.MANAGED_BY}, {
                 __index = {scope_projection_policy = SOURCE},
             })
-            local result, plan_err = policy_groups.plan(scopes, effective, {find = function() return {
+            local result, plan_err = policy_groups.plan(scopes, {find = function() return {
                 native, metadata, binding_entry,
             } end})
             test.is_nil(plan_err)

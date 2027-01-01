@@ -42,7 +42,7 @@ entries:
       - name: userspace.dataflow:retention_enabled
         value: true
       - name: userspace.dataflow:diagnostic_retention_days
-        value: "2"
+        value: "0"
       - name: userspace.dataflow:finished_retention_days
         value: "3"
       - name: userspace.dataflow:retention_interval_seconds

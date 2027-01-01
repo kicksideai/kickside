@@ -7,7 +7,7 @@ import { Icon as H } from "@iconify/vue";
 import { _ as ue } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
 import { B as ie } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
 import { api as ce } from "@wippy-fe/proxy";
-import { q as de } from "./http-error-DzdpnSrj.js";
+import { t as de } from "./run-gone-BgAa8l9C.js";
 function T(s) {
   const o = s.trim();
   if (!o) return { value: null, error: "" };
@@ -18,17 +18,17 @@ function T(s) {
     return { value: null, error: `Invalid JSON: ${a instanceof Error ? a.message : "parse error"}` };
   }
 }
-const q = "AI assist is temporarily unavailable. Try again shortly.", fe = "AI assist isn’t available here yet.", ve = {
-  assist_unavailable: q,
-  "assist unavailable": q
+const G = "AI assist is temporarily unavailable. Try again shortly.", fe = "AI assist isn’t available here yet.", ve = {
+  assist_unavailable: G,
+  "assist unavailable": G
 };
-function G(s) {
+function $(s) {
   return typeof s == "string" ? s.trim() : "";
 }
-function $(s, o) {
-  const a = G(s?.message);
+function q(s, o) {
+  const a = $(s?.message);
   if (a) return a;
-  const t = G(s?.error);
+  const t = $(s?.error);
   if (!t) return o;
   const i = ve[t.toLowerCase()];
   return i || (/_/.test(t) && !/\s/.test(t) ? o : t);
@@ -55,11 +55,11 @@ async function he(s, o, a = {}, t) {
       return { error: "Draft cancelled." };
     if (de(n) === 404) return { error: z, unavailable: !0 };
     const I = n?.response?.data;
-    return I ? { error: $(I, n instanceof Error && n.message ? n.message : F) } : { error: n instanceof Error && n.message ? n.message : F };
+    return I ? { error: q(I, n instanceof Error && n.message ? n.message : F) } : { error: n instanceof Error && n.message ? n.message : F };
   }
   if (!d || typeof d != "object") return { error: z, unavailable: !0 };
   const y = d;
-  if (y.success === !1) return { error: $(y, F) };
+  if (y.success === !1) return { error: q(y, F) };
   const r = y.schema;
   return !r || typeof r != "object" || Array.isArray(r) ? { error: "The assistant returned no schema." } : { schema: r, notes: y.notes != null ? String(y.notes) : void 0 };
 }
@@ -256,5 +256,5 @@ const ye = { class: "wf-sed" }, we = { class: "wf-sed-bar" }, be = {
 export {
   fe as A,
   Ue as _,
-  $ as h
+  q as h
 };

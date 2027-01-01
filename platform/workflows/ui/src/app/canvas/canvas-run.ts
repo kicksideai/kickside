@@ -1,10 +1,12 @@
 // Run control for the workflow canvas: live simulation, past runs, and run-with-input.
-// Lifecycle changes arrive through the workflow thread relay; each notification causes one
-// authoritative run read. No status observer or timer exists in this surface.
+// Lifecycle changes arrive through the workflow thread relay and step changes of a live run
+// through its dataflow relay; notifications cause authoritative run reads, one at a time.
+// No status observer or timer exists in this surface.
 import { computed, onBeforeUnmount, ref, type Ref } from 'vue'
 import { on } from '@wippy-fe/proxy'
 import type { SyncEngine } from '../mapping/sync'
 import { getRun, humanError, listRuns, simulateWorkflow, type RunNodeHeader, type RunRow, type SimulateOptions } from '../api/api'
+import { isRunGone } from '../runs/run-gone'
 import { startNodeId, idleRunState, isLiveRunStatus, isWorkflowRunUpdate, runStateFromHeaders, type RunState } from '../runs/run-overlay'
 
 export interface RunCtx {
@@ -26,11 +28,36 @@ export function useCanvasRun(ctx: RunCtx) {
 
   // Simulate compiles the current canvas into a transient real run. The initial read and
   // subsequent relay-driven reads project real Dataflow node state onto the canvas.
-  const runId = ref<string | null>(null)
   const latestRun = ref<RunRow | null>(null)
-  let refreshInFlight = false
+  let reading = false
+  let readAgain = false
+  // The run on the canvas: a test run, or one viewed read-only. Selecting, leaving and closing
+  // the canvas each replace it, so an answer asked for under another one changes nothing.
+  let shown = { id: '', viewed: false }
+  let followed = ''
+  // The run asked for is removed: the canvas says so in place of the run.
+  const runGone = ref(false)
+  let unfollow: (() => void) | null = null
+
+  // Follows the step changes of the run on the canvas while it is live, and reads once more
+  // for the changes made before it follows.
+  function follow(dataflowId: string) {
+    if (dataflowId === followed) return
+    unfollow?.()
+    unfollow = null
+    followed = dataflowId
+    if (!dataflowId) return
+    try {
+      const off = on(`dataflow:${dataflowId}`, () => { void readShownRun() })
+      if (typeof off === 'function') unfollow = off
+      readAgain = true
+    } catch { /* inert outside the host */ }
+  }
+
   function stopRun() {
-    runId.value = null
+    follow('')
+    shown = { id: '', viewed: false }
+    runGone.value = false
     viewingRun.value = null
     viewingNodeHeaders.value = []
     runState.value = idleRunState()
@@ -38,35 +65,47 @@ export function useCanvasRun(ctx: RunCtx) {
     rebuild()
   }
 
-  async function refreshActiveRun() {
-    const id = runId.value
-    if (!id || refreshInFlight) return
-    refreshInFlight = true
+  // The only read of the shown run: one at a time, and once more when asked meanwhile.
+  async function readShownRun() {
+    const target = shown
+    if (!target.id) return
+    if (reading) { readAgain = true; return }
+    reading = true
     try {
-      const { run, nodes, errorRouted } = await getRun(workflowId, id)
-      if (runId.value !== id) return
+      const { run, nodes, errorRouted } = await getRun(workflowId, target.id)
+      if (shown !== target) return
       latestRun.value = run
-      const live = isLiveRunStatus(run.status)
+      if (target.viewed) {
+        viewingRun.value = run
+        viewingNodeHeaders.value = nodes
+      }
       runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
       rebuild()
-      if (!live && run.status !== 'completed') error.value = run.error || `Run ${run.status}.`
+      follow(isLiveRunStatus(run.status) ? run.dataflow_id || '' : '')
+      if (!target.viewed && !isLiveRunStatus(run.status) && run.status !== 'completed') error.value = run.error || `Run ${run.status}.`
     } catch (e) {
-      error.value = humanError(e, 'Couldn’t refresh this run.')
+      if (shown !== target) return
+      if (isRunGone(e)) {
+        if (latestRun.value?.run_id === target.id) latestRun.value = null
+        stopRun()
+        runGone.value = true
+        return
+      }
+      if (target.viewed && !viewingRun.value) stopRun()
+      error.value = humanError(e, 'Couldn’t load this run.')
     } finally {
-      refreshInFlight = false
+      reading = false
+      if (readAgain) { readAgain = false; void readShownRun() }
     }
   }
 
   const off: Array<() => void> = []
   try {
-    const threadOff = on(`kickside.thread.${workflowId}`, (message: unknown) => {
-      if (isWorkflowRunUpdate(message, workflowId)) void refreshActiveRun()
-    })
-    if (typeof threadOff === 'function') off.push(threadOff)
-    const visibilityOff = on('@visibility', (visible: unknown) => {
-      if (visible === true) void refreshActiveRun()
-    })
-    if (typeof visibilityOff === 'function') off.push(visibilityOff)
+    for (const stop of [
+      on(`kickside.thread.${workflowId}`, (message: unknown) => { if (isWorkflowRunUpdate(message, workflowId)) void readShownRun() }),
+      on('@visibility', (visible: unknown) => { if (visible === true) void readShownRun() }),
+      on('@reconnect', () => { void readShownRun() }),
+    ]) if (typeof stop === 'function') off.push(stop)
   } catch { /* inert in tests and outside the host */ }
 
   // ── Runs panel: browse past runs, load one as a read-only overlay ──
@@ -102,23 +141,17 @@ export function useCanvasRun(ctx: RunCtx) {
     if (runsOpen.value) { simOpen.value = false; historyOpen.value = false; void loadRuns() }
   }
 
-  async function viewRun(row: RunRow) {
+  // Views a run by its id; a row already at hand shows until the read answers.
+  function openRun(id: string, row: RunRow | null = null): Promise<void> {
     runsOpen.value = false
     stopRun() // clears any live simulate and any run already being viewed
+    shown = { id, viewed: true }
     viewingRun.value = row
     panelOpen.value = true
-    try {
-      const { run, nodes, errorRouted } = await getRun(workflowId, row.run_id)
-      // The user may have picked another run, or exited, while this was in flight.
-      if (viewingRun.value?.run_id !== row.run_id) return
-      viewingRun.value = run
-      latestRun.value = run
-      viewingNodeHeaders.value = nodes
-      runState.value = runStateFromHeaders(engine.doc, nodes, run.status, errorRouted)
-      rebuild()
-    } catch (e) {
-      error.value = humanError(e, 'Couldn’t load this run.')
-    }
+    return readShownRun()
+  }
+  function viewRun(row: RunRow): Promise<void> {
+    return openRun(row.run_id, row)
   }
 
   // ── Run-with-input affordance ──
@@ -155,10 +188,11 @@ export function useCanvasRun(ctx: RunCtx) {
   const canRunSimulate = computed(() => !simBusy.value && simInputValid.value)
 
   function openSimWith(input: Record<string, unknown>) {
-    if (viewingRun.value) stopRun()
+    if (shown.viewed) stopRun()
     runsOpen.value = false
     historyOpen.value = false
     error.value = ''
+    runGone.value = false
     simError.value = ''
     simInput.value = input
     simInputValid.value = true
@@ -176,12 +210,13 @@ export function useCanvasRun(ctx: RunCtx) {
   // repeated, or nudged, without re-typing. Falls through to an empty payload when the
   // Start input can't be read, rather than blocking the re-run.
   async function rerunSameInput(run: RunRow) {
+    const asked = shown
     let input: Record<string, unknown> = {}
     try {
       const detail = await getRun(workflowId, run.run_id)
       if (detail.input) input = detail.input
     } catch { /* fall through with an empty payload */ }
-    openSimWith(input)
+    if (shown === asked) openSimWith(input)
   }
 
   function onSimInput(value: Record<string, unknown>) {
@@ -196,12 +231,15 @@ export function useCanvasRun(ctx: RunCtx) {
     opts.input = simInput.value || {}
     simError.value = ''
     simBusy.value = true
+    const asked = shown
     try {
-      runId.value = await simulateWorkflow(workflowId, opts)
+      const launched = await simulateWorkflow(workflowId, opts)
+      if (shown !== asked) return
+      shown = { id: launched, viewed: false }
       runState.value = runStateFromHeaders(engine.doc, [], 'running')
       simOpen.value = false
       rebuild()
-      await refreshActiveRun()
+      await readShownRun()
     } catch (e) {
       simError.value = humanError(e, 'Couldn’t start the run.')
     } finally {
@@ -209,10 +247,13 @@ export function useCanvasRun(ctx: RunCtx) {
     }
   }
 
-  onBeforeUnmount(() => { for (const unsubscribe of off) unsubscribe() })
+  onBeforeUnmount(() => {
+    shown = { id: '', viewed: false }
+    follow('')
+    for (const unsubscribe of off) unsubscribe()
+  })
 
   return {
-    runId,
     latestRun,
     runsOpen,
     runRows,
@@ -228,10 +269,12 @@ export function useCanvasRun(ctx: RunCtx) {
     startHasFields,
     canRunSimulate,
     stopRun,
+    runGone,
     loadRuns,
     seedLatestRun,
     toggleRuns,
     viewRun,
+    openRun,
     openSim,
     closeSim,
     rerunSameInput,

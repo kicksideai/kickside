@@ -389,9 +389,9 @@ function M.commit_tx(tx: any, round: Map, result: Map): (Map?, error?)
         retention_work = retention_work or #(result.outcomes or {}) > 0 }, nil
 end
 
--- settle_tx(tx, round, failure) -> { committed }. failure = { phase, error =
+-- settle_tx(tx, round, failure, retention) -> { committed }. failure = { phase, error =
 -- { kind, message }, error_kind?, attempts, next_run_at? }.
-function M.settle_tx(tx: any, round: Map, failure: Map): (Map?, error?)
+function M.settle_tx(tx: any, round: Map, failure: Map, retention: round_abandon.Retention): (Map?, error?)
     local d, fence_err = fenced_drive(tx, round)
     if fence_err then return nil, fence_err end
     if not d then return { committed = false }, nil end
@@ -401,7 +401,7 @@ function M.settle_tx(tx: any, round: Map, failure: Map): (Map?, error?)
         attempts = failure.attempts, at = round.now, next_attempt_at = failure.next_run_at,
     })
     if enc_err then return nil, internal("failed to encode the round failure", enc_err) end
-    local _, abandon_err = round_abandon.record_tx(tx, d, round.now)
+    local _, abandon_err = round_abandon.record_tx(tx, d, round.now, retention)
     if abandon_err then return nil, abandon_err end
     local write_err = write(tx, round, {
         round_token = sql.NULL, round_until = sql.NULL,

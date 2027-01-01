@@ -459,7 +459,7 @@ onMounted(() => { void loadByTagName('wc-render-markdown', { timeoutMs: 8000 }).
                   <span class="km-chip">{{ m.status }}</span>
                 </div>
               </div>
-              <p class="km-hint"><Icon icon="tabler:shield-lock" class="km-i-xs" aria-hidden="true" /> Changes are transactional — if any step fails, the registry, lock and migrations are rolled back.</p>
+              <p class="km-hint"><Icon icon="tabler:shield-lock" class="km-i-xs" aria-hidden="true" /> If a migration or bootloader step fails, registry changes can remain.</p>
             </div>
 
             <details class="km-adv">

@@ -97,6 +97,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local drive = dependencies.drive :: any
         local input = type(pending.input) == "table" and pending.input or {}
         local update = type(input.source_update) == "table" and (input.source_update :: Map) or nil
+        local history_retention = (dependencies.round_history :: any).retention()
         local finalized, final_err = in_automation_tx(function(tx: any): (any?, any)
             local result, err = command.finalize_tx(tx, {
                 automation_id = pending.automation_id, request_id = pending.request_id,
@@ -147,7 +148,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 -- Reserving pin release advances the drive command generation.
                 -- Apply the reconfigure's drive state before that reservation.
                 if update and update.changed and type(update.old_pin) == "table" then
-                    local _, release_err = P.reserve_pin_release_tx(tx, pending, { update.old_pin :: Map }, false)
+                    local _, release_err = P.reserve_pin_release_tx(tx, pending, { update.old_pin :: Map }, false, history_retention)
                     if release_err then return nil, release_err end
                 end
             end
@@ -162,7 +163,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 end
             end
             if state == "failed" and CREATES_DRIVES[tostring(pending.kind)] then
-                local cleanup, cleanup_err = P.reserve_install_pin_release_tx(tx, pending)
+                local cleanup, cleanup_err = P.reserve_install_pin_release_tx(tx, pending, history_retention)
                 if cleanup_err then return nil, cleanup_err end
                 if not cleanup then
                     for _, key in ipairs(pending.drive_keys or {}) do
@@ -479,6 +480,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 },
                 drive_keys = drive_keys,
                 next_attempt_at = first_recovery,
+                history_retention = { ms = (policy :: Map).history_ms },
                 expected_generation = spec.expected_generation,
             }, prepare_tx)
             if result_err or not result then return nil, result_err end

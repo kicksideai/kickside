@@ -5,13 +5,15 @@ capture/resolve/bind/run_as path; and the execution trace context (`kickside.exe
 canonical trace_context vocabulary, its row codec and the opaque correlation token. It uses the
 shared text normalization in `kickside/contract`.
 
-Requests authenticated with an MCP credential check current status, pending policy fences and optional
+Requests authenticated with an MCP credential check current status and optional
 provider authority epochs through the Users-owned `kickside.contract:scope_resolver`.
-MCP captures the issuing native policy ids and security groups for new credentials,
-and reconstructs that finite scope together with its control-plane denies. Component
-subtree restrictions and dispatcher tool ceilings only narrow authority. Access
-expansion requires normal reissue; canonical reductions permanently revoke old
-delegations even when membership or policy access returns.
+MCP records the issuing native policy ids and security groups with a new credential.
+Each request runs with the policies its account holds then, together with MCP's
+control-plane denies. Component subtree restrictions and dispatcher tool ceilings only
+narrow authority. Access added to a policy or role reaches the credential on its next
+request, within the credential's own tools and restrictions; access that is taken away
+stops on the next request and returns with the policy or role. A credential ends only
+through revocation, expiry, or the end of its account's authority epoch.
 
 `execution_identity.capture_authority(identity)` checks canonical admission and the
 ambient issuing actor, then returns `{policy_ids, groups, epochs?}`. The durable
@@ -22,12 +24,15 @@ maps of provider keys to nonnegative generations. Providers without the capabili
 retain their existing behavior. Legacy credentials without snapshots bind to the
 initial epochs; unavailable historical issuing policies cannot be reconstructed.
 
-Users owns the durable generations and advances them in reduction, password/status
-mutation and deletion transactions. Deletion retains generation tombstones. Normal
-logout-all remains independent of durable MCP credentials. Snapshot resolution uses
-the optional `authority_only` hint to avoid materializing current group policies;
-status, membership and pending policy-fence checks remain active. No runtime-private
-session record is rewritten.
+Users owns the durable generations and advances them in password/status mutation and
+deletion transactions. Changes to a person's roles and to the policies of a role or
+module leave them unchanged.
+Deletion retains generation tombstones. Normal logout-all remains independent of
+durable MCP credentials. Resolution of a workload or of a credential with an authority
+snapshot passes the optional `authority_only` hint. In a deferred resolution of a bot
+principal, Users then leaves the signed-in baseline role out. Status, memberships and
+policies are resolved live with and without it.
+No runtime-private session record is rewritten.
 
 `execution_identity.authorize(identity, opts)` validates a declared principal through
 that same Users resolver and applies live credential/link restrictions. It returns
@@ -44,8 +49,9 @@ recorded principal without looking up the setup key. A later owner or link
 revocation still takes effect. Ordinary interactive calls using the bearer
 continue to validate it.
 
-Ordinary session requests keep their login-minted policies and group snapshots.
-Declared-principal authorization does not rebuild session policies per request.
+The stored payload of a session token stays as login minted it. Each request resolves the
+person's current memberships and policies through Users, and declared-principal
+authorization uses the same live lookup.
 
 ## SPEC: Framework maintenance actors
 

@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import type { RunStep, RunStepDetail } from '../api/run-state'
+import { RUN_GONE_TEXT } from '../runs/run-gone'
 import { runStatusLabel } from '../runs/run-history'
 import RunFailure from './RunFailure.vue'
 import RunGlyph from './RunGlyph.vue'
@@ -11,7 +12,7 @@ import { childLabel, failureSentence, readable, stepName, stepOpens, stepTime, s
 
 defineOptions({ name: 'RunStepRow' })
 
-export interface StepEntry { status: string; loading: boolean; error: string; detail: RunStepDetail | null }
+export interface StepEntry { status: string; loading: boolean; error: string; gone?: boolean; detail: RunStepDetail | null }
 
 const props = defineProps<{
   step: RunStep
@@ -55,6 +56,7 @@ const empty = computed(() => tone.value === 'completed' && !props.step.steps.len
     </component>
     <div v-if="open" class="rs-detail">
       <RunFailure v-if="tone === 'failed' && step.reason" :sentence="failureSentence(step.code)" :detail="step.reason" />
+      <p v-if="entry?.gone" class="rs-quiet">{{ RUN_GONE_TEXT }}</p>
       <p v-if="entry?.error" class="rs-sentence" role="alert">{{ entry.error }}</p>
       <ol v-if="step.steps.length" class="rs-steps" :class="{ 'rs-steps--apart': step.kind === 'each' }">
         <RunStepRow

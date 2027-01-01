@@ -186,8 +186,11 @@ function M.restore_version(source_flow_id: any, version: any, actor: any): (Map?
     if command_err then return nil, errors.new({ message = "frozen version is invalid: " .. tostring(command_err), kind = errors.INVALID }) end
     local rows, list_err = repo_mod.list()
     if list_err then return nil, list_err end
-    local params = type((document :: Map).params) == "table" and ((document :: Map).params :: Map) or {}
-    local title = restored_title(str(params.title), number, rows)
+    local sources, source_err = repo_mod.list({ id = source_id, limit = 1 })
+    if source_err then return nil, source_err end
+    local original = type(sources) == "table" and sources[1] or nil
+    if not original then return nil, errors.new({ message = "workflow not found", kind = errors.NOT_FOUND }) end
+    local title = restored_title(str((original :: Map).title), number, rows)
     local created, create_err = repo_mod.create(title)
     if create_err or not created then return nil, create_err or errors.new({ message = "restore create failed", kind = errors.INTERNAL }) end
     local draft_id = str((created :: Map).id)

@@ -6,8 +6,8 @@ import { useProps } from '@wippy-fe/webcomponent-vue'
 import { vCutTitle } from '@kickside/ui-kit/cutTitle'
 import { latestRequest } from '@kickside/ui-kit/latestRequest'
 import { humanError } from '../api/http'
-import { httpStatus } from '../api/http-error'
 import { getRunState, getRunStep, type RunState, type RunStep } from '../api/run-state'
+import { RUN_GONE_CHIP, RUN_GONE_TEXT, isRunGone } from '../runs/run-gone'
 import RunFailure from './RunFailure.vue'
 import RunGlyph from './RunGlyph.vue'
 import RunStepRow, { type StepEntry } from './RunStepRow.vue'
@@ -31,6 +31,8 @@ const fallbackTitle = computed(() => props.value?.title || 'Run')
 
 const state = ref<RunState | null>(null)
 const loadError = ref('')
+// The server keeps no information about the run any more.
+const gone = ref(false)
 const now = ref(Date.now())
 const bodyId = `run-state-body-${Math.random().toString(36).slice(2, 10)}`
 
@@ -42,10 +44,8 @@ watch(memory, (value) => writeMemory(storage(), dataflowId.value, value), { deep
 
 const details = reactive<Record<string, StepEntry>>({})
 
-// Finished runs are removed after a while; their card stays in the chat. A call without an
-// answer means the connection is down; the card reads again when it is back.
+// A call without an answer means the connection is down; the card reads again when it is back.
 function readFailure(cause: unknown): string {
-  if (httpStatus(cause) === 404) return 'This run is no longer kept.'
   if ((cause as { code?: unknown } | null)?.code === 'ERR_NETWORK') return 'No connection. The run shows again when it is back.'
   return humanError(cause, 'Couldn’t read this run.')
 }
@@ -60,9 +60,14 @@ async function read(): Promise<void> {
   const current = begin()
   try {
     const next = await getRunState(dataflowId.value)
-    if (current()) { state.value = next; loadError.value = '' }
+    if (current()) { state.value = next; loadError.value = ''; gone.value = false }
   } catch (cause) {
-    if (current()) loadError.value = readFailure(cause)
+    if (current()) {
+      // Finished runs are removed after a while; their card stays in the chat.
+      gone.value = isRunGone(cause)
+      if (gone.value) state.value = null
+      loadError.value = gone.value ? '' : readFailure(cause)
+    }
   } finally {
     reading = false
     if (readAgain) { readAgain = false; void read() }
@@ -77,7 +82,8 @@ async function loadStep(step: RunStep): Promise<void> {
     const detail = await getRunStep(dataflowId.value, step.id)
     details[step.id] = { status: step.status, loading: false, error: '', detail }
   } catch (cause) {
-    details[step.id] = { status: step.status, loading: false, error: humanError(cause, 'Couldn’t read this step.'), detail: null }
+    const missing = isRunGone(cause)
+    details[step.id] = { status: step.status, loading: false, error: missing ? '' : humanError(cause, 'Couldn’t read this step.'), gone: missing, detail: null }
   }
 }
 
@@ -109,8 +115,9 @@ watch(state, (next) => {
 
 const title = computed(() => state.value?.title || fallbackTitle.value)
 const tone = computed(() => (state.value ? runTone(state.value) : 'running'))
-const word = computed(() => (state.value ? runWord(state.value) : ''))
-const live = computed(() => (state.value ? isLive(state.value) : true))
+const look = computed(() => (gone.value ? 'gone' : tone.value))
+const word = computed(() => (state.value ? runWord(state.value) : gone.value ? RUN_GONE_CHIP : ''))
+const live = computed(() => (state.value ? isLive(state.value) : !gone.value))
 const single = computed(() => (state.value ? isSingle(state.value) : false))
 const time = computed(() => (state.value ? runTime(state.value, now.value) : ''))
 const steps = computed(() => (state.value ? stepsLabel(state.value, now.value) : ''))
@@ -166,10 +173,10 @@ onBeforeUnmount(() => {
 <template>
   <section
     class="rs"
-    :class="[`rs--${tone}`, { 'rs--open': foldable && memory.open }]"
-    :data-run-status="state?.status || 'loading'"
+    :class="[`rs--${look}`, { 'rs--open': foldable && memory.open }]"
+    :data-run-status="state?.status || (gone ? 'gone' : 'loading')"
     :aria-label="`Run ${title}`"
-    :aria-busy="!state && !loadError"
+    :aria-busy="!state && !loadError && !gone"
   >
     <header class="rs-head">
       <h3 v-cut-title class="rs-title kx-cut">{{ title }}</h3>
@@ -177,7 +184,8 @@ onBeforeUnmount(() => {
       <span v-if="time && !foldable" class="rs-time">{{ time }}</span>
     </header>
 
-    <div v-if="loadError || state" class="rs-main">
+    <div v-if="gone || loadError || state" class="rs-main">
+      <p v-if="gone" class="rs-quiet">{{ RUN_GONE_TEXT }}</p>
       <p v-if="loadError" class="rs-sentence" role="alert">{{ loadError }}</p>
       <template v-if="failure">
         <p v-if="failure.step && !single" v-cut-title class="rs-at kx-cut">Failed at <b>{{ failure.step }}</b></p>

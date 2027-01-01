@@ -11,6 +11,7 @@ local automation_db = require("automation_db")
 local drive = require("drive")
 local command = require("command")
 local round_abandon = require("round_abandon")
+local round_history = require("round_history")
 local retention_pin = require("retention_pin")
 local core_db = require("core_db")
 local slot_purge = require("slot_purge")
@@ -32,6 +33,7 @@ local function internal(message: string, cause: any): error
 end
 
 local function fenced(id: string): (Map?, error?)
+    local history_retention = round_history.retention()
     return automation_db.in_tx(function(tx: any): (any?, error?)
         local pending, pending_err = command.pending(tx, id)
         if pending_err then return nil, pending_err end
@@ -83,7 +85,7 @@ local function fenced(id: string): (Map?, error?)
         for i = 1, math.min(#unfenced, 100) do keys[#keys + 1] = tostring(unfenced[i].drive_key) end
         local _, drive_lock_err = drive.lock_tx(tx, id, keys)
         if drive_lock_err then return nil, drive_lock_err end
-        local drive_fence_err = round_abandon.fence_for_command_tx(tx, id, keys, request_id, generation)
+        local drive_fence_err = round_abandon.fence_for_command_tx(tx, id, keys, request_id, generation, history_retention)
         if drive_fence_err then return nil, drive_fence_err end
         local one, more_key, drive_err = drive.list(tx, id, { limit = 1 })
         if drive_err then return nil, drive_err end

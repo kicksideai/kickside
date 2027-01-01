@@ -4,6 +4,7 @@ local uuid = require("uuid")
 local controls = require("controls")
 local command = require("command")
 local drive = require("drive")
+local runtime_policy = require("runtime_policy")
 local cf = require("control_fixture")
 local canonical = require("canonical_json")
 local execution_identity = require("execution_identity")
@@ -163,7 +164,7 @@ local function define_tests()
                 execute_pending = function() return {state = "pending"}, nil end}
             local engine: Map = {}
             controls.attach(engine, {component = cf.component_stub({sets = {}, access = {}}, {[id] = 15}),
-                security = cf.actor_frame("operator"), command = command, drive = drive,
+                security = cf.actor_frame("operator"), command = command, drive = drive, policy = runtime_policy,
                 canonical_json = canonical, execution_identity = {capture_workload = function() return captured, nil end}}, shared)
             local result, err = engine.control(id, {control = "resync", request_id = "capture",
                 operator_identity = {principal = {id = "forged"}}})

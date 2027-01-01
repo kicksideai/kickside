@@ -20,6 +20,7 @@ interface CanvasPublishingOptions {
   publishIssues: Ref<Map<string, string>>
   rebuild: () => void
   select: (kind: 'node', id: string) => void
+  saved: () => Promise<boolean>
   published?: (version: number) => void
 }
 
@@ -59,9 +60,14 @@ export function useCanvasPublishing(options: CanvasPublishingOptions) {
   async function doPublish() {
     historyOpen.value = false
     publishBusy.value = true
-    error.value = ''
     notice.value = ''
     try {
+      if (!await options.saved()) {
+        // A failed save shows its own reason until a person closes it.
+        error.value ||= 'Your last change couldn’t be saved, so nothing was published. Reload the page and try again.'
+        return
+      }
+      error.value = ''
       const result = await publishWorkflow(workflowId)
       if (publishIssues.value.size) { publishIssues.value = new Map(); rebuild() }
       if (result.version) publishedVersion.value = Math.max(publishedVersion.value, result.version)

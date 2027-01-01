@@ -251,8 +251,8 @@ describe('workflow api client', () => {
     get.mockResolvedValueOnce({ data: { success: true, diff: { from_version: 1, to_version: 2, interface: { changes: [{ field: 'input.topic', type: 'required_added' }] }, graph: { nodes: { added: [{ id: 'n2', after: { title: 'New node' } }], removed: [], changed: [] }, edges: { added: [], removed: [], changed: [] } } } } })
     await expect(getWorkflowVersionDiff('wf-3', 1, 2)).resolves.toMatchObject({ from_version: 1, to_version: 2, graph: { nodes: { added: [{ id: 'n2' }] } } })
     expect(get).toHaveBeenLastCalledWith('/api/v1/workflows/wf-3/versions/diff?from_version=1&to_version=2')
-    post.mockResolvedValueOnce({ data: { success: true, flow: { flow_id: 'wf-restored', status: 'draft', published: false, restored_from: { flow_id: 'wf-3', version: 2 } } } })
-    await expect(restoreWorkflowVersion('wf-3', 2)).resolves.toBe('wf-restored')
+    post.mockResolvedValueOnce({ data: { success: true, flow: { flow_id: 'wf-restored', title: 'Dispatch (restored v2)', status: 'draft', published: false, restored_from: { flow_id: 'wf-3', version: 2 } } } })
+    await expect(restoreWorkflowVersion('wf-3', 2)).resolves.toEqual({ id: 'wf-restored', title: 'Dispatch (restored v2)' })
     expect(post).toHaveBeenLastCalledWith('/api/v1/workflows/wf-3/versions/2/restore', {})
   })
 

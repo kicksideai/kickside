@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 -->
 <script setup lang="ts">
-import { computed, markRaw, nextTick, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, provide, proxyRefs, ref, shallowRef, watch } from 'vue'
 import { host } from '@wippy-fe/proxy'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -23,7 +23,7 @@ import { idleRunState, type RunState } from '../runs/run-overlay'
 import { humanTitle } from '../domain/labels'
 import type { CatalogItem } from '../catalog/catalog'
 import * as C from '../api/commands'
-import { applyCommands, getRun, getRunNodeData, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
+import { applyCommands, getRunNodeData, getState, humanError, listWorkflows, redo, undo, type RunNodeHeader, type RunRow } from '../api/api'
 import { buildNodeInspection } from '../runs/run-detail'
 import { useCanvasConnect } from './canvas-connect'
 import { useCanvasPlacement } from './canvas-placement'
@@ -54,7 +54,7 @@ import type { NodePortEdgeSummary } from '../panels/NodeConfigPanel.vue'
 import WorkflowCanvasView from './WorkflowCanvasView.vue'
 
 const props = defineProps<{ workflowId: string; workflowTitle?: string; workflowFolder?: string; runId?: string }>()
-const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
+const emit = defineEmits<{ (e: 'back'): void; (e: 'open-workflow', id: string, title: string): void; (e: 'published', reference: {kind: 'flow'; id: string; version: number}): void }>()
 
 const fetchedTitle = ref('')
 const fetchedFolder = ref('')
@@ -305,6 +305,7 @@ const {
   publishIssues,
   rebuild,
   select,
+  saved: () => saveEdits.saved(),
   published: (version) => emit('published', {kind: 'flow', id: props.workflowId, version}),
 })
 
@@ -567,6 +568,8 @@ let refitDue = false
 let journal: WorkflowEditJournal | null = null
 let writerKey = ''
 const documentReady = ref(false)
+let closed = false
+onBeforeUnmount(() => { closed = true })
 
 async function readDocument() {
   try {
@@ -580,6 +583,7 @@ async function readDocument() {
       journal = new WorkflowEditJournal(owner, props.workflowId, localStorage)
     }
     const state = await getState(props.workflowId)
+    if (closed) return
     engine.reset(state)
     if (!documentReady.value) {
       const pending = journal.read(engine.doc)
@@ -785,7 +789,7 @@ const {
   runsOpen, runRows, runsLoading, runsError,
   simOpen, simBusy, simInput, simInputKey, simError, simInputValid,
   startInputSchema, startHasFields, canRunSimulate,
-  stopRun, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
+  stopRun, runGone, seedLatestRun, toggleRuns: toggleRunsPanel, viewRun, openRun, openSim: openRunDialog, closeSim, rerunSameInput, onSimInput, onSimValid, runSimulate,
 } = useCanvasRun({
   engine, workflowId: props.workflowId, rev, runState, viewingRun, viewingNodeHeaders, rebuild, clearSelection, error, panelOpen, historyOpen,
 })
@@ -942,6 +946,7 @@ let dismissCanvasMenus: () => boolean = () => false
 const { rootEl, spacePanning, onKeyDown, focusPaletteSearch } = useCanvasKeyboard({
   deleteSelection, runHistory, paletteOpen, hasSelection, clearSelection,
   dismissOpenMenu: () => dismissCanvasMenus(),
+  leaveInspectorLevel: () => leaveInspectorLevel(),
   copySelection: () => copySelection(),
   pasteSelection: () => { void pasteSelection() },
   duplicateSelection: () => { void duplicateSelection() },
@@ -1007,12 +1012,12 @@ function nodeMenuDelete() {
 }
 
 const responsiveRails = useResponsiveRails({
-  rootEl, panelOpen, paletteOpen, hasSelection, viewingRun,
+  rootEl, panelOpen, paletteOpen, hasSelection, viewingRun, clearSelection,
   reframe: () => {
     try { fitView(canvasFitOptions(180)) } catch { /* inert before VueFlow mounts */ }
   },
 })
-const { narrow: narrowEditor, inspectorVisible, togglePalette, openInspector, closeInspector } = responsiveRails
+const { narrow: narrowEditor, inspectorVisible, togglePalette, openInspector, closeInspector, leaveInspectorLevel } = responsiveRails
 prepareCanvasAction = responsiveRails.prepareCanvasAction
 
 function showSuggestedNode(kind: string) {
@@ -1024,16 +1029,11 @@ function showSuggestedNode(kind: string) {
 
 // A route that names a run (Open run in a chat) shows that run once the canvas has loaded.
 let shownRunId = ''
-watch(loading, async (busy) => {
+watch(loading, (busy) => {
   const runId = props.runId || ''
   if (busy || !runId || runId === shownRunId || error.value) return
   shownRunId = runId
-  try {
-    const { run } = await getRun(props.workflowId, runId)
-    void viewRun(run)
-  } catch (e) {
-    error.value = humanError(e, 'Couldn’t load this run.')
-  }
+  void openRun(runId)
 })
 
 useWorkflowCanvasRealtime({
@@ -1050,7 +1050,7 @@ useWorkflowCanvasRealtime({
 const viewModel = proxyRefs({
   rootEl, canvasEl, shareHost,
   workflowTitle, workflowFolder, hasDraftChanges: fetchedDraftChanges,
-  runState, viewingRun, onKeyDown,
+  runState, viewingRun, runGone, onKeyDown,
   paletteOpen, countLabel, canUndo, canRedo, layoutDir, runsOpen, simBusy,
   publishedVersion, exportBusy, historyOpen, publishBusy, publishedRunOpen, openPublishedRun, closePublishedRun,
   togglePalette, runHistory, fit, runAutoLayout, toggleDir, openConnections,
@@ -1074,7 +1074,7 @@ const viewModel = proxyRefs({
   measureAuto, openAutoMapped, dismissAutoMapped, pendingEdge, pendingAnchor,
   availableSteps, pendingOverlaySize, measurePending, acceptPending, showSuggestedNode,
   openPendingMapper, dismissPending, loading, documentReady, panelOpen, hasSelection, openInspector,
-  narrowEditor, inspectorVisible, closeInspector, selectedNode, selectedRunStatus, selectedRunAnswerRoute,
+  narrowEditor, inspectorVisible, closeInspector, leaveInspectorLevel, selectedNode, selectedRunStatus, selectedRunAnswerRoute,
   viewingNodeHeaders, clearSelection, rerunSameInput, focusNode, selectedEdge, selectedNote,
   selectedEdgeUpstream, selectedEdgeDownstream, selectedEdgeSourceTitle, selectedEdgeTargetTitle,
   selectedNodeUpstream, selectedCombineConflict, updateNode, removeSelectedNode,
@@ -1093,6 +1093,6 @@ const viewModel = proxyRefs({
     :workflow-id="props.workflowId"
     :model="viewModel"
     @back="leaveCanvas(() => emit('back'))"
-    @open-workflow="(id) => leaveCanvas(() => emit('open-workflow', id))"
+    @open-workflow="(id, title) => leaveCanvas(() => emit('open-workflow', id, title))"
   />
 </template>

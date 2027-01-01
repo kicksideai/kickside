@@ -7,6 +7,7 @@
 -- their real source files; the tests drive them with request bodies only.
 local test = require("test")
 local json = require("json")
+local sql = require("sql")
 local fake_http = require("fake_http")
 local save_handler = require("save_handler")
 local admin_handler = require("admin_handler")
@@ -122,6 +123,14 @@ local function scenario(names: { string }, fn: () -> ()): ()
         models_repo.delete_card(name)
     end
     if not ok then error(err, 0) end
+end
+
+local function stored_options(name: string): string
+    local db = assert(sql.get("app:db"))
+    local rows, err = db:query("SELECT options_json FROM kickside_model_cards WHERE name = $1", { name })
+    db:release()
+    test.is_nil(err)
+    return tostring(assert(rows)[1].options_json)
 end
 
 local function define_tests()
@@ -378,6 +387,147 @@ local function define_tests()
                 models_repo.delete_profile("ckc-profile-link")
                 if not ok then error(err, 0) end
             end)
+        end)
+
+        test.it("returns a declared card to its declared provider when a save empties the profile", function()
+            scenario({ "ckc-omit" }, function()
+                local profile = assert(models_repo.create_profile({ id = "ckc-detach", name = "Detach",
+                    provider_id = PROFILE_PROVIDER, base_url = "http://localhost:11434/v1" }))
+                save({ name = "ckc-omit", provider_profile_id = profile.id })
+                local linked = list_row("ckc-omit")
+                save({ name = "ckc-omit", title = "Renamed" })
+                local kept = list_row("ckc-omit")
+                save({ name = "ckc-omit", provider_profile_id = "" })
+                local detached = list_row("ckc-omit")
+                local _, delete_err = models_repo.delete_profile(profile.id)
+                test.is_nil(delete_err)
+                test.eq(linked.provider_id, PROFILE_PROVIDER)
+                test.eq(kept.provider_profile_id, profile.id, "a save that omits the profile keeps it")
+                test.is_nil(detached.provider_profile_id)
+                test.eq(detached.provider_id, REGISTRY_PROVIDER)
+                test.eq(detached.options.registry_only, "keep")
+            end)
+        end)
+
+        test.it("keeps the saved provider of a declared card that has no profile to empty", function()
+            scenario({ "ckc-omit" }, function()
+                save({ name = "ckc-omit", provider_id = "wippy.llm.openai:provider" })
+                save({ name = "ckc-omit", title = "Renamed", provider_profile_id = "" })
+                test.eq(list_row("ckc-omit").provider_id, "wippy.llm.openai:provider")
+            end)
+        end)
+
+        test.it("keeps the provider of a saved card when a save empties the profile", function()
+            scenario({ "ckc-manual" }, function()
+                local profile = assert(models_repo.create_profile({ id = "ckc-detach", name = "Detach",
+                    provider_id = "wippy.llm.openai:provider", api_key = "typed-secret" }))
+                save({ name = "ckc-manual", provider_model = "manual-model", provider_profile_id = profile.id })
+                save({ name = "ckc-manual", provider_profile_id = "" })
+                local detached = list_row("ckc-manual")
+                local _, delete_err = models_repo.delete_profile(profile.id)
+                test.is_nil(delete_err)
+                test.is_nil(detached.provider_profile_id)
+                test.eq(detached.provider_id, "wippy.llm.openai:provider")
+                test.not_nil(list_row("ckc-manual"), "the card no longer belongs to the profile")
+            end)
+        end)
+
+        test.it("refuses a provider profile that does not exist and stores nothing", function()
+            scenario({ "ckc-manual" }, function()
+                local message = "card ckc-manual: provider profile ckc-absent does not exist"
+                fake_http.prepare(json.encode({ name = "ckc-manual", provider_profile_id = "ckc-absent" }))
+                save_handler.handler()
+                test.eq(fake_http.status(), 400)
+                test.eq(fake_http.payload().error, message)
+                local saved, err = models_repo.upsert_card({ name = "ckc-manual", provider_profile_id = "ckc-absent" })
+                test.is_nil(saved)
+                test.is_true(errors.is(err, errors.NOT_FOUND), tostring(err))
+                test.is_nil(list_row("ckc-manual"))
+            end)
+        end)
+
+        test.it("saves a card whose profile is gone when the save names the same profile", function()
+            scenario({ "ckc-manual" }, function()
+                local db = assert(sql.get("app:db"))
+                local _, seed_err = db:execute([[
+                    INSERT INTO kickside_model_cards
+                        (name, title, provider_id, provider_profile_id, provider_model, enabled, created_at, updated_at)
+                    VALUES ('ckc-manual', 'Old', $1, 'ckc-gone', 'manual-model', 1, 1, 1)
+                ]], { PROFILE_PROVIDER })
+                db:release()
+                test.is_nil(seed_err)
+                test.is_nil(select(2, models_repo.reload()))
+                save({ name = "ckc-manual", title = "New", provider_profile_id = "ckc-gone" })
+                local row = list_row("ckc-manual")
+                test.eq(row.title, "New")
+                test.eq(row.provider_profile_id, "ckc-gone")
+            end)
+        end)
+
+        test.it("answers empty objects as objects, for a new card and for one stored with empty lists", function()
+            scenario({ "ckc-manual" }, function()
+                local answers = { save('{"name":"ckc-manual","options":{},"pricing":{},"metadata":{}}') }
+                local db = assert(sql.get("app:db"))
+                local _, seed_err = db:execute([[
+                    INSERT INTO kickside_model_cards
+                        (name, title, provider_id, provider_model, capabilities_json, capability_ownership_json,
+                         pricing_json, options_json, metadata_json, enabled, created_at, updated_at)
+                    VALUES ('ckc-stored', 'Stored', $1, 'stored-model', '["generate"]',
+                        '{"inferred":["generate"],"overrides":[]}', '[]', '[]', '[]', 1, 1, 1)
+                ]], { PROFILE_PROVIDER })
+                db:release()
+                test.is_nil(seed_err)
+                answers[#answers + 1] = list_row("ckc-manual")
+                local stored = list_row("ckc-stored")
+                answers[#answers + 1] = stored
+                for _, card in ipairs(assert(models_repo.export()).cards) do
+                    if card.name == "ckc-stored" then answers[#answers + 1] = card end
+                end
+                local _, delete_err = models_repo.delete_card("ckc-stored")
+                test.is_nil(delete_err)
+                test.eq(#answers, 4)
+                for index, card in ipairs(answers) do
+                    for _, field in ipairs({ "options", "pricing", "metadata" }) do
+                        test.eq(json.encode(card[field]), "{}", field .. " of answer " .. index)
+                    end
+                    if card.routes then test.eq(json.encode(card.routes[1].options), "{}", "route of answer " .. index) end
+                end
+                test.eq(json.encode(stored.capability_ownership.overrides), "{}")
+            end)
+        end)
+
+        test.it("stores the options that a save adds to a card without options", function()
+            scenario({ "ckc-manual" }, function()
+                save('{"name":"ckc-manual","options":{}}')
+                test.eq(stored_options("ckc-manual"), "[]", "the stored form of empty options stays")
+                save('{"name":"ckc-manual","options":{"reasoning_model_request":true,"thinking_effort":"high","temperature":0.5}}')
+                local stored = stored_options("ckc-manual")
+                local options = json.decode(stored)
+                test.eq(options.reasoning_model_request, true)
+                test.eq(options.thinking_effort, "high")
+                test.eq(options.temperature, 0.5)
+            end)
+        end)
+
+        test.it("keeps empty objects and empty lists inside the options apart", function()
+            scenario({ "ckc-manual" }, function()
+                local nested = '{"nested":{"list":[],"object":{}}}'
+                local answer = save('{"name":"ckc-manual","options":' .. nested .. '}')
+                local stored = stored_options("ckc-manual")
+                for _, options in ipairs({ answer.options, json.decode(stored),
+                    resolved("ckc-manual").providers[1].options }) do
+                    test.eq(json.encode(options.nested.object), "{}")
+                    test.eq(json.encode(options.nested.list), "[]")
+                end
+            end)
+        end)
+
+        test.it("answers the empty configuration of a profile as an object", function()
+            local profile = assert(models_repo.create_profile({ id = "ckc-empty", name = "Empty",
+                provider_id = "wippy.llm.openai:provider", api_key = "typed-secret" }))
+            local _, delete_err = models_repo.delete_profile(profile.id)
+            test.is_nil(delete_err)
+            test.eq(json.encode(profile.config), "{}")
         end)
 
         test.it("scrubs sensitive keys that a save typed into the options", function()

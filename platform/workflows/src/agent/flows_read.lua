@@ -526,7 +526,9 @@ end
 local function do_run_state(args: Map): (Map?, error?)
     if type(args.run_id) ~= "string" or args.run_id == "" then return tool_result.fail(errors.INVALID, "run_id is required") end
     local state, err = run_state.read_run(args.run_id)
-    if err and errors.is(err, errors.NOT_FOUND) then return tool_result.fail(errors.NOT_FOUND, "run not found") end
+    if err and errors.is(err, errors.NOT_FOUND) then
+        return tool_result.fail(errors.NOT_FOUND, run_state.GONE)
+    end
     if err or not state then return nil, err end
     return { success = true, run_state = run_state.text(state :: Map) }, nil
 end

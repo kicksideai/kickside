@@ -83,7 +83,7 @@ entries:
     kind: ns.requirement
     meta:
       value_kind: function.lua
-      description: Fences delegated group authority while retaining live sessions.
+      description: Removes the memberships of a deleted custom role.
     default: kickside.users.persist:delegation_fencer
     targets:
       - entry: kickside.security:composition_config

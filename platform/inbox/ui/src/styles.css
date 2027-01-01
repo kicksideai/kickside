@@ -464,7 +464,6 @@ wippy-loading, wippy-error { height: 100%; }
 /* Sizing is .kx-tag-sm; the priority and status strings arrive lowercase. */
 .kx-pill { text-transform: capitalize; }
 .kx-detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 24px 0; }
-.kx-wc-wrap { min-height: 100%; }
 .kx-wc-loading {
   display: inline-flex;
   align-items: center;
