@@ -208,15 +208,9 @@ local function artifacts_handler(): (any?, error?)
     local limit = clamp_int(req:query("limit"), DEFAULT_PARTS_LIMIT, 1, MAX_PARTS_LIMIT)
     local offset = clamp_int(req:query("offset"), 0, 0, 1000000000)
 
-    local total, count_err = artifact_parts_repo.count_artifact_parts(upload.uuid)
-    if count_err then
-        write_error(res, count_err, "Failed to count artifacts")
-        return
-    end
-
-    local parts, parts_err = artifact_parts_repo.list_artifact_parts(upload.uuid, limit, offset)
+    local parts, parts_err, total = artifact_parts_repo.list_artifact_parts(upload.uuid, limit, offset)
     if parts_err then
-        write_error(res, parts_err, "Failed to list artifacts")
+        write_error(res, parts_err, "Failed to count artifacts")
         return
     end
 

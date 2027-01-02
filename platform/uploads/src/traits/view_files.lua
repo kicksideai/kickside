@@ -45,9 +45,7 @@ end
 local function list_image_artifacts(upload_id: string, args: any): (any?, integer?, ArtifactError?)
     local limit = clamp_int(args.artifact_limit, DEFAULT_ARTIFACT_LIST_LIMIT, 1, MAX_ARTIFACT_LIST_LIMIT)
     local offset = clamp_int(args.artifact_offset, 0, 0, 1000000000)
-    local total, count_err = artifact_parts_repo.count_artifact_parts(upload_id, { images_only = true })
-    if count_err then return nil, nil, count_err end
-    local artifacts, list_err = artifact_parts_repo.list_artifact_parts(upload_id, limit, offset, { images_only = true })
+    local artifacts, list_err, total = artifact_parts_repo.list_artifact_parts(upload_id, limit, offset, { images_only = true })
     if list_err then return nil, nil, list_err end
 
     local images = {}
