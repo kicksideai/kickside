@@ -411,10 +411,10 @@ entries:
           delete: kickside.automation:noop_delete
 
   - name: dep.kickside.automation
-    version: '>=0.2.37'
+    version: '>=0.2.75'
     kind: ns.dependency
     meta:
-      comment: The Automation source catalog exposes source scope narrowing declarations.
+      comment: The Automation source catalog exposes source scope narrowing declarations, and a sync can turn the cleanup of deleted items off once its source offers no key listing.
     component: kickside/automation
 
   - name: dep.kickside.component
