@@ -1,5 +1,5 @@
 -- GET /api/v1/workflows — the current user's accessible workflow components.
--- `published=true` is the only picker filter.
+-- `published=true` is the only picker filter; `id` reads one workflow.
 
 local http = require("http")
 local http_params = require("http_params")
@@ -52,11 +52,13 @@ local function handler()
     if offset_err then http_params.bad_request(res, offset_err:message(), offset_err); return end
     local fields, fields_err = requested_fields(req:query("fields"))
     if fields_err then http_params.bad_request(res, fields_err); return end
+    local id = req:query("id")
     local group_id = req:query("group_id")
     local has_fields = next(fields :: Map) ~= nil
     local rows, err, next_offset = repo.list({
         limit = limit,
         offset = offset,
+        id = type(id) == "string" and id ~= "" and id or nil,
         published_only = req:query("published") == "true",
         group_id = type(group_id) == "string" and group_id ~= "" and group_id or nil,
         include_interface = not has_fields or (fields :: Map).interface == true,

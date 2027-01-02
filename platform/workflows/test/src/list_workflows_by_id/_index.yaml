@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+  - name: list_workflows_by_id_request
+    kind: library.lua
+    source: file://request.lua
+
+  - name: list_workflows_by_id_security
+    kind: library.lua
+    source: file://security.lua
+
+  - name: list_workflows_by_id_subject
+    kind: library.lua
+    source: file://list_workflows.lua
+    imports:
+      http: app:list_workflows_by_id_request
+      security: app:list_workflows_by_id_security
+      http_params: kickside.contract:http_params
+      http_errors: kickside.contract:http_errors
+      workflow_repo: app:flows_read_catalog_repo_spy
+
+  - name: list_workflows_by_id_test
+    kind: function.lua
+    meta: { type: test, suite: workflows }
+    source: file://test.lua
+    method: run
+    imports:
+      test: wippy.test:test
+      request: app:list_workflows_by_id_request
+      fixture: app:flows_read_catalog_fixture
+      list_workflows: app:list_workflows_by_id_subject
