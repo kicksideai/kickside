@@ -114,6 +114,12 @@ local function drive_source(automation_id: string, drive_key: string): (Map?, er
     return row, nil
 end
 
+-- purge(automation_id, drive_key) removes the drive's slot with its run
+-- history. A running lease or a further history page is a retryable conflict.
+function slot.purge(automation_id: string, drive_key: string): (integer?, error?)
+    return slot_purge.purge_slot({ namespace = slot.NAMESPACE, scope = automation_id, key = drive_key })
+end
+
 -- provision(automation_id, drive_key) -> the slot's job id, enqueued and
 -- recorded on the drive, with the dispatcher's maintenance slot ensured. A
 -- drive without a source gets no slot (nil, nil) and its recorded slot job is
@@ -139,7 +145,7 @@ function slot.provision(automation_id: string, drive_key: string): (string?, err
     local record_err = slot.record(automation_id, drive_key, job_id)
     if record_err then
         if not errors.is(record_err, errors.CONFLICT) then return nil, record_err end
-        local _, purge_err = slot_purge.purge_slot({ namespace = slot.NAMESPACE, scope = automation_id, key = drive_key })
+        local _, purge_err = slot.purge(automation_id, drive_key)
         if purge_err then
             return nil, internal("slot recording failed and its unrecorded job could not be reclaimed",
                 tostring(record_err) .. "; " .. tostring(purge_err))

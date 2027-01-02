@@ -7,11 +7,12 @@ import { buildSyncInput, type SinkRow, type SourceRow, type SyncInput, type Sync
 // The Data Sync pipeline form state shared by the create view and the manage
 // view: Source (the embedded trigger editor's spec), Transform, Destination and
 // the reconciliation opt-in, with the catalog the stages read and the one
-// validation gate. Managed syncs lock the destination selector and reconcile
-// declaration.
+// validation gate. Managed syncs lock the destination selector and the reconcile
+// declaration, which can only be turned off once its source offers no key listing.
 
 const COMPONENT_PICKER_TAG = 'wc-component-picker'
 const SCHEMA_FORM_TAG = 'wc-schema-form'
+export const WITHDRAWN_HINT = 'This connector does not support this cleanup. Turning it off keeps the imported records.'
 export const LOCKED_HINT = 'Locked after install — reinstall the data sync to change it.'
 
 export function useSyncForm(options: { managed: boolean }) {
@@ -21,6 +22,8 @@ export function useSyncForm(options: { managed: boolean }) {
   const sinkConfig = ref<Record<string, unknown>>({})
   const sinkInputSchema = ref<unknown>()
   const reconcileEnabled = ref(false)
+  // The source a managed sync reconciles by its installed declaration, or ''.
+  const reconciledSource = ref('')
   // A new sync starts running; a managed one keeps its live state.
   const enabled = ref(true)
 
@@ -57,11 +60,10 @@ export function useSyncForm(options: { managed: boolean }) {
   const selectedSource = computed(() => sourceRows.value[0] || null)
   const selectedSink = computed(() => sinks.value.find(s => s.id === sinkId.value) || null)
 
-  // A source switch resets the reconcile choice while creating, because the
-  // capability belongs to the selected source.
+  // A source switch resets the reconcile choice, because the capability belongs
+  // to the selected source: off while creating, as installed on a managed sync.
   function onSourceChange() {
-    if (managed) return
-    reconcileEnabled.value = false
+    reconcileEnabled.value = reconciledSource.value !== ''
   }
   function onSinkChange() {
     sinkConfig.value = {}
@@ -121,6 +123,13 @@ export function useSyncForm(options: { managed: boolean }) {
     const ops = selectedSink.value.operations || {}
     return !!ops.delete
   })
+
+  // The installed source is in the catalog as a collection and declares no key
+  // listing, so the managed sync can turn its reconciliation off.
+  const reconcileWithdrawn = computed(() => reconciledSource.value !== ''
+    && sourceBinding.value === reconciledSource.value
+    && sourceRows.value.some(r => r.surface === 'collection')
+    && !sourceReconcile.value)
 
   const sinkItems = computed<PickerItem[]>(() => sinks.value.map(s => ({
     id: s.id, title: s.title || s.name || s.id, icon: s.icon || 'tabler:database',
@@ -263,6 +272,7 @@ export function useSyncForm(options: { managed: boolean }) {
     sinkId.value = stored.sink_port
     sinkConfig.value = stored.sink_config
     reconcileEnabled.value = stored.reconcile != null
+    reconciledSource.value = stored.reconcile != null && typeof stored.trigger.source === 'string' ? stored.trigger.source : ''
     enabled.value = stored.enabled
   }
 
@@ -285,7 +295,7 @@ export function useSyncForm(options: { managed: boolean }) {
     managed,
     sourceContext,
     title, sinkId, sinkConfig, reconcileEnabled, triggerSeed, transform,
-    sources, sinks, selectedSource, selectedSink, supportsReconcile,
+    sources, sinks, selectedSource, selectedSink, supportsReconcile, reconciledSource, reconcileWithdrawn,
     sinkItems, sinkPickerMeta, sinkConfigTag, sinkConfigSchema, sinkOptionsSchema, sinkHasOptions, sinkEditorsSchema,
     transformDetected, canAssist, assistSourceSchema, assistSinkSchema, assistInputShape, assistHint, assistValue,
     validationError, assistSamples, sampleError,

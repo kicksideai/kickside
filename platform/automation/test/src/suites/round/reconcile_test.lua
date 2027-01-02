@@ -9,6 +9,7 @@
 
 local test = require("test")
 local json = require("json")
+local registry = require("registry")
 local drive = require("drive")
 local h = require("round_harness")
 local round_write = require("round_write")
@@ -288,6 +289,127 @@ local function define_tests()
                 test.eq(#receipts_left, 1, "the other document of the same sweep goes")
                 test.eq(receipts_left[1].item_key, "changed-document")
             end
+        end)
+
+        local function change_registry(change: (any) -> ()): ()
+            local changes = assert(registry.snapshot()):changes()
+            change(changes)
+            assert(changes:apply())
+        end
+
+        -- withdraw_keys drops the key listing the fixture port declares.
+        local function withdraw_keys(): ()
+            local entry = assert(registry.get(RECORDS)) :: any
+            entry.data.reconcile = nil
+            change_registry(function(changes: any): () changes:update(entry) end)
+        end
+
+        test.describe("when the source withdraws its key listing", function()
+            local port: any = nil
+            local owner_env: Map = {}
+            local owner = ""
+
+            test.before_each(function()
+                port = assert(registry.get(RECORDS)) :: any
+                owner_env = h.setup("round_reconcile_withdrawn")
+                owner = owner_env.automation_id
+                h.exec([[INSERT INTO kickside_automation_receipt
+                    (owner_id,source_port,item_key,map_slot,identity_key,dest_ref_json,updated_at)
+                    VALUES ($1,$2,'imported','','imported',$3,$4)]], { owner, RECORDS, json.encode({ id = owner }), PAST })
+                new_drive({ automation_id = owner, drive_key = "reconcile", source_kind = "reconcile",
+                    applied = { sink_port = STORE }, action = { source_ref = RECORDS,
+                        config = { items = {} }, pull_keys = "kickside.automation.round.fixture:record_keys" } })
+                set_drive(owner, "reconcile", "reconcile_next_at = $1", { PAST })
+            end)
+
+            local function restore_port(): ()
+                local installed = registry.get(RECORDS)
+                change_registry(function(changes: any): ()
+                    if installed then changes:update(port) else changes:create(port) end
+                end)
+            end
+
+            test.after_each(restore_port)
+
+            local function sends(): integer
+                return #h.query("SELECT id FROM round_fixture_log WHERE drive_key='sink' AND detail_json LIKE $1", { '%"' .. owner .. '"%' })
+            end
+
+            local function receipt_count(): integer
+                return #h.query("SELECT item_key FROM kickside_automation_receipt WHERE owner_id=$1", { owner })
+            end
+
+            local function expect_parked(): ()
+                local _, err = owner_env.run(owner, "reconcile")
+                test.is_nil(err, tostring(err))
+                local d = read_drive(owner, "reconcile")
+                test.eq(d.phase, drive.PHASE.BLOCKED_DECLARATION)
+                test.contains(tostring(json.decode(d.last_error_json).message), "no longer offers")
+                test.is_nil(d.next_run_at)
+                test.eq(receipt_count(), 1)
+                test.eq(sends(), 0)
+            end
+
+            test.it("parks the cleanup without listing keys and resumes it once the listing is back", function()
+                withdraw_keys()
+                expect_parked()
+                test.is_nil(read_drive(owner, "reconcile").reconcile_pass_id)
+
+                restore_port()
+                set_drive(owner, "reconcile", "phase = $1", { drive.PHASE.ACTIVE })
+                for _ = 1, 2 do
+                    local _, err = owner_env.run(owner, "reconcile")
+                    test.is_nil(err, tostring(err))
+                end
+                test.eq(sends(), 1)
+                test.eq(receipt_count(), 0)
+            end)
+
+            test.it("retries while the source is not installed", function()
+                change_registry(function(changes: any): () changes:delete(RECORDS) end)
+                local _, err = owner_env.run(owner, "reconcile")
+                test.is_nil(err, tostring(err))
+                local d = read_drive(owner, "reconcile")
+                test.eq(d.phase, drive.PHASE.DEGRADED)
+                test.not_nil(d.next_run_at)
+                test.eq(sends(), 0)
+                test.eq(receipt_count(), 1)
+            end)
+
+            test.it("holds a sweep that is ready to delete", function()
+                local _, err = owner_env.run(owner, "reconcile")
+                test.is_nil(err, tostring(err))
+                test.is_true(read_drive(owner, "reconcile").sweep_pending)
+                withdraw_keys()
+                expect_parked()
+                test.is_true(read_drive(owner, "reconcile").sweep_pending)
+            end)
+
+            test.it("keeps a waiting and an uncertain delete as they are and sends the waiting one once the listing is back", function()
+                for state, key in pairs({ waiting = "imported", uncertain = "imported-uncertain" }) do
+                    local item = { op = "delete", item_key = key, dedup_key = key, payload = {} }
+                    local identity = round_write.keys({ automation_id = owner, drive_key = "reconcile", source_port = RECORDS,
+                        delivery_revision = 1 }, item).idempotency_key
+                    h.exec("INSERT INTO kickside_trigger_item_ledger (owner_id,source_port,item_key,dedup_key,identity_key,"
+                        .. "envelope_json,state,first_failed_at,last_failed_at,created_at,updated_at)"
+                        .. " VALUES ($1,$2,$3,$3,$4,$5,$6,$7,$7,$7,$7)",
+                        { owner, "reconcile:" .. RECORDS, key, identity, json.encode(item), state, PAST })
+                end
+                local function held(): string
+                    return json.encode(h.query("SELECT item_key, state, attempts, envelope_json FROM kickside_trigger_item_ledger"
+                        .. " WHERE owner_id=$1 ORDER BY item_key", { owner })) :: string
+                end
+                local before = held()
+                withdraw_keys()
+                expect_parked()
+                test.eq(held(), before)
+
+                restore_port()
+                set_drive(owner, "reconcile", "phase = $1", { drive.PHASE.ACTIVE })
+                local _, err = owner_env.run(owner, "reconcile")
+                test.is_nil(err, tostring(err))
+                test.eq(sends(), 1)
+            end)
         end)
 
         test.it("installs a kind that declares itself disabled with every drive paused", function()

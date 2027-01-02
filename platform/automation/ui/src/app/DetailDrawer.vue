@@ -13,7 +13,7 @@ import {
   collectMetrics, isFailureStatus, isTerminalStatus, rowMessage, statusPill, statusSeverity, subtitleOf, type Metric,
 } from './row-status'
 import { manageConfigOf, manageLocationOf, manageTagOf } from './custom-view'
-import { driveFacts, driveProblem, driveRunTimes, type DriveStatus } from './drive-status'
+import { driveFacts, driveProblem, driveRunTimes, problemTitle, type DriveStatus } from './drive-status'
 import { host } from '@wippy-fe/proxy'
 import { readDriveStatus } from './read-drive-status'
 import { actionContextFor, buildActionItems, recoverMethod } from './action-model'
@@ -94,6 +94,8 @@ const errorText = computed(() => {
   const t = typeof state.value?.last_error === 'string' ? state.value.last_error.trim() : ''
   return failing.value ? t : ''
 })
+
+const errorTitle = computed(() => props.automation.availability ? 'This automation is unavailable' : problemTitle(drives.value))
 
 const when = computed(() => subtitleOf(props.type?.public_state_schema?.fields, state.value))
 const flow = computed(() => flowSummaryOf(props.automation, when.value))
@@ -287,7 +289,7 @@ onBeforeUnmount(() => {
         <div v-if="errorText" class="kx-errcard" data-testid="drawer-error-card">
           <div class="kx-errcard-head">
             <Icon icon="tabler:alert-circle" aria-hidden="true" />
-            <span>{{ props.automation.availability ? 'This automation is unavailable' : 'This automation is failing' }}</span>
+            <span>{{ errorTitle }}</span>
           </div>
           <p class="kx-errcard-cause">{{ errorText }}</p>
           <Button
@@ -338,7 +340,7 @@ onBeforeUnmount(() => {
         <div v-if="errorText" class="kx-errcard" data-testid="drawer-config-error-card">
           <div class="kx-errcard-head">
             <Icon icon="tabler:alert-circle" aria-hidden="true" />
-            <span>{{ props.automation.availability ? 'This automation is unavailable' : 'This automation is failing' }}</span>
+            <span>{{ errorTitle }}</span>
           </div>
           <p class="kx-errcard-cause">{{ errorText }}</p>
           <Button

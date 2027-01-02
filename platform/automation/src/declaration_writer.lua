@@ -66,7 +66,7 @@ local function check_pins(input: any, refs: { any }, pending: any, receipts: any
         planned[pin.thread_id] = pin
     end
     local main: any = nil
-    if pending.kind == "reconfigure" then
+    if command.RECONFIGURES[tostring(pending.kind)] then
         local db, db_err = sql.get(types.db_id())
         if db_err or not db then return false, pin_unavailable(db_err) end
         local d, d_err = drive.get(db, pending.automation_id, "main")
@@ -141,7 +141,7 @@ local function verify(request: any): (any?, error?)
             or "kickside.automation:declaration_writer_apply")
     local operator_refs: { any } = {}
     for _, ref in ipairs(current_refs) do operator_refs[#operator_refs + 1] = ref end
-    if pending.kind == "reconfigure" then
+    if command.RECONFIGURES[tostring(pending.kind)] then
         operator_refs[#operator_refs + 1] = { kind = "component", id = pending.automation_id, access = "WRITE" }
     end
     -- An owned creation records its parent as owner: the operator's live WRITE
@@ -170,7 +170,7 @@ local function verify(request: any): (any?, error?)
         if not subject_valid then return nil, denied("execution subject lacks a declared resource grant") end
     end
     local previous_declaration: any = {}
-    if pending.kind == "reconfigure" then
+    if command.RECONFIGURES[tostring(pending.kind)] then
         -- Read the live baseline only after both principals' grants are checked.
         -- The writer never returns this private context or trusts a caller copy.
         local context, context_err = component.get_private_context(pending.automation_id)
