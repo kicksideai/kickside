@@ -73,10 +73,11 @@ local function define_tests()
         end)
 
         for _, reader in ipairs({ "card", "state" }) do
-            test.it("reads no document, node or run history for the title of the " .. reader, function()
+            test.it("reads no document, preview, node or run history for the title of the " .. reader, function()
                 test.is_true(#out[reader] > 0)
                 for _, statement in ipairs(out[reader]) do
                     test.is_nil(statement:find("v.document", 1, true), statement)
+                    test.is_nil(statement:find("preview_json", 1, true), statement)
                     test.is_nil(statement:find("run_count", 1, true), statement)
                     test.is_nil(statement:find("workflow_def_nodes", 1, true), statement)
                 end
