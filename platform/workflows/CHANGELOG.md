@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.55](https://github.com/kicksideai/kickside/compare/workflows-v0.2.54...workflows-v0.2.55) (2027-01-02)
+
+
+### Performance Improvements
+
+* read the same data once ([#1714](https://github.com/kicksideai/kickside/issues/1714)) ([d6867e7](https://github.com/kicksideai/kickside/commit/d6867e7313a138b98c903d3c77541e7574e5a0a2))
+
 ## [0.2.54](https://github.com/kicksideai/kickside/compare/workflows-v0.2.53...workflows-v0.2.54) (2027-01-01)
 
 
