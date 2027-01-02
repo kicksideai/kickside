@@ -310,7 +310,7 @@ local function define_tests()
         test.it("keeps the cleanup when the declaration is refused", function()
             hold(SCOPE)
             offer(nil)
-            -- A command behind the component's fence is refused before the writer changes anything.
+            -- The writer refuses a command behind the component's fence before its first write.
             h.exec("UPDATE kickside_component_declaration_fence SET applied_command_generation=1000 WHERE component_id=$1", { id })
             local function stored(): Map
                 return {
@@ -333,14 +333,24 @@ local function define_tests()
             test.eq(#before.slot, 1)
             test.eq(#before.ledger, #OPEN)
 
-            local _, refuse_err = edit({ title = "Refused title" })
-            test.not_nil(refuse_err)
-            test.contains(tostring(refuse_err), "stale or changed declaration command")
-            test.is_nil(pending())
-            local after = stored()
-            for name, rows_before in pairs(before) do
-                test.eq(h.encoded(after[name]), h.encoded(rows_before), name)
+            local function expect_unchanged(): ()
+                local after = stored()
+                for name, rows_before in pairs(before) do
+                    test.eq(h.encoded(after[name]), h.encoded(rows_before), name)
+                end
             end
+
+            local _, stale_err = edit({ title = "Refused title" })
+            test.not_nil(stale_err)
+            test.contains(tostring(stale_err), "stale or changed declaration command")
+            test.eq((pending() :: Map).kind, "reconfigure_without_reconcile")
+            expect_unchanged()
+
+            local _, refuse_err = without_writer().recover_command(id)
+            test.not_nil(refuse_err)
+            test.is_true(errors.is(refuse_err, errors.PERMISSION_DENIED), tostring(refuse_err))
+            test.is_nil(pending())
+            expect_unchanged()
         end)
     end)
 end
