@@ -56,13 +56,20 @@ end
 
 local function validate_update(update_data)
     if type(update_data) ~= "table" or type(update_data.password) ~= "string" then
-        return false, consts.ERROR.MISSING_REQUIRED_FIELD .. "password"
+        return false, consts.new_error(consts.ERROR_CODE.MISSING_REQUIRED_FIELD,
+            { message = consts.ERROR.MISSING_REQUIRED_FIELD .. "password", details = { field = "password" } })
     end
     local pass_valid, pass_err = consts.validate_password(update_data.password)
-    if not pass_valid then return false, pass_err end
+    if not pass_valid then
+        return false, consts.new_error(consts.ERROR_CODE.INVALID_FIELD_VALUE,
+            { message = pass_err, details = { field = "password" } })
+    end
     if update_data.full_name ~= nil then
         local name_valid, name_err = consts.validate_full_name(update_data.full_name)
-        if not name_valid then return false, name_err end
+        if not name_valid then
+            return false, consts.new_error(consts.ERROR_CODE.INVALID_FIELD_VALUE,
+                { message = name_err, details = { field = "full_name" } })
+        end
     end
     return true, nil
 end
