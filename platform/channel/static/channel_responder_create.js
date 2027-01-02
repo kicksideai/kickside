@@ -3,7 +3,7 @@ import { computed as p, watch as Z, defineComponent as xe, ref as a, onMounted a
 import { Icon as G } from "@iconify/vue";
 import { a as we, s as Ce, _ as _e, e as Me } from "./advancedChanges-CQ6eQgE-.js";
 import { loadByTagName as z, api as X, define as Ae } from "@wippy-fe/proxy";
-import { s as Se } from "./styles-Bv1tDmHg.js";
+import { s as Se } from "./styles-B0J33NIs.js";
 function Ne(b) {
   return p(() => {
     const m = b.value;
