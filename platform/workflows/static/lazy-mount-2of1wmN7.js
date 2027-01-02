@@ -11,7 +11,7 @@ import tc from "primevue/skeleton";
 import Ut from "primevue/dialog";
 import { Icon as se } from "@iconify/vue";
 import { p as Iw, a as hr, s as Mw, g as up, h as We, i as Uo, b as cp, c as Lt, F as qt, o as Gr, d as dp, k as qo, e as hi, f as fp, K as dt, r as Tw, C as Ow, j as As, l as Aw, m as nc, n as Rw, B as Dw } from "./node-policy-DPNYAcJ6.js";
-import { n as zn, s as Pl, a as Pw, u as Lw, c as Bw, d as Vw, l as Ll, b as Fw, e as oc, f as pp, g as zw, h as ic, i as rc, t as Hw, j as Bl, k as Yr, m as Vl, o as Uw, p as sc, _ as qw, q as Ww, r as jw, v as Gw, w as Yw, x as Xw, y as Kw, z as Zw, A as hp } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
+import { n as zn, s as Pl, a as Pw, u as Lw, c as Bw, d as Vw, l as Ll, b as Fw, e as oc, f as pp, g as zw, h as ic, i as rc, t as Hw, j as Bl, k as Yr, m as Vl, o as Uw, p as sc, _ as qw, q as Ww, r as jw, v as Gw, w as Yw, x as Xw, y as Kw, z as Zw, A as hp } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-DOIlrCHX.js";
 import { r as Gt, a as vr, b as ao, c as Fl, f as zl, i as Jw, s as Qw, d as ac, e as lc, g as vp, h as gp, p as uc, n as eb, j as Lo, k as Wo, l as gr, m as mp, o as tb, q as nb, t as yp, u as ob, v as cc } from "./run-gone-BgAa8l9C.js";
 import wp from "primevue/iconfield";
 import bp from "primevue/inputicon";
@@ -33,7 +33,7 @@ import vb from "primevue/tablist";
 import gb from "primevue/tabs";
 import { _ as tr } from "./WcMount.vue_vue_type_script_setup_true_lang-CNWT59Oh.js";
 import { e as mb } from "./errMsg-CxKGcp1F.js";
-import { _ as ql, h as eo, A as hc } from "./SchemaEditor.vue_vue_type_script_setup_true_lang-B-J-g8ZG.js";
+import { _ as ql, h as eo, A as hc } from "./SchemaEditor.vue_vue_type_script_setup_true_lang-MtEXuhZ4.js";
 import jo from "primevue/inputnumber";
 import yb from "primevue/panel";
 import wb from "primevue/buttongroup";
@@ -26506,7 +26506,7 @@ const h6 = "What should flow here?", Xf = "e.g. use the first search result’s 
     }
     async function sm() {
       try {
-        const fe = (await Ll()).find((he) => he.id === n.workflowId);
+        const fe = (await Ll({ id: n.workflowId, includeInterfaces: !1 })).find((he) => he.id === n.workflowId);
         if (!fe) return;
         fe.title && (o.value = fe.title), (fe.breadcrumb || fe.parent_name) && (r.value = fe.breadcrumb || fe.parent_name || ""), s.value = fe.has_draft_changes === !0;
       } catch {

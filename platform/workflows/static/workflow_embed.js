@@ -4,7 +4,7 @@ import { s as p } from "./workflow-embed-DQZH47X5.js";
 import { define as a } from "@wippy-fe/proxy";
 const l = [i, r, p].join(`
 `), m = s(
-  () => import("./EmbedWorkflow-CihRbWzk.js").then(({ default: e }) => ({ rootComponent: e, plugins: [n] })),
+  () => import("./EmbedWorkflow-DY8sCYbI.js").then(({ default: e }) => ({ rootComponent: e, plugins: [n] })),
   { surface: "compact", loading: "Loading the Workflow panel…", failed: "Could not load the Workflow panel. Reload the page to try again." }
 ), f = {
   type: "object",
