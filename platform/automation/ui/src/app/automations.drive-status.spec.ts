@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { api } from '@wippy-fe/proxy'
 import Automations from './automations.vue'
-import { drivePill, driveFacts, driveProblem } from './drive-status'
+import { drivePill, driveFacts, driveProblem, problemTitle } from './drive-status'
 
 const g = globalThis as any
 
@@ -76,6 +76,19 @@ describe('drive status wording', () => {
     expect(driveProblem({ drives: [drive({ phase: 'degraded', last_error: { message: 'provider timeout' } })] }))
       .toBe('provider timeout')
     expect(driveProblem({ drives: [drive({})] })).toBe('')
+  })
+
+  it('names a stopped cleanup and its reason only when the main work is not blocked', () => {
+    const cleanup = drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration', last_error: { message: 'No listing.' } })
+    const text = 'Removing deleted items has stopped. No listing.'
+    expect(driveProblem({ drives: [drive({}), cleanup] })).toBe(text)
+    expect(driveProblem({ drives: [drive({ phase: 'paused', enabled: false }), cleanup] })).toBe(text)
+    expect(driveProblem({ drives: [drive({}), { ...cleanup, last_error: undefined }] })).toBe('Removing deleted items has stopped.')
+    expect(driveProblem({ drives: [cleanup, drive({ phase: 'blocked_identity' })] })).toBe("This automation's settings need to be fixed.")
+    expect(problemTitle({ drives: [drive({}), cleanup] })).toBe('This automation needs attention')
+    expect(problemTitle({ drives: [drive({ phase: 'degraded' }), cleanup] })).toBe('This automation is failing')
+    expect(driveProblem({ drives: [drive({}), { ...cleanup, phase: 'blocked_access' }] })).toBe('This automation lost access to something it uses.')
+    expect(driveProblem({ drives: [drive({}), cleanup], delivery_failures: { count: 1, last_error: { code: 'x', message: 'y', at: '2026-01-01T00:00:00Z' } } })).toBe('x: y')
   })
 
 
@@ -161,6 +174,24 @@ describe('automation rows on drive status', () => {
     expect(drawer.find('[data-testid="drawer-error-card"]').text()).toContain('needs to be confirmed')
     expect(drawer.text()).toContain('Waiting to retry')
     expect(drawer.text()).not.toContain('blocked_identity')
+    w.unmount()
+  })
+
+  it('does not call an automation failing when only its cleanup stopped', async () => {
+    const drives = [drive({}), drive({ drive_key: 'reconcile', source_kind: 'reconcile', phase: 'blocked_declaration', last_error: { message: 'No listing.' } })]
+    g.__api__ = {
+      '/automations/s1/status': { success: true, drives },
+      '/automations/types': { success: true, types: [SYNC_TYPE] },
+      '/api/v1/automations': { success: true, automations: [row(drives)] },
+    }
+    const w = mount(Automations)
+    await flushPromises()
+    await w.find('button[aria-label="Open Lead mirror details"]').trigger('click')
+    await flushPromises()
+    const card = w.get('[data-testid="detail-drawer"] [data-testid="drawer-error-card"]')
+    expect(card.text()).toContain('This automation needs attention')
+    expect(card.text()).toContain('Removing deleted items has stopped. No listing.')
+    expect(card.text()).not.toContain('failing')
     w.unmount()
   })
 })

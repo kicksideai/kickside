@@ -113,11 +113,30 @@ export function drivePill(status?: DriveStatus | null): StatusPill | null {
   return { kind: 'on', label: 'Active' }
 }
 
+function failureOf(d: DriveSummary): string {
+  return typeof d.last_error?.message === 'string' ? d.last_error.message.trim() : ''
+}
+
+// stoppedCleanup -> the cleanup drive that stopped on its declaration while
+// nothing else of the automation is blocked or retrying.
+function stoppedCleanup(status?: DriveStatus | null): DriveSummary | undefined {
+  if ((status?.delivery_failures?.count || 0) > 0) return undefined
+  const blocked = sourceDrives(status).filter(d => d.phase === 'degraded' || (d.phase || '') in BLOCKED_PROBLEM)
+  return blocked.every(d => d.source_kind === 'reconcile' && d.phase === 'blocked_declaration') ? blocked[0] : undefined
+}
+
+// problemTitle -> the heading over driveProblem.
+export function problemTitle(status?: DriveStatus | null): string {
+  return stoppedCleanup(status) ? 'This automation needs attention' : 'This automation is failing'
+}
+
 // driveProblem -> what keeps the automation from running, in the reader's
-// words; a retrying drive reports its last failure.
+// words; a stopped cleanup and a retrying drive report their last failure.
 export function driveProblem(status?: DriveStatus | null): string {
   const failure = status?.delivery_failures?.last_error
   if (failure) return `${failure.code}: ${failure.message}`
+  const cleanup = stoppedCleanup(status)
+  if (cleanup) return ['Removing deleted items has stopped.', failureOf(cleanup)].filter(Boolean).join(' ')
   const drives = sourceDrives(status)
   for (const d of drives) {
     const blocked = BLOCKED_PROBLEM[d.phase || '']
@@ -125,8 +144,7 @@ export function driveProblem(status?: DriveStatus | null): string {
   }
   for (const d of drives) {
     if (d.phase !== 'degraded') continue
-    const message = typeof d.last_error?.message === 'string' ? d.last_error.message.trim() : ''
-    return message || 'The last run failed; it is retrying.'
+    return failureOf(d) || 'The last run failed; it is retrying.'
   }
   return ''
 }

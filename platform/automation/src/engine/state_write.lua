@@ -239,7 +239,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end
         local source = type(opts) == "table" and (opts :: Map).source or nil
         if source ~= nil then
-            local source_err = declaration_mod.validate_source(source)
+            local source_err = declaration_mod.validate_source(source, true)
             if source_err then return nil, source_err end
         end
         if type(opts) == "table" and opts.schedules ~= nil then

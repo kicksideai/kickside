@@ -92,6 +92,20 @@ local function automation_of(automation_id: string): (Map?, any)
     return { impl_id = (runtime :: Map).type, identity = (runtime :: Map).execution_identity }, nil
 end
 
+-- listing_failure(source_ref) -> the failure of a reconcile drive whose source
+-- declares no key listing, with its error_kind. A source that is not installed
+-- is retried, since its module can come back.
+local function listing_failure(source_ref: string): (Map?, string?)
+    local port, err = automations_lib.resolve_source(source_ref)
+    if err and errors.is(err, errors.INVALID) then
+        return { kind = errors.UNAVAILABLE, retriable = true, message = (err :: any):message() }, nil
+    end
+    if err or not port then return classify(err) end
+    local listing = (port :: Map).reconcile
+    if type(listing) == "table" and type((listing :: Map).pull_keys) == "string" and (listing :: Map).pull_keys ~= "" then return nil, nil end
+    return outcome.declaration_failure("The source no longer offers a listing of its items."), "declaration"
+end
+
 local function implements(impl_id: string, contract_id: string): boolean
     local entry = registry.get(impl_id)
     local data = type(entry) == "table" and (entry :: Map).data or nil
@@ -307,13 +321,20 @@ local function run(deps: Map, input: any): (Map?, error?)
     end
     local identity = (auto :: Map).identity
 
+    -- Waiting deletes come from an earlier listing. They stay in the ledger
+    -- while the source offers no listing to confirm them.
+    local reconciling = d.source_kind == drive.SOURCE_KIND.RECONCILE
+    if reconciling then
+        local failure, kind = listing_failure(tostring(action.source_ref or ""))
+        if failure then return settle(ctx, round, failure, kind, attempts, rp) end
+    end
+
     local redelivery, due_err = with_db(function(db: any): (any?, error?)
         return ledger.due_tx(db, automation_id, round.source_port, now, rp.redelivery_per_round)
     end)
     if due_err then return settle(ctx, round, classify(due_err), nil, attempts, rp) end
 
     local collection = d.source_kind == drive.SOURCE_KIND.COLLECTION
-    local reconciling = d.source_kind == drive.SOURCE_KIND.RECONCILE
     local manual = d.source_kind == drive.SOURCE_KIND.MANUAL
     local backpressure = (d.unresolved_count :: integer) >= rp.max_unresolved
     local limit = rp.page_size

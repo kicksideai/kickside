@@ -24,6 +24,7 @@
 local automation_types = require("types")
 local support = require("engine_support")
 local slot_repair = require("engine_slot_repair")
+local drive_plan = require("engine_drive_plan")
 local errors = require("errors")
 
 type Map = { [string]: any }
@@ -60,8 +61,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     -- once no command is pending on it. state is "none" (nothing was pending),
     -- the step's result ("succeeded", or "failed" with the terminal error it
     -- recorded), "pending" (deferred or not a writer step: hold the stamp until
-    -- next_attempt_at) or "removed" (its failed install removed the drive, so
-    -- the slot has no drive to run).
+    -- next_attempt_at) or "removed" (its failed install removed the drive, or
+    -- the pending command retires it, so the slot has no drive to run).
     function M.recover_drive(automation_id: string, drive_key: string): (Map?, any)
         if type(automation_id) ~= "string" or automation_id == "" or type(drive_key) ~= "string" or drive_key == "" then
             return nil, automation_error("automation id and drive key are required", errors.INVALID)
@@ -76,6 +77,18 @@ function part.attach(M: any, dependencies: any, P: any): ()
             return nil, automation_error("drive " .. automation_id .. "/" .. drive_key .. " not found", errors.NOT_FOUND)
         end
         if (current :: Map).pending_command_id == nil then return { stamp = true, state = "none" }, nil end
+        if drive_key == drive_plan.RECONCILE then
+            local command = dependencies.command :: any
+            local pending, pending_err = with_automation_db(function(db: any): (any?, any) return command.pending(db, automation_id) end)
+            if pending_err then return nil, pending_err end
+            -- The command waits for this slot's lease to end, so the slot parks
+            -- and the dispatcher runs the step.
+            if pending and (pending :: Map).kind == command.RECONFIGURE_WITHOUT_RECONCILE then
+                local wake_err = P.wake_dispatcher(automation_id, (pending :: Map).request_id)
+                if wake_err then return nil, wake_err end
+                return { stamp = false, state = "removed" }, nil
+            end
+        end
 
         local executed, execute_err = P.execute_pending(automation_id, nil)
         local terminal: any = nil

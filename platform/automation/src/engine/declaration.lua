@@ -40,11 +40,12 @@ end
 -- validate_source checks the declared main source { source_kind, source_ref?,
 -- source_thread_id?, wake_key?, event_type?, config?, schedule?, round?,
 -- delivery?, reconcile?, scope_identity? } (round and delivery override the drive policy, §8;
--- a collection's reconcile = { pull_keys } adds its reconcile drive, A33): each kind
+-- a collection's reconcile = { pull_keys } adds its reconcile drive, A33; a
+-- reconfigure omits pull_keys to keep the installed listing): each kind
 -- names exactly its fields; an event source names its port, source thread and
 -- start (A27: all or new; its wake key, when given, is the thread's); a collection names its port,
 -- its pull config and its poll schedule; a timer names its schedule.
-local function validate_source(raw: any): any
+local function validate_source(raw: any, reconfigure: boolean?): any
     if type(raw) ~= "table" then return source_error("is required: { source_kind = event|collection|timer|manual|none, ... }") end
     local source = raw :: Map
     local allowed = SOURCE_FIELDS[tostring(source.source_kind)]
@@ -72,7 +73,8 @@ local function validate_source(raw: any): any
     end
     if source.reconcile ~= nil then
         local reconcile = source.reconcile
-        if type(reconcile) ~= "table" or not nonempty((reconcile :: Map).pull_keys) then
+        local keeps_installed = reconfigure == true and type(reconcile) == "table" and (reconcile :: Map).pull_keys == nil
+        if type(reconcile) ~= "table" or not (keeps_installed or nonempty((reconcile :: Map).pull_keys)) then
             return source_error("reconcile must be { pull_keys } naming the source's key listing")
         end
         for field, _ in pairs(reconcile :: Map) do

@@ -50,6 +50,7 @@ entries:
   method: run
   modules:
   - json
+  - registry
   imports:
     test: wippy.test:test
     drive: kickside.automation:drive

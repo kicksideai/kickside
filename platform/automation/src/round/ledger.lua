@@ -403,6 +403,16 @@ function M.record_tx(tx: any, owner_id: string, source_port: string, outcomes: {
     return delta, nil, terminal_work or #resolves > 0, prior, uncertain_delta
 end
 
+-- discard_scope_tx settles every open item of one ledger scope as discarded:
+-- it is delivered by no one and expires with the other tombstones.
+function M.discard_scope_tx(tx: any, owner_id: string, source_port: string, now: string, expires_at: string): error?
+    local _, err = tx:execute("UPDATE " .. M.TABLE .. " SET state='resolved', envelope_json='{}', error_code='discarded',"
+        .. " next_attempt_at=NULL, resolved_at=$1, expires_at=$2, updated_at=$3 WHERE owner_id=$4 AND source_port=$5"
+        .. " AND state IN ('retrying','waiting','uncertain','parked','dead')", { now, expires_at, now, owner_id, source_port })
+    if err then return internal("failed to discard the ledger scope", err) end
+    return nil
+end
+
 -- Drive and ledger locks keep the reservation and the drive's unresolved
 -- count atomic. The SQL conflict predicate is the send gate even
 -- when another reservation won after the initial read.
