@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+version: '1.0'
+namespace: app
+entries:
+  - name: run_title_reads_test
+    kind: function.lua
+    meta: { type: test, suite: workflows }
+    source: file://test.lua
+    method: run
+    modules: [security, funcs, uuid]
+    imports: &run_title_reads_imports
+      test: wippy.test:test
+      workflow_repo: kickside.workflows.repo:repo
+      store: kickside.workflows.store:store
+      dataflow_repo: userspace.dataflow.persist:dataflow_repo
+      run_state: kickside.workflows.runs:run_state
+      run_state_card: kickside.workflows.runs:run_state_artifact
+
+  - name: run_title_reads_seam
+    kind: function.lua
+    meta: { comment: Actor-bound reads of a run title with recorded workflow store statements. }
+    source: file://test.lua
+    method: seam
+    modules: [security, funcs, uuid]
+    imports: *run_title_reads_imports

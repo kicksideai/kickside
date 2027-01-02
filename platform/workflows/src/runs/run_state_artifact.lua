@@ -22,7 +22,8 @@ end
 
 local function workflow_title(workflow_id: string): string?
     if workflow_id == "" then return nil end
-    local rows = workflow_repo.list({ id = workflow_id, limit = 1 })
+    local rows = workflow_repo.list({ id = workflow_id, limit = 1, include_interface = false,
+        include_published_interface = false, include_preview = false, include_runs = false })
     local row = type(rows) == "table" and rows[1] or nil
     if row and str(row.title) ~= "" then return row.title end
     return nil
