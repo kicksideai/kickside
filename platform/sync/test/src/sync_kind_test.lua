@@ -1106,6 +1106,38 @@ local function define_tests()
             test.is_nil(dropped)
             test.contains(tostring(drop_err), "reconcile")
         end)
+
+        test.it("turns the cleanup off for a sync whose stored state holds the reconcile pass record", function()
+            local port = "app.fixture:keyed_records"
+            local keyed = { v = 2, source = port, schedule = { type = "interval", expression = "1h" }, backfill = "all" }
+            local installed = install_ok(declaration({ trigger = keyed, reconcile = true })) :: Map
+            local state = automations_lib.read_state(installed.id) :: Map
+            state.reconcile = { phase = "idle", keys = {}, coverage = { final = false, pages_seen = 0 } }
+            local db, db_err = sql.get(DB)
+            test.is_nil(db_err)
+            local _, write_err = db:execute("UPDATE kickside_components SET private_context = $1, context_revision = context_revision + 1 WHERE component_id = $2", { json.encode(state), installed.id })
+            db:release()
+            test.is_nil(write_err)
+            local offered = (assert(registry.get(port)) :: Map).data.reconcile
+            local function offer_keys(reconcile: Map?): ()
+                local entry = assert(registry.get(port)) :: any
+                entry.data.reconcile = reconcile
+                local changes = assert(registry.snapshot()):changes()
+                changes:update(entry)
+                assert(changes:apply())
+            end
+
+            offer_keys(nil)
+            local off, off_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = declaration({ trigger = keyed }) })
+            offer_keys(offered)
+
+            test.is_nil(off_err, tostring(off_err))
+            test.is_true((off :: Map).success)
+            test.is_nil(read_drive(installed.id, "reconcile"))
+            local rows, meta_err = component_lib.query({ component_ids = { installed.id }, include = { meta = true } })
+            test.is_nil(meta_err, tostring(meta_err))
+            test.eq(rows[1].meta.reconcile_enabled, "false")
+        end)
     end)
 
     test.describe("kickside.sync stored declaration upgrade", function()
