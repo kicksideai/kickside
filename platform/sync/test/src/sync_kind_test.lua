@@ -40,19 +40,19 @@ local function read_drive(id: string, key: string): Map?
     return row
 end
 
--- A new drive's slot runs at creation and again at once while its pass has more
--- to do. slot_rested waits until the slot holds no lease and its next run lies
--- in the future.
+-- A new drive's slot runs at creation and once more for the wake of its install
+-- command. slot_rested waits until that wake is applied, the slot holds no lease
+-- and its next run lies at least five seconds ahead.
 local function slot_rested(id: string, key: string): ()
     local db, db_err = sql.get(DB)
     test.is_nil(db_err)
     local scheduled = assert(drive.time_sql(db, "j.scheduled_at"))
-    local now = assert(drive.time_sql(db, "$3"))
+    local ahead = assert(drive.time_sql(db, "$3"))
     local rested = false
     for _ = 1, 600 do
         local rows, err = db:query("SELECT j.id FROM kickside_job j"
             .. " JOIN kickside_automation_drive d ON d.job_id = j.id WHERE d.automation_id = $1 AND d.drive_key = $2"
-            .. " AND j.status = 'pending' AND j.execution_seq > 0 AND " .. scheduled .. " > " .. now, { id, key, drive.utc_now() })
+            .. " AND d.wake_generation = d.wake_applied_generation AND j.status = 'pending' AND j.execution_seq > 0 AND " .. scheduled .. " > " .. ahead, { id, key, drive.utc_after(5000) })
         if err then db:release(); test.is_nil(err) end
         rested = #rows == 1
         if rested then break end
