@@ -1,6 +1,7 @@
 import { WippyElement, define } from '@wippy-fe/webcomponent-core'
 import type { WippyElementConfig, WippyPropsSchema } from '@wippy-fe/webcomponent-core'
 import { loadByTagName } from '@wippy-fe/proxy'
+import checkboxStyles from '@kickside/ui-kit/kx-checkbox.css?inline'
 import { noticeStyles } from './notice-styles'
 import { loadTicks, patchTicks } from './notice-ticks'
 import { createNoticeView } from './notice-view'
@@ -43,7 +44,7 @@ class KicksideInboxNoticeElement extends WippyElement<NoticeProps> {
       } as WippyPropsSchema,
       // Self-styled body; no host CSS needed (theme vars have fallbacks).
       hostCssKeys: [],
-      inlineCss: noticeStyles,
+      inlineCss: checkboxStyles + noticeStyles,
     }
   }
 

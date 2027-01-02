@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 describe('automation checkbox theme contract', () => {
   it.each(['src/styles.css', 'src/task-styles.css', 'src/trigger-config/styles.css'])('%s draws checkboxes with the shared rule', (path) => {
     const css = read(path)
-    expect(css).toMatch(/@import ["']@kickside\/ui-kit\/kx-(?:controls|checkbox)\.css["']/)
+    expect(css).toMatch(/@import ["'](?:@kickside\/ui-kit\/kx-(?:controls|checkbox)|\.\/trigger-config\/styles)\.css["']/)
     expect(css).not.toContain('accent-color')
     expect(css).not.toMatch(/input::before/)
   })

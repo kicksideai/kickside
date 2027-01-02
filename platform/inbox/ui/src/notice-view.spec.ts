@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noticeView } from './notice-view'
 import { noticeStyles } from './notice-styles'
@@ -117,6 +119,15 @@ describe('notice body', () => {
     const bareVars = [...noticeStyles.matchAll(/var\((--p-[a-z0-9-]+)\s*\)/g)].map((m) => m[1])
     expect(bareVars).toEqual([])
     expect(noticeStyles).toMatch(/@media\s*\(max-width:\s*640px\)\s*\{[^}]*\.field\s*\{[^}]*flex-direction:\s*column[^}]*\}[^}]*\.field\s+\.value\s*\{[^}]*text-align:\s*left/)
+  })
+})
+
+describe('checklist boxes', () => {
+  it('are drawn by the shared checkbox rule', () => {
+    const element = readFileSync(resolve(process.cwd(), 'src/notice.ts'), 'utf8')
+    expect(element).toMatch(/from '@kickside\/ui-kit\/kx-checkbox\.css\?inline'/)
+    expect(element).toMatch(/inlineCss: checkboxStyles \+ noticeStyles/)
+    expect(noticeStyles).not.toMatch(/accent-color|\.tick input/)
   })
 })
 

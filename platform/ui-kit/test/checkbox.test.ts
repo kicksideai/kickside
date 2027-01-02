@@ -9,7 +9,10 @@ const read = (name: string) => readFileSync(resolve(dirname(fileURLToPath(import
 
 describe('shared checkbox', () => {
   const selectors: string[] = []
-  postcss.parse(read('kx-checkbox.css')).walkRules((rule) => { selectors.push(...rule.selectors) })
+  const cursor = "input:where([type='checkbox']:not([role='switch'])):disabled"
+  postcss.parse(read('kx-checkbox.css')).walkRules((rule) => {
+    if (rule.selector !== cursor) selectors.push(...rule.selectors)
+  })
 
   it('comes with the shared controls', () => {
     expect(read('kx-controls.css')).toContain('@import "./kx-checkbox.css";')
@@ -20,6 +23,12 @@ describe('shared checkbox', () => {
     for (const selector of selectors) {
       expect(selector).toMatch(/^input:where\(\[type='checkbox'\]:not\(\[role='switch'\]\)[^)]*(?:\(:disabled\))?\)(?:::before)?$/)
     }
+  })
+
+  it('shows the blocked cursor on a disabled checkbox and sets nothing else there', () => {
+    const declared: string[] = []
+    postcss.parse(read('kx-checkbox.css')).walkRules(cursor, (rule) => { rule.walkDecls((decl) => { declared.push(`${decl.prop}: ${decl.value}`) }) })
+    expect(declared).toEqual(['cursor: not-allowed'])
   })
 
   it('draws the checked, focused and disabled states', () => {
