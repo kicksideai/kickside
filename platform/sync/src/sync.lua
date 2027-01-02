@@ -399,7 +399,7 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title
     -- Public meta merges, so a dropped reconcile is written as off.
-    if cur.reconcile == true and not s.reconcile then meta.reconcile_enabled = false end
+    if cur.reconcile and not s.reconcile then meta.reconcile_enabled = false end
     local applied, apply_err = automations_lib.update_portable_input(id, declaration, {
         source = p.source,
         expected_revision = expected,
