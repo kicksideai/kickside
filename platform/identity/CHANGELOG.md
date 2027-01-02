@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.55](https://github.com/kicksideai/kickside/compare/identity-v0.1.54...identity-v0.1.55) (2027-01-02)
+
+
+### Features
+
+* **app:** a profile page with tabs that modules can add to ([#1690](https://github.com/kicksideai/kickside/issues/1690)) ([dd3d538](https://github.com/kicksideai/kickside/commit/dd3d5382aefb4fa4d3bcab4b77d6a01c96ab24c6))
+
 ## [0.1.54](https://github.com/kicksideai/kickside/compare/identity-v0.1.53...identity-v0.1.54) (2026-12-30)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.107](https://github.com/kicksideai/kickside/compare/hub-v0.1.106...hub-v0.1.107) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hub:** keep the icon of a hint beside its text ([#1707](https://github.com/kicksideai/kickside/issues/1707)) ([2a7168e](https://github.com/kicksideai/kickside/commit/2a7168eb42863b7508a5da4091fd33d9988f2e23))
+
 ## [0.1.106](https://github.com/kicksideai/kickside/compare/hub-v0.1.105...hub-v0.1.106) (2027-01-01)
 
 
