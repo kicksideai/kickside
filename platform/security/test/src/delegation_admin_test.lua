@@ -81,6 +81,7 @@ return {run = test.run_cases(function()
         end)
         test.after_each(function()
             if composed_slug then test.is_true((scopes.delete(composed_slug))) end
+            if projector then test.not_nil((reconcile.trigger())) end
             local changes = assert(registry.snapshot()):changes()
             for _, entry in ipairs(assert(registry.find({["meta.intent"] = "execution_delegation"}))) do
                 if (entry.meta or {}).target_id == target then changes:delete(tostring(entry.id)) end
