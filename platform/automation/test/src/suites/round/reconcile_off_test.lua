@@ -309,19 +309,38 @@ local function define_tests()
 
         test.it("keeps the cleanup when the declaration is refused", function()
             hold(SCOPE)
-            local job_id = tostring((cleanup() :: Map).job_id)
             offer(nil)
-            local lease = h.lease_job(job_id)
-            edit()
-            h.exec("UPDATE kickside_component_declaration_fence SET command_id='another' WHERE component_id=$1", { id })
-            local _, refuse_err = without_writer().recover_command(id)
+            -- A command behind the component's fence is refused before the writer changes anything.
+            h.exec("UPDATE kickside_component_declaration_fence SET applied_command_generation=1000 WHERE component_id=$1", { id })
+            local function stored(): Map
+                return {
+                    component = h.query("SELECT private_context,context_revision FROM kickside_components WHERE component_id=$1", { id }),
+                    meta = h.query("SELECT key,value FROM kickside_component_meta WHERE component_id=$1 ORDER BY key", { id }),
+                    fence = h.query("SELECT applied_command_generation,command_id,declaration_hash FROM kickside_component_declaration_fence"
+                        .. " WHERE component_id=$1", { id }),
+                    drives = h.query("SELECT drive_key,applied_json,applied_hash,source_kind,action_json,phase,enabled,job_id,next_run_at,"
+                        .. "reconcile_next_at,unresolved_count,uncertain_count,last_error_json FROM kickside_automation_drive"
+                        .. " WHERE automation_id=$1 ORDER BY drive_key", { id }),
+                    slot = h.query("SELECT id,status FROM kickside_job WHERE id=$1", { (cleanup() :: Map).job_id }),
+                    ledger = h.query("SELECT * FROM kickside_trigger_item_ledger WHERE owner_id=$1 ORDER BY item_key", { id }),
+                }
+            end
+            local before = stored()
+            test.eq(#before.component, 1)
+            test.is_true(#before.meta > 0)
+            test.eq(#before.fence, 1)
+            test.eq(#before.drives, 2)
+            test.eq(#before.slot, 1)
+            test.eq(#before.ledger, #OPEN)
+
+            local _, refuse_err = edit({ title = "Refused title" })
             test.not_nil(refuse_err)
+            test.contains(tostring(refuse_err), "stale or changed declaration command")
             test.is_nil(pending())
-            test.not_nil(cleanup())
-            expect_open(SCOPE)
-            test.eq(slots(job_id), 1)
-            jobs.complete(job_id, { token = lease.lease_token, execution_seq = lease.execution_seq },
-                { record = { status = "parked", error = "fenced" } })
+            local after = stored()
+            for name, rows_before in pairs(before) do
+                test.eq(h.encoded(after[name]), h.encoded(rows_before), name)
+            end
         end)
     end)
 end
