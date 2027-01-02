@@ -110,6 +110,16 @@ entries:
       http_errors: kickside.contract:http_errors
       binding_errors: kickside.uploads.binding:binding_errors
 
+  - name: artifact_decode_probe
+    kind: function.lua
+    source: file://artifact_decode_probe.lua
+    method: read
+    imports:
+      probe: app:upload_http_probe
+      artifacts: app:upload_artifacts_fixture
+      view_files: kickside.uploads.traits:view_files
+      content_repo: kickside.uploads.persist:artifact_content_repo
+
   - name: upload_delete_fixture
     kind: library.lua
     source: file://fixtures/delete_upload.lua
