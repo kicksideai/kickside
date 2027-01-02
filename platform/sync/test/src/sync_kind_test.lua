@@ -1000,7 +1000,7 @@ local function define_tests()
                 for _, d in ipairs(status.drives) do keys[#keys + 1] = d.drive_key end
                 return table.concat(keys, ",")
             end
-            test.is_true(public_choice())
+            test.eq(public_choice(), "true")
             test.eq(drive_keys(), "main,reconcile")
 
             local source_entry = assert(registry.get(port)) :: any
@@ -1028,7 +1028,7 @@ local function define_tests()
             test.is_nil(off_err, tostring(off_err))
             test.is_true((off :: Map).success)
             test.is_nil(removed)
-            test.is_false(choice)
+            test.eq(choice, "false")
             test.eq(keys, "main")
             test.is_false((automations_lib.read_state(installed.id) :: Map).reconcile)
             test.is_nil(again_err, tostring(again_err))

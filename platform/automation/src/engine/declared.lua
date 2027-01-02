@@ -22,7 +22,7 @@ type Map = { [string]: any }
 
 local part = {}
 
--- The command kinds whose step is a declaration writer call.
+-- The command kinds that create the drives they reserve.
 local CREATES_DRIVES: { [string]: boolean } = { install = true, install_selected = true }
 
 -- attach(M, dependencies, P) publishes P.in_automation_tx, P.run_declaration_command,

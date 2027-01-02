@@ -158,7 +158,13 @@ local function define_tests()
             change_registry(function(changes: any): () changes:update(entry) end)
         end
 
-        test.after_each(function() change_registry(function(changes: any): () changes:update(port) end) end)
+        test.after_each(function()
+            change_registry(function(changes: any): () changes:update(port) end)
+            -- Other suites read the earliest retention deadline and the sink log
+            -- of the whole store.
+            h.exec("DELETE FROM kickside_trigger_item_ledger WHERE owner_id=$1", { id })
+            h.exec("DELETE FROM round_fixture_log WHERE drive_key='idempotent-sink' AND detail_json LIKE $1", { '%"sink_op":"delete"%' })
+        end)
 
         test.it("removes the cleanup, settles its deletes, keeps the records and sends nothing afterwards", function()
             receive("removed-before")
