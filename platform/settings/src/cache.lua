@@ -16,18 +16,29 @@ local M = {}
 
 type Snapshot = { revision: number, overrides: settings_types.OverrideMap }
 
+-- The decoded snapshot of the stored text it came from. Readers share it and
+-- never change it.
+local cached_raw: string? = nil
+local cached_snapshot: Snapshot? = nil
+
 local function snapshot(): Snapshot?
     local s, err = store.get(STORE_ID)
     if err or not s then return nil end
     local raw = s:get(SNAPSHOT_KEY)
     s:release()
-    if raw == nil then return nil end
-    local decoded, derr = json.decode_with_nulls(tostring(raw))
+    if raw == nil then
+        cached_raw, cached_snapshot = nil, nil
+        return nil
+    end
+    local text = tostring(raw)
+    if text == cached_raw then return cached_snapshot end
+    local decoded, derr = json.decode_with_nulls(text)
     if derr or type(decoded) ~= "table" or type(decoded.revision) ~= "number"
         or type(decoded.overrides) ~= "table" then
         return nil
     end
-    return decoded :: Snapshot
+    cached_raw, cached_snapshot = text, decoded :: Snapshot
+    return cached_snapshot
 end
 
 -- read returns the override map, or nil when the cache is cold (never warmed or
