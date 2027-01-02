@@ -101,7 +101,7 @@ function se(e) {
 }
 async function q(e = {}) {
   const t = new URLSearchParams();
-  e.filter === "published" && t.set("published", "true"), e.groupId && t.set("group_id", e.groupId);
+  e.id && t.set("id", e.id), e.filter === "published" && t.set("published", "true"), e.groupId && t.set("group_id", e.groupId);
   const r = ["labels", "head_seq"];
   e.includeInterfaces !== !1 && r.push("interface", "published_interface"), r.push(
     "published_def_seq",

@@ -14,7 +14,7 @@ class e extends s {
   }
   static get vueConfig() {
     return {
-      ...o(() => import("./index-mount-ooCKJZo1.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the sessions list. Reload the page to try again.", timeout: 3e4 })
+      ...o(() => import("./index-mount-D5UYNaZm.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the sessions list. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }
