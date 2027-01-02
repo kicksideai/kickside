@@ -1,20 +1,36 @@
-import { getCurrentInstance, nextTick, onUnmounted, ref } from 'vue'
+import { computed, getCurrentInstance, nextTick, onUnmounted, ref } from 'vue'
 import type { useApi, useHost, useWippy } from '../composables/useWippy'
+import { PROFILE_PATH } from './shellAccount'
+import type { TabDef } from './tabbedPage'
+
+const PROFILE_TAG = 'kickside-profile'
 
 export interface AccountItem {
   key: string
   label: string
   icon: string
   component_tag: string
+  /** The same entry is a tab of the Profile page. */
+  tab?: boolean
 }
 
 export function useShellAccount(
   api: ReturnType<typeof useApi>,
   host: ReturnType<typeof useHost>,
   instance: ReturnType<typeof useWippy>,
+  navigate: (path: string) => unknown,
+  mayLeave: () => Promise<boolean>,
 ) {
   const currentUser = ref<{ id: string; email: string; full_name: string } | null>(null)
-  const accountItems = ref<AccountItem[]>([])
+  const popupItems = ref<AccountItem[]>([])
+  const accountTabs = ref<TabDef[] | null>(null)
+  const accountError = ref('')
+  // The Profile page takes over once its Details tab is there. Entries that are its
+  // tabs leave the menu; entries that only have a popup stay.
+  const hasProfilePage = computed(() => !!accountTabs.value?.some(tab => tab.component_tag === PROFILE_TAG))
+  const accountItems = computed(() => hasProfilePage.value
+    ? popupItems.value.filter(item => !item.tab)
+    : popupItems.value)
   const profileWcOpen = ref(false)
   const profileWcHost = ref<HTMLElement | null>(null)
   let profileEl: HTMLElement | null = null
@@ -64,13 +80,30 @@ export function useShellAccount(
     })
   }
 
-  function openProfile() { return openComponentModal('kickside-profile') }
+  // Before the first answer it is open whether there is a Profile page.
+  let firstRead: Promise<void> | undefined
+  async function openProfile() {
+    await firstRead
+    return hasProfilePage.value ? navigate(PROFILE_PATH) : openComponentModal(PROFILE_TAG)
+  }
 
-  async function loadAccountItems() {
+  function loadAccountItems() {
+    const read = readAccountItems()
+    firstRead ??= read
+    return read
+  }
+
+  async function readAccountItems() {
     try {
       const { data } = await api.get('/api/v1/account/items')
-      if (data?.success && Array.isArray(data.items)) accountItems.value = data.items as AccountItem[]
-    } catch { /* non-fatal: the dropdown still shows the built-in entries */ }
+      if (!data?.success) throw new Error(data?.error)
+      if (Array.isArray(data.items)) popupItems.value = data.items as AccountItem[]
+      accountTabs.value = Array.isArray(data.tabs) ? data.tabs as TabDef[] : []
+      accountError.value = ''
+    } catch {
+      // The menu keeps its entries, and an open Profile page its tabs.
+      if (!accountTabs.value) accountError.value = 'Profile sections could not be loaded.'
+    }
   }
 
   function userInitials(user: { email: string; full_name: string }): string {
@@ -99,6 +132,7 @@ export function useShellAccount(
   }
 
   async function logout() {
+    if (!await mayLeave()) return
     try {
       await api.post('/api/v1/user/logout')
     } catch (error: unknown) {
@@ -117,6 +151,8 @@ export function useShellAccount(
   return {
     currentUser,
     accountItems,
+    accountTabs,
+    accountError,
     profileWcOpen,
     profileWcHost,
     openComponentModal,

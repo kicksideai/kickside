@@ -10,7 +10,7 @@ import SurfaceHost from '../app/SurfaceHost.vue'
 // surface or a module web component). Module-owned surfaces need no route here —
 // they fall through the catch-all to SurfaceHost — so adding or removing one is a
 // registry change, not a page-list edit. The named routes below are the app-owned
-// surfaces (System keeps :tab for deep-linkable tabs).
+// surfaces (System and Profile keep :tab for deep-linkable tabs).
 export { normalizePath, resolveInitialPath } from './path'
 
 export const routes: RouteRecordRaw[] = [
@@ -18,6 +18,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/sessions', name: 'sessions', component: SurfaceHost },
   { path: '/sessions/:sessionId', name: 'session', component: SurfaceHost },
   { path: '/system/:tab?/:sectionPath*', name: 'system', component: SurfaceHost },
+  { path: '/profile/:tab?/:sectionPath*', name: 'profile', component: SurfaceHost },
   // Setup routes belong to the setup module while it is installed; the host
   // renders its page and the app never sees them. Once it is removed they
   // lead home instead of to a surface that does not exist.

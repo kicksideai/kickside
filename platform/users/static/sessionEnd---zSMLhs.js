@@ -1,28 +1,28 @@
 import { host as t } from "@wippy-fe/proxy";
-function o(n) {
-  if (!n) return null;
-  let e;
-  if (typeof n == "number")
-    e = n;
+function o(e) {
+  if (!e) return null;
+  let n;
+  if (typeof e == "number")
+    n = e;
   else {
-    const s = n.trim();
+    const s = e.trim();
     if (/^\d+$/.test(s))
-      e = Number(s);
+      n = Number(s);
     else {
       const r = Date.parse(s);
       return Number.isNaN(r) ? null : r;
     }
   }
-  return Number.isFinite(e) ? e < 1e12 ? e * 1e3 : e : null;
+  return Number.isFinite(n) ? n < 1e12 ? n * 1e3 : n : null;
 }
-function i(n, e) {
-  const s = o(n);
-  return s === null ? "" : new Date(s).toLocaleDateString(void 0, e);
+function i(e, n) {
+  const s = o(e);
+  return s === null ? "" : new Date(s).toLocaleDateString(void 0, n);
 }
-function u() {
+function u(e = !1) {
   return t.confirm({
     header: "Change your password?",
-    message: "Every session of this account is signed out, this one included. Sign in again with the new password.",
+    message: "Every session of this account is signed out, this one included. Sign in again with the new password." + (e ? " Your new name is saved too." : ""),
     icon: "tabler:lock",
     acceptLabel: "Change password",
     rejectLabel: "Cancel",
@@ -37,4 +37,4 @@ export {
   c as e,
   i as f
 };
-//# sourceMappingURL=sessionEnd-Uo7onM6a.js.map
+//# sourceMappingURL=sessionEnd---zSMLhs.js.map

@@ -72,7 +72,7 @@ entries:
   - name: list_account_items
     kind: function.lua
     meta:
-      comment: GET /account/items — the declared account-menu entries, ordered.
+      comment: GET /account/items — the declared Profile tabs and account-menu popups, ordered.
     source: file://list_account_items.lua
     method: handler
     modules: [http]

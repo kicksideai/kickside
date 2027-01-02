@@ -89,11 +89,11 @@ local function handler()
             -- A concurrent credential/security change deliberately converges on
             -- the same response as a wrong current password.
             if update_err ~= consts.ERROR.INVALID_PASSWORD then
-                res:set_status(http.STATUS.INTERNAL_ERROR)
+                res:set_status(error_response.status(update_err))
                 res:write_json(error_response.body(update_err))
                 return
             end
-            res:set_status(http.STATUS.UNAUTHORIZED)
+            res:set_status(http.STATUS.BAD_REQUEST)
             res:write_json({ success = false, error = "current password is incorrect" })
             return
         end
@@ -110,7 +110,7 @@ local function handler()
 
     local result, uerr = user_lifecycle_repo.update(user_id, update_data)
     if uerr then
-        res:set_status(http.STATUS.INTERNAL_ERROR)
+        res:set_status(error_response.status(uerr))
         res:write_json(error_response.body(uerr))
         return
     end

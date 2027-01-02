@@ -16,6 +16,14 @@ local function listed(result)
     return table.concat(ids, ",")
 end
 
+-- The projector answers after its pass, so it has nothing left to write when the registry changes here.
+local function change(build)
+    test.is_nil(select(2, trigger_reconcile.trigger()))
+    local changes = assert(registry.snapshot()):changes()
+    build(changes)
+    test.is_nil(select(2, changes:apply()))
+end
+
 local function define_tests()
     test.describe("member scope catalog", function()
         local projector
@@ -75,15 +83,13 @@ local function define_tests()
         test.it("lists a stored scope whose selected policy an update retired", function()
             local slug = "retired_catalog_selection"
             local retired_id = "app:retired_catalog_before"
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = retired_id, kind = "security.policy",
-                data = {policy = {actions = "access", resources = "app:retired.catalog", effect = "allow"}}})
-            test.is_nil(select(2, changes:apply()))
+            change(function(changes)
+                changes:create({id = retired_id, kind = "security.policy",
+                    data = {policy = {actions = "access", resources = "app:retired.catalog", effect = "allow"}}})
+            end)
             test.not_nil((store.upsert({slug = slug, policies = {retired_id, "app:module_access"}}, "tester")))
             local ok, failure = pcall(function()
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(retired_id)
-                test.is_nil(select(2, changes:apply()))
+                change(function(changes) changes:delete(retired_id) end)
 
                 local scopes, err = scope_catalog.scopes()
                 test.is_nil(err)
@@ -113,9 +119,7 @@ local function define_tests()
             end)
             store.delete(slug)
             if registry.get(retired_id) then
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(retired_id)
-                test.is_nil(select(2, changes:apply()))
+                change(function(changes) changes:delete(retired_id) end)
             end
             if not ok then error(failure) end
         end)
@@ -123,16 +127,14 @@ local function define_tests()
         test.it("allows edits to retain an unavailable policy only in its saved role", function()
             local slug = "retired_role_edit"
             local retired_id = "app:retired_role_edit_policy"
-            local changes = assert(registry.snapshot()):changes()
-            changes:create({id = retired_id, kind = "security.policy",
-                data = {policy = {actions = "access", resources = "app:retired.edit", effect = "allow"}}})
-            test.is_nil(select(2, changes:apply()))
+            change(function(changes)
+                changes:create({id = retired_id, kind = "security.policy",
+                    data = {policy = {actions = "access", resources = "app:retired.edit", effect = "allow"}}})
+            end)
             local selection = {retired_id, "app:module_access"}
             test.not_nil(assert(store.upsert({slug = slug, policies = selection}, "tester")))
             local ok, failure = pcall(function()
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(retired_id)
-                test.is_nil(select(2, changes:apply()))
+                change(function(changes) changes:delete(retired_id) end)
 
                 local saved, save_err = store.upsert({slug = slug, label = "Renamed role", policies = selection}, "tester")
                 test.is_nil(save_err)
@@ -156,9 +158,7 @@ local function define_tests()
             store.delete(slug)
             store.delete(slug .. "_copy")
             if registry.get(retired_id) then
-                changes = assert(registry.snapshot()):changes()
-                changes:delete(retired_id)
-                test.is_nil(select(2, changes:apply()))
+                change(function(changes) changes:delete(retired_id) end)
             end
             if not ok then error(failure) end
         end)

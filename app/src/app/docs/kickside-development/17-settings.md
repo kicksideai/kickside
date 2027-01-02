@@ -353,6 +353,39 @@ definitions at all; when they do (SSO, appearance) they mark them
 `visible: false` and drive them from their own panel. The two compose: the
 Settings tab is itself just one `ui.settings_tab`.
 
+## Profile Tabs
+
+The Profile page (`app/frontend/applications/main/src/pages/profile.vue`) holds
+what belongs to the signed-in person. It shares its frame, addresses and draft
+question with the System page (`app/TabbedPage.vue`). A module adds a tab with a
+`ui.account_item` entry that names its component in `tab_tag`:
+
+```yaml
+- name: account.linked_accounts
+  kind: registry.entry
+  meta:
+    type: ui.account_item
+    comment: Linked accounts tab of the Profile page.
+  key: linked-accounts                    # address: /profile/linked-accounts
+  label: Linked accounts
+  icon: tabler:link
+  order: 40
+  tab_tag: kickside-identity-links        # tab in the Profile page
+  component_tag: kickside-identity-links  # optional: popup in older versions
+```
+
+`GET /api/v1/account/items` returns entries with `tab_tag` as `tabs` and entries
+with `component_tag` as `items`; the item of an entry with both has `tab: true`
+and stays out of the account menu. Any other item opens from the menu as a popup.
+
+The component is a normal `view.component` and declares `base-path` and `route`
+in its props. With `base-path` it fills the page; without it it draws its own
+dialog and emits `close`. `/profile` opens the first tab, and
+`/profile/<key>/<more>` reaches the component as `route`. A component with
+unsaved input emits `dirty-change` with `{ dirty }`, and the page asks before it
+leaves and before the person signs out. A module that supports only versions with the Profile page leaves out
+`component_tag` and needs no dialog.
+
 ## Custom Settings Components
 
 The bundle owner and the `view.component` entry owner can differ. The

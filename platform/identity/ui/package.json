@@ -20,12 +20,15 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
+    "@vue/test-utils": "^2.4.11",
     "@wippy-fe/proxy": "0.0.71",
     "@wippy-fe/vite-plugin": "0.0.71",
+    "happy-dom": "^20.10.6",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.0.0",
     "vite": "^6.0.0",
+    "vitest": "^4.1.9",
     "vue": "^3.5.0",
     "vue-tsc": "^3.3.8"
   },
@@ -34,12 +37,21 @@
     "vue": "^3.5.0"
   },
   "wippy": {
-    "description": "Renders the Linked accounts modal (custom element kickside-identity-links), opened from the profile dropdown: it generates a short-lived link code the user sends to a bot in a direct message as 'link <code>' to prove ownership of an external chat account (e.g. Discord), lists the accounts already linked to the current user, and lets them unlink one. A starting-agent selector (defaulting to the greeter agent) picks which agent handles the linked account's DMs. It takes no props \u2014 the props schema is empty \u2014 and talks to the kickside/identity API (/api/v1/identity/*) through the Wippy host's authenticated client (the @wippy-fe/proxy api). The element owns its own modal chrome and emits a 'close' event (X button, mask click, or Escape) that the host must handle to dismiss it.",
+    "description": "Renders Linked accounts (custom element kickside-identity-links), a tab of the Profile page: it generates a short-lived link code the user sends to a bot in a direct message as 'link <code>' to prove ownership of an external chat account (e.g. Discord), lists the accounts already linked to the current user, and lets them unlink one. A starting-agent selector (defaulting to the greeter agent) picks which agent handles the linked account's DMs. It talks to the kickside/identity API (/api/v1/identity/*) through the Wippy host's authenticated client (the @wippy-fe/proxy api). With the base-path prop the element fills the page the host gives it. Without base-path it owns its own modal chrome and emits a 'close' event (X button, mask click, or Escape) that the host must handle to dismiss it.",
     "tagName": "kickside-identity-links",
     "type": "component",
     "props": {
       "type": "object",
-      "properties": {}
+      "properties": {
+        "base-path": {
+          "type": "string",
+          "description": "Address of the page the element fills. Without it the element opens as a popup."
+        },
+        "route": {
+          "type": "string",
+          "description": "Address below base-path."
+        }
+      }
     },
     "scripts": {
       "build": "build"
@@ -47,7 +59,8 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch"
+    "dev": "vite build --watch",
+    "test": "vitest run --environment happy-dom"
   },
   "workspaces": [
     "./.wippy/npm/@*/*"

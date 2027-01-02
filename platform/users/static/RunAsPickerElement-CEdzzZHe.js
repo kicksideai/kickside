@@ -1,5 +1,5 @@
 import { defineComponent as N, ref as m, useId as K, computed as C, watch as A, nextTick as q, openBlock as r, createElementBlock as d, Fragment as L, createElementVNode as g, unref as k, createBlock as S, createCommentVNode as w, toDisplayString as B, createVNode as R, withCtx as T, withDirectives as O, vModelText as z, renderList as U, normalizeClass as F, onBeforeUnmount as j, mergeProps as G } from "vue";
-import { u as J, a as W } from "./wc-runtime-Bo5yC9Bh.js";
+import { b as J, u as W } from "./wc-runtime-Bem8Va8f.js";
 import { api as X } from "@wippy-fe/proxy";
 import { Icon as D } from "@iconify/vue";
 import { _ as Y } from "./AnchoredPanel.vue_vue_type_script_setup_true_lang-CU5LLZRq.js";
@@ -31,7 +31,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
   key: 1,
   class: "p-select-empty-message",
   role: "alert"
-}, he = ["disabled"], be = 8, ke = /* @__PURE__ */ N({
+}, be = ["disabled"], he = 8, ke = /* @__PURE__ */ N({
   __name: "PickerSelect",
   props: {
     items: {},
@@ -47,16 +47,16 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
   },
   emits: ["update:modelValue", "search", "more"],
   setup(t, { emit: x }) {
-    const l = t, f = x, p = m(null), i = m(null), s = m(!1), y = m(""), u = m(0), h = K(), M = C(() => l.remote || l.items.length > be), P = C(() => l.items.some((e) => e.group)), I = C(() => {
+    const l = t, f = x, p = m(null), i = m(null), s = m(!1), y = m(""), u = m(0), b = K(), M = C(() => l.remote || l.items.length > he), P = C(() => l.items.some((e) => e.group)), I = C(() => {
       const e = y.value.trim().toLowerCase(), o = /* @__PURE__ */ new Map();
       for (const a of l.items) {
         if (!l.remote && e && ![a.title, a.subtitle, a.id, a.group].some((H) => H?.toLowerCase().includes(e))) continue;
-        const b = a.group || "Other", _ = o.get(b);
-        _ ? _.push(a) : o.set(b, [a]);
+        const h = a.group || "Other", _ = o.get(h);
+        _ ? _.push(a) : o.set(h, [a]);
       }
       let n = 0;
-      return [...o.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([a, b]) => ({ group: a, items: b.map((_) => ({ item: _, index: n++ })) }));
-    }), E = C(() => I.value.flatMap((e) => e.items)), c = C(() => l.items.find((e) => e.id === l.modelValue)), v = C(() => E.value[u.value] ? `${h}-${u.value}` : void 0);
+      return [...o.entries()].sort((a, h) => a[0].localeCompare(h[0])).map(([a, h]) => ({ group: a, items: h.map((_) => ({ item: _, index: n++ })) }));
+    }), E = C(() => I.value.flatMap((e) => e.items)), c = C(() => l.items.find((e) => e.id === l.modelValue)), v = C(() => E.value[u.value] ? `${b}-${u.value}` : void 0);
     A(y, () => {
       u.value = 0;
     }), A([s, y], ([e, o]) => {
@@ -100,7 +100,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
         role: "combobox",
         "aria-haspopup": "listbox",
         "aria-expanded": s.value,
-        "aria-controls": k(h),
+        "aria-controls": k(b),
         "aria-label": t.ariaLabel,
         disabled: t.disabled,
         onClick: o[0] || (o[0] = (n) => s.value = !s.value),
@@ -139,7 +139,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
                 type: "search",
                 class: "p-inputtext p-select-filter",
                 "aria-label": `Search ${t.ariaLabel || t.placeholder || "options"}`,
-                "aria-controls": k(h),
+                "aria-controls": k(b),
                 placeholder: t.searchPlaceholder,
                 "aria-activedescendant": v.value,
                 onKeydown: V
@@ -148,7 +148,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
               ])
             ])) : w("", !0),
             g("ul", {
-              id: k(h),
+              id: k(b),
               class: "p-select-list kx-ps-options",
               role: "listbox",
               "aria-label": t.ariaLabel || t.placeholder || "Options"
@@ -157,14 +157,14 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
                 key: n.group
               }, [
                 P.value ? (r(), d("li", ie, B(n.group), 1)) : w("", !0),
-                (r(!0), d(L, null, U(n.items, ({ item: a, index: b }) => (r(), d("li", {
-                  id: `${k(h)}-${b}`,
+                (r(!0), d(L, null, U(n.items, ({ item: a, index: h }) => (r(), d("li", {
+                  id: `${k(b)}-${h}`,
                   key: a.id,
-                  class: F(["p-select-option kx-ps-option", { "p-select-option-selected": a.id === t.modelValue, "p-focus": b === u.value }]),
+                  class: F(["p-select-option kx-ps-option", { "p-select-option-selected": a.id === t.modelValue, "p-focus": h === u.value }]),
                   role: "option",
                   "aria-selected": a.id === t.modelValue,
                   onClick: (_) => $(a),
-                  onMousemove: (_) => u.value = b
+                  onMousemove: (_) => u.value = h
                 }, [
                   a.icon ? (r(), S(k(D), {
                     key: 0,
@@ -188,7 +188,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
               "data-testid": "picker-more",
               disabled: t.loading || t.disabled,
               onClick: o[2] || (o[2] = (n) => f("more"))
-            }, "Load more", 8, he)) : w("", !0)
+            }, "Load more", 8, be)) : w("", !0)
           ])
         ]),
         _: 1
@@ -205,7 +205,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
   },
   emits: ["change", "load", "error"],
   setup(t, { emit: x }) {
-    const l = t, f = x, p = m(null), i = m([]), s = m(""), y = m(""), u = m(!1), h = m("");
+    const l = t, f = x, p = m(null), i = m([]), s = m(""), y = m(""), u = m(!1), b = m("");
     let M = 0;
     const P = C(() => [
       ...p.value ? [{ id: p.value.id, title: "Me", icon: "tabler:user", group: "Accounts" }] : [],
@@ -213,7 +213,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
     ]);
     async function I(c, v = !1, $ = !1) {
       const V = ++M, e = v ? s.value : "";
-      y.value = c, u.value = !0, h.value = "", v || (i.value = [], p.value = null, s.value = "");
+      y.value = c, u.value = !0, b.value = "", v || (i.value = [], p.value = null, s.value = "");
       try {
         const o = {
           ...l.componentId ? { component_id: l.componentId } : {},
@@ -227,7 +227,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
         p.value = n.me, i.value = [...new Map([...v ? i.value : [], ...n.candidates].map((a) => [a.id, a])).values()], s.value = n.next_cursor || "", $ && l.defaultMe && !l.value && !l.disabled && f("change", { principal: { kind: "user", id: n.me.id }, label: n.me.label }), f("load");
       } catch (o) {
         if (V !== M) return;
-        p.value = null, i.value = [], s.value = "", h.value = o instanceof Error ? o.message : "Could not load run-as accounts", f("error", { message: h.value, error: o });
+        p.value = null, i.value = [], s.value = "", b.value = o instanceof Error ? o.message : "Could not load run-as accounts", f("error", { message: b.value, error: o });
       } finally {
         V === M && (u.value = !1);
       }
@@ -248,7 +248,7 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
       disabled: t.disabled,
       remote: "",
       loading: u.value,
-      error: h.value,
+      error: b.value,
       more: !!s.value,
       "onUpdate:modelValue": E,
       onSearch: I,
@@ -274,4 +274,4 @@ const Z = ["aria-expanded", "aria-controls", "aria-label", "disabled"], Q = { cl
 export {
   Ee as default
 };
-//# sourceMappingURL=RunAsPickerElement-BfFLNWK_.js.map
+//# sourceMappingURL=RunAsPickerElement-CEdzzZHe.js.map
