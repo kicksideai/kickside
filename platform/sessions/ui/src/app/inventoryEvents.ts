@@ -132,6 +132,14 @@ export function readArtifactUpdate(message: unknown): ArtifactUpdate | null {
   return { artifactId: id, deleted: data.deleted === true, ...(sessionId && { sessionId }) }
 }
 
+// The session a session or artifact event names, or undefined when it names none.
+export function readEventSession(message: unknown): string | undefined {
+  const event = readEvent(message)
+  if (event?.parts[0] !== 'session') return readArtifactUpdate(message)?.sessionId
+  const sessionId = readTopicId(event.parts[1] ?? '')
+  return sessionId && matchesId(event.data.session_id, sessionId) ? sessionId : undefined
+}
+
 function compareDescending<T extends string | number>(a: T, b: T): number {
   return a > b ? -1 : a < b ? 1 : 0
 }

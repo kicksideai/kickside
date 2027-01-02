@@ -16,6 +16,7 @@ import {
   sessionIdFromPath,
 } from './hostRoute.ts'
 import type { LayoutEvent } from './hostRoute.ts'
+import { readEventSession } from './inventoryEvents.ts'
 import { useHostRoute } from './useHostRoute'
 import { useSessionsApi } from './useSessionsApi.ts'
 
@@ -77,6 +78,12 @@ function queueRefresh() {
   if (!activeSessionId.value) return
   if (refreshTimer) clearTimeout(refreshTimer)
   refreshTimer = setTimeout(() => { void loadCatalog() }, 150)
+}
+
+// An event that names no session can concern the shown one.
+function onRealtime(message: unknown) {
+  const sessionId = readEventSession(message)
+  if (!sessionId || sessionId === activeSessionId.value) queueRefresh()
 }
 
 async function selectArtifact(id: string) {
@@ -228,8 +235,8 @@ const hostVisible = useHostVisibilityRefresh(queueRefresh)
 onMounted(() => {
   const stop = bus?.subscribe(onLayoutEvent)
   if (stop) stops.push(stop)
-  stops.push(on('artifact:*', queueRefresh))
-  stops.push(on('session:*', queueRefresh))
+  stops.push(on('artifact:*', onRealtime))
+  stops.push(on('session:*', onRealtime))
 })
 
 onBeforeUnmount(() => {
