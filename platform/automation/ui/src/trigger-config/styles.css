@@ -48,27 +48,6 @@
    spills over the gap into the unit select. */
 .kx-tc-num, .kx-tc-unit { width: 100%; min-width: 0; }
 .kx-tc-check { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: 12px; color: var(--p-text-color); cursor: pointer; }
-.kx-tc-check input {
-  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0; flex: none;
-  display: grid; place-content: center; border: 1px solid var(--p-content-border-color); border-radius: 8px;
-  background: var(--p-content-background); cursor: pointer;
-  transition: border-color .15s, background-color .15s, box-shadow .15s, opacity .15s;
-}
-.kx-tc-check input::before {
-  content: ""; width: 5px; height: 9px; border: solid var(--p-button-primary-color);
-  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transform-origin: center;
-  transition: transform .12s ease-out;
-}
-.kx-tc-check input:checked { border-color: var(--p-primary-color); background: var(--p-primary-color); }
-
-/* A native checkbox with appearance:none paints its own box, so this
-   component owns the ring - the theme has nothing to hug. Values read the
-   focus contract; see app/facade-src/README.md. */
-.kx-tc-check input:focus-visible {
-  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
-  outline-offset: var(--p-focus-ring-offset);
-}
-.kx-tc-check input:checked::before { transform: rotate(45deg) scale(1); }.kx-tc-check input:disabled { opacity: .55; cursor: not-allowed; }
 .kx-tc-check:has(input:disabled) { cursor: not-allowed; }
 .kx-tc-specific { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(104px, 1fr) minmax(116px, 1fr); gap: 8px; align-items: start; }
 .kx-tc-specific .kx-tc-sub { grid-column: 1 / -1; margin-top: 0; }

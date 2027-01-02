@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
 @import "@wippy-fe/theme/theme-config.css";
 @import '@kickside/ui-kit/kx-tokens.css';
+@import '@kickside/ui-kit/kx-checkbox.css';
 @import './trigger-config/styles.css';
 @import "@widgets/app/wc-mount.css";
 @import "@widgets/app/anchored-panel.css";
@@ -26,7 +27,6 @@
   padding: 8px 10px; line-height: 1.45; resize: vertical;
 }
 .task-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--p-text-color); }
-.task-check input { accent-color: var(--p-primary-color); }
 .task-hint { margin: 0 0 6px; color: var(--p-text-muted-color); font-size: 12px; }
 .task-error, .task-target [role='alert'] {
   margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kx-ink-danger);

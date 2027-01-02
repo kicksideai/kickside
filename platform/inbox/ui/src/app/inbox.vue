@@ -891,7 +891,6 @@ onUnmounted(() => {
             <label class="kx-select-all-lbl">
               <input
                 type="checkbox"
-                class="kx-check"
                 data-testid="inbox-select-all"
                 aria-label="Select all visible items"
                 :checked="allVisibleSelected"
@@ -976,7 +975,6 @@ onUnmounted(() => {
         >
           <input
             type="checkbox"
-            class="kx-check"
             :data-testid="`inbox-select-${item.id}`"
             :aria-label="`Select ${item.title}`"
             :checked="selectedSet.has(item.id)"

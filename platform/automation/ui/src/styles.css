@@ -635,29 +635,6 @@ wippy-loading, wippy-error { height: 100%; }
   border-radius: 8px; transition: border-color .15s; width: 100%;
 }
 .kx-select { width: 100%; min-width: 0; }
-.kx-check,
-.kx-delopt input {
-  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0; flex: none;
-  display: grid; place-content: center; border: 1px solid var(--p-content-border-color); border-radius: 8px;
-  background: var(--p-content-background); cursor: pointer;
-  transition: border-color .15s, background-color .15s, box-shadow .15s, opacity .15s;
-}
-.kx-check::before,
-.kx-delopt input::before {
-  content: ""; width: 5px; height: 9px; border: solid var(--p-button-primary-color);
-  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transform-origin: center;
-  transition: transform .12s ease-out;
-}
-.kx-check:checked,
-.kx-delopt input:checked { border-color: var(--p-primary-color); background: var(--p-primary-color); }
-.kx-check:focus-visible {
-  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
-  outline-offset: var(--p-focus-ring-offset);
-}
-.kx-check:checked::before,
-.kx-delopt input:checked::before { transform: rotate(45deg) scale(1); }
-.kx-check:disabled,
-.kx-delopt input:disabled { opacity: .55; cursor: not-allowed; }
 .kx-field-hint { font-size: 11px; line-height: 1.3; color: var(--p-text-muted-color); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kx-custom-host { min-height: 180px; width: 100%; }
 .kx-custom-host > * { display: block; width: 100%; }
@@ -750,7 +727,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-detect svg { width: 14px; height: 14px; flex: none; }
 .kx-detect-warn { color: var(--kx-ink-warn); background: color-mix(in srgb, var(--p-warn-500) 12%, transparent); }
 .kx-flow-enable { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--p-text-muted-color); cursor: pointer; }
-.kx-flow-enable input { width: 16px; height: 16px; accent-color: var(--p-primary-color); }
 .kx-textarea { height: auto; min-height: 72px; padding: 8px 10px; line-height: 1.4; resize: vertical; }
 .kx-wcmount { width: 100%; }
 .kx-wcmount > div { display: block; width: 100%; }

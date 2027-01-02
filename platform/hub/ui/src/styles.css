@@ -151,19 +151,6 @@ wippy-loading, wippy-error { height: 100%; }
 .km-actions-note { margin-right: auto; font-size: 12px; color: var(--p-text-muted-color); white-space: nowrap; }
 .km-more { display: inline-flex; }
 .km-toggle, .km-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-muted-color); cursor: pointer; }
-.km-toggle input, .km-check input {
-  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0; flex: none;
-  display: grid; place-content: center; border: 1px solid var(--p-content-border-color); border-radius: 6px;
-  background: var(--p-content-background); cursor: pointer;
-  transition: border-color .15s, background-color .15s, box-shadow .15s, opacity .15s;
-}
-.km-toggle input::before, .km-check input::before {
-  content: ""; width: 5px; height: 9px; border: solid var(--p-primary-contrast-color);
-  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transform-origin: center;
-  transition: transform .12s ease-out;
-}
-.km-toggle input:checked, .km-check input:checked { border-color: var(--p-primary-color); background: var(--p-primary-color); }
-.km-toggle input:checked::before, .km-check input:checked::before { transform: rotate(45deg) scale(1); }.km-toggle input:disabled, .km-check input:disabled { opacity: .55; cursor: not-allowed; }
 .km-toggle:has(input:disabled), .km-check:has(input:disabled) { cursor: not-allowed; }
 .km-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
 .km-msg-text { position: relative; flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; padding-left: 24px; }

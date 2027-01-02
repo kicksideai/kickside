@@ -198,7 +198,6 @@ useHostVisibilityRefresh(load)
         <label v-for="c in filtered" :key="c.component_id" class="ks-row" role="listitem">
           <input
             type="checkbox"
-            class="ks-check"
             :checked="selected.has(c.component_id)"
             @change="toggle(c.component_id)"
           />

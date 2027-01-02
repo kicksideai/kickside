@@ -106,7 +106,6 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .ku-field > .kx-nativeselect { width: 100%; }
 .ku-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
-.ku-check input { accent-color: var(--p-primary-color); margin-top: 3px; }
 .ku-check-text { display: flex; flex-direction: column; min-width: 0; }
 .ku-check-label { font-size: 13px; color: var(--p-text-color); }
 .ku-check-hint { font-size: 11.5px; line-height: 1.4; color: var(--p-text-muted-color); }

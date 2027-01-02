@@ -159,9 +159,9 @@ describe('SyncCreate destination-picker scope meta', () => {
     }
     const w = await mountWithIo(source, sink)
     expect(w.text()).toContain('Reconcile deleted source items')
-    await w.find('input.kx-check').setValue(true)
+    await w.find('input[type="checkbox"]').setValue(true)
     await nextTick()
-    expect((w.find('input.kx-check').element as HTMLInputElement).checked).toBe(true)
+    expect((w.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
     expect(w.find('[aria-label="Reconcile cadence"]').exists()).toBe(false)
     w.unmount()
 
