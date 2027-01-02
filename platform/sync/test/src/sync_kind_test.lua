@@ -77,6 +77,12 @@ local function define_tests()
         return out :: Map
     end
 
+    local function read_tool(args: Map): Map
+        local out, err = exec:call(READ, args)
+        if err then error(tostring(err)) end
+        return out :: Map
+    end
+
     test.before_all(function()
         owner_id = "sync-kind-" .. uuid.v4():sub(1, 8)
         owner = security.new_actor(owner_id, { security_groups = { "automation_test" } })
@@ -838,6 +844,42 @@ local function define_tests()
             test.eq(public.schedule_expression, "3h")
             test.eq(public.status, "paused")
         end)
+
+        -- The settings page sends the stored declaration with the config's
+        -- enabled state; an agent sends the stored declaration as it reads it.
+        for _, editor in ipairs({ "page", "agent" }) do
+            test.it("keeps a paused and a resumed sync as they are when the " .. editor .. " saves its config", function()
+                local keyed = { v = 2, source = "app.fixture:keyed_records",
+                    schedule = { type = "interval", expression = "1h" }, backfill = "all" }
+                local installed = install_ok(declaration({ trigger = keyed, reconcile = true }))
+                local function save(title: string): ()
+                    local config = read_tool({ action = "read_config", id = installed.id }).config :: Map
+                    local input = config._portable_input :: Map
+                    input.title = title
+                    if editor == "page" then input.enabled = config.enabled end
+                    test.is_true(manage({ action = "reconfigure", id = installed.id, input = input }).success)
+                end
+                local function expect(title: string, enabled: boolean, phase: string): ()
+                    for _, key in ipairs({ "main", "reconcile" }) do
+                        local row = read_drive(installed.id, key) :: Map
+                        test.eq(row.applied.declaration.title, title)
+                        test.eq(row.enabled, enabled, key)
+                        test.eq(row.phase, phase, key)
+                    end
+                end
+
+                save("Running")
+                expect("Running", true, drive.PHASE.ACTIVE)
+                manage({ action = "pause", id = installed.id })
+                local exported = read_tool({ action = "export", id = installed.id }).artifact :: Map
+                test.is_true(exported.spec.input.enabled, "an export carries the stored declaration")
+                save("Paused")
+                expect("Paused", false, drive.PHASE.PAUSED)
+                manage({ action = "resume", id = installed.id })
+                save("Resumed")
+                expect("Resumed", true, drive.PHASE.ACTIVE)
+            end)
+        end
 
         test.it("persists source and sink editor values through install and reconfigure", function()
             local input = declaration({ sink_config = { location = "first", category = "initial" } })
