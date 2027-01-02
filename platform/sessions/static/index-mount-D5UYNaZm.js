@@ -1,8 +1,9 @@
 import { B as Ue, L as lt, j as ce, l as le, o as ut, U as ct, q as je, h as dt, r as ft, t as Ve, w as pt, d as mt, c as vt, g as ht, x as Se, y as bt, m as yt, P as kt } from "./wc-runtime-BBSBE2tV.js";
 import { watch as Fe, onBeforeUnmount as Me, defineComponent as Be, ref as _, computed as E, onMounted as ze, openBlock as d, createElementBlock as p, normalizeClass as R, createElementVNode as i, createVNode as h, unref as v, withDirectives as be, withKeys as Ee, withModifiers as Le, vModelText as He, toDisplayString as F, createTextVNode as J, createCommentVNode as S, withCtx as U, nextTick as Oe, resolveComponent as Ae, resolveDirective as gt, createBlock as ye, mergeProps as H, Transition as wt, renderSlot as ae, Fragment as W, resolveDynamicComponent as xt, renderList as Pe } from "vue";
 import { Icon as k } from "@iconify/vue";
-import { s as se, d as _t, u as $t, a as Ct, b as St, e as Et, f as Lt, g as Ne } from "./useInventoryRefresh-B0gL3BNI.js";
-import { on as ve, host as Ot } from "@wippy-fe/proxy";
+import { s as se, b as _t, u as $t, a as Ct } from "./useInventoryRefresh-2dC6325g.js";
+import { on as ve, host as St } from "@wippy-fe/proxy";
+import { c as Et, f as Lt, g as Ot, h as Ne } from "./inventoryEvents-TxCFf3xo.js";
 import { u as Dt } from "./useSessionsApi-BIuCYu5K.js";
 import { v as Ft } from "./cutTitle-D7TT1NGn.js";
 import { s as Pt } from "./index-CEAAzDaC.js";
@@ -1243,7 +1244,7 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
       }
     }
     async function rt(o) {
-      if (await Ot.confirm({
+      if (await St.confirm({
         header: "Delete session",
         message: `Delete “${o.title?.trim() || "Untitled chat"}” and its messages? This can’t be undone.`,
         icon: "tabler:alert-triangle",
@@ -1271,13 +1272,13 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
     }
     return ze(() => {
       Y.push(ve("session:*", (o) => {
-        const n = St(o);
+        const n = Et(o);
         n && (n.deleted || n.refresh || Object.keys(n.patch).length) && te(n.sessionId, n.patch, n.refresh === !0, n.deleted);
       })), Y.push(ve("session.opened", (o) => {
-        const n = Et(o);
+        const n = Lt(o);
         n && !g.value.some((r) => r.session_id === n) && te(n);
       })), Y.push(ve("session:*:message:*", (o) => {
-        const n = Lt(o);
+        const n = Ot(o);
         n && te(n, {}, !0);
       })), Y.push(ve("@reconnect", me));
     }), yt(me), Me(() => {
@@ -1570,11 +1571,11 @@ const mn = { class: "kx-drawer-title" }, vn = { class: "kx-drawer-b" }, hn = {
       }, null, 8, ["open", "title", "messages", "loading", "error"])
     ], 2));
   }
-}), oa = {
+}), ra = {
   rootComponent: Gn,
   plugins: [kt]
 };
 export {
-  oa as mountConfig
+  ra as mountConfig
 };
-//# sourceMappingURL=index-mount-ooCKJZo1.js.map
+//# sourceMappingURL=index-mount-D5UYNaZm.js.map

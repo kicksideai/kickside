@@ -269,6 +269,16 @@ local function expectation(ns: any, key: any, expected: any): (Expectation?, any
     return { namespace = ns, key = key, revision = expected }, nil
 end
 
+-- with_override returns a copy of the map that holds record, or no override when
+-- record is nil, under id. The map itself belongs to the cache.
+local function with_override(map: settings_types.OverrideMap, id: string,
+    record: settings_types.OverrideRecord?): settings_types.OverrideMap
+    local copy: settings_types.OverrideMap = {}
+    for key, value in pairs(map) do copy[key] = value end
+    copy[id] = record
+    return copy
+end
+
 local function conflict(revision: number): (boolean, string, Outcome)
     return false, "settings revision conflict", { conflict = true, revision = revision }
 end
@@ -338,11 +348,10 @@ function M.set(ns: any, key: any, value: any, actor_id: any, expected_revision: 
     if current ~= nil then return conflict(current) end
     if xerr or not revision then return false, xerr end
 
-    map[setting_id] = {
+    local applied, aerr = apply(with_override(map, setting_id, {
         value = typed, value_type = def.value_type,
         updated_by = actor_id, updated_at = now, revision = revision,
-    }
-    local applied, aerr = apply(map, cached_revision, revision)
+    }), cached_revision, revision)
     return applied, aerr, { revision = revision }
 end
 
@@ -365,8 +374,7 @@ function M.clear(ns: any, key: any, actor_id: any, expected_revision: any?): (bo
     if current ~= nil then return conflict(current) end
     if xerr or not revision then return false, xerr end
 
-    map[combine(ns, key)] = nil
-    local applied, aerr = apply(map, cached_revision, revision)
+    local applied, aerr = apply(with_override(map, combine(ns, key), nil), cached_revision, revision)
     return applied, aerr, { revision = 0 }
 end
 

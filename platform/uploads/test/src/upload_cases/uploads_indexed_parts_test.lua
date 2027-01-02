@@ -721,6 +721,46 @@ local function define_tests()
 			test.eq(file.image_artifacts[20].filename, "page20_Im1.png")
 		end)
 
+		test.it("reads each extracted part once for a page and its total", function()
+			local upload_id = "parts-single-pass-" .. uuid_v4()
+			create_completed_upload(upload_id, "test-user", "application/pdf", "images.pdf", 100)
+			local primary, primary_err = artifact_content_repo.create_artifact({
+				upload_id = upload_id, kind = "markdown", role = "primary", mime_type = "text/markdown",
+				label = "images.md", ordinal = 1, content = "# Images", storage_id = "app:uploads",
+			})
+			test.is_nil(primary_err)
+			test.not_nil(primary)
+			for i = 1, 4 do
+				local artifact, artifact_err = artifact_content_repo.create_artifact({
+					upload_id = upload_id, kind = "image", role = "extracted-image", mime_type = "image/png",
+					label = "page" .. tostring(i) .. "_Im1.png", ordinal = 100 + i,
+					content = "image-" .. tostring(i), storage_id = "app:uploads",
+				})
+				test.is_nil(artifact_err)
+				test.not_nil(artifact)
+			end
+
+			local out, call_err = executor("test-user"):with_context({ upload_id = upload_id })
+				:call("app:artifact_decode_probe", { upload_id = upload_id })
+			test.is_nil(call_err, tostring(call_err))
+			test.eq(out.api.result.status, 200)
+			test.eq(out.api.result.body.meta.total, 4)
+			test.eq(#out.api.result.body.artifacts, 4)
+			test.is_nil(out.tool.result.error)
+			local file = out.tool.result.files[1]
+			test.eq(file.artifact_parts_total, 4)
+			test.eq(#file.image_artifacts, 2)
+			test.eq(file.image_artifacts[1].filename, "page2_Im1.png")
+			for _, reader in ipairs({ "api", "tool" }) do
+				local parts = 0
+				for _, times in pairs(out[reader].decoded) do
+					test.eq(times, 1, reader)
+					parts = parts + 1
+				end
+				test.eq(parts, 4, reader)
+			end
+		end)
+
 		test.it("ViewFiles inlines a large image artifact whole", function()
 			local upload_id = "view-image-whole-" .. uuid_v4()
 			create_completed_upload(upload_id, "test-user", "application/pdf", "large-image.pdf", 100)

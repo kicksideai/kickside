@@ -11,7 +11,7 @@ class e extends o {
   }
   static get vueConfig() {
     return {
-      ...i(() => import("./artifacts-mount-BFCydbJN.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the artifact gallery. Reload the page to try again.", timeout: 3e4 })
+      ...i(() => import("./artifacts-mount-CLsrNsVS.js").then((t) => t.mountConfig), { surface: "page", loading: "Loading…", failed: "Could not load the artifact gallery. Reload the page to try again.", timeout: 3e4 })
     };
   }
 }

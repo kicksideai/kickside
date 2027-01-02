@@ -1,10 +1,10 @@
 import { m as ee, P as te } from "./wc-runtime-BBSBE2tV.js";
-import { defineComponent as se, ref as p, computed as ae, onMounted as ie, onBeforeUnmount as le, openBlock as n, createElementBlock as r, createElementVNode as s, createVNode as o, unref as a, withDirectives as H, vModelText as ne, createCommentVNode as I, vModelSelect as oe, withCtx as U, normalizeClass as V, toDisplayString as x, createTextVNode as re, Fragment as ce, renderList as de, createBlock as W } from "vue";
-import { Icon as c } from "@iconify/vue";
-import { u as ue, a as pe, r as ve, b as fe, s as L, c as D } from "./useInventoryRefresh-B0gL3BNI.js";
-import { on as R } from "@wippy-fe/proxy";
-import { u as he } from "./useSessionsApi-BIuCYu5K.js";
-import { a as k, b as X } from "./artifactPresentation-B7yAEe7Z.js";
+import { defineComponent as se, ref as p, computed as ae, onMounted as ie, onBeforeUnmount as le, openBlock as n, createElementBlock as r, createElementVNode as s, createVNode as o, unref as a, withDirectives as H, vModelText as ne, createCommentVNode as I, vModelSelect as oe, withCtx as U, normalizeClass as V, toDisplayString as x, createTextVNode as re, Fragment as de, renderList as ce, createBlock as W } from "vue";
+import { Icon as d } from "@iconify/vue";
+import { u as ue, a as pe, s as L } from "./useInventoryRefresh-2dC6325g.js";
+import { on as D } from "@wippy-fe/proxy";
+import { u as ve } from "./useSessionsApi-BIuCYu5K.js";
+import { b as fe, c as he, a as k, d as X, e as R } from "./inventoryEvents-TxCFf3xo.js";
 const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { class: "kx-head-actions" }, xe = { class: "kx-search" }, be = { class: "kx-select-label" }, _e = { class: "kx-body kx-artifacts-body" }, ge = {
   key: 0,
   class: "kx-err",
@@ -39,7 +39,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
 }, j = 48, qe = 100, Te = /* @__PURE__ */ se({
   __name: "ArtifactsGallery",
   setup(Ze) {
-    const B = he(), J = ue(), v = p([]), C = p(!1), b = p(!1), f = p(""), y = p(""), G = p(""), w = p(!1), _ = p(""), A = p("all"), M = p(""), E = [];
+    const B = ve(), J = ue(), v = p([]), C = p(!1), b = p(!1), f = p(""), y = p(""), G = p(""), w = p(!1), _ = p(""), A = p("all"), M = p(""), E = [];
     let h;
     const g = /* @__PURE__ */ new Map(), S = /* @__PURE__ */ new Set(), $ = ae(() => {
       const i = _.value.trim().toLowerCase();
@@ -48,13 +48,13 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
     async function N(i) {
       f.value = "";
       try {
-        const e = i ? Math.max(j, v.value.length) : j, t = i ? [] : [...v.value], d = t.length + e;
+        const e = i ? Math.max(j, v.value.length) : j, t = i ? [] : [...v.value], c = t.length + e;
         let u = i ? "" : G.value, m = !1;
         do {
-          const l = await B.artifacts({ limit: Math.min(d - t.length, qe), cursor: u });
+          const l = await B.artifacts({ limit: Math.min(c - t.length, qe), cursor: u });
           t.push(...l.artifacts), u = l.nextCursor, m = l.hasMore;
-        } while (m && u && t.length < d);
-        v.value = [...new Map(t.filter((l) => !l.session_id || !S.has(l.session_id)).map((l) => [k(l), l])).values()].sort(D), G.value = u, w.value = m, C.value = !0;
+        } while (m && u && t.length < c);
+        v.value = [...new Map(t.filter((l) => !l.session_id || !S.has(l.session_id)).map((l) => [k(l), l])).values()].sort(R), G.value = u, w.value = m, C.value = !0;
       } catch (e) {
         const t = e?.response;
         if (!i && t?.status === 400 && t.data?.error === "Invalid artifact cursor") {
@@ -79,21 +79,21 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
       h && await h;
       const i = [...g.values()];
       g.clear();
-      const e = v.value.at(-1), t = new Map(v.value.map((d) => [k(d), d]));
-      await Promise.all(i.map(async (d) => {
-        const u = d.artifactId, m = d.sessionId || t.get(u)?.session_id;
-        if (d.deleted || m && S.has(m)) {
+      const e = v.value.at(-1), t = new Map(v.value.map((c) => [k(c), c]));
+      await Promise.all(i.map(async (c) => {
+        const u = c.artifactId, m = c.sessionId || t.get(u)?.session_id;
+        if (c.deleted || m && S.has(m)) {
           t.delete(u);
           return;
         }
         try {
           const l = await B.artifact(u);
-          g.get(u)?.deleted ? t.delete(u) : (t.has(u) || !w.value || !e || D(l, e) <= 0) && t.set(u, { ...l, session_id: l.session_id || m });
+          g.get(u)?.deleted ? t.delete(u) : (t.has(u) || !w.value || !e || R(l, e) <= 0) && t.set(u, { ...l, session_id: l.session_id || m });
         } catch (l) {
           const F = l?.response?.status;
           F === 404 || F === 403 ? t.delete(u) : y.value = l.message;
         }
-      })), v.value = [...t.values()].filter((d) => !d.session_id || !S.has(d.session_id)).sort(D);
+      })), v.value = [...t.values()].filter((c) => !c.session_id || !S.has(c.session_id)).sort(R);
     }
     const { refreshing: T, syncing: Z, refresh: P, queueUpdates: z } = pe(K, O);
     async function Q() {
@@ -121,13 +121,13 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
       }
     }
     return ie(() => {
-      E.push(R("artifact:*", (i) => {
-        const e = ve(i);
-        e && q(e);
-      })), E.push(R("session:*", (i) => {
+      E.push(D("artifact:*", (i) => {
         const e = fe(i);
+        e && q(e);
+      })), E.push(D("session:*", (i) => {
+        const e = he(i);
         e && (e.deleted ? (S.add(e.sessionId), z()) : e.artifactId && q({ artifactId: e.artifactId, sessionId: e.sessionId, deleted: !1 }));
-      })), E.push(R("@reconnect", P));
+      })), E.push(D("@reconnect", P));
     }), ee(P), le(() => {
       E.forEach((i) => i());
     }), (i, e) => (n(), r("div", me, [
@@ -138,7 +138,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
         s("div", ye, [
           s("label", xe, [
             e[5] || (e[5] = s("span", { class: "sr-only" }, "Search artifacts", -1)),
-            o(a(c), {
+            o(a(d), {
               icon: "tabler:search",
               class: "kx-search-ico",
               "aria-hidden": "true"
@@ -157,7 +157,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
               "aria-label": "Clear search",
               onClick: e[1] || (e[1] = (t) => _.value = "")
             }, [
-              o(a(c), {
+              o(a(d), {
                 icon: "tabler:x",
                 "aria-hidden": "true"
               })
@@ -187,7 +187,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             onClick: a(P)
           }, {
             icon: U(({ class: t }) => [
-              o(a(c), {
+              o(a(d), {
                 icon: "tabler:refresh",
                 class: V(t),
                 "aria-hidden": "true"
@@ -199,7 +199,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
       ]),
       s("div", _e, [
         y.value ? (n(), r("div", ge, [
-          o(a(c), {
+          o(a(d), {
             icon: "tabler:alert-triangle",
             "aria-hidden": "true"
           }),
@@ -209,14 +209,14 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             "aria-label": "Dismiss",
             onClick: e[3] || (e[3] = (t) => y.value = "")
           }, [
-            o(a(c), {
+            o(a(d), {
               icon: "tabler:x",
               "aria-hidden": "true"
             })
           ])
         ])) : I("", !0),
         C.value && f.value ? (n(), r("div", Ie, [
-          o(a(c), {
+          o(a(d), {
             icon: "tabler:alert-triangle",
             "aria-hidden": "true"
           }),
@@ -226,14 +226,14 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             "aria-label": "Dismiss",
             onClick: e[4] || (e[4] = (t) => f.value = "")
           }, [
-            o(a(c), {
+            o(a(d), {
               icon: "tabler:x",
               "aria-hidden": "true"
             })
           ])
         ])) : I("", !0),
         !C.value && !f.value ? (n(), r("div", Ce, [
-          o(a(c), {
+          o(a(d), {
             icon: "tabler:loader-2",
             class: "spin",
             "aria-hidden": "true"
@@ -241,7 +241,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
           e[9] || (e[9] = re(" Loading artifacts…", -1))
         ])) : !C.value && f.value ? (n(), r("div", we, [
           s("div", Ae, [
-            o(a(c), {
+            o(a(d), {
               icon: "tabler:alert-triangle",
               "aria-hidden": "true"
             })
@@ -254,7 +254,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             onClick: a(P)
           }, {
             icon: U(({ class: t }) => [
-              o(a(c), {
+              o(a(d), {
                 icon: "tabler:refresh",
                 class: V(t),
                 "aria-hidden": "true"
@@ -263,7 +263,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             _: 1
           }, 8, ["onClick"])
         ])) : v.value.length ? $.value.length ? (n(), r("div", Ne, [
-          (n(!0), r(ce, null, de($.value, (t) => (n(), r("article", {
+          (n(!0), r(de, null, ce($.value, (t) => (n(), r("article", {
             key: a(k)(t),
             class: "kx-artifact-card",
             role: "listitem"
@@ -272,7 +272,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
               type: "button",
               class: "kx-artifact-open",
               disabled: M.value === a(k)(t),
-              onClick: (d) => Y(t)
+              onClick: (c) => Y(t)
             }, [
               s("span", Ve, [
                 (n(), r("w-artifact", {
@@ -289,12 +289,12 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
                   a(X)(t) ? (n(), r("span", Ge, x(a(X)(t)), 1)) : I("", !0)
                 ])
               ]),
-              M.value === a(k)(t) ? (n(), W(a(c), {
+              M.value === a(k)(t) ? (n(), W(a(d), {
                 key: 0,
                 icon: "tabler:loader-2",
                 class: "spin kx-artifact-open-icon",
                 "aria-hidden": "true"
-              })) : (n(), W(a(c), {
+              })) : (n(), W(a(d), {
                 key: 1,
                 icon: "tabler:arrow-up-right",
                 class: "kx-artifact-open-icon",
@@ -307,7 +307,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
           s("div", { class: "kx-empty-sub" }, "No loaded artifacts match the current search and placement filter.", -1)
         ])])) : (n(), r("div", Ee, [
           s("div", Se, [
-            o(a(c), {
+            o(a(d), {
               icon: "tabler:binary-tree-2",
               "aria-hidden": "true"
             })
@@ -326,7 +326,7 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
             onClick: Q
           }, {
             icon: U(({ class: t }) => [
-              o(a(c), {
+              o(a(d), {
                 icon: "tabler:chevron-down",
                 class: V(t),
                 "aria-hidden": "true"
@@ -345,4 +345,4 @@ const me = { class: "kx kx-artifacts-page" }, ke = { class: "kx-head" }, ye = { 
 export {
   Ke as mountConfig
 };
-//# sourceMappingURL=artifacts-mount-BFCydbJN.js.map
+//# sourceMappingURL=artifacts-mount-CLsrNsVS.js.map

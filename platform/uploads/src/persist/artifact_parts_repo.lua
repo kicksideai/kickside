@@ -290,10 +290,11 @@ function artifact_parts_repo.count_artifact_parts(upload_id, opts)
     return #rows
 end
 
+-- list_artifact_parts -> (page, err, total), where total counts every matching part.
 function artifact_parts_repo.list_artifact_parts(upload_id, limit, offset, opts)
     local rows, err = artifact_part_rows(upload_id, opts)
     if err then return nil, err end
-    return slice_rows(rows, limit, offset)
+    return slice_rows(rows, limit, offset), nil, #rows
 end
 
 function artifact_parts_repo.find_artifact_parts(upload_id, opts)

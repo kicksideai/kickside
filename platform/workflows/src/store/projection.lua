@@ -507,10 +507,12 @@ function M.list_enrich_batch(h: any, ids: { string }, opts: any?): (any?, error?
     local options: any = type(opts) == "table" and opts or {}
     local inc = in_clause(#ids, 1)
 
-    -- 1. Single batched workflow_def_state read (carries labels, group_id, description, preview_json, node_order)
+    -- 1. Single batched workflow_def_state read (carries labels, group_id, description, node_order, and preview_json when asked)
+    local need_preview = options.include_preview ~= false
+    local state_cols = "workflow_id, head_seq, definition_edit_seq, node_order, params, labels, group_id, description"
+        .. (need_preview and ", preview_json" or "")
     local state_rows, serr = query(h,
-        "SELECT workflow_id, head_seq, definition_edit_seq, node_order, params, labels, group_id, description, preview_json FROM "
-        .. T.STATE .. " WHERE workflow_id IN (" .. inc .. ")", ids)
+        "SELECT " .. state_cols .. " FROM " .. T.STATE .. " WHERE workflow_id IN (" .. inc .. ")", ids)
     if serr then return nil, serr end
     local group_ids_seen: { [string]: boolean } = {}
     local group_id_list: { string } = {}
@@ -532,7 +534,7 @@ function M.list_enrich_batch(h: any, ids: { string }, opts: any?): (any?, error?
                 labels = decode(r.labels),
                 group_id = gid,
                 description = type(r.description) == "string" and r.description or "",
-                preview = options.include_preview ~= false and store_preview.decode(r.preview_json) or nil,
+                preview = need_preview and store_preview.decode(r.preview_json) or nil,
             }
         end
     end

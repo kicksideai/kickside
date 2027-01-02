@@ -263,7 +263,8 @@ local function load(dataflow_id: any): (Map?, error?)
     if run then
         local workflow_id = map(run.flow_ref or run.draft_ref).id
         if workflow_repo.require_access(workflow_id, workflow_repo.ACCESS.READ :: number) then return nil, not_found() end
-        local rows = workflow_repo.list({ id = workflow_id, limit = 1 })
+        local rows = workflow_repo.list({ id = workflow_id, limit = 1, include_interface = false,
+            include_published_interface = false, include_preview = false, include_runs = false })
         local row = type(rows) == "table" and rows[1] or nil
         if row and str(row.title) ~= "" then title = row.title end
     elseif str((flow :: Map).actor_id) ~= tostring(actor:id()) then

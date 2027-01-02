@@ -6,10 +6,10 @@ import pe from "primevue/tag";
 import { u as me, a as be } from "./wc-runtime-BGqR6wyP.js";
 import { on as G } from "@wippy-fe/proxy";
 import { Icon as A } from "@iconify/vue";
-import { r as he, B as ye, l as we, q as ke } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-B7rBlzlL.js";
+import { r as he, B as ye, l as we, q as ke } from "./WorkflowSearchList.vue_vue_type_script_setup_true_lang-DOIlrCHX.js";
 import { b as K, _ as _e, g as ge, f as Re } from "./RunGone.vue_vue_type_script_setup_true_lang-Dir-c1Pi.js";
 import { a as Ce, b as Ee, y as Ie, g as Se, t as We, i as Oe } from "./run-gone-BgAa8l9C.js";
-import { _ as Pe } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-T5TwY71E.js";
+import { _ as Pe } from "./EmbedWorkflowPicker.vue_vue_type_script_setup_true_lang-BV6cS68S.js";
 import { h as Ae } from "./node-policy-DPNYAcJ6.js";
 const je = "Run Workflow";
 function Y(t, r) {
@@ -115,7 +115,7 @@ const Be = { class: "wf-embed" }, Te = {
 }, ot = { class: "wf-embed-actions" }, kt = /* @__PURE__ */ ue({
   __name: "EmbedWorkflow",
   setup(t) {
-    const r = ie(() => import("./SchemaEditor-D4kcWdn2.js")), n = me(), v = be(), c = R(() => Le(n.value)), o = y(null), I = y(!1), C = y(""), j = y({}), J = y(0), V = y(!0), f = y("ready"), N = y(!1), E = y(""), _ = y(""), h = y(null);
+    const r = ie(() => import("./SchemaEditor-CoYXCvcQ.js")), n = me(), v = be(), c = R(() => Le(n.value)), o = y(null), I = y(!1), C = y(""), j = y({}), J = y(0), V = y(!0), f = y("ready"), N = y(!1), E = y(""), _ = y(""), h = y(null);
     let F = null, D = null, x = !1;
     const Q = R(() => o.value ? `/workflows/${encodeURIComponent(o.value.id)}` : "");
     function X() {
@@ -177,7 +177,7 @@ const Be = { class: "wf-embed" }, Te = {
     async function le(s) {
       I.value = !0, C.value = "";
       try {
-        const g = (await we({ filter: "published" })).map((W) => ke(W, {}, [], "")).find((W) => W.id === s && !!W.published_version);
+        const g = (await we({ id: s, filter: "published" })).map((W) => ke(W, {}, [], "")).find((W) => W.id === s && !!W.published_version);
         g ? H(g) : (o.value = null, C.value = "This Workflow isn’t published, or you don’t have access to it.");
       } catch (e) {
         o.value = null, C.value = U(e, "Could not load this Workflow.");

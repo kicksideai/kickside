@@ -292,7 +292,10 @@ local function candidate_rows(db: sql.DB, n: integer,
     for _, value in ipairs(pending.params) do params[#params + 1] = value end
     local initial_params = #params
     local columns: { string } = {}
-    for _, column in ipairs(SELECT_COLS) do columns[#columns + 1] = "j." .. column end
+    -- lock_candidates reads the payload of the rows that stay eligible.
+    for _, column in ipairs(SELECT_COLS) do
+        if column ~= "payload" then columns[#columns + 1] = "j." .. column end
+    end
     local function bind(value: any): string
         params[#params + 1] = value
         return "$" .. tostring(#params)

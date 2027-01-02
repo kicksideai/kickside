@@ -52,6 +52,7 @@ function asPreview(raw: unknown): WorkflowPreview | null {
 }
 
 export interface ListWorkflowsOptions {
+  id?: string
   filter?: 'published'
   groupId?: string
   limit?: number
@@ -63,6 +64,7 @@ export interface ListWorkflowsOptions {
 
 export async function listWorkflowsPage(options: ListWorkflowsOptions = {}): Promise<{ workflows: WorkflowSummary[]; nextOffset: number | null }> {
   const params = new URLSearchParams()
+  if (options.id) params.set('id', options.id)
   if (options.filter === 'published') params.set('published', 'true')
   if (options.groupId) params.set('group_id', options.groupId)
   const fields = ['labels', 'head_seq']

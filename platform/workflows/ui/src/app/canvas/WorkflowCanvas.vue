@@ -621,7 +621,7 @@ function load(refit = false): Promise<void> {
 
 async function loadWorkflowIdentity() {
   try {
-    const rows = await listWorkflows()
+    const rows = await listWorkflows({ id: props.workflowId, includeInterfaces: false })
     const match = rows.find((r) => r.id === props.workflowId)
     if (!match) return
     if (match.title) fetchedTitle.value = match.title
