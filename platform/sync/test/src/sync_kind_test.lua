@@ -46,14 +46,15 @@ end
 local function slot_rested(id: string, key: string): ()
     local db, db_err = sql.get(DB)
     test.is_nil(db_err)
+    local scheduled = assert(drive.time_sql(db, "j.scheduled_at"))
+    local now = assert(drive.time_sql(db, "$3"))
     local rested = false
     for _ = 1, 600 do
-        local rows, err = db:query("SELECT j.status, j.execution_seq, j.scheduled_at FROM kickside_job j"
-            .. " JOIN kickside_automation_drive d ON d.job_id = j.id WHERE d.automation_id = $1 AND d.drive_key = $2", { id, key })
+        local rows, err = db:query("SELECT j.id FROM kickside_job j"
+            .. " JOIN kickside_automation_drive d ON d.job_id = j.id WHERE d.automation_id = $1 AND d.drive_key = $2"
+            .. " AND j.status = 'pending' AND j.execution_seq > 0 AND " .. scheduled .. " > " .. now, { id, key, drive.utc_now() })
         if err then db:release(); test.is_nil(err) end
-        local slot = rows[1]
-        rested = slot ~= nil and slot.status == "pending" and (tonumber(slot.execution_seq) or 0) > 0
-            and slot.scheduled_at ~= nil and drive.after(tostring(slot.scheduled_at), drive.utc_now())
+        rested = #rows == 1
         if rested then break end
         time.sleep("50ms")
     end
