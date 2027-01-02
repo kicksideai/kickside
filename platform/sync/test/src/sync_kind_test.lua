@@ -40,6 +40,24 @@ local function read_drive(id: string, key: string): Map?
     return row
 end
 
+-- A new drive's slot runs once at creation. first_run_ended waits until that
+-- run released its lease.
+local function first_run_ended(id: string, key: string): ()
+    local db, db_err = sql.get(DB)
+    test.is_nil(db_err)
+    local ended = false
+    for _ = 1, 600 do
+        local rows, err = db:query("SELECT j.status, j.execution_seq FROM kickside_job j"
+            .. " JOIN kickside_automation_drive d ON d.job_id = j.id WHERE d.automation_id = $1 AND d.drive_key = $2", { id, key })
+        if err then db:release(); test.is_nil(err) end
+        ended = rows[1] ~= nil and rows[1].status == "pending" and (tonumber(rows[1].execution_seq) or 0) > 0
+        if ended then break end
+        time.sleep("50ms")
+    end
+    db:release()
+    test.is_true(ended, "the first run of " .. key .. " ends")
+end
+
 local function declaration(overrides: Map?): Map
     local input: Map = {
         title = "Records to store",
@@ -1002,6 +1020,7 @@ local function define_tests()
             end
             test.eq(public_choice(), "true")
             test.eq(drive_keys(), "main,reconcile")
+            first_run_ended(installed.id, "reconcile")
 
             local source_entry = assert(registry.get(port)) :: any
             change_port(function(changes: any): () changes:delete(port) end)
@@ -1130,6 +1149,7 @@ local function define_tests()
                 assert(changes:apply())
             end
 
+            first_run_ended(installed.id, "reconcile")
             offer_keys(nil)
             local off, off_err = exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = declaration({ trigger = keyed }) })
             offer_keys(offered)
