@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.114](https://github.com/kicksideai/kickside/compare/sync-v0.1.113...sync-v0.1.114) (2027-01-02)
+
+
+### Bug Fixes
+
+* **sync:** require the Automations release that stops a withdrawn cleanup ([#1713](https://github.com/kicksideai/kickside/issues/1713)) ([46ab8aa](https://github.com/kicksideai/kickside/commit/46ab8aa4076437acd6beb5f7b9d9878e59d15d45))
+
 ## [0.1.113](https://github.com/kicksideai/kickside/compare/sync-v0.1.112...sync-v0.1.113) (2027-01-02)
 
 

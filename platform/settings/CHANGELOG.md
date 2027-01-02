@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.36](https://github.com/kicksideai/kickside/compare/settings-v0.3.35...settings-v0.3.36) (2027-01-02)
+
+
+### Performance Improvements
+
+* read the same data once ([#1714](https://github.com/kicksideai/kickside/issues/1714)) ([d6867e7](https://github.com/kicksideai/kickside/commit/d6867e7313a138b98c903d3c77541e7574e5a0a2))
+
 ## [0.3.35](https://github.com/kicksideai/kickside/compare/settings-v0.3.34...settings-v0.3.35) (2026-12-30)
 
 

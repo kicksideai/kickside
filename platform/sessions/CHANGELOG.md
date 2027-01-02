@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.66](https://github.com/kicksideai/kickside/compare/sessions-v0.1.65...sessions-v0.1.66) (2027-01-02)
+
+
+### Performance Improvements
+
+* read the same data once ([#1714](https://github.com/kicksideai/kickside/issues/1714)) ([d6867e7](https://github.com/kicksideai/kickside/commit/d6867e7313a138b98c903d3c77541e7574e5a0a2))
+
 ## [0.1.65](https://github.com/kicksideai/kickside/compare/sessions-v0.1.64...sessions-v0.1.65) (2026-12-30)
 
 
