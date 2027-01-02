@@ -253,14 +253,14 @@ describe('Profile page', () => {
     expect((password.field('New password').element as HTMLInputElement).value).toBe('new secret')
   })
 
-  it('says in the password card what is wrong with it', async () => {
+  it.each([400, 401])('says in the password card what is wrong with it (status %i)', async (status) => {
     const { details, password } = await render()
     await password.field('Current password').setValue('old secret')
     await password.field('New password').setValue('new secret')
     await password.field('Confirm password').setValue('other')
     await password.submit()
     expect(password.error()).toBe('Passwords do not match.')
-    mocks.put.mockRejectedValue({ response: { status: 400, data: { error: 'current password is incorrect' } } })
+    mocks.put.mockRejectedValue({ response: { status, data: { error: 'current password is incorrect' } } })
     await password.field('Confirm password').setValue('new secret')
     await password.submit()
     expect(password.error()).toBe('Current password is incorrect.')
