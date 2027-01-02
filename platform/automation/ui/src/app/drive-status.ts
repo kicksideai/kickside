@@ -28,6 +28,8 @@ export interface DriveStatus {
   drives: DriveSummary[]
   legacy_adoption?: { state: 'awaiting_adoption'; unresolved: number; dependency_blocked: number }
   delivery_failures?: { count: number; last_error?: DeliveryFailure }
+  /** Set on a status read from the status action; a list row carries none. */
+  complete?: true
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

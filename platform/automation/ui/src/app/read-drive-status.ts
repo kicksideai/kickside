@@ -22,5 +22,5 @@ export async function readDriveStatus(id: string): Promise<DriveStatus> {
     if (token && pages.has(token)) throw new Error('Automation status repeated a page token')
     if (token) pages.add(token)
   } while (token)
-  return { drives, delivery_failures: failures, legacy_adoption: retained }
+  return { drives, delivery_failures: failures, legacy_adoption: retained, complete: true }
 }

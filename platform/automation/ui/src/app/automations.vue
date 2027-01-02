@@ -637,6 +637,7 @@ const { acceptDeletion } = useComponentDeletion(automations, row => row.id, unde
     <DetailDrawer
       v-if="drawerAutomation"
       :automation="drawerAutomation"
+      :listing="loading"
       :type="drawerType"
       :initial-tab="drawerInitialTab"
       :tab-nonce="drawerTabNonce"

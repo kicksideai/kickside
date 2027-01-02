@@ -32,12 +32,14 @@ const props = withDefaults(defineProps<{
   tabNonce?: number
   busy?: boolean
   modalOpen?: boolean
+  listing?: boolean
 }>(), {
   automation: () => ({ id: '' } as Automation),
   initialTab: 'overview',
   tabNonce: 0,
   busy: false,
   modalOpen: false,
+  listing: false,
 })
 const emit = defineEmits<{
   (e: 'close'): void
@@ -65,16 +67,36 @@ const hasStatusAction = computed(() => ctx.value.declared.includes('status'))
 
 const drives = ref<DriveStatus | null>(null)
 let driveReadVersion = 0
+let reading = false
+let needsRead = false
 async function readDrawerStatus(id: string) {
   const version = ++driveReadVersion
-  if (!id || !props.automation.drive_status || props.automation.availability) { drives.value = null; return }
-  drives.value = props.automation.drive_status
-  const status = await readDriveStatus(id)
-  if (version === driveReadVersion && props.automation.id === id) drives.value = status
+  reading = true
+  try {
+    const status = await readDriveStatus(id)
+    if (version === driveReadVersion && props.automation.id === id) drives.value = status
+  } finally {
+    if (version === driveReadVersion) reading = false
+  }
 }
+// A list load replaces the row, so the status is read once, after it ends. A
+// complete status that arrives on the open row is shown as it is, unless a read
+// is under way: only a new read is then known to be the newest.
 watch(
-  () => [props.automation.id, props.automation.drive_status, props.automation.availability] as const,
-  ([id]) => { void readDrawerStatus(id).catch(error => host.handleError('other', { message: String(error) })) },
+  () => [props.automation.id, props.automation.drive_status, props.automation.availability, props.listing] as const,
+  ([id, status, availability, listing], before) => {
+    const opened = id !== before?.[0]
+    if (opened || status !== before?.[1] || availability !== before?.[2]) {
+      const readable = !!id && !!status && !availability
+      drives.value = readable ? status : null
+      needsRead = readable && (opened || !status.complete || reading)
+      driveReadVersion++
+      reading = false
+    }
+    if (!needsRead || listing) return
+    needsRead = false
+    void readDrawerStatus(id).catch(error => host.handleError('other', { message: String(error) }))
+  },
   { immediate: true },
 )
 
