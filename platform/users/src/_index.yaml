@@ -880,7 +880,24 @@ entries:
         properties:
           config:
             type: object
-            description: "Optional: { readonly } to force the read-only view."
+            description: "Optional: { readonly } to force the read-only view of the popup."
+          base-path:
+            type: string
+            description: Address of the page the component fills. Without it the component opens as a popup.
+          route:
+            type: string
+            description: Address below base-path.
+
+  - name: account.profile
+    kind: registry.entry
+    meta:
+      type: ui.account_item
+      comment: Details tab of the Profile page.
+    key: details
+    label: Details
+    icon: tabler:user
+    order: 10
+    tab_tag: kickside-profile
 
   # Module-owned System tab: installing this module adds the Users tab to the
   # System page; uninstalling removes it. The host discovers it at /settings/tabs.

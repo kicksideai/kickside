@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick, markRaw, watch, provide } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, markRaw, watch, provide, shallowRef } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { LayoutManager, LayoutManagerView } from '@wippy-fe/layout'
 import { useApi, useHost, useWippy } from '../composables/useWippy'
@@ -13,6 +13,8 @@ import AppNavigation from './AppNavigation.vue'
 import ConnectionNotice from './ConnectionNotice.vue'
 import LayoutPortalTarget from './LayoutPortalTarget.vue'
 import ShellBar from './ShellBar.vue'
+import { SHELL_ACCOUNT_KEY } from './shellAccount'
+import { DRAFT_QUESTION_KEY, type DraftQuestion } from './tabbedPage'
 import { SHELL_BAR_KEY } from './shellBar'
 import { activeNavLabel } from './navTitle'
 import BufferedSurfaceHost from './BufferedSurfaceHost.vue'
@@ -73,9 +75,14 @@ const mobileSessionsOpen = ref(false)
 const contentMain = ref<HTMLElement | null>(null)
 const { markUrl, appTitle, applyBranding } = useShellBranding(api)
 const toneOverlay = useToneOverlay(contentMain)
-const shellAccount = useShellAccount(api, host, instance)
+const draftQuestion = shallowRef<DraftQuestion | null>(null)
+provide(DRAFT_QUESTION_KEY, draftQuestion)
+const shellAccount = useShellAccount(api, host, instance, navigate, async () => {
+  mobileNavOpen.value = false
+  return await draftQuestion.value?.() ?? true
+})
 const {
-  currentUser, accountItems, profileWcOpen, profileWcHost,
+  currentUser, accountItems, accountTabs, accountError, profileWcOpen, profileWcHost,
   openComponentModal, openProfile, closeProfile,
   loadAccountItems, userInitials, fetchMe, logout,
 } = shellAccount
@@ -249,6 +256,8 @@ provide(SHELL_BAR_KEY, {
   openNavigation: openMobileNavigation,
   openSessions: openMobileSessions,
 })
+
+provide(SHELL_ACCOUNT_KEY, { tabs: accountTabs, loadError: accountError, refresh: () => { void fetchMe() } })
 
 let chatDrawerWasOpen = isChatDrawerOpen(host.layout.snapshot)
 const unsubLayoutChange = instance.on('@layout-change', (snapshot) => {

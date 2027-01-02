@@ -79,6 +79,7 @@ local function define_tests()
             test.eq(result.accepted, true)
             test.eq(result.status, "unlinked")
             test.contains(test_state.last_reply(), "link <code>")
+            test.contains(test_state.last_reply(), "Linked accounts in your avatar menu or on your Profile page")
         end)
 
         test.it("links an unlinked sender who sends the code alone", function()

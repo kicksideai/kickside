@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import PrimeVue from 'primevue/config'
 import { createAppRouter } from '../router'
+import { DRAFT_QUESTION_KEY, type DraftQuestion } from '../app/tabbedPage'
 import System from './system.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -35,7 +36,7 @@ vi.mock('@wippy-fe/router', async () => {
   }
 })
 vi.mock('../composables/useWippy', () => ({
-  useApi: () => ({ get: async () => ({ data: { success: true, tabs: mocks.tabs } }) }),
+  useApi: () => ({ get: async () => ({ data: { success: true, tabs: [...mocks.tabs] } }) }),
   useHost: () => ({ confirm: mocks.confirm }),
   useWippy: () => ({ loadByTagName: mocks.loadByTagName }),
 }))
@@ -51,6 +52,7 @@ mocks.loadByTagName.mockImplementation(async (tag: string) => {
   if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {})
 })
 
+const draftQuestion = shallowRef<DraftQuestion | null>(null)
 let wrapper: ReturnType<typeof mount> | undefined
 afterEach(() => {
   wrapper?.unmount()
@@ -60,7 +62,7 @@ afterEach(() => {
 async function render(path: string) {
   const router = createAppRouter(path, { on: null })
   await router.push(path)
-  const view = mount(System, { global: { plugins: [router, PrimeVue] } })
+  const view = mount(System, { global: { plugins: [router, PrimeVue], provide: { [DRAFT_QUESTION_KEY as symbol]: draftQuestion } } })
   wrapper = view
   await flushPromises()
   return { router, view }
@@ -151,4 +153,48 @@ it.each([
   expect(mocks.confirm).toHaveBeenCalledTimes(2)
   expect(admin.attributes('route')).toBe(next)
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+})
+
+it('keeps a draft when only the query changes', async () => {
+  const { router, view } = await render('/system?source=menu')
+  const admin = view.get('test-work-admin').element
+  childEvent(admin, 'dirty-change', { dirty: true })
+  await router.push('/system')
+  await flushPromises()
+  expect(mocks.confirm).not.toHaveBeenCalled()
+  expect(view.get('test-work-admin').element).toBe(admin)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+it('keeps the selected tab and its draft at /system when a new tab comes before it', async () => {
+  const { view } = await render('/system')
+  const admin = view.get('test-work-admin').element
+  childEvent(admin, 'dirty-change', { dirty: true })
+  mocks.tabs.unshift({ key: 'overview', label: 'Overview', render: 'component', component_tag: 'test-overview' })
+  try {
+    window.dispatchEvent(new CustomEvent('kickside:registry-changed'))
+    await vi.waitFor(() => expect(view.findAll('[role=tab]').map(item => item.text())).toEqual(['Overview', 'Work', 'Catalogs']))
+  } finally {
+    mocks.tabs.shift()
+  }
+  expect(view.get('[aria-selected=true]').text()).toBe('Work')
+  expect(view.get('test-work-admin').element).toBe(admin)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+})
+
+it('asks its question about a draft before the person signs out', async () => {
+  const { view } = await render('/system/work')
+  expect(draftQuestion.value).toBeNull()
+  const element = view.get('test-work-admin').element
+  childEvent(element, 'dirty-change', { dirty: true })
+
+  mocks.confirm.mockResolvedValueOnce(false)
+  expect(await draftQuestion.value!()).toBe(false)
+  expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ header: 'Discard unsaved changes?' }))
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false)
+
+  mocks.confirm.mockResolvedValueOnce(true)
+  expect(await draftQuestion.value!()).toBe(true)
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
+  expect(draftQuestion.value).toBeNull()
 })

@@ -454,6 +454,65 @@ entries:
       discovery: kickside.ui:discovery_subject
       source: kickside.ui:nav_settings_failure
 
+  - name: account.both_fixture
+    kind: registry.entry
+    meta: {type: ui.account_item}
+    key: both-fixture
+    label: Both
+    icon: tabler:user
+    order: 20
+    tab_tag: fixture-both-tab
+    component_tag: fixture-both-popup
+  - name: account.tab_fixture
+    kind: registry.entry
+    meta: {type: ui.account_item}
+    key: tab-fixture
+    order: 10
+    tab_tag: fixture-tab
+  - name: account.popup_fixture
+    kind: registry.entry
+    meta: {type: ui.account_item}
+    key: popup-fixture
+    order: 30
+    component_tag: fixture-popup
+  - name: account.malformed_fixture
+    kind: registry.entry
+    meta: {type: ui.account_item}
+    key: malformed-fixture
+    tab_tag: <script>
+    component_tag: Nodash
+  - name: account.gated_fixture
+    kind: registry.entry
+    meta: {type: ui.account_item}
+    key: gated-fixture
+    order: 40
+    access: kickside.ui:fixture_management
+    tab_tag: fixture-gated
+    component_tag: fixture-gated
+  - name: account_items_http
+    kind: library.lua
+    source: file://account_items_http.lua
+  - name: account_items_subject
+    kind: library.lua
+    source: file://account_items_subject.lua
+    imports:
+      http: kickside.ui:account_items_http
+      shell: kickside.ui:shell_discovery
+  - name: account_items_probe
+    kind: function.lua
+    source: file://account_items_probe.lua
+    method: run
+    imports:
+      http: kickside.ui:account_items_http
+      subject: kickside.ui:account_items_subject
+  - name: account_items_test
+    kind: function.lua
+    meta: {type: test, suite: kickside_ui_shell}
+    source: file://account_items_test.lua
+    method: run
+    modules: [funcs, security]
+    imports: {test: wippy.test:test}
+
   - name: shell_fixture_management
     kind: security.policy
     meta: {type: test_helper, intent: module_management, comment: Grants only the independently declared fixture tab.}

@@ -21,6 +21,12 @@ describe('activeNavLabel', () => {
     expect(activeNavLabel(items, '/system/users')).toBe('System')
   })
 
+  it('names the Profile page, which has no menu entry', () => {
+    expect(activeNavLabel(items, '/profile')).toBe('Profile')
+    expect(activeNavLabel(items, '/profile/linked-accounts')).toBe('Profile')
+    expect(activeNavLabel(items, '/profiles')).toBe('')
+  })
+
   it('is empty when no entry matches', () => {
     expect(activeNavLabel(items, '/elsewhere')).toBe('')
   })
