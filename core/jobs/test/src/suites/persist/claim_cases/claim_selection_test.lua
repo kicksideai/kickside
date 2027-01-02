@@ -532,6 +532,41 @@ local function define_tests()
             end)
         end)
 
+        test.it("selects candidates without their payload and hands the payload of the locked row to the worker", function()
+            with_db(function(db: sql.DB)
+                local dbtype = tostring(db:type())
+                for index = 1, 3 do
+                    local _, enqueue_err = lifecycle.enqueue_job(db, dbtype, {
+                        owner_locator = { kind = "test", id = "claim_test" }, job_type = "test.claim.payload",
+                        thread_id = uuid.v7(),
+                        payload = { marker = index },
+                    })
+                    test.is_nil(enqueue_err)
+                end
+                local candidates = 0
+                local observed: any = {
+                    begin = function(_self: any) return db:begin() end,
+                    query = function(_self: any, statement: string, params: any): (any, any)
+                        local rows, query_err = db:query(statement, params)
+                        if statement:find("AS candidates ORDER", 1, true) then
+                            for _, row in ipairs(rows or {}) do
+                                candidates = candidates + 1
+                                test.is_nil(row.payload)
+                            end
+                        end
+                        return rows, query_err
+                    end,
+                }
+                local claimed, claim_err = claim.claim_batch(observed, dbtype, 2)
+                test.is_nil(claim_err)
+                test.eq(candidates, 3)
+                test.eq(#claimed, 2)
+                for _, job in ipairs(claimed) do
+                    test.is_true(type(lifecycle.decode_payload(job.payload).marker) == "number")
+                end
+            end)
+        end)
+
         test.it("claims only the named job types for the pool's awaited slots", function()
             with_db(function(db: sql.DB)
                 local dbtype = tostring(db:type())
