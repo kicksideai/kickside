@@ -352,9 +352,9 @@ local function define_tests()
             test.is_nil(plans.trim,"appends never scan or trim retained history")
             cleanup()
             if postgres then
-                -- AUTO can skip a small dead-tuple tail after autovacuum reclaims the bulk.
-                -- Establish clean indexes before measuring seeks over the remaining live rows.
-                h.exec("VACUUM (ANALYZE, INDEX_CLEANUP ON) kickside_automation_delivery_history")
+                -- A plain VACUUM passes over a page that another backend pins and leaves its dead rows.
+                -- FREEZE waits for the pin, so the seeks below are measured over live rows only.
+                h.exec("VACUUM (FREEZE, ANALYZE, INDEX_CLEANUP ON) kickside_automation_delivery_history")
                 local remaining=retained_before_seed
                 local heap_fetches=0
                 local function visit(node: Map): ()
