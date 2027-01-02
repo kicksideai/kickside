@@ -21,6 +21,15 @@ describe('workflow api client', () => {
     expect(get).toHaveBeenNthCalledWith(2, '/api/v1/workflows?published=true&fields=labels%2Chead_seq%2Cinterface%2Cpublished_interface%2Cpublished_def_seq%2Chas_draft_changes%2Cparent_id%2Cparent_name%2Cbreadcrumb%2Clast_run%2Cnode_count%2Crun_count&limit=100&offset=100')
   })
 
+  it('asks for one workflow by its id', async () => {
+    get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id: 'ns:wf/1', title: 'Flow' }] } })
+    await expect(listWorkflows({ id: 'ns:wf/1', includeInterfaces: false })).resolves.toMatchObject([{ id: 'ns:wf/1' }])
+    expect(get).toHaveBeenCalledTimes(1)
+    const query = new URL(get.mock.calls[0][0], 'http://host').searchParams
+    expect(query.get('id')).toBe('ns:wf/1')
+    expect(query.get('fields')?.split(',')).not.toContain('published_interface')
+  })
+
   it('lists workflows from the canonical wrapper', async () => {
     get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id: 'wf-1', title: 'Flow' }] } })
     await expect(listWorkflows()).resolves.toMatchObject([{ id: 'wf-1', title: 'Flow' }])

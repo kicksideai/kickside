@@ -58,7 +58,7 @@ entries:
 
   - name: list_workflows
     kind: function.lua
-    meta: { comment: "GET /api/v1/workflows — the caller's accessible workflows; published=true filters to published rows." }
+    meta: { comment: "GET /api/v1/workflows — the caller's accessible workflows; published=true filters to published rows, id reads one." }
     source: file://list_workflows.lua
     method: handler
     modules: [http, security]

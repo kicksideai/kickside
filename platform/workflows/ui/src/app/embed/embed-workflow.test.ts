@@ -39,6 +39,20 @@ describe('EmbedWorkflow mount', () => {
     expect(wrapper.text()).toContain('isn’t published, or you don’t have access')
   })
 
+  it('reads only the pinned Flow', async () => {
+    propsRef.value = { flowId: 'wf-1' }
+    get.mockReset()
+    get.mockResolvedValueOnce({ data: { success: true, workflows: [{ id: 'wf-1', title: 'Lead score', published_version: 3 } as unknown] } })
+    const wrapper = mount(EmbedWorkflow)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Lead score')
+    expect(get).toHaveBeenCalledTimes(1)
+    const query = new URL(get.mock.calls[0][0], 'http://host').searchParams
+    expect(query.get('id')).toBe('wf-1')
+    expect(query.get('published')).toBe('true')
+    wrapper.unmount()
+  })
+
   it('routes the open-in-editor link through the shell navigate channel, not a raw browser nav', async () => {
     emit.mockClear()
     propsRef.value = { flowId: 'wf-1' }

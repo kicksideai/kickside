@@ -157,7 +157,7 @@ async function resolvePinned(id: string) {
   resolving.value = true
   resolveError.value = ''
   try {
-    const summaries = await listWorkflows({ filter: 'published' })
+    const summaries = await listWorkflows({ id, filter: 'published' })
     const cand = summaries
       .map((s) => analyzeFlowCandidate(s, {}, [], ''))
       .find((c) => c.id === id && !!c.published_version)

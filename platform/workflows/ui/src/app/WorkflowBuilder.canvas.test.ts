@@ -8,7 +8,7 @@ import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
 import ToastService from 'primevue/toastservice'
 import { ref } from 'vue'
-import { applyCommands, getState, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
+import { applyCommands, getState, listWorkflows, publishWorkflow, restoreWorkflowVersion, simulateWorkflow } from './api/api'
 import WorkflowCanvasView from './canvas/WorkflowCanvasView.vue'
 import WorkflowList from './list/WorkflowList.vue'
 
@@ -104,6 +104,10 @@ beforeEach(async () => {
   await flushPromises()
 })
 afterEach(() => { wrapper.unmount(); vi.unstubAllGlobals() })
+
+it('reads the title and location of the opened workflow alone', () => {
+  expect(vi.mocked(listWorkflows).mock.calls).toEqual([[{ id: 'original', includeInterfaces: false }]])
+})
 
 describe('a version restored as a new draft', () => {
   beforeEach(restore)
