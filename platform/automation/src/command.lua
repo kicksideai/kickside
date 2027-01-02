@@ -45,6 +45,12 @@ end
 
 command.OP_STATE = { PENDING = "pending", SUCCEEDED = "succeeded", FAILED = "failed", SUPERSEDED = "superseded" }
 command.OWNER_DELETE_KIND = "owner_delete"
+-- The reconfigure that also retires the reconcile drive. It is a kind of its
+-- own: an executor that does not know it leaves the command pending, while an
+-- option on reconfigure would be ignored and the cleanup would run again.
+command.RECONFIGURE_WITHOUT_RECONCILE = "reconfigure_without_reconcile"
+-- The kinds that re-declare an installed automation.
+command.RECONFIGURES = { reconfigure = true, [command.RECONFIGURE_WITHOUT_RECONCILE] = true } :: { [string]: boolean }
 -- The op's receipt that names the account which requested the command; every
 -- other receipt records a target the command wrote.
 command.INITIATION_RECEIPT = "initiation"

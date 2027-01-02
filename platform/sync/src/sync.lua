@@ -330,7 +330,8 @@ end
 -- main source, product state, public meta and enabled drives through one
 -- declaration command. The destination and reconcile choice are fixed at install:
 -- the engine holds the installed reconcile mode as the reconcile drive and
--- refuses a declaration that adds or drops it.
+-- refuses a declaration that adds it, or drops it while the source offers a
+-- key listing.
 function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     local input = type(args) == "table" and (args :: Map) or {}
     local id = trim(ctx.get("component_id"))
@@ -397,6 +398,8 @@ function M.reconfigure(args: any, options: ReconfigureOptions?): (Map?, any)
     declaration.component_id = nil
     local meta = public_state(p, input.trigger :: Map)
     meta.title = s.title
+    -- Public meta merges, so a dropped reconcile is written as off.
+    if cur.reconcile == true and not s.reconcile then meta.reconcile_enabled = false end
     local applied, apply_err = automations_lib.update_portable_input(id, declaration, {
         source = p.source,
         expected_revision = expected,

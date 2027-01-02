@@ -273,6 +273,17 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return { state = "succeeded", request_id = pending.request_id, generation = pending.generation, outcome = outcome }, nil
     end
 
+    -- listing_withdrawn(reconciler, main_source) -> whether the source the
+    -- reconcile drive compares stays declared and its port offers no key listing.
+    local function listing_withdrawn(reconciler: Map, main_source: Map): (boolean?, any)
+        local installed = type(reconciler.action) == "table" and (reconciler.action :: Map) or {}
+        if main_source.source_kind ~= "collection" or installed.source_ref ~= main_source.source_ref then return false, nil end
+        local port, port_err = M.resolve_source(tostring(main_source.source_ref))
+        if port_err then return nil, port_err end
+        local listing = type((port :: Map).reconcile) == "table" and ((port :: Map).reconcile :: Map) or {}
+        return type(listing.pull_keys) ~= "string" or listing.pull_keys == "", nil
+    end
+
     -- plan_source_update(automation_id, main_source) -> how a reconfigure
     -- re-declares the main drive's source: the new action, and whether the
     -- source moved (another kind, thread or port). A moved source restarts the
@@ -280,6 +291,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     -- the old pin; an unmoved one keeps position and pin. A reconcile without
     -- pull_keys keeps the installed listing of the same source port and
     -- blocks an enabled reconcile drive until the source offers one (keeps_listing).
+    -- Without a reconcile, the drive is retired when its source offers no
+    -- listing (drops_reconcile); every other change of the mode is refused.
     local function plan_source_update(automation_id: string, main_source: Map): (Map?, any)
         local current, read_err = with_automation_db(function(db: any): (any?, any)
             return (dependencies.drive :: any).get(db, automation_id, drive_plan.MAIN)
@@ -293,8 +306,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
         end)
         if reconcile_err then return nil, reconcile_err end
         local declares_reconcile = type(main_source.reconcile) == "table"
+        local drops_reconcile = false
         if (reconciler ~= nil) ~= declares_reconcile then
-            return nil, automation_error("reconcile mode changes require reinstalling the automation", errors.INVALID)
+            if reconciler then
+                local withdrawn, withdrawn_err = listing_withdrawn(reconciler :: Map, main_source)
+                if withdrawn_err then return nil, withdrawn_err end
+                drops_reconcile = withdrawn == true
+            end
+            if not drops_reconcile then
+                return nil, automation_error("reconcile mode changes require reinstalling the automation", errors.INVALID)
+            end
         end
         local reconcile_source: Map? = declares_reconcile and main_source or nil
         local keeps_listing = declares_reconcile and (main_source.reconcile :: Map).pull_keys == nil
@@ -327,7 +348,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local reconcile_action = reconcile_source and drive_plan.reconcile_drive(reconcile_source :: Map, nil).action or nil
         return { changed = changed, cadence_changed = cadence_changed, start_seq = start_seq, source_kind = planned.source_kind,
             source_thread_id = planned.source_thread_id, action = planned.action,
-            reconcile_action = reconcile_action, keeps_listing = keeps_listing, old_pin = old_pin }, nil
+            reconcile_action = reconcile_action, keeps_listing = keeps_listing, drops_reconcile = drops_reconcile,
+            old_pin = old_pin }, nil
     end
 
     -- apply_source_update_tx writes a fenced reconfigure's main source onto

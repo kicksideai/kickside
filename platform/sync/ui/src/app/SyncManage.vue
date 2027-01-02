@@ -12,7 +12,8 @@ import { useSyncForm } from './useSyncForm'
 // with its config ({ id }). It loads the sync's stored install declaration, seeds
 // every stage, and saves through the reconfigure endpoint; a changed name also
 // renames the automation. Declared config editors, cadence, transform and name
-// can be edited in place. Source, destination and reconcile selection stay locked.
+// can be edited in place. Destination and reconcile selection stay locked, except that
+// the reconcile choice can be turned off once its source offers no key listing.
 
 interface Props { config?: unknown; value?: unknown }
 const props = useProps<Props>()

@@ -25,8 +25,6 @@ local part = {}
 -- The command kinds whose step is a declaration writer call.
 local CREATES_DRIVES: { [string]: boolean } = { install = true, install_selected = true }
 
-local WRITER_STEPS: { [string]: boolean } = { install = true, reconfigure = true }
-
 -- attach(M, dependencies, P) publishes P.in_automation_tx, P.run_declaration_command,
 -- P.execute_pending, P.defer_command and P.command_steps.
 function part.attach(M: any, dependencies: any, P: any): ()
@@ -84,6 +82,31 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return args
     end
 
+    -- retire_reconcile_tx removes the reconcile drive and settles its deletes:
+    -- an automation without that drive has no cleanup. The receipts stay, since
+    -- the main drive's deliveries use them.
+    local function retire_reconcile_tx(tx: any, automation_id: string, discarded_until: string): any
+        local drive = dependencies.drive :: any
+        local ledger = dependencies.round_ledger :: any
+        local row, row_err = drive.get(tx, automation_id, drive_plan.RECONCILE)
+        if row_err then return row_err end
+        if not row then return automation_error("automation " .. automation_id .. " holds no reconcile drive", errors.CONFLICT) end
+        local discard_err = ledger.discard_scope_tx(tx, automation_id, ledger.source_port(row), drive.utc_now(), discarded_until)
+        if discard_err then return discard_err end
+        local _, delete_err = drive.delete_tx(tx, automation_id, drive_plan.RECONCILE)
+        return delete_err
+    end
+
+    -- declaration_written(pending) -> whether the component's declaration fence
+    -- holds this command: its write is durable and is not repeated.
+    local function declaration_written(pending: Map): (boolean?, any)
+        local receipt, err = (dependencies.component :: any).get_identity_receipt(pending.automation_id)
+        if err or not receipt then return nil, err end
+        local r = receipt :: Map
+        return r.declaration_command_id == pending.request_id and r.declaration_command_generation == pending.generation
+            and r.declaration_hash == pending.digest, nil
+    end
+
     -- finish(pending, state, outcome) finalizes the pending command; a
     -- succeeded one records its declaration, resolved drive policy and hash as
     -- every affected drive's applied state. A failed install also removes the drives it reserved, or,
@@ -98,6 +121,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local input = type(pending.input) == "table" and pending.input or {}
         local update = type(input.source_update) == "table" and (input.source_update :: Map) or nil
         local history_retention = (dependencies.round_history :: any).retention()
+        local retires_reconcile = state == "succeeded" and pending.kind == command.RECONFIGURE_WITHOUT_RECONCILE
+        local discarded_until: string? = nil
+        if retires_reconcile then
+            local policy, policy_err = (dependencies.policy :: any).policy()
+            if policy_err then return nil, policy_err, false end
+            discarded_until = drive.utc_after((policy :: Map).ledger_resolved_ms)
+        end
         local finalized, final_err = in_automation_tx(function(tx: any): (any?, any)
             local result, err = command.finalize_tx(tx, {
                 automation_id = pending.automation_id, request_id = pending.request_id,
@@ -110,12 +140,16 @@ function part.attach(M: any, dependencies: any, P: any): ()
                 local update_err = P.apply_source_update_tx(tx, pending, update)
                 if update_err then return nil, update_err end
             end
+            if retires_reconcile then
+                local retire_err = retire_reconcile_tx(tx, pending.automation_id, discarded_until :: string)
+                if retire_err then return nil, retire_err end
+            end
             -- A succeeded reconfigure follows the declared enabled state, and
             -- its declaration is the correction a drive blocked on its
             -- declaration waits for (design v5 §4.4): that drive runs again
             -- under the new declaration, its old failure cleared. A cleanup
             -- whose source offers no listing is blocked instead.
-            if state == "succeeded" and pending.kind == "reconfigure" then
+            if state == "succeeded" and command.RECONFIGURES[tostring(pending.kind)] then
                 local keys, keys_err = drive.keys(tx, pending.automation_id)
                 if keys_err then return nil, keys_err end
                 for _, key in ipairs(keys :: { string }) do
@@ -259,7 +293,7 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local p = pending :: Map
         local step = P.command_steps[tostring(p.kind)]
         if step then return step(p) end
-        if not WRITER_STEPS[tostring(p.kind)] then
+        if p.kind ~= "install" and not command.RECONFIGURES[tostring(p.kind)] then
             return { state = "pending", request_id = p.request_id, generation = p.generation, kind = p.kind,
                 next_attempt_at = p.next_attempt_at }, nil
         end
@@ -270,8 +304,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
         local pin_err: any = nil
         local _, lower_err = P.lower_pins(p)
         pin_err = lower_err
+        local retires_reconcile = p.kind == command.RECONFIGURE_WITHOUT_RECONCILE
+        local already_written: boolean? = false
+        if pin_err == nil and retires_reconcile then already_written, pin_err = declaration_written(p) end
         if pin_err ~= nil then
             write_err = pin_err
+        elseif already_written then
+            written = { component_id = p.automation_id, changes_made = false, generation = p.generation }
         else
             local executor, executor_err = funcs.new()
             if executor_err or not executor then
@@ -334,6 +373,13 @@ function part.attach(M: any, dependencies: any, P: any): ()
             if source_err then return nil, source_err end
             local _, slot_err = (dependencies.slot :: any).provision(automation_id, drive_plan.MAIN)
             if slot_err then return nil, slot_err end
+        end
+
+        -- The slot goes while the command still names its drive: a drive removed
+        -- first leaves a slot nothing removes. A running cleanup ends before that.
+        if retires_reconcile then
+            local _, purge_err = (dependencies.slot :: any).purge(automation_id, drive_plan.RECONCILE)
+            if purge_err then return defer(p, (dependencies.failure_classification :: any).classify(purge_err)) end
         end
 
         local outcome: Map = { component_id = automation_id, generation = p.generation }
@@ -409,6 +455,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
             source_update = planned
             start_seq = (planned :: Map).start_seq
         end
+        local kind = tostring(spec.kind)
+        if source_update and source_update.drops_reconcile then kind = command.RECONFIGURE_WITHOUT_RECONCILE end
         local pins: { Map } = {}
         if creating or (source_update and (source_update :: Map).changed) then
             pins = P.install_pins(automation_id, spec.main_source, start_seq)
@@ -472,9 +520,20 @@ function part.attach(M: any, dependencies: any, P: any): ()
                     return nil, automation_error("automation " .. automation_id .. " holds no drives", errors.INVALID)
                 end
                 drive_keys = keys :: { string }
+                if kind == command.RECONFIGURE_WITHOUT_RECONCILE then
+                    prepare_tx = function(inner: any): any
+                        local held, held_err = drive.get(inner, automation_id, drive_plan.RECONCILE)
+                        if held_err then return held_err end
+                        local compared = held and type(held.action) == "table" and held.action.source_ref or nil
+                        if compared == nil or compared ~= (spec.main_source :: Map).source_ref then
+                            return automation_error("the reconcile drive of " .. automation_id .. " changed; retry the edit", errors.CONFLICT)
+                        end
+                        return nil
+                    end
+                end
             end
             local result, result_err = command.reserve_tx(tx, {
-                automation_id = automation_id, request_id = request_id, digest = digest, kind = spec.kind,
+                automation_id = automation_id, request_id = request_id, digest = digest, kind = kind,
                 input = {
                     operator_id = spec.operator_id, subject_id = spec.subject_id, declaration = spec.declaration,
                     writer = spec.writer, writer_args = writer_args, pins = pins, source_update = source_update,

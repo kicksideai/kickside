@@ -3,7 +3,7 @@ import { Icon } from '@iconify/vue'
 import SyncCreateSource from './SyncCreateSource.vue'
 import SyncCreateTransform from './SyncCreateTransform.vue'
 import SyncCreateDestination from './SyncCreateDestination.vue'
-import { LOCKED_HINT, type SyncForm } from './useSyncForm'
+import { LOCKED_HINT, WITHDRAWN_HINT, type SyncForm } from './useSyncForm'
 
 // The Source -> Transform -> Destination pipeline fields plus the reconciliation
 // opt-in, rendered over one sync form. The create view and the manage view each
@@ -70,14 +70,14 @@ const f = props.form
 
   <!-- Reconciliation is one Sync-owned capability, offered only when the source
        can enumerate its keys and the destination can delete by key. -->
-  <div v-if="f.supportsReconcile.value || (f.managed && f.reconcileEnabled.value)" class="kx-runopts">
+  <div v-if="f.supportsReconcile.value || f.reconciledSource.value" class="kx-runopts">
     <div class="kx-field">
       <label class="kx-reconcile-check">
-        <input v-model="f.reconcileEnabled.value" class="kx-check" type="checkbox" :disabled="f.managed" />
+        <input v-model="f.reconcileEnabled.value" class="kx-check" type="checkbox" :disabled="f.managed && !f.reconcileWithdrawn.value" />
         <span>Reconcile deleted source items</span>
       </label>
       <span class="kx-field-hint">
-        {{ f.managed ? LOCKED_HINT : 'Periodically compares source keys with this sync’s owned destinations and removes items that disappeared from the source.' }}
+        {{ f.reconcileWithdrawn.value ? WITHDRAWN_HINT : f.managed ? LOCKED_HINT : 'Periodically compares source keys with this sync’s owned destinations and removes items that disappeared from the source.' }}
       </span>
     </div>
   </div>
