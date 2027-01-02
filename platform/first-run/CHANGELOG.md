@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/kicksideai/kickside/compare/first-run-v0.1.15...first-run-v0.1.16) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui-kit:** one look for every checkbox ([#1657](https://github.com/kicksideai/kickside/issues/1657)) ([133282b](https://github.com/kicksideai/kickside/commit/133282b72b4126eab14f1c39ee3f7362c5a55715))
+
 ## [0.1.15](https://github.com/kicksideai/kickside/compare/first-run-v0.1.14...first-run-v0.1.15) (2026-12-30)
 
 

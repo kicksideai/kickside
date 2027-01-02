@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.89](https://github.com/kicksideai/kickside/compare/widgets-v0.1.88...widgets-v0.1.89) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui-kit:** one look for every checkbox ([#1657](https://github.com/kicksideai/kickside/issues/1657)) ([133282b](https://github.com/kicksideai/kickside/commit/133282b72b4126eab14f1c39ee3f7362c5a55715))
+
 ## [0.1.88](https://github.com/kicksideai/kickside/compare/widgets-v0.1.87...widgets-v0.1.88) (2026-12-28)
 
 
