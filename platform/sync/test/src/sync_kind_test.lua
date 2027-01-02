@@ -1111,10 +1111,13 @@ local function define_tests()
             local port = "app.fixture:keyed_records"
             local keyed = { v = 2, source = port, schedule = { type = "interval", expression = "1h" }, backfill = "all" }
             local installed = install_ok(declaration({ trigger = keyed, reconcile = true })) :: Map
-            local state = automations_lib.read_state(installed.id) :: Map
-            state.reconcile = { phase = "idle", keys = {}, coverage = { final = false, pages_seen = 0 } }
             local db, db_err = sql.get(DB)
             test.is_nil(db_err)
+            local stored, read_err = db:query("SELECT private_context FROM kickside_components WHERE component_id = $1", { installed.id })
+            test.is_nil(read_err)
+            local state = stored[1].private_context
+            if type(state) == "string" then state = json.decode(state) end
+            state.reconcile = { phase = "idle", keys = {}, coverage = { final = false, pages_seen = 0 } }
             local _, write_err = db:execute("UPDATE kickside_components SET private_context = $1, context_revision = context_revision + 1 WHERE component_id = $2", { json.encode(state), installed.id })
             db:release()
             test.is_nil(write_err)
