@@ -1,5 +1,5 @@
 import { W as s, n as o } from "./wc-runtime-BBSBE2tV.js";
-import { s as i } from "./styles-CG3h6YK7.js";
+import { s as i } from "./styles-BK2ACkWg.js";
 import { define as n } from "@wippy-fe/proxy";
 const r = { props: { type: "object", properties: { mode: { type: "string", default: "manager", description: "manager (default) or sidebar" }, "active-session-id": { type: "string", description: "Session currently rendered by the app-owned chat panel.", default: "" }, "artifacts-active": { type: "boolean", default: !1, description: "Whether the cross-session artifact gallery owns the adjacent workspace." } } } }, a = {
   wippy: r
