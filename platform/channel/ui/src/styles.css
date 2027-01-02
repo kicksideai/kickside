@@ -2,6 +2,7 @@
 @import "@kickside/ui-kit/kx-tokens.css";
 @import "@kickside/ui-kit/spin.css";
 @import "@kickside/ui-kit/kx-tag.css";
+@import "@kickside/ui-kit/kx-checkbox.css";
 @import "@widgets/app/wc-mount.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
@@ -85,19 +86,6 @@
   background: color-mix(in srgb, var(--p-content-background) 92%, var(--p-primary-color));
   cursor: pointer;
 }
-.kx-check input {
-  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 1px 0 0;
-  display: grid; place-content: center; border: 1px solid var(--p-content-border-color); border-radius: 6px;
-  background: var(--p-content-background); cursor: pointer;
-  transition: border-color .15s, background-color .15s, box-shadow .15s, opacity .15s;
-}
-.kx-check input::before {
-  content: ""; width: 5px; height: 9px; border: solid var(--p-button-primary-color);
-  border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transform-origin: center;
-  transition: transform .12s ease-out;
-}
-.kx-check input:checked { border-color: var(--p-primary-color); background: var(--p-primary-color); }
-.kx-check input:checked::before { transform: rotate(45deg) scale(1); }.kx-check input:disabled { opacity: .55; cursor: not-allowed; }
 .kx-check:has(input:disabled) { cursor: not-allowed; }
 .kx-check > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .kx-check strong { font-size: 13px; font-weight: 650; color: var(--p-text-color); }

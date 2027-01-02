@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
 @import "./kx-tokens.css";
+@import "./kx-checkbox.css";
 
 /* Native controls for library chrome. Does not implement events or PrimeVue defaults. Import kx-tokens.css first. */
 

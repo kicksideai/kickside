@@ -329,6 +329,13 @@ resize the rail or supply application-specific rows.
 The optional `.count` inside `.kx-railsec-h` aligns its numeric label at the end;
 it has no styling outside that header.
 
+### `kx-checkbox.css` — native checkboxes
+
+One look for every `input[type="checkbox"]` of a module: 18px, a border that
+stands out on its background, and the primary colour when checked. It has no
+class to adopt. `kx-controls.css` includes it; a sheet without the controls
+imports it directly. A `role="switch"` input is left alone.
+
 ### `kx-controls.css` — native library controls
 
 This sheet owns the geometry and paint of native buttons, search fields and

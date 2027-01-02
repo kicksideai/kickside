@@ -6,6 +6,7 @@
 @import "@kickside/ui-kit/kx-state.css";
 @import "@kickside/ui-kit/kx-tag.css";
 @import "@kickside/ui-kit/kx-cut.css";
+@import "@kickside/ui-kit/kx-checkbox.css";
 
 /* Tailwind base. The theme's PrimeVue CSS is @apply-based and assumes
    preflight; without it a PrimeVue Tab keeps the UA button background. */
@@ -355,15 +356,6 @@ wippy-loading, wippy-error { height: 100%; }
 }
 .kx-bulk-btn:disabled { opacity: 0.5; cursor: default; }
 .kx-bulk-danger { color: var(--kx-ink-danger); }
-
-.kx-check {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  margin: 0;
-  accent-color: var(--p-primary-color);
-  cursor: pointer;
-}
 
 .kx-list-empty, .kx-detail-empty {
   color: var(--p-text-muted-color); font-size: 13px;

@@ -9,7 +9,7 @@ import { s as Te, a as Tt, l as Ft, e as Vt, b as At, A as xt } from "./hostRout
 import { u as Mt } from "./useHostRoute-L_GuhQLb.js";
 import { u as Pt } from "./useSessionsApi-BIuCYu5K.js";
 import { r as Et } from "./hostIcons-CevQQneV.js";
-import { s as Bt } from "./styles-C5Mqktvz.js";
+import { s as Bt } from "./styles-BK2ACkWg.js";
 var Be = {
   name: "BlankIcon",
   extends: me

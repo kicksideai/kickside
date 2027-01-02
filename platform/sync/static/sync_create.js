@@ -1,8 +1,8 @@
 import { u as w, a as I, W as A, P } from "./wc-runtime-B0OetHdg.js";
 import { computed as k, watch as h, defineComponent as M, ref as c, onMounted as N, openBlock as f, createElementBlock as m, withModifiers as T, toDisplayString as x, createCommentVNode as O, createVNode as V, unref as R } from "vue";
 import { loadByTagName as y, api as j, define as B } from "@wippy-fe/proxy";
-import { u as F, e as _, _ as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-XKaBglsc.js";
-import { s as U } from "./styles-CIABWNhC.js";
+import { u as F, e as _, _ as L } from "./SyncPipeline.vue_vue_type_script_setup_true_lang-CFvXHu2Z.js";
+import { s as U } from "./styles-CAlQUaGc.js";
 function d(n) {
   if (n == null || n === "") return {};
   const t = typeof n == "string" ? JSON.parse(n) : n;

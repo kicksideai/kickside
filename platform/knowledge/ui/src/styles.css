@@ -326,7 +326,6 @@ wippy-loading, wippy-error { height: 100%; }
   color: var(--p-text-color); background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color); border-radius: 10px;
 }
-.kx-check input { accent-color: var(--p-primary-color); }
 
 /* Mount point for an engine's custom config web component (create_ui_id). */
 .kx-engine-host { display: block; }

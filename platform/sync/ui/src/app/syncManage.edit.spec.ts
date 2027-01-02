@@ -136,7 +136,7 @@ describe('SyncManage', () => {
     expect(w.element.querySelector('wc-component-picker')).toBeNull()
     expect(w.text()).toContain('reinstall')
 
-    const reconcileCheck = w.find('input.kx-check')
+    const reconcileCheck = w.find('input[type="checkbox"]')
     expect((reconcileCheck.element as HTMLInputElement).checked).toBe(true)
     expect((reconcileCheck.element as HTMLInputElement).disabled).toBe(true)
     w.unmount()
@@ -146,7 +146,7 @@ describe('SyncManage', () => {
     const { reconcile: _listing, ...withdrawn } = SOURCE
     const w = await mountEditor({ config: { id: 'auto-1' } }, undefined, [withdrawn])
     await fireTrigger(w, { spec: STORED_INPUT.trigger, valid: true, output_schema: SOURCE.output_schema })
-    const check = () => w.find('input.kx-check')
+    const check = () => w.find('input[type="checkbox"]')
     const box = () => check().element as HTMLInputElement
     expect(box().checked).toBe(true)
     expect(box().disabled).toBe(false)
@@ -169,20 +169,20 @@ describe('SyncManage', () => {
     const { reconcile: _listing, ...withdrawn } = SOURCE
     const other = { ...withdrawn, id: 'fixture:other_source' }
     const w = await mountEditor({ config: { id: 'auto-1' } }, undefined, [withdrawn, other])
-    await w.find('input.kx-check').setValue(false)
+    await w.find('input[type="checkbox"]').setValue(false)
     await fireTrigger(w, { spec: { ...STORED_INPUT.trigger, source: other.id }, valid: true })
-    const moved = w.find('input.kx-check').element as HTMLInputElement
+    const moved = w.find('input[type="checkbox"]').element as HTMLInputElement
     expect(moved.checked).toBe(true)
     expect(moved.disabled).toBe(true)
     w.unmount()
 
     const missing = await mountEditor({ config: { id: 'auto-1' } }, undefined, [])
-    expect((missing.find('input.kx-check').element as HTMLInputElement).disabled).toBe(true)
+    expect((missing.find('input[type="checkbox"]').element as HTMLInputElement).disabled).toBe(true)
     missing.unmount()
 
     const { operations: _operations, ...readOnly } = SINK
     const offered = await mountEditor({ config: { id: 'auto-1' } }, undefined, [SOURCE], [readOnly])
-    expect((offered.find('input.kx-check').element as HTMLInputElement).disabled).toBe(true)
+    expect((offered.find('input[type="checkbox"]').element as HTMLInputElement).disabled).toBe(true)
     offered.unmount()
   })
 

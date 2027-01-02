@@ -32,7 +32,6 @@
   border-bottom: 1px solid var(--p-content-border-color);
 }
 .ks-row:hover { background: color-mix(in srgb, var(--p-text-color) 3%, transparent); }
-.ks-check { flex: none; width: 15px; height: 15px; accent-color: var(--p-primary-color); cursor: pointer; }
 .ks-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-tag {
   flex: none; padding: 1px 8px; border: 1px solid var(--p-content-border-color); border-radius: 999px;

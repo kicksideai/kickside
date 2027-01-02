@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0 */
+@import "./kx-tokens.css";
+
+/* Checkbox: one look for every native checkbox of a module. The selector weighs
+   as much as one element, so a class decides about anything it sets itself, such
+   as the hidden input of a PrimeVue checkbox. A switch draws its own track. */
+input:where([type='checkbox']:not([role='switch'])) {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box;
+  display: inline-grid; place-content: center; flex: none; vertical-align: middle;
+  width: 18px; height: 18px; margin: 0; padding: 0; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 50%, var(--p-text-color) 50%); border-radius: var(--kx-radius-6);
+  background: var(--p-content-background);
+  transition: border-color .15s, background-color .15s, opacity .15s;
+}
+input:where([type='checkbox']:not([role='switch']))::before {
+  content: ""; width: 5px; height: 9px; margin-top: -2px;
+  border: solid var(--p-button-primary-color); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0); transition: transform .12s ease-out;
+}
+input:where([type='checkbox']:not([role='switch']):hover:not(:disabled)) { border-color: var(--p-primary-color); }
+input:where([type='checkbox']:not([role='switch']):checked) { border-color: var(--p-primary-color); background: var(--p-primary-color); }
+input:where([type='checkbox']:not([role='switch']):checked)::before { transform: rotate(45deg) scale(1); }
+input:where([type='checkbox']:not([role='switch']):focus-visible) {
+  outline: var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);
+  outline-offset: var(--p-focus-ring-offset);
+}
+input:where([type='checkbox']:not([role='switch']):disabled) { opacity: .55; }
+/* The reset of a module sheet sets the cursor of every disabled control by one class. */
+input:where([type='checkbox']:not([role='switch'])):disabled { cursor: not-allowed; }

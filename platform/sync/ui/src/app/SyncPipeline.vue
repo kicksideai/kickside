@@ -73,7 +73,7 @@ const f = props.form
   <div v-if="f.supportsReconcile.value || f.reconciledSource.value" class="kx-runopts">
     <div class="kx-field">
       <label class="kx-reconcile-check">
-        <input v-model="f.reconcileEnabled.value" class="kx-check" type="checkbox" :disabled="f.managed && !f.reconcileWithdrawn.value" />
+        <input v-model="f.reconcileEnabled.value" type="checkbox" :disabled="f.managed && !f.reconcileWithdrawn.value" />
         <span>Reconcile deleted source items</span>
       </label>
       <span class="kx-field-hint">

@@ -135,8 +135,6 @@ wippy-loading, wippy-error { height: 100%; }
   border: 1px solid var(--p-content-border-color); border-radius: 8px;
   transition: border-color .15s;
 }textarea.ks-input { flex-basis: 100%; min-height: 88px; font-family: ui-monospace, monospace; resize: vertical; }
-.ks-check { flex: 0 0 auto; }
-.ks-check { width: 18px; height: 18px; accent-color: var(--p-primary-color); }
 .ks-static { font-size: 13px; color: var(--p-text-muted-color); }
 
 /* Enum PrimeVue Select in the generic form row. Matches the native input's

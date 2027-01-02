@@ -1,6 +1,6 @@
 import { a as J } from "./wc-runtime-DwoJldyZ.js";
 import { api as q, host as X, define as Y, loadByTagName as Q } from "@wippy-fe/proxy";
-const ee = `
+const ee = ':host,:root{--kx-surface-1: color-mix(in srgb, var(--p-content-background) 96%, var(--p-text-color) 4%);--kx-surface-2: color-mix(in srgb, var(--p-content-background) 92%, var(--p-text-color) 8%);--kx-surface-3: color-mix(in srgb, var(--p-content-background) 86%, var(--p-text-color) 14%);--kx-surface-4: color-mix(in srgb, var(--p-content-background) 78%, var(--p-text-color) 22%);--kx-border-strong: color-mix(in srgb, var(--p-content-border-color) 60%, var(--p-text-color) 40%);--kx-border-stronger: color-mix(in srgb, var(--p-content-border-color) 30%, var(--p-text-color) 70%);--kx-text-faint: color-mix(in srgb, var(--p-text-muted-color) 70%, var(--p-content-background) 30%);--kx-text-fainter: color-mix(in srgb, var(--p-text-muted-color) 45%, var(--p-content-background) 55%);--kx-wash-primary: color-mix(in srgb, var(--p-primary-color) 12%, var(--p-content-background) 88%);--kx-wash-success: color-mix(in srgb, var(--p-success-500) 12%, var(--p-content-background) 88%);--kx-wash-info: color-mix(in srgb, var(--p-info-500) 12%, var(--p-content-background) 88%);--kx-wash-warn: color-mix(in srgb, var(--p-warn-500) 12%, var(--p-content-background) 88%);--kx-wash-danger: color-mix(in srgb, var(--p-danger-500) 12%, var(--p-content-background) 88%);--kx-wash-help: color-mix(in srgb, var(--p-help-500) 12%, var(--p-content-background) 88%);--kx-ink-end: black;--kx-ink-darkest: 0;--kx-ink-lightest: .43;--kx-ink-danger: color-mix(in srgb, var(--p-danger-500) 40%, var(--kx-ink-end));--kx-ink-warn: color-mix(in srgb, var(--p-warn-500) 40%, var(--kx-ink-end));--kx-ink-success: color-mix(in srgb, var(--p-success-500) 40%, var(--kx-ink-end));--kx-ink-info: color-mix(in srgb, var(--p-info-500) 40%, var(--kx-ink-end));--kx-ink-help: color-mix(in srgb, var(--p-help-500) 40%, var(--kx-ink-end));--kx-primary-darkest: 0;--kx-primary-lightest: .132;--kx-ink-primary: var(--p-primary-color);--kx-tint-ground: var(--p-content-background);--kx-font-heading: "Outfit", system-ui, sans-serif;--kx-font-body: "Inter", system-ui, sans-serif;--kx-radius-4: 4px;--kx-radius-6: 6px;--kx-radius-8: 8px;--kx-radius-10: 10px;--kx-radius-14: 14px;--kx-radius-16: 16px;--kx-radius-tag: var(--p-content-border-radius, 6px);--kx-control-height: 34px;--kx-control-height-sm: 30px;--kx-rail-width: 264px;--kx-reading-measure: 880px;--kx-row-height: 32px;--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .08);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .12);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .18);--kx-overlay-hover: color-mix(in srgb, var(--p-text-color) 7%, transparent);--kx-overlay-subtle: color-mix(in srgb, var(--p-text-color) 4%, transparent)}@supports (color: oklch(from red clamp(0,l,1) c h)){:host,:root{--kx-ink-danger: oklch(from var(--p-danger-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-warn: oklch(from var(--p-warn-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-success: oklch(from var(--p-success-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-info: oklch(from var(--p-info-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h);--kx-ink-help: oklch(from var(--p-help-500) clamp(var(--kx-ink-darkest), l, var(--kx-ink-lightest)) c h)}}@supports (color: color(from red xyz-d65 calc(x*min(1,1 / max(y,.1))) y z)){:host,:root{--kx-ink-primary: color(from var(--p-primary-color) xyz-d65 calc(.9505 - ((.9505 - (x*min(1, var(--kx-primary-lightest) / max(y, .0001))))*min(1, (1 - var(--kx-primary-darkest)) / max(1 - y, .0001)))) calc(1 - ((1 - (y*min(1, var(--kx-primary-lightest) / max(y, .0001))))*min(1, (1 - var(--kx-primary-darkest)) / max(1 - y, .0001)))) calc(1.0891 - ((1.0891 - (z*min(1, var(--kx-primary-lightest) / max(y, .0001))))*min(1, (1 - var(--kx-primary-darkest)) / max(1 - y, .0001)))) )}}@media(prefers-color-scheme:dark){:host(:not(.w-theme-light)),:root:not(.w-theme-light){--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .6);--kx-ink-end: white;--kx-ink-darkest: .76;--kx-ink-lightest: 1;--kx-primary-darkest: .298;--kx-primary-lightest: 1;--kx-tint-ground: transparent}}:host(.w-theme-dark),:root.w-theme-dark{--kx-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);--kx-shadow-md: 0 4px 24px rgba(0, 0, 0, .45);--kx-shadow-lg: 0 16px 60px rgba(0, 0, 0, .6);--kx-ink-end: white;--kx-ink-darkest: .76;--kx-ink-lightest: 1;--kx-primary-darkest: .298;--kx-primary-lightest: 1;--kx-tint-ground: transparent}input:where([type=checkbox]:not([role=switch])){appearance:none;-webkit-appearance:none;box-sizing:border-box;display:inline-grid;place-content:center;flex:none;vertical-align:middle;width:18px;height:18px;margin:0;padding:0;cursor:pointer;border:1px solid color-mix(in srgb,var(--p-content-border-color) 50%,var(--p-text-color) 50%);border-radius:var(--kx-radius-6);background:var(--p-content-background);transition:border-color .15s,background-color .15s,opacity .15s}input:where([type=checkbox]:not([role=switch])):before{content:"";width:5px;height:9px;margin-top:-2px;border:solid var(--p-button-primary-color);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s ease-out}input:where([type=checkbox]:not([role=switch]):hover:not(:disabled)){border-color:var(--p-primary-color)}input:where([type=checkbox]:not([role=switch]):checked){border-color:var(--p-primary-color);background:var(--p-primary-color)}input:where([type=checkbox]:not([role=switch]):checked):before{transform:rotate(45deg) scale(1)}input:where([type=checkbox]:not([role=switch]):focus-visible){outline:var(--p-focus-ring-width) var(--p-focus-ring-style) var(--p-focus-ring-color);outline-offset:var(--p-focus-ring-offset)}input:where([type=checkbox]:not([role=switch]):disabled){opacity:.55}input:where([type=checkbox]:not([role=switch])):disabled{cursor:not-allowed}', te = `
   :host { display: block; color: inherit; font-family: inherit; }
   *, *::before, *::after { box-sizing: border-box; }
   .notice { display: flex; flex-direction: column; gap: 16px; color: var(--p-text-color, currentColor); }
@@ -16,7 +16,6 @@ const ee = `
   .rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--p-content-border-color, currentColor); }
   .row { display: flex; align-items: flex-start; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--p-content-border-color, currentColor); }
   .tick { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px 0 0 -6px; cursor: pointer; }
-  .tick input { width: 17px; height: 17px; margin: 0; accent-color: var(--p-primary-color, currentColor); cursor: pointer; }
   .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .row-text { display: block; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
   .row.done .row-text { opacity: .6; text-decoration: line-through; }
@@ -26,7 +25,7 @@ const ee = `
   .button:hover { border-color: var(--p-primary-color, currentColor); color: var(--kx-ink-primary, currentColor); }
   .text-button { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--kx-ink-primary, currentColor); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .button:focus-visible { border-color: var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline: none; box-shadow: var(--p-focus-ring-shadow, none); }
-  .text-button:focus-visible, summary:focus-visible, .tick input:focus-visible { outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline-offset: var(--p-focus-ring-offset, 2px); }
+  .text-button:focus-visible, summary:focus-visible { outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline-offset: var(--p-focus-ring-offset, 2px); }
 
   details > summary { padding: 4px 0; font-size: 13.5px; font-weight: 700; cursor: pointer; }
   details[open] > summary { margin-bottom: 6px; }
@@ -57,7 +56,7 @@ const ee = `
     .field { flex-direction: column; gap: 4px; }
     .field .value { text-align: left; }
   }
-`, D = "/api/v1/profile", R = "inbox", B = "ticked_rows", te = 100;
+`, D = "/api/v1/profile", R = "inbox", B = "ticked_rows", re = 100;
 async function P() {
   const { data: e } = await q.get(`${D}?namespace=${R}&key=${B}`), t = e;
   if (t?.success !== !0) throw new Error("Could not read ticked rows.");
@@ -67,58 +66,58 @@ let C = Promise.resolve();
 function ne(e) {
   const t = C.catch(() => {
   }).then(async () => {
-    const n = await P(), r = Object.hasOwn(n, e) ? n[e]?.keys : void 0;
-    return Array.isArray(r) ? r.filter((o) => typeof o == "string") : [];
+    const r = await P(), n = Object.hasOwn(r, e) ? r[e]?.keys : void 0;
+    return Array.isArray(n) ? n.filter((o) => typeof o == "string") : [];
   });
   return C = t.then(() => {
   }, () => {
   }), t;
 }
-function re(e, t) {
-  const n = new Set(e.filter((r) => typeof r == "string"));
-  for (const [r, o] of Object.entries(t))
-    r && (n.delete(r), n.delete(`!${r}`), o === "on" ? n.add(r) : o === "off" && n.add(`!${r}`));
-  return [...n];
-}
 function oe(e, t) {
-  const n = C.then(async () => {
-    const r = await P(), o = Object.hasOwn(r, e) && Array.isArray(r[e]?.keys) ? r[e].keys : [], i = t(o);
-    i.length ? r[e] = { at: Math.floor(Date.now() / 1e3), keys: i } : delete r[e];
-    const s = Object.entries(r).sort(([, d], [, c]) => (c?.at || 0) - (d?.at || 0)).slice(0, te), { data: p } = await q.put(D, { namespace: R, key: B, value: Object.fromEntries(s) });
-    if (p?.success !== !0) throw new Error("Could not save ticked rows.");
-  });
-  return C = n.catch(() => {
-  }), n;
+  const r = new Set(e.filter((n) => typeof n == "string"));
+  for (const [n, o] of Object.entries(t))
+    n && (r.delete(n), r.delete(`!${n}`), o === "on" ? r.add(n) : o === "off" && r.add(`!${n}`));
+  return [...r];
 }
 function ie(e, t) {
-  return oe(e, (n) => re(n, t));
+  const r = C.then(async () => {
+    const n = await P(), o = Object.hasOwn(n, e) && Array.isArray(n[e]?.keys) ? n[e].keys : [], i = t(o);
+    i.length ? n[e] = { at: Math.floor(Date.now() / 1e3), keys: i } : delete n[e];
+    const s = Object.entries(n).sort(([, d], [, a]) => (a?.at || 0) - (d?.at || 0)).slice(0, re), { data: u } = await q.put(D, { namespace: R, key: B, value: Object.fromEntries(s) });
+    if (u?.success !== !0) throw new Error("Could not save ticked rows.");
+  });
+  return C = r.catch(() => {
+  }), r;
 }
-const z = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/, M = /^ {0,3}\*\*([^*]+?):?\*\*:?[ \t]*$/, k = /^( {0,3})(\d{1,9}[.)]|[-*+])[ \t]+(.*)$/, F = /^ {0,3}(`{3,}|~{3,})/, W = /^\[([ xX])\][ \t]+/, se = /\b(actions?|to[- ]?dos?|tasks?|next steps?|follow[- ]?ups?|do (today|now|next|first)|needs? (you|reply|an answer|your))\b/i, ce = 600;
+function se(e, t) {
+  return ie(e, (r) => oe(r, t));
+}
+const L = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/, M = /^ {0,3}\*\*([^*]+?):?\*\*:?[ \t]*$/, w = /^( {0,3})(\d{1,9}[.)]|[-*+])[ \t]+(.*)$/, F = /^ {0,3}(`{3,}|~{3,})/, W = /^\[([ xX])\][ \t]+/, ae = /\b(actions?|to[- ]?dos?|tasks?|next steps?|follow[- ]?ups?|do (today|now|next|first)|needs? (you|reply|an answer|your))\b/i, ce = 600;
 function le(e) {
   let t = 5381;
-  for (let n = 0; n < e.length; n += 1) t = (t * 33 ^ e.charCodeAt(n)) >>> 0;
+  for (let r = 0; r < e.length; r += 1) t = (t * 33 ^ e.charCodeAt(r)) >>> 0;
   return t.toString(36);
 }
 function S(e) {
   return e.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`~]+/g, "").replace(/(^|\W)_+|_+(?=\W|$)/g, "$1").replace(/\s+/g, " ").trim();
 }
-const j = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, ae = /^\/(?!\/)[A-Za-z][\w\-./:%]*(?:\?[\w\-./:%=&+]*)?(?:#[\w\-./:%=&]*)?$/;
+const z = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, de = /^\/(?!\/)[A-Za-z][\w\-./:%]*(?:\?[\w\-./:%=&+]*)?(?:#[\w\-./:%=&]*)?$/;
 function v(e) {
   const t = e.trim();
   if (/^mailto:/i.test(t)) {
-    const n = t.slice(7).split("?")[0];
-    return new RegExp(`^${j.source}$`).test(n) ? { kind: "email", href: t } : null;
+    const r = t.slice(7).split("?")[0];
+    return new RegExp(`^${z.source}$`).test(r) ? { kind: "email", href: t } : null;
   }
-  if (ae.test(t)) {
-    const n = t.split(/[?#]/, 1)[0] ?? "";
-    if (n.includes("//")) return null;
-    let r;
+  if (de.test(t)) {
+    const r = t.split(/[?#]/, 1)[0] ?? "";
+    if (r.includes("//")) return null;
+    let n;
     try {
-      r = decodeURIComponent(n);
+      n = decodeURIComponent(r);
     } catch {
       return null;
     }
-    return r.includes("\\") || r.includes("//") || /[\u0000-\u001f\u007f-\u009f]/.test(r) || n.split("/").includes("..") || r.split("/").includes("..") ? null : { kind: "app", href: t };
+    return n.includes("\\") || n.includes("//") || /[\u0000-\u001f\u007f-\u009f]/.test(n) || r.split("/").includes("..") || n.split("/").includes("..") ? null : { kind: "app", href: t };
   }
   if (!/^https?:\/\//i.test(t)) return null;
   try {
@@ -130,278 +129,278 @@ function v(e) {
 function $(e) {
   return new URL(e).hostname.replace(/^www\./, "");
 }
-const de = new RegExp([
+const pe = new RegExp([
   String.raw`!?\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)`,
   String.raw`<?(https?:\/\/[^\s<>()\[\]` + "`" + String.raw`]+)>?`,
-  `(?:mailto:)?(${j.source})`,
+  `(?:mailto:)?(${z.source})`,
   String.raw`(?<![\w./:)])(\/[a-z][\w-]*(?:\/[\w:%-]+)+)(?![\w/.])`
-].join("|"), "g"), ue = /\u0001([^\u0001]*)\u0001/g, pe = /[ \t]*[:(<-]?[ \t]*\u0001[^\u0001]*\u0001[ \t]*[.)>]?[ \t]*$/gm;
+].join("|"), "g"), ue = /\u0001([^\u0001]*)\u0001/g, he = /[ \t]*[:(<-]?[ \t]*\u0001[^\u0001]*\u0001[ \t]*[.)>]?[ \t]*$/gm;
 function fe(e) {
   const t = [];
-  let n = 0, r = 0;
-  for (; r < e.length; ) {
-    if (e[r] !== "`") {
-      r += 1;
+  let r = 0, n = 0;
+  for (; n < e.length; ) {
+    if (e[n] !== "`") {
+      n += 1;
       continue;
     }
     let o = 1;
-    for (; r + o < e.length && e[r + o] === "`"; ) o += 1;
+    for (; n + o < e.length && e[n + o] === "`"; ) o += 1;
     const i = "`".repeat(o);
-    let s = e.indexOf(i, r + o);
+    let s = e.indexOf(i, n + o);
     for (; s !== -1; ) {
-      const p = s === 0 || e[s - 1] !== "`", d = s + o >= e.length || e[s + o] !== "`";
-      if (p && d) break;
+      const u = s === 0 || e[s - 1] !== "`", d = s + o >= e.length || e[s + o] !== "`";
+      if (u && d) break;
       s = e.indexOf(i, s + 1);
     }
-    s !== -1 ? (r > n && t.push({ code: !1, text: e.slice(n, r) }), t.push({ code: !0, text: e.slice(r, s + o) }), r = s + o, n = r) : r += o;
+    s !== -1 ? (n > r && t.push({ code: !1, text: e.slice(r, n) }), t.push({ code: !0, text: e.slice(n, s + o) }), n = s + o, r = n) : n += o;
   }
-  return n < e.length && t.push({ code: !1, text: e.slice(n) }), t;
+  return r < e.length && t.push({ code: !1, text: e.slice(r) }), t;
 }
-function he(e) {
-  const t = [], n = (i) => {
+function xe(e) {
+  const t = [], r = (i) => {
     t.some((s) => s.href === i.href) || t.push(i);
-  }, r = fe(e).map((i) => i.code ? i.text : i.text.replace(de, (s, p, d, c, b, a) => {
+  }, n = fe(e).map((i) => i.code ? i.text : i.text.replace(pe, (s, u, d, a, k, l) => {
     if (d !== void 0) {
       if (s.startsWith("!")) return s;
-      const u = v(d);
-      if (!u) return s;
-      const f = S(p || ""), g = !f || /^(https?:|mailto:)/i.test(f), h = g ? u.kind === "web" ? $(u.href) : u.kind === "email" ? u.href.slice(7).split("?")[0] : "the page" : f;
-      return n({ ...u, label: u.kind === "email" ? `Email ${h}` : `Open ${h}` }), g ? h : p || "";
+      const p = v(d);
+      if (!p) return s;
+      const h = S(u || ""), x = !h || /^(https?:|mailto:)/i.test(h), f = x ? p.kind === "web" ? $(p.href) : p.kind === "email" ? p.href.slice(7).split("?")[0] : "the page" : h;
+      return r({ ...p, label: p.kind === "email" ? `Email ${f}` : `Open ${f}` }), x ? f : u || "";
     }
-    if (c !== void 0) {
-      const u = /[.,;:!?*_]+$/.exec(c)?.[0] || "", f = v(c.slice(0, c.length - u.length));
-      return f ? (n({ ...f, label: `Open ${$(f.href)}` }), `${$(f.href)}${u}`) : s;
-    }
-    if (b !== void 0)
-      return n({ kind: "email", href: `mailto:${b}`, label: `Email ${b}` }), b;
     if (a !== void 0) {
-      const u = v(a);
-      if (!u) return s;
-      n({ ...u, label: "Open the page" });
+      const p = /[.,;:!?*_]+$/.exec(a)?.[0] || "", h = v(a.slice(0, a.length - p.length));
+      return h ? (r({ ...h, label: `Open ${$(h.href)}` }), `${$(h.href)}${p}`) : s;
+    }
+    if (k !== void 0)
+      return r({ kind: "email", href: `mailto:${k}`, label: `Email ${k}` }), k;
+    if (l !== void 0) {
+      const p = v(l);
+      if (!p) return s;
+      r({ ...p, label: "Open the page" });
     }
     return s;
-  })).join(""), o = r.replace(pe, "");
-  return { text: (o.trim() ? o : r).replace(ue, "$1"), links: t };
+  })).join(""), o = n.replace(he, "");
+  return { text: (o.trim() ? o : n).replace(ue, "$1"), links: t };
 }
 function ge(e) {
-  const t = e.filter((r) => r.trim()).map((r) => /^[ \t]*/.exec(r)[0].length), n = t.length ? Math.min(...t) : 0;
-  return e.map((r) => r.slice(Math.min(n, /^[ \t]*/.exec(r)[0].length)));
+  const t = e.filter((n) => n.trim()).map((n) => /^[ \t]*/.exec(n)[0].length), r = t.length ? Math.min(...t) : 0;
+  return e.map((n) => n.slice(Math.min(r, /^[ \t]*/.exec(n)[0].length)));
 }
-function me(e, t) {
-  const [n, ...r] = e.lines, o = W.exec(n), i = [o ? n.slice(o[0].length) : n, ...ge(r)].join(`
-`).trim(), { text: s, links: p } = he(i), d = le(S(i).toLowerCase()), c = t.get(d) || 0;
-  return t.set(d, c + 1), { key: c ? `${d}.${c}` : d, text: s, label: S(s), links: p, done: !!o && o[1] !== " " };
+function ke(e, t) {
+  const [r, ...n] = e.lines, o = W.exec(r), i = [o ? r.slice(o[0].length) : r, ...ge(n)].join(`
+`).trim(), { text: s, links: u } = xe(i), d = le(S(i).toLowerCase()), a = t.get(d) || 0;
+  return t.set(d, a + 1), { key: a ? `${d}.${a}` : d, text: s, label: S(s), links: u, done: !!o && o[1] !== " " };
 }
-function be(e, t, n) {
-  return e.some((r) => !r.lines[0].trim()) ? !1 : e.every((r) => W.test(r.lines[0])) ? !0 : /^\d/.test(e[0].marker) ? e.length > 1 || n : se.test(t);
+function me(e, t, r) {
+  return e.some((n) => !n.lines[0].trim()) ? !1 : e.every((n) => W.test(n.lines[0])) ? !0 : /^\d/.test(e[0].marker) ? e.length > 1 || r : ae.test(t);
 }
-function ye(e, t = "") {
-  const n = String(e ?? "").replace(/\r\n?/g, `
+function be(e, t = "") {
+  const r = String(e ?? "").replace(/\r\n?/g, `
 `).split(`
-`), r = [{ heading: "", blocks: [], collapsed: !1 }], o = /* @__PURE__ */ new Map();
+`), n = [{ heading: "", blocks: [], collapsed: !1 }], o = /* @__PURE__ */ new Map();
   let i = [], s = 0;
-  const p = () => r[r.length - 1], d = () => {
-    const a = i.join(`
+  const u = () => n[n.length - 1], d = () => {
+    const l = i.join(`
 `).replace(/^\s*\n/, "").trimEnd();
-    a.trim() && p().blocks.push({ kind: "markdown", text: a }), i = [];
+    l.trim() && u().blocks.push({ kind: "markdown", text: l }), i = [];
   };
-  let c = 0;
-  for (; c < n.length; ) {
-    const a = n[c], u = F.exec(a);
-    if (u) {
+  let a = 0;
+  for (; a < r.length; ) {
+    const l = r[a], p = F.exec(l);
+    if (p) {
       do
-        i.push(n[c]), c += 1;
-      while (c < n.length && !n[c].trimStart().startsWith(u[1]));
-      c < n.length && (i.push(n[c]), c += 1);
+        i.push(r[a]), a += 1;
+      while (a < r.length && !r[a].trimStart().startsWith(p[1]));
+      a < r.length && (i.push(r[a]), a += 1);
       continue;
     }
-    const f = z.exec(a)?.[2] ?? M.exec(a)?.[1];
-    if (f !== void 0) {
-      d(), r.push({ heading: S(f), blocks: [], collapsed: !1 }), c += 1;
+    const h = L.exec(l)?.[2] ?? M.exec(l)?.[1];
+    if (h !== void 0) {
+      d(), n.push({ heading: S(h), blocks: [], collapsed: !1 }), a += 1;
       continue;
     }
-    if (!k.test(a)) {
-      i.push(a), c += 1;
+    if (!w.test(l)) {
+      i.push(l), a += 1;
       continue;
     }
-    const g = c, h = [], x = /^\s*\d/.test(a);
-    for (; c < n.length; ) {
-      const m = k.exec(n[c]);
-      if (m && /^\d/.test(m[2]) === x && m[1].length <= k.exec(a)[1].length + 1) {
-        h.push({ marker: m[2], lines: [m[3]] }), c += 1;
+    const x = a, f = [], b = /^\s*\d/.test(l);
+    for (; a < r.length; ) {
+      const g = w.exec(r[a]);
+      if (g && /^\d/.test(g[2]) === b && g[1].length <= w.exec(l)[1].length + 1) {
+        f.push({ marker: g[2], lines: [g[3]] }), a += 1;
         continue;
       }
-      const E = !n[c].trim(), L = /^[ \t]{2,}\S/.test(n[c]);
+      const E = !r[a].trim(), N = /^[ \t]{2,}\S/.test(r[a]);
       if (E) {
-        const w = n.slice(c).find((Z) => Z.trim());
-        if (!(w !== void 0 && (/^[ \t]{2,}\S/.test(w) || k.test(w) && /^\s*\d/.test(w) === x))) break;
+        const y = r.slice(a).find((Z) => Z.trim());
+        if (!(y !== void 0 && (/^[ \t]{2,}\S/.test(y) || w.test(y) && /^\s*\d/.test(y) === b))) break;
       } else {
-        if (!L && (m || z.test(n[c]) || M.test(n[c]) || F.test(n[c]))) break;
-        if (!L && !n[c - 1].trim()) break;
+        if (!N && (g || L.test(r[a]) || M.test(r[a]) || F.test(r[a]))) break;
+        if (!N && !r[a - 1].trim()) break;
       }
-      h[h.length - 1].lines.push(n[c]), c += 1;
+      f[f.length - 1].lines.push(r[a]), a += 1;
     }
-    const H = i.every((m) => !m.trim());
-    if (be(h, p().heading || t, H)) {
+    const H = i.every((g) => !g.trim());
+    if (me(f, u().heading || t, H)) {
       d();
-      const m = h.map((E) => me(E, o));
-      s += m.length, p().blocks.push({ kind: "actions", rows: m });
-    } else i.push(...n.slice(g, c));
+      const g = f.map((E) => ke(E, o));
+      s += g.length, u().blocks.push({ kind: "actions", rows: g });
+    } else i.push(...r.slice(x, a));
   }
   d();
-  const b = r.filter((a) => a.heading || a.blocks.length);
-  for (const a of b) {
-    const u = a.blocks.reduce((f, g) => f + (g.kind === "markdown" ? g.text.length : 0), 0);
-    a.collapsed = !!a.heading && u > ce && a.blocks.every((f) => f.kind === "markdown");
+  const k = n.filter((l) => l.heading || l.blocks.length);
+  for (const l of k) {
+    const p = l.blocks.reduce((h, x) => h + (x.kind === "markdown" ? x.text.length : 0), 0);
+    l.collapsed = !!l.heading && p > ce && l.blocks.every((h) => h.kind === "markdown");
   }
-  return { sections: b, rowCount: s, structured: s > 0 || b.some((a) => a.collapsed) };
+  return { sections: k, rowCount: s, structured: s > 0 || k.some((l) => l.collapsed) };
 }
-const y = (e) => typeof e == "string" ? e.trim() : "";
+const m = (e) => typeof e == "string" ? e.trim() : "";
 function O(e) {
   return e !== null && typeof e == "object" && !Array.isArray(e) ? e : null;
 }
 function I(e) {
-  const t = v(y(e));
+  const t = v(m(e));
   return t && t.kind !== "email" ? t.href : "";
 }
-const xe = 1500;
-function we(e, t, n) {
-  const r = e.split(/[,;]/).map((i) => j.exec(i)?.[0]).filter(Boolean);
-  if (!r.length) return "";
-  const o = [t && `subject=${encodeURIComponent(t)}`, n && n.length <= xe && `body=${encodeURIComponent(n)}`].filter(Boolean);
-  return `mailto:${r.join(",")}${o.length ? `?${o.join("&")}` : ""}`;
+const ye = 1500;
+function we(e, t, r) {
+  const n = e.split(/[,;]/).map((i) => z.exec(i)?.[0]).filter(Boolean);
+  if (!n.length) return "";
+  const o = [t && `subject=${encodeURIComponent(t)}`, r && r.length <= ye && `body=${encodeURIComponent(r)}`].filter(Boolean);
+  return `mailto:${n.join(",")}${o.length ? `?${o.join("&")}` : ""}`;
 }
-function ke(e) {
-  const t = O(e), n = (Array.isArray(t?.thread) ? t.thread : []).flatMap((d) => {
-    const c = O(d);
-    return !c || !y(c.body) ? [] : [{ from: y(c.from), date: y(c.date), subject: y(c.subject), body: y(c.body), href: I(c.url) }];
+function ve(e) {
+  const t = O(e), r = (Array.isArray(t?.thread) ? t.thread : []).flatMap((d) => {
+    const a = O(d);
+    return !a || !m(a.body) ? [] : [{ from: m(a.from), date: m(a.date), subject: m(a.subject), body: m(a.body), href: I(a.url) }];
   });
-  n.map((d) => Date.parse(d.date)).every((d) => !Number.isNaN(d)) && n.sort((d, c) => Date.parse(d.date) - Date.parse(c.date));
-  const o = O(t?.draft), i = y(o?.body);
-  if (!o || !i) return { thread: n, draft: null };
-  const s = y(o.to), p = y(o.subject);
-  return { thread: n, draft: { to: s, subject: p, body: i, href: I(o.url), mailto: we(s, p, i) } };
+  r.map((d) => Date.parse(d.date)).every((d) => !Number.isNaN(d)) && r.sort((d, a) => Date.parse(d.date) - Date.parse(a.date));
+  const o = O(t?.draft), i = m(o?.body);
+  if (!o || !i) return { thread: r, draft: null };
+  const s = m(o.to), u = m(o.subject);
+  return { thread: r, draft: { to: s, subject: u, body: i, href: I(o.url), mailto: we(s, u, i) } };
 }
-function l(e, t = {}, ...n) {
-  const r = document.createElement(e);
-  for (const [o, i] of Object.entries(t)) r.setAttribute(o, i);
-  return r.append(...n.filter((o) => !!o)), r;
+function c(e, t = {}, ...r) {
+  const n = document.createElement(e);
+  for (const [o, i] of Object.entries(t)) n.setAttribute(o, i);
+  return n.append(...r.filter((o) => !!o)), n;
 }
 function A(e, t = "content") {
-  const n = document.createElement("wc-render-markdown");
-  return n.className = t, n.setAttribute("source", e), n;
+  const r = document.createElement("wc-render-markdown");
+  return r.className = t, r.setAttribute("source", e), r;
 }
-function N(e) {
+function j(e) {
   if (e.kind !== "app") {
-    const n = l("a", { class: "button", href: e.href }, e.label);
-    return e.kind === "web" && (n.target = "_blank", n.rel = "noopener noreferrer"), n;
+    const r = c("a", { class: "button", href: e.href }, e.label);
+    return e.kind === "web" && (r.target = "_blank", r.rel = "noopener noreferrer"), r;
   }
-  const t = l("a", { class: "button", href: e.href }, e.label);
-  return t.addEventListener("click", (n) => {
-    n.metaKey || n.ctrlKey || n.shiftKey || n.altKey || n.button !== 0 || (n.preventDefault(), X.navigate(e.href));
+  const t = c("a", { class: "button", href: e.href }, e.label);
+  return t.addEventListener("click", (r) => {
+    r.metaKey || r.ctrlKey || r.shiftKey || r.altKey || r.button !== 0 || (r.preventDefault(), X.navigate(e.href));
   }), t;
 }
 function V(e, t) {
-  return N({ kind: e.startsWith("/") ? "app" : "web", href: e, label: t });
+  return j({ kind: e.startsWith("/") ? "app" : "web", href: e, label: t });
 }
-function T(e, t, n) {
-  return n.has(e.key) ? !1 : t.has(e.key) ? !0 : e.done;
+function T(e, t, r) {
+  return r.has(e.key) ? !1 : t.has(e.key) ? !0 : e.done;
 }
-function ve(e, t, n, r, o) {
-  const i = l("input", { type: "checkbox", "aria-label": `Done: ${e.label}` });
-  i.checked = T(e, t.ticked, n);
-  const s = l(
+function Ce(e, t, r, n, o) {
+  const i = c("input", { type: "checkbox", "aria-label": `Done: ${e.label}` });
+  i.checked = T(e, t.ticked, r);
+  const s = c(
     "li",
     { class: "row" },
-    l("label", { class: "tick", title: "Mark as done" }, i),
-    l(
+    c("label", { class: "tick", title: "Mark as done" }, i),
+    c(
       "div",
       { class: "row-main" },
       A(e.text, "row-text"),
-      e.links.length > 0 && l("div", { class: "buttons" }, ...e.links.map(N))
+      e.links.length > 0 && c("div", { class: "buttons" }, ...e.links.map(j))
     )
   );
-  return s.classList.toggle("done", i.checked), r.push({ row: e, item: s, box: i }), i.addEventListener("change", () => {
-    s.classList.toggle("done", i.checked), t.unticked || (!i.checked && e.done ? n.add(e.key) : n.delete(e.key)), t.onTick(e.key, i.checked, e.done), o();
+  return s.classList.toggle("done", i.checked), n.push({ row: e, item: s, box: i }), i.addEventListener("change", () => {
+    s.classList.toggle("done", i.checked), t.unticked || (!i.checked && e.done ? r.add(e.key) : r.delete(e.key)), t.onTick(e.key, i.checked, e.done), o();
   }), s;
 }
-function K(e, t, n, r, o) {
-  const i = e.blocks.map((s) => s.kind === "markdown" ? A(s.text) : l("ul", { class: "rows" }, ...s.rows.map((p) => ve(p, t, n, r, o))));
-  return e.collapsed ? l("details", { class: "fold" }, l("summary", {}, e.heading), ...i) : l("section", {}, e.heading !== "" && l("h3", {}, e.heading), ...i);
+function K(e, t, r, n, o) {
+  const i = e.blocks.map((s) => s.kind === "markdown" ? A(s.text) : c("ul", { class: "rows" }, ...s.rows.map((u) => Ce(u, t, r, n, o))));
+  return e.collapsed ? c("details", { class: "fold" }, c("summary", {}, e.heading), ...i) : c("section", {}, e.heading !== "" && c("h3", {}, e.heading), ...i);
 }
-const Ce = 1200;
-function Se(e) {
+const Se = 1200;
+function Ae(e) {
   const t = new Date(e);
   return !e || Number.isNaN(t.getTime()) ? e : t.toLocaleString(void 0, { dateStyle: "medium", timeStyle: "short" });
 }
 function U(e) {
-  const t = l("p", { class: "letter" }, e);
-  if (e.length <= Ce) return [t];
+  const t = c("p", { class: "letter" }, e);
+  if (e.length <= Se) return [t];
   t.classList.add("cut");
-  const n = l("button", { type: "button", class: "text-button", "aria-expanded": "false" }, "Show all");
-  return n.addEventListener("click", () => {
-    const r = t.classList.toggle("cut") === !1;
-    n.textContent = r ? "Show less" : "Show all", n.setAttribute("aria-expanded", String(r));
-  }), [t, n];
+  const r = c("button", { type: "button", class: "text-button", "aria-expanded": "false" }, "Show all");
+  return r.addEventListener("click", () => {
+    const n = t.classList.toggle("cut") === !1;
+    r.textContent = n ? "Show less" : "Show all", r.setAttribute("aria-expanded", String(n));
+  }), [t, r];
 }
-function Ae(e, t) {
-  const n = l("strong", {}, e.from || "Unknown sender"), r = l("time", e.date ? { datetime: e.date } : {}, Se(e.date)), o = [
+function Ee(e, t) {
+  const r = c("strong", {}, e.from || "Unknown sender"), n = c("time", e.date ? { datetime: e.date } : {}, Ae(e.date)), o = [
     ...U(e.body),
-    e.href !== "" && l("div", { class: "buttons" }, V(e.href, "Open the email"))
+    e.href !== "" && c("div", { class: "buttons" }, V(e.href, "Open the email"))
   ];
-  return t ? l(
+  return t ? c(
     "article",
     { class: "message" },
-    l("header", {}, n, r),
-    e.subject !== "" && l("p", { class: "subject" }, e.subject),
+    c("header", {}, r, n),
+    e.subject !== "" && c("p", { class: "subject" }, e.subject),
     ...o
-  ) : l("details", { class: "message" }, l("summary", {}, n, r), ...o);
+  ) : c("details", { class: "message" }, c("summary", {}, r, n), ...o);
 }
-function Ee(e) {
-  const t = l("button", { type: "button", class: "button" }, "Copy reply"), n = l("span", { class: "sr-only", role: "status", "aria-live": "polite" });
-  let r, o = 0;
+function $e(e) {
+  const t = c("button", { type: "button", class: "button" }, "Copy reply"), r = c("span", { class: "sr-only", role: "status", "aria-live": "polite" });
+  let n, o = 0;
   return t.addEventListener("click", async () => {
     const i = ++o;
-    clearTimeout(r), n.textContent = "";
+    clearTimeout(n), r.textContent = "";
     let s;
     try {
       await navigator.clipboard.writeText(e), s = "Copied";
     } catch {
       s = "Could not copy";
     }
-    i === o && (t.textContent = s, n.textContent = s, clearTimeout(r), r = setTimeout(() => {
-      i === o && (t.textContent = "Copy reply", n.textContent = "");
+    i === o && (t.textContent = s, r.textContent = s, clearTimeout(n), n = setTimeout(() => {
+      i === o && (t.textContent = "Copy reply", r.textContent = "");
     }, 2e3));
-  }), [t, n];
+  }), [t, r];
 }
-function $e({ thread: e, draft: t }) {
-  const n = [];
+function Oe({ thread: e, draft: t }) {
+  const r = [];
   if (e.length) {
-    const r = [...e].reverse().map((o, i) => Ae(o, i === 0));
-    n.push(l("section", { class: "thread" }, l("h3", {}, e.length > 1 ? `Last email, and ${e.length - 1} before it` : "Last email"), ...r));
+    const n = [...e].reverse().map((o, i) => Ee(o, i === 0));
+    r.push(c("section", { class: "thread" }, c("h3", {}, e.length > 1 ? `Last email, and ${e.length - 1} before it` : "Last email"), ...n));
   }
-  return t && n.push(l(
+  return t && r.push(c(
     "section",
     { class: "draft" },
-    l("h3", {}, "Suggested reply"),
-    l(
+    c("h3", {}, "Suggested reply"),
+    c(
       "article",
       { class: "message reply" },
-      t.to !== "" && l("p", { class: "line" }, l("span", { class: "label" }, "To"), t.to),
-      t.subject !== "" && l("p", { class: "line" }, l("span", { class: "label" }, "Subject"), t.subject),
+      t.to !== "" && c("p", { class: "line" }, c("span", { class: "label" }, "To"), t.to),
+      t.subject !== "" && c("p", { class: "line" }, c("span", { class: "label" }, "Subject"), t.subject),
       ...U(t.body),
-      l(
+      c(
         "div",
         { class: "buttons" },
         t.href !== "" && V(t.href, "Open the draft"),
-        t.mailto !== "" && N({ kind: "email", href: t.mailto, label: "Write it in my mail app" }),
-        ...Ee(t.body)
+        t.mailto !== "" && j({ kind: "email", href: t.mailto, label: "Write it in my mail app" }),
+        ...$e(t.body)
       )
     ),
-    l("p", { class: "note" }, "Not sent. Inbox never sends email.")
-  )), n;
+    c("p", { class: "note" }, "Not sent. Inbox never sends email.")
+  )), r;
 }
-function Oe(e) {
+function Te(e) {
   if (e == null) return "";
   if (typeof e == "string" || typeof e == "number" || typeof e == "boolean") return String(e);
   if (Array.isArray(e) && e.every((t) => typeof t == "string" || typeof t == "number" || typeof t == "boolean"))
@@ -412,47 +411,47 @@ function Oe(e) {
     return String(e);
   }
 }
-function Te(e) {
+function ze(e) {
   const t = e?.fields;
-  return !Array.isArray(t) || !t.length ? null : l("div", { class: "fields" }, ...t.map((n) => {
-    const r = n ?? {};
-    return l(
+  return !Array.isArray(t) || !t.length ? null : c("div", { class: "fields" }, ...t.map((r) => {
+    const n = r ?? {};
+    return c(
       "div",
       { class: "field" },
-      l("span", { class: "label" }, String(r.label ?? "")),
-      l("span", { class: "value" }, Oe(r.value))
+      c("span", { class: "label" }, String(n.label ?? "")),
+      c("span", { class: "value" }, Te(n.value))
     );
   }));
 }
-function je(e, t, n, r) {
-  const o = l("div", { class: "notice" }), i = ye(e, t), s = r.unticked ?? /* @__PURE__ */ new Set(), p = [];
+function je(e, t, r, n) {
+  const o = c("div", { class: "notice" }), i = be(e, t), s = n.unticked ?? /* @__PURE__ */ new Set(), u = [];
   let d = () => {
   };
   if (!i.structured)
     e && o.append(A(e));
   else {
-    const a = i.sections.flatMap((u) => u.blocks.flatMap((f) => f.kind === "actions" ? f.rows : []));
-    if (a.length) {
-      const u = l("p", { class: "progress", role: "status" }), f = l("progress", { max: String(a.length), "aria-hidden": "true" }), g = l("span");
-      u.append(g, f), d = () => {
-        const h = a.filter((x) => T(x, r.ticked, s)).length;
-        g.textContent = h === a.length ? `All ${a.length} done` : `${h} of ${a.length} done`, f.value = h;
-      }, d(), o.append(u, ...i.sections.map((h) => K(h, r, s, p, d)));
-    } else o.append(...i.sections.map((u) => K(u, r, s, p, () => {
+    const l = i.sections.flatMap((p) => p.blocks.flatMap((h) => h.kind === "actions" ? h.rows : []));
+    if (l.length) {
+      const p = c("p", { class: "progress", role: "status" }), h = c("progress", { max: String(l.length), "aria-hidden": "true" }), x = c("span");
+      p.append(x, h), d = () => {
+        const f = l.filter((b) => T(b, n.ticked, s)).length;
+        x.textContent = f === l.length ? `All ${l.length} done` : `${f} of ${l.length} done`, h.value = f;
+      }, d(), o.append(p, ...i.sections.map((f) => K(f, n, s, u, d)));
+    } else o.append(...i.sections.map((p) => K(p, n, s, u, () => {
     })));
   }
-  o.append(...$e(ke(n)));
-  const c = Te(n);
-  if (c && o.append(c), i.structured) {
-    const a = l("details", { class: "fold original" }, l("summary", {}, "Original text"));
-    a.addEventListener("toggle", () => {
-      a.open && a.childElementCount === 1 && a.append(A(e));
-    }), o.append(a);
+  o.append(...Oe(ve(r)));
+  const a = ze(r);
+  if (a && o.append(a), i.structured) {
+    const l = c("details", { class: "fold original" }, c("summary", {}, "Original text"));
+    l.addEventListener("toggle", () => {
+      l.open && l.childElementCount === 1 && l.append(A(e));
+    }), o.append(l);
   }
   return { element: o, syncTicks: () => {
-    for (const { row: a, item: u, box: f } of p) {
-      const g = T(a, r.ticked, s);
-      f.checked = g, u.classList.toggle("done", g);
+    for (const { row: l, item: p, box: h } of u) {
+      const x = T(l, n.ticked, s);
+      h.checked = x, p.classList.toggle("done", x);
     }
     d();
   } };
@@ -483,7 +482,7 @@ class G extends J {
       },
       // Self-styled body; no host CSS needed (theme vars have fallbacks).
       hostCssKeys: [],
-      inlineCss: ee
+      inlineCss: ee + te
     };
   }
   container = null;
@@ -497,8 +496,8 @@ class G extends J {
   shown = "";
   note = null;
   syncTicks = null;
-  onMount(t, n, r) {
-    this.container = n, this.draw(r), Q("wc-render-markdown", { timeoutMs: 8e3 }).catch((o) => this.onError(o));
+  onMount(t, r, n) {
+    this.container = r, this.draw(n), Q("wc-render-markdown", { timeoutMs: 8e3 }).catch((o) => this.onError(o));
   }
   onPropsChanged(t) {
     this.draw(t);
@@ -508,29 +507,29 @@ class G extends J {
   }
   draw(t) {
     if (!this.container) return;
-    const n = t.content ?? "", r = t.itemId ?? "";
-    r !== this.ticksFor && (this.ticksFor = r, this.restoringFor = "", this.restoreSeq += 1, this.ticked = /* @__PURE__ */ new Set(), this.unticked = /* @__PURE__ */ new Set(), this.touched = /* @__PURE__ */ new Set(), this.failedKeys = /* @__PURE__ */ new Set(), this.shown = "");
-    const o = JSON.stringify([n, t.itemTitle ?? "", t.dataMeta ?? ""]);
+    const r = t.content ?? "", n = t.itemId ?? "";
+    n !== this.ticksFor && (this.ticksFor = n, this.restoringFor = "", this.restoreSeq += 1, this.ticked = /* @__PURE__ */ new Set(), this.unticked = /* @__PURE__ */ new Set(), this.touched = /* @__PURE__ */ new Set(), this.failedKeys = /* @__PURE__ */ new Set(), this.shown = "");
+    const o = JSON.stringify([r, t.itemTitle ?? "", t.dataMeta ?? ""]);
     if (o === this.shown) return;
     this.shown = o, this.note = null;
-    const i = je(n, t.itemTitle ?? "", Ne(t.dataMeta ?? ""), {
+    const i = je(r, t.itemTitle ?? "", Ne(t.dataMeta ?? ""), {
       ticked: this.ticked,
       unticked: this.unticked,
-      onTick: (s, p, d) => this.tick(s, p, d)
+      onTick: (s, u, d) => this.tick(s, u, d)
     });
-    this.syncTicks = i.syncTicks, this.container.replaceChildren(i.element), this.failedKeys.size > 0 && this.say(_), r && this.restoringFor !== r && this.container.querySelector(".row") && (this.restoringFor = r, this.restore(r));
+    this.syncTicks = i.syncTicks, this.container.replaceChildren(i.element), this.failedKeys.size > 0 && this.say(_), n && this.restoringFor !== n && this.container.querySelector(".row") && (this.restoringFor = n, this.restore(n));
   }
   async restore(t) {
-    const n = this.restoreSeq;
-    let r;
+    const r = this.restoreSeq;
+    let n;
     try {
-      r = await ne(t);
+      n = await ne(t);
     } catch {
-      n === this.restoreSeq && this.restoringFor === t && (this.restoringFor = "");
+      r === this.restoreSeq && this.restoringFor === t && (this.restoringFor = "");
       return;
     }
-    if (!(n !== this.restoreSeq || t !== this.ticksFor || !this.container || !r.length)) {
-      for (const o of r)
+    if (!(r !== this.restoreSeq || t !== this.ticksFor || !this.container || !n.length)) {
+      for (const o of n)
         if (o.startsWith("!")) {
           const i = o.slice(1);
           i && !this.touched.has(i) && (this.unticked.add(i), this.ticked.delete(i));
@@ -538,12 +537,12 @@ class G extends J {
       this.syncTicks?.();
     }
   }
-  tick(t, n, r) {
-    this.touched.add(t), n === r ? (this.ticked.delete(t), this.unticked.delete(t)) : n ? (this.ticked.add(t), this.unticked.delete(t)) : (this.ticked.delete(t), this.unticked.add(t));
+  tick(t, r, n) {
+    this.touched.add(t), r === n ? (this.ticked.delete(t), this.unticked.delete(t)) : r ? (this.ticked.add(t), this.unticked.delete(t)) : (this.ticked.delete(t), this.unticked.add(t));
     const o = this.ticksFor;
     if (!o) return;
-    const i = n === r ? "default" : n ? "on" : "off";
-    ie(o, { [t]: i }).then(
+    const i = r === n ? "default" : r ? "on" : "off";
+    se(o, { [t]: i }).then(
       () => {
         o !== this.ticksFor || !this.container || (this.failedKeys.delete(t), this.failedKeys.size === 0 && this.say(""));
       },
@@ -560,18 +559,18 @@ class G extends J {
       }
       if (!this.note) {
         this.note = document.createElement("p"), this.note.className = "note", this.note.setAttribute("role", "status");
-        const n = this.container.querySelector(".progress");
-        n ? n.after(this.note) : this.container.prepend(this.note);
+        const r = this.container.querySelector(".progress");
+        r ? r.after(this.note) : this.container.prepend(this.note);
       }
       this.note.textContent = t;
     }
   }
 }
-async function Fe() {
+async function Ie() {
   return G;
 }
 Y(import.meta.url, G);
 export {
-  Fe as webComponent
+  Ie as webComponent
 };
 //# sourceMappingURL=notice.js.map

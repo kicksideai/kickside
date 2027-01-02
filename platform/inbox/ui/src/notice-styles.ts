@@ -17,7 +17,6 @@ export const noticeStyles = `
   .rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--p-content-border-color, currentColor); }
   .row { display: flex; align-items: flex-start; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--p-content-border-color, currentColor); }
   .tick { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px 0 0 -6px; cursor: pointer; }
-  .tick input { width: 17px; height: 17px; margin: 0; accent-color: var(--p-primary-color, currentColor); cursor: pointer; }
   .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
   .row-text { display: block; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
   .row.done .row-text { opacity: .6; text-decoration: line-through; }
@@ -27,7 +26,7 @@ export const noticeStyles = `
   .button:hover { border-color: var(--p-primary-color, currentColor); color: var(--kx-ink-primary, currentColor); }
   .text-button { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--kx-ink-primary, currentColor); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
   .button:focus-visible { border-color: var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline: none; box-shadow: var(--p-focus-ring-shadow, none); }
-  .text-button:focus-visible, summary:focus-visible, .tick input:focus-visible { outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline-offset: var(--p-focus-ring-offset, 2px); }
+  .text-button:focus-visible, summary:focus-visible { outline: var(--p-focus-ring-width, 2px) var(--p-focus-ring-style, solid) var(--p-focus-ring-color, var(--p-primary-color, currentColor)); outline-offset: var(--p-focus-ring-offset, 2px); }
 
   details > summary { padding: 4px 0; font-size: 13.5px; font-weight: 700; cursor: pointer; }
   details[open] > summary { margin-bottom: 6px; }

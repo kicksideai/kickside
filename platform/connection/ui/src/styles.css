@@ -336,7 +336,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-select option { background: var(--p-content-background); color: var(--p-text-color); }.kx-input:disabled, .kx-select:disabled { opacity: .6; cursor: default; }
 .kx-check { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--p-text-color);
   background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: 10px; cursor: pointer; }
-.kx-check input { accent-color: var(--p-primary-color); }
 
 /* Collapsible advanced settings section */
 .kx-adv {
@@ -390,7 +389,6 @@ wippy-loading, wippy-error { height: 100%; }
 .kx-scopes.kx-disabled { opacity: .6; pointer-events: none; }
 .kx-scope { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--p-content-border-color); }
 .kx-scope:last-child { border-bottom: none; }
-.kx-scope input { margin-top: 2px; accent-color: var(--p-primary-color); }
 .kx-scope-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kx-scope-nm { font-size: 12.5px; font-weight: 600; color: var(--p-text-color); }
 .kx-scope-desc { font-size: 11.5px; line-height: 1.4; color: var(--p-text-muted-color); }

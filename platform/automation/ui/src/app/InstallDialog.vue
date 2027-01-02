@@ -98,7 +98,7 @@ const {
                     :aria-label="field.title || key"
                     @update:model-value="installForm[key] = $event"
                   />
-                  <input v-else-if="field.type === 'boolean'" v-model="installForm[key]" class="kx-check" type="checkbox" />
+                  <input v-else-if="field.type === 'boolean'" v-model="installForm[key]" type="checkbox" />
                   <input v-else-if="field.type === 'number' || field.type === 'integer'" v-model.number="installForm[key]" class="kx-input" type="number" />
                   <input v-else v-model="installForm[key]" class="kx-input" :type="inputControlType(field)" :placeholder="field.description || ''" />
                   <span v-if="field.description && !(field.type !== 'boolean' && !field.enum)" class="kx-field-hint">{{ field.description }}</span>
