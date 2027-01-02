@@ -65,9 +65,12 @@ function catalogs() {
   }
 }
 
-async function mountEditor(props: Record<string, unknown>, config: unknown = { enabled: true, _portable_input: STORED_INPUT }) {
+async function mountEditor(props: Record<string, unknown>, config: unknown = { enabled: true, _portable_input: STORED_INPUT },
+  sources: unknown[] = [SOURCE], sinks: unknown[] = [SINK]) {
   ;(globalThis as any).__api__ = {
     ...catalogs(),
+    '/automations/sources': { sources },
+    '/automations/sinks': { sinks },
     '/automations/auto-1/config': { success: true, id: 'auto-1', config },
   }
   ;(globalThis as any).__props__ = props
@@ -137,6 +140,50 @@ describe('SyncManage', () => {
     expect((reconcileCheck.element as HTMLInputElement).checked).toBe(true)
     expect((reconcileCheck.element as HTMLInputElement).disabled).toBe(true)
     w.unmount()
+  })
+
+  it('turns the cleanup off once the connector offers no listing', async () => {
+    const { reconcile: _listing, ...withdrawn } = SOURCE
+    const w = await mountEditor({ config: { id: 'auto-1' } }, undefined, [withdrawn])
+    await fireTrigger(w, { spec: STORED_INPUT.trigger, valid: true, output_schema: SOURCE.output_schema })
+    const check = () => w.find('input.kx-check')
+    const box = () => check().element as HTMLInputElement
+    expect(box().checked).toBe(true)
+    expect(box().disabled).toBe(false)
+    expect(w.find('.kx-runopts').text()).toContain('This connector does not support this cleanup. Turning it off keeps the imported records.')
+
+    await check().setValue(false)
+    expect(box().disabled).toBe(false)
+    await check().setValue(true)
+    expect(box().checked).toBe(true)
+    await check().setValue(false)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+
+    const { reconcile: _choice, ...without } = STORED_INPUT
+    expect((vi.mocked(api.put).mock.calls[0] as [string, any])[1].input).toEqual({ ...without, enabled: true })
+    w.unmount()
+  })
+
+  it('keeps the cleanup locked for another source, a missing source and an unsupported destination', async () => {
+    const { reconcile: _listing, ...withdrawn } = SOURCE
+    const other = { ...withdrawn, id: 'fixture:other_source' }
+    const w = await mountEditor({ config: { id: 'auto-1' } }, undefined, [withdrawn, other])
+    await w.find('input.kx-check').setValue(false)
+    await fireTrigger(w, { spec: { ...STORED_INPUT.trigger, source: other.id }, valid: true })
+    const moved = w.find('input.kx-check').element as HTMLInputElement
+    expect(moved.checked).toBe(true)
+    expect(moved.disabled).toBe(true)
+    w.unmount()
+
+    const missing = await mountEditor({ config: { id: 'auto-1' } }, undefined, [])
+    expect((missing.find('input.kx-check').element as HTMLInputElement).disabled).toBe(true)
+    missing.unmount()
+
+    const { operations: _operations, ...readOnly } = SINK
+    const offered = await mountEditor({ config: { id: 'auto-1' } }, undefined, [SOURCE], [readOnly])
+    expect((offered.find('input.kx-check').element as HTMLInputElement).disabled).toBe(true)
+    offered.unmount()
   })
 
   it('saves through the reconfigure endpoint with the create-shaped input', async () => {

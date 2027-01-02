@@ -917,7 +917,7 @@ local function define_tests()
 
             offer_keys(nil)
             local edited, edit_err = edit(reconciled.id, { trigger = keyed("3h"), reconcile = true, title = "Edited" })
-            local dropped, drop_err = edit(reconciled.id, { trigger = keyed("3h"), title = "Dropped" })
+            local dropped, drop_err = edit(reconciled.id, { trigger = other, title = "Dropped" })
             local added, add_err = edit(plain.id, { trigger = keyed("1h"), reconcile = true })
             local moved, move_err = edit(reconciled.id, { trigger = other, reconcile = true })
             local installed, install_err = exec:call(MANAGE, { action = "install", type = "kickside.sync:sync",
@@ -964,6 +964,86 @@ local function define_tests()
             test.contains(tostring(move_err), "reconcile")
             test.is_true(type(installed) ~= "table" or (installed :: Map).success ~= true)
             test.contains(tostring(install_err or (installed :: Map).error), "reconcile")
+        end)
+
+        test.it("turns the cleanup off once the source offers no key listing and stays editable", function()
+            local port = "app.fixture:keyed_records"
+            local offered = (assert(registry.get(port)) :: Map).data.reconcile
+            local function change_port(change: (any, any) -> ()): ()
+                local entry = assert(registry.get(port)) :: any
+                local changes = assert(registry.snapshot()):changes()
+                change(changes, entry)
+                assert(changes:apply())
+            end
+            local function offer_keys(reconcile: Map?): ()
+                change_port(function(changes: any, entry: any): ()
+                    entry.data.reconcile = reconcile
+                    changes:update(entry)
+                end)
+            end
+            local trigger = { v = 2, source = port, schedule = { type = "interval", expression = "1h" }, backfill = "all" }
+            local installed = install_ok(declaration({ trigger = trigger, reconcile = true })) :: Map
+            local function edit(overrides: Map?): (any, any)
+                local input = declaration({ trigger = trigger })
+                for k, v in pairs(overrides or {}) do input[k] = v end
+                return exec:call(MANAGE, { action = "reconfigure", id = installed.id, input = input })
+            end
+            local function public_choice(): any
+                local rows, err = component_lib.query({ component_ids = { installed.id }, include = { meta = true } })
+                test.is_nil(err, tostring(err))
+                return rows[1].meta.reconcile_enabled
+            end
+            local function drive_keys(): string
+                local status, err = exec:call(READ, { action = "status", id = installed.id })
+                test.is_nil(err, tostring(err))
+                local keys: { string } = {}
+                for _, d in ipairs(status.drives) do keys[#keys + 1] = d.drive_key end
+                return table.concat(keys, ",")
+            end
+            test.is_true(public_choice())
+            test.eq(drive_keys(), "main,reconcile")
+
+            local source_entry = assert(registry.get(port)) :: any
+            change_port(function(changes: any): () changes:delete(port) end)
+            local _, missing_err = edit()
+            local held = read_drive(installed.id, "reconcile")
+            local restore = assert(registry.snapshot()):changes()
+            restore:create(source_entry)
+            assert(restore:apply())
+            offer_keys(nil)
+            local off, off_err = edit({ title = "Without cleanup" })
+            local removed = read_drive(installed.id, "reconcile")
+            local choice, keys = public_choice(), drive_keys()
+            local again, again_err = edit({ title = "Edited afterwards" })
+            local paused, pause_err = exec:call(MANAGE, { action = "pause", id = installed.id })
+            local stopped = read_drive(installed.id, "main") :: Map
+            local resumed, resume_err = exec:call(MANAGE, { action = "resume", id = installed.id })
+            local running = read_drive(installed.id, "main") :: Map
+            local _, withdrawn_err = edit({ reconcile = true })
+            offer_keys(offered)
+            local _, on_err = edit({ reconcile = true })
+
+            test.not_nil(missing_err, "a source that is not installed proves nothing about its listing")
+            test.not_nil(held)
+            test.is_nil(off_err, tostring(off_err))
+            test.is_true((off :: Map).success)
+            test.is_nil(removed)
+            test.is_false(choice)
+            test.eq(keys, "main")
+            test.is_false((automations_lib.read_state(installed.id) :: Map).reconcile)
+            test.is_nil(again_err, tostring(again_err))
+            test.is_true((again :: Map).success)
+            test.is_nil(pause_err, tostring(pause_err))
+            test.is_true((paused :: Map).success)
+            test.eq(stopped.phase, drive.PHASE.PAUSED)
+            test.is_nil(resume_err, tostring(resume_err))
+            test.is_true((resumed :: Map).success)
+            test.eq(running.phase, drive.PHASE.ACTIVE)
+            test.eq(running.applied.declaration.title, "Edited afterwards")
+            test.is_nil(running.applied.declaration.reconcile)
+            test.contains(tostring(withdrawn_err), "reconcile")
+            test.contains(tostring(on_err), "reconcile")
+            test.is_nil(read_drive(installed.id, "reconcile"))
         end)
 
         test.it("reconfigures the read_config declaration of a reconcile sync with only a transform change", function()

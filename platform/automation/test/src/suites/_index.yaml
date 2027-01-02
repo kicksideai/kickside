@@ -329,6 +329,24 @@ entries:
   imports:
     test: wippy.test:test
     round_harness: kickside.automation:round_harness
+- name: reconcile_off_test
+  kind: function.lua
+  meta:
+    type: test
+    suite: automation_reconfigure
+  source: file://round/reconcile_off_test.lua
+  method: run
+  modules: [json, registry]
+  imports:
+    test: wippy.test:test
+    command: kickside.automation:command
+    drive: kickside.automation:drive
+    engine_factory: kickside.automation:automation_test_engine
+    jobs: kickside.core.jobs:jobs
+    round_harness: kickside.automation:round_harness
+    round_ledger: kickside.automation:round_ledger
+    slot: kickside.automation:slot
+    slot_purge: kickside.core.jobs.persist:slot_purge
 - name: rollback_maintenance_live_test
   kind: function.lua
   meta:
