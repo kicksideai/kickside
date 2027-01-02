@@ -172,18 +172,24 @@ function part.attach(M: any, dependencies: any, P: any): ()
         return out, nil
     end
 
+    -- drives_enabled answers whether an automation is on: every drive runs. The
+    -- drives own that state. An automation without drives has none (nil).
+    local function drives_enabled(drive_status: Map?): boolean?
+        local drives = (drive_status and drive_status.drives or {}) :: { Map }
+        if #drives == 0 then return nil end
+        for _, d in ipairs(drives) do
+            if d.enabled ~= true then return false end
+        end
+        return true
+    end
+
     -- with_enabled derives the public `enabled` field of a type that declares it
-    -- from its drives: on when every drive runs. The drives own the state; nothing
-    -- stores it.
+    -- from its drives.
     local function with_enabled(type_schema: any, public_state: Map?, drive_status: Map?): Map?
         local fields = schema.public_state_field_map(type_schema)
-        if not fields or fields.enabled == nil or not drive_status then return public_state end
-        local drives = (drive_status.drives or {}) :: { Map }
-        if #drives == 0 then return public_state end
-        local on = true
-        for _, d in ipairs(drives) do
-            if d.enabled ~= true then on = false end
-        end
+        if not fields or fields.enabled == nil then return public_state end
+        local on = drives_enabled(drive_status)
+        if on == nil then return public_state end
         local out: Map = {}
         for k, v in pairs(public_state or {}) do out[k] = v end
         out.enabled = on
@@ -354,6 +360,8 @@ function part.attach(M: any, dependencies: any, P: any): ()
     -- repopulate the create view on re-open. READ-gated and limited to types that
     -- declare meta.reconfigurable, so only opt-in types expose their private config;
     -- the live component title overlays state.title so a prior rename survives edit.
+    -- A stored `enabled` carries the drives' live state, so saving the config keeps
+    -- a paused automation paused and a resumed one running.
     -- An exportable type also carries its verbatim install declaration under
     -- PORTABLE_INPUT_KEY: the create view speaks that shape, and it is the same
     -- declaration export_artifact ships, so an editor never reconstructs it from
@@ -415,6 +423,18 @@ function part.attach(M: any, dependencies: any, P: any): ()
             for key, value in pairs(context[PORTABLE_INPUT_KEY] :: Map) do portable[key] = value end
             if type(live_title) == "string" and live_title ~= "" then portable.title = live_title end
             out[PORTABLE_INPUT_KEY] = portable
+        end
+
+        local declaration = out[PORTABLE_INPUT_KEY] :: Map?
+        local declares_enabled = declaration ~= nil and declaration.enabled ~= nil
+        if out.enabled ~= nil or declares_enabled then
+            local statuses, status_err = P.drive_statuses({ component_id })
+            if status_err or not statuses then return nil, status_err end
+            local on = drives_enabled((statuses :: Map)[component_id])
+            if on ~= nil then
+                if out.enabled ~= nil then out.enabled = on end
+                if declares_enabled then (declaration :: Map).enabled = on end
+            end
         end
         return out, nil
     end
