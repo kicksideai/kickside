@@ -281,3 +281,41 @@ it('follows host history when the main panel shows another page and unsubscribes
   wrapper.unmount()
   expect(hooks.handlers.size).toBe(0)
 })
+
+describe('catalog refresh on realtime events', () => {
+  async function requestsAfter(subscription: string, message: unknown): Promise<number> {
+    mountPanel()
+    await settle()
+    hooks.artifacts.mockClear()
+    hooks.handlers.get(subscription)!(message)
+    await settle()
+    return hooks.artifacts.mock.calls.length
+  }
+
+  it.each([
+    ['a status change', 'session:*', { topic: 'session:s-2', data: { type: 'update', status: 'running' } }],
+    ['a message', 'session:*', { topic: 'session:s-2:message:m-1', data: { type: 'content' } }],
+    ['a new artifact', 'session:*', { topic: 'session:s-2', data: { type: 'update', artifact_added: 'a-2' } }],
+    ['an artifact change', 'artifact:*', { topic: 'artifact:a-2', data: { artifact_id: 'a-2', session_id: 's-2' } }],
+  ])('sends no request for %s of another session', async (_label, subscription, message) => {
+    expect(await requestsAfter(subscription, message)).toBe(0)
+  })
+
+  it.each([
+    ['a new artifact', 'session:*', { topic: 'session:s-1', data: { type: 'update', artifact_added: 'a-2' } }],
+    ['a refresh request', 'session:*', { topic: 'session:s-1', data: { type: 'update', refresh: true } }],
+    ['a message', 'session:*', { topic: 'session:s-1:message:m-1', data: { type: 'content' } }],
+    ['an artifact change', 'artifact:*', { topic: 'artifact:a-2', data: { artifact_id: 'a-2', session_id: 's-1' } }],
+    ['a deleted artifact', 'artifact:*', { topic: 'artifact:a-mine', data: { deleted: true, session_id: 's-1' } }],
+  ])('reloads once for %s of the shown session', async (_label, subscription, message) => {
+    expect(await requestsAfter(subscription, message)).toBe(1)
+  })
+
+  it.each([
+    ['an artifact event without a session', 'artifact:*', { topic: 'artifact:a-2', data: { artifact_id: 'a-2' } }],
+    ['a session event whose ids disagree', 'session:*', { topic: 'session:s-2', data: { type: 'update', session_id: 's-1' } }],
+    ['an event without a topic', 'session:*', {}],
+  ])('reloads for %s', async (_label, subscription, message) => {
+    expect(await requestsAfter(subscription, message)).toBe(1)
+  })
+})
