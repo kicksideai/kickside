@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.113](https://github.com/kicksideai/kickside/compare/sync-v0.1.112...sync-v0.1.113) (2027-01-02)
+
+
+### Bug Fixes
+
+* **automation,sync:** keep a sync editable and its deletes held when the source withdraws its key listing ([#1709](https://github.com/kicksideai/kickside/issues/1709)) ([cf854c7](https://github.com/kicksideai/kickside/commit/cf854c75473217d38222974fe7779ee2bcd0b6a3))
+
 ## [0.1.112](https://github.com/kicksideai/kickside/compare/sync-v0.1.111...sync-v0.1.112) (2026-12-28)
 
 

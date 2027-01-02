@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.36](https://github.com/kicksideai/kickside/compare/ui-v0.2.35...ui-v0.2.36) (2027-01-02)
+
+
+### Features
+
+* **app:** a profile page with tabs that modules can add to ([#1690](https://github.com/kicksideai/kickside/issues/1690)) ([dd3d538](https://github.com/kicksideai/kickside/commit/dd3d5382aefb4fa4d3bcab4b77d6a01c96ab24c6))
+
 ## [0.2.35](https://github.com/kicksideai/kickside/compare/ui-v0.2.34...ui-v0.2.35) (2026-12-31)
 
 

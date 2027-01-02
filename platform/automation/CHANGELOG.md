@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.75](https://github.com/kicksideai/kickside/compare/automation-v0.2.74...automation-v0.2.75) (2027-01-02)
+
+
+### Bug Fixes
+
+* **automation,sync:** keep a sync editable and its deletes held when the source withdraws its key listing ([#1709](https://github.com/kicksideai/kickside/issues/1709)) ([cf854c7](https://github.com/kicksideai/kickside/commit/cf854c75473217d38222974fe7779ee2bcd0b6a3))
+* **automation:** keep a paused automation paused when its settings are saved ([#1712](https://github.com/kicksideai/kickside/issues/1712)) ([e1de2be](https://github.com/kicksideai/kickside/commit/e1de2beff2c28593790ad44e58d4a6ff500f9f3a))
+
 ## [0.2.74](https://github.com/kicksideai/kickside/compare/automation-v0.2.73...automation-v0.2.74) (2026-12-31)
 
 
